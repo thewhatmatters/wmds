@@ -12,11 +12,12 @@ export type PromptBarVariant = (typeof promptBarVariants)[number];
 /**
  * One-line shell is a pill. IconButton `sm` is 2.25rem and the inset is 0.5rem,
  * so the outer height is 3.25rem and the radius is half of that (1.625rem).
+ * `--radius-prompt` overrides it (the terminal look sets 0); unset, it stays 1.625rem.
  * The radius stays put when the field grows, and the circle keeps the same inset.
  * The shell owns the single focus ring (inset, so it does not stack a second edge).
  */
 const promptBarShellBaseClasses =
-  "flex w-full items-end gap-2 rounded-[1.625rem] border p-2 " +
+  "flex w-full items-end gap-2 rounded-[var(--radius-prompt,1.625rem)] border p-2 " +
   // Labels and placeholders F10: the pill's ring is the field's; the send button shows its own.
   // CopyField shares this shell with an <input>, so both field kinds light it.
   "has-[textarea:focus-visible]:outline-none has-[textarea:focus-visible]:ring-2 has-[textarea:focus-visible]:ring-inset has-[textarea:focus-visible]:ring-focus-ring " +

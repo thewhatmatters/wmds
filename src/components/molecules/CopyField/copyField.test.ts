@@ -239,7 +239,7 @@ describe("CopyField", () => {
     const shell = view.button.parentElement;
     expect(shell).not.toBeNull();
     expect(shell?.contains(view.field)).toBe(true);
-    expect(shell?.className).toContain("rounded-[1.625rem]");
+    expect(shell?.className).toContain("rounded-[var(--radius-prompt,1.625rem)]");
     expect(shell?.className).toContain("items-end");
     expect(view.field.className).toContain("truncate");
     expect(view.field.className).toContain("min-w-0");

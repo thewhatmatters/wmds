@@ -1,0 +1,206 @@
+/*
+ * WMDS look: terminal (Cadre v1, Product Designer's v6.2 Mono; Randy 12-02).
+ * A look is a second set of design values, chosen once with `data-look="terminal"` on <html>. It sits beside
+ * `data-theme` (light / dark), which still picks the colour scheme, so the terminal look has both.
+ * Every rule here is scoped to [data-look="terminal"]: without the attribute nothing in this file applies and the
+ * default look is unchanged.
+ *
+ * What it sets: Geist Mono for body and headings (bundled, no extra load), 13px base, medium headings; square corners
+ * everywhere (surfaces, controls, the PromptBar, and round marks: status dots, avatars); flat (no drop or soft
+ * shadows, a hairline instead); a greyscale palette with colour only for states; the "working" mark drawn as a pixel
+ * loader instead of a pulsing dot.
+ * Inverse bands carry data-theme="dark" on their section, so the dark values are set on any [data-theme="dark"]
+ * inside the look as well as on <html>. Values are set on the same element as the theme blocks, so tokens WMDS
+ * derives from them (hovers, focus rings, state tints) follow.
+ */
+
+[data-look="terminal"],
+[data-look="terminal"] [data-theme="light"] {
+  /* Type: the interface in Geist Mono, 13px. Headings are small (Randy 12-02: "that heading 'Chief of Staff' in the
+     chat is monstrous"): every heading and display size reads at body size, weight 500, like a terminal's title line.
+     Importance shows by weight, position and the caps labels, never size (look.md). This reaches AppShell's top-bar
+     title too: PageHeader's "app" title is type-heading-2. */
+  --font-family-body: "Geist Mono Variable", "Geist Mono", ui-monospace, monospace;
+  --font-family-heading: "Geist Mono Variable", "Geist Mono", ui-monospace, monospace;
+  --font-size-base: 0.8125rem;
+  --text-heading-1-size: var(--font-size-base);
+  --text-heading-2-size: var(--font-size-base);
+  --text-heading-3-size: var(--font-size-base);
+  --text-heading-1-leading: 1.5;
+  --text-heading-2-leading: 1.5;
+  --text-heading-3-leading: 1.5;
+  --text-heading-1-weight: var(--font-weight-medium);
+  --text-heading-2-weight: var(--font-weight-medium);
+  --text-heading-3-weight: var(--font-weight-medium);
+  --text-heading-4-weight: var(--font-weight-medium);
+  --text-heading-5-weight: var(--font-weight-medium);
+  --text-heading-6-weight: var(--font-weight-medium);
+  --text-display-1-size: var(--font-size-base);
+  --text-display-2-size: var(--font-size-base);
+  --text-display-3-size: var(--font-size-base);
+  --text-display-1-weight: var(--font-weight-medium);
+  --text-display-2-weight: var(--font-weight-medium);
+  --text-display-3-weight: var(--font-weight-medium);
+
+  /* Corners: none, anywhere (v6.2, Randy 12-02: "Yes, make everything square"): surfaces, buttons, the message box,
+     and every round mark (status dots, faces), which WMDS draws with `rounded-full` (= --radius-full, below). */
+  --radius-surface: 0;
+  --radius-surface-sm: 0;
+  --radius-surface-md: 0;
+  --radius-card-shell: 0;
+  --radius-card-body: 0;
+  --radius-control: 0;
+  --radius-control-box: 0;
+  --radius-control-inner: 0;
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
+  --radius-full: 0;
+
+  /* v6.2's new tokens. --cell: the one 16x16 square every badge, mark and icon in a row sits in. --hover: an ink
+     overlay, so it works on any surface (Herdr H8), and WMDS's hover fills follow it. --warning-ink: amber text that
+     passes AA on its 15% tint. --idle: the hollow idle mark's colour (a WMDS gap until Status has an idle tone). */
+  --cell: 16px;
+  --hover: color-mix(in srgb, #040404 5%, transparent);
+  --warning-ink: #92400e;
+  --idle: #a16207;
+  --color-overlay-hover: var(--hover);
+  --color-ghost-hover: var(--hover);
+  --color-secondary-hover: color-mix(in srgb, #040404 9%, #f0f0f0);
+
+  /* Flat: no drop or soft shadows. A raised surface keeps its hairline; the dotted depth is a WMDS gap. */
+  --shadow-drop-sm: none;
+  --shadow-drop-lg: none;
+  --shadow-soft-sm: 0 0 0 1px var(--color-border);
+  --shadow-soft-card: 0 0 0 1px var(--color-border);
+  --shadow-raised: 0 0 0 1px var(--color-border);
+  --shadow-inset-well: none;
+  --shadow-inset-highlight: none;
+
+  /* Greyscale, from Vercel Board's viewer (spec.md v6). */
+  --color-background-body: #fafafa;
+  --color-background-surface: #fafafa;
+  --color-background-card: #fafafa;
+  --color-background-popover: #fafafa;
+  --color-background-muted: #f0f0f0;
+  --color-accent-muted: #f0f0f0;
+  --color-brand-tint: #f0f0f0;
+  --color-brand-outline: #040404;
+  --color-fill-selected: #e3e3e3;
+  --color-border: #d9d9d9;
+  --color-border-emphasized: #303030;
+  --color-border-control: #646464;
+  --color-elevation-edge: #303030;
+  --color-elevation-surface: #fafafa;
+  --color-text-primary: #040404;
+  --color-text-secondary: #646464;
+  --color-text-placeholder: #646464;
+  --color-text-accent: #040404;
+  --color-accent: #040404;
+  --color-on-accent: #fafafa;
+  --color-primary: #040404;
+  --color-on-primary: #fafafa;
+  --color-focus-ring: #040404;
+
+  /* Colour only where it means something (v6.1): green done, amber waits on you, red failed. Info ("working") stays
+     ink. Amber is the AA ink (--warning-ink) on a 15% amber tint (v6.2's "Needs you" chip); other fills stay clear. */
+  --color-success: #1a7f37;
+  --color-warning: var(--warning-ink);
+  --color-error: #c70000;
+  --color-info: #040404;
+  --color-on-info: #fafafa;
+  --color-success-muted: transparent;
+  --color-warning-muted: color-mix(in srgb, #b45309 15%, transparent);
+  --color-error-muted: transparent;
+  --color-info-muted: transparent;
+  --radius-prompt: 0;
+}
+
+[data-look="terminal"][data-theme="dark"],
+[data-look="terminal"] [data-theme="dark"] {
+  --hover: color-mix(in srgb, #fafafa 6%, transparent);
+  --warning-ink: #e3b341;
+  --idle: #d4a72c;
+  --color-secondary-hover: color-mix(in srgb, #fafafa 9%, #161616);
+  --color-background-body: #040404;
+  --color-background-surface: #040404;
+  --color-background-card: #040404;
+  --color-background-popover: #040404;
+  --color-background-muted: #161616;
+  --color-accent-muted: #161616;
+  --color-brand-tint: #161616;
+  --color-brand-outline: #fafafa;
+  --color-fill-selected: #1b1b1b;
+  --color-border: #252525;
+  --color-border-emphasized: #dedede;
+  --color-border-control: #909090;
+  --color-elevation-edge: #dedede;
+  --color-elevation-surface: #040404;
+  --color-text-primary: #fafafa;
+  --color-text-secondary: #909090;
+  --color-text-placeholder: #909090;
+  --color-text-accent: #fafafa;
+  --color-accent: #fafafa;
+  --color-on-accent: #040404;
+  --color-primary: #fafafa;
+  --color-on-primary: #040404;
+  --color-focus-ring: #fafafa;
+  --color-success: #3fb950;
+  --color-warning: var(--warning-ink);
+  --color-error: #ff7b72;
+  --color-info: #fafafa;
+  --color-on-info: #040404;
+  --color-warning-muted: color-mix(in srgb, #e3b341 15%, transparent);
+}
+
+/* Round marks (status dots, avatar faces) use Tailwind's rounded-full, a fixed value rather than a token. */
+[data-look="terminal"] .rounded-full {
+  border-radius: 0;
+}
+
+/* Working: Herdr's loader drawn pixel-square (v6.2). Nine 4px tiles with 1px gaps; one ink tile walks the outer
+   eight clockwise, 120ms a step. The mark's own fill goes clear and its shadows draw the tiles. Reduced motion keeps
+   global.css's `animation: none`, which leaves the first frame still. */
+[data-look="terminal"] .animate-status-dot-pulse {
+  animation: wmds-look-loader 960ms step-end infinite;
+}
+
+@keyframes wmds-look-loader {
+  0%,
+  100% {
+    background-color: transparent;
+    box-shadow: -5px -5px 0 -2px var(--color-text-primary), 0 -5px 0 -2px var(--color-border), 5px -5px 0 -2px var(--color-border), 5px 0 0 -2px var(--color-border), 5px 5px 0 -2px var(--color-border), 0 5px 0 -2px var(--color-border), -5px 5px 0 -2px var(--color-border), -5px 0 0 -2px var(--color-border), 0 0 0 -2px var(--color-border);
+  }
+  12.5% {
+    background-color: transparent;
+    box-shadow: -5px -5px 0 -2px var(--color-border), 0 -5px 0 -2px var(--color-text-primary), 5px -5px 0 -2px var(--color-border), 5px 0 0 -2px var(--color-border), 5px 5px 0 -2px var(--color-border), 0 5px 0 -2px var(--color-border), -5px 5px 0 -2px var(--color-border), -5px 0 0 -2px var(--color-border), 0 0 0 -2px var(--color-border);
+  }
+  25% {
+    background-color: transparent;
+    box-shadow: -5px -5px 0 -2px var(--color-border), 0 -5px 0 -2px var(--color-border), 5px -5px 0 -2px var(--color-text-primary), 5px 0 0 -2px var(--color-border), 5px 5px 0 -2px var(--color-border), 0 5px 0 -2px var(--color-border), -5px 5px 0 -2px var(--color-border), -5px 0 0 -2px var(--color-border), 0 0 0 -2px var(--color-border);
+  }
+  37.5% {
+    background-color: transparent;
+    box-shadow: -5px -5px 0 -2px var(--color-border), 0 -5px 0 -2px var(--color-border), 5px -5px 0 -2px var(--color-border), 5px 0 0 -2px var(--color-text-primary), 5px 5px 0 -2px var(--color-border), 0 5px 0 -2px var(--color-border), -5px 5px 0 -2px var(--color-border), -5px 0 0 -2px var(--color-border), 0 0 0 -2px var(--color-border);
+  }
+  50% {
+    background-color: transparent;
+    box-shadow: -5px -5px 0 -2px var(--color-border), 0 -5px 0 -2px var(--color-border), 5px -5px 0 -2px var(--color-border), 5px 0 0 -2px var(--color-border), 5px 5px 0 -2px var(--color-text-primary), 0 5px 0 -2px var(--color-border), -5px 5px 0 -2px var(--color-border), -5px 0 0 -2px var(--color-border), 0 0 0 -2px var(--color-border);
+  }
+  62.5% {
+    background-color: transparent;
+    box-shadow: -5px -5px 0 -2px var(--color-border), 0 -5px 0 -2px var(--color-border), 5px -5px 0 -2px var(--color-border), 5px 0 0 -2px var(--color-border), 5px 5px 0 -2px var(--color-border), 0 5px 0 -2px var(--color-text-primary), -5px 5px 0 -2px var(--color-border), -5px 0 0 -2px var(--color-border), 0 0 0 -2px var(--color-border);
+  }
+  75% {
+    background-color: transparent;
+    box-shadow: -5px -5px 0 -2px var(--color-border), 0 -5px 0 -2px var(--color-border), 5px -5px 0 -2px var(--color-border), 5px 0 0 -2px var(--color-border), 5px 5px 0 -2px var(--color-border), 0 5px 0 -2px var(--color-border), -5px 5px 0 -2px var(--color-text-primary), -5px 0 0 -2px var(--color-border), 0 0 0 -2px var(--color-border);
+  }
+  87.5% {
+    background-color: transparent;
+    box-shadow: -5px -5px 0 -2px var(--color-border), 0 -5px 0 -2px var(--color-border), 5px -5px 0 -2px var(--color-border), 5px 0 0 -2px var(--color-border), 5px 5px 0 -2px var(--color-border), 0 5px 0 -2px var(--color-border), -5px 5px 0 -2px var(--color-border), -5px 0 0 -2px var(--color-text-primary), 0 0 0 -2px var(--color-border);
+  }
+}

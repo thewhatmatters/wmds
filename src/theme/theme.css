@@ -15,6 +15,7 @@
 @import "./patterns.css";
 @import "./scrollFade.css";
 @import "./sources.css";
+@import "./looks/terminal.css";
 
 @theme inline {
   --color-*: initial;
