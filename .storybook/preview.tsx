@@ -16,7 +16,7 @@ function PreviewShell({
   parameters,
 }: {
   children: ReactNode;
-  globals: { theme?: string };
+  globals: { theme?: string; look?: string };
   viewMode: string;
   parameters: { wmdsLayout?: WmdsLayout };
 }) {
@@ -24,6 +24,7 @@ function PreviewShell({
   const isFullscreen = wmdsLayout === "fullscreen";
   const isPadded = wmdsLayout === "padded";
   const isDark = globals.theme === "dark";
+  const look = globals.look === "terminal" ? "terminal" : undefined;
 
   /** Sync toolbar theme to :root so autodocs preview chrome picks up token swaps. */
   useEffect(() => {
@@ -33,6 +34,12 @@ function PreviewShell({
       document.documentElement.removeAttribute("data-theme");
     }
   }, [isDark]);
+
+  /** Toolbar look (default or terminal) on :root, beside the theme; see src/theme/looks/. */
+  useEffect(() => {
+    if (look) document.documentElement.dataset.look = look;
+    else document.documentElement.removeAttribute("data-look");
+  }, [look]);
 
   /** Canvas tab — Guides pages and full-page patterns use `wmdsLayout: "fullscreen"`. */
   const storyShellClass = isFullscreen
@@ -74,6 +81,19 @@ const preview: Preview = {
         items: [
           { value: "light", title: "Light", icon: "sun" },
           { value: "dark", title: "Dark", icon: "moon" },
+        ],
+        dynamicTitle: true,
+      },
+    },
+    look: {
+      description: "WMDS look: default, or terminal (Cadre v1, data-look=\"terminal\")",
+      defaultValue: "default",
+      toolbar: {
+        title: "Look",
+        icon: "paintbrush",
+        items: [
+          { value: "default", title: "Default" },
+          { value: "terminal", title: "Terminal" },
         ],
         dynamicTitle: true,
       },
