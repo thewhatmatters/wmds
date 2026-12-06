@@ -7,6 +7,39 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.5.0
+
+**Dropdown: menu rows follow the surface radius knob.**
+
+- **Dropdown** (fix): a menu row's hover, keyboard and selected highlight had a fixed 14px corner, so apps that set `--radius-surface` (square looks such as `data-look="terminal"`) still got rounded rows inside a square menu. The row now takes the menu's radius minus its 2px inset: 14px at the default 16px, as before, and 0 when the surface knob is 0. Reaches **Select**, **MoreMenu**, **Breadcrumb**'s folded menu and anything else built on **Dropdown.Menu**.
+
+**ChatDock gate: Cancel and the way forward stay on screen when a step is taller than the conversation.**
+
+- **ChatDock.Gate**: inside **ChatDock** the gate's footer (the pending or error line, Cancel and the primary action, and whatever sits in the footer's start slot) now stays pinned to the conversation's bottom edge while the step scrolls under it. Before, a tall step (a long checkbox list, an embedded calendar) pushed the footer below the composer, and a visitor had to guess to scroll inside the panel. The conversation keeps scroll padding equal to the footer's height, so Tab never lands on a control hidden under it. A gate used on its own, outside ChatDock, is unchanged.
+- **ChatDock** (`placement="rise"`): the room kept for the composer is now measured against the component's own box instead of the viewport. When an app slides the whole dock into place with a `translate` on a wrapper, the old measure read 0 for the gap under the composer while the wrapper was still moving, and the conversation then ran under the composer by the height of that gap on phones.
+
+New: the terminal look, `data-look="terminal"` on `<html>` (Cadre v1, Product Designer's v6.2 Mono). It sits beside `data-theme` (light / dark), so it has both schemes. It sets Geist Mono for body and headings, a 13px base, square corners everywhere (round marks too), flat surfaces with a hairline instead of shadows, a greyscale palette with colour only for states, and a pixel loader for the "working" status mark. Without the attribute nothing changes. PromptBar's corner now reads `--radius-prompt` (default 1.625rem, unchanged).
+
+**Search: the inset action can show a send.**
+
+- **Search**: new `actionStatus` (`idle`, `loading`, `success`, `error`) and `actionStatusLabels`. While `loading` the action shows a spinner beside your label ("Sending…"), is marked busy for screen readers, keeps the keyboard focus, and a second press or Enter doesn't send the form again. The action keeps its height in every state and holds one width for all four labels, so the field beside it doesn't move. On touch screens its tap area stays 44px or more. See **Components → Search → Pattern — newsletter signup**.
+
+**SiteNav: desktop links answer a 44px tap on touch screens.**
+
+- **SiteNav** (fix): on a touch screen wide enough for the desktop bar (a tablet), the 36px links and menu triggers now carry an invisible layer 4px above and below, so each answers a 44px tap. The pill, the bar and mouse use don't change. Phone widths already had 44px links.
+
+**SkipLink: "Skip to content" for pages without AppShell.**
+
+- **SkipLink** (new): the first Tab stop on a page, hidden until it has the focus, then pinned over the top-start corner above a fixed **SiteNav**. Pressing it moves the focus into `main` (or the region named by `target`) without writing a hash into the URL; a region that can't take the focus gets `tabindex="-1"`. `children` changes the words ("Skip to results"). See **Components → SkipLink → Pattern — page frame**.
+- **AppShell:** its skip link is now this component. Shown, it is 44px tall (was 36px) and sits above toasts.
+
+### Consumer actions
+
+- None for the default look.
+- To use the terminal look, set `data-look="terminal"` on `<html>` (with `data-theme="dark"` for dark), and remove any app-level copy of these values.
+- None. If a signup built on **Search** guards against a double send in its own code, pass `actionStatus` as well, so people see that the send is under way. Pass `"idle"` at rest (not `undefined`): the button is then the same element before and during the send. Keep the labels short; the action is as wide as the longest one.
+- None. If a page carries a hand-built skip link, replace it with **SkipLink** and give the page's `main` `id="main"`.
+
 ## 0.4.55
 
 **SiteNav hydrates cleanly under reduced motion; Accordion rows can be headings**
