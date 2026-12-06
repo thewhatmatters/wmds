@@ -21,6 +21,11 @@ run("npx @tailwindcss/cli -i ./src/styles/wmds.css -o ./dist/styles.css --minify
 for (const file of readdirSync(themeDir)) {
   if (file.endsWith(".css")) copyFileSync(path.join(themeDir, file), path.join(dist, file));
 }
+// Looks (theme.css imports ./looks/<name>.css): one level down, same names under dist/looks.
+mkdirSync(path.join(dist, "looks"), { recursive: true });
+for (const file of readdirSync(path.join(themeDir, "looks"))) {
+  if (file.endsWith(".css")) copyFileSync(path.join(themeDir, "looks", file), path.join(dist, "looks", file));
+}
 copyFileSync(path.join(root, "src/lib/collapse.css"), path.join(dist, "collapse.css"));
 
 // styles.css is built from the theme plus the collapse utilities. The package theme entry carries both too.

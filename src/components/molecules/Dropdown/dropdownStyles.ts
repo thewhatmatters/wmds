@@ -8,7 +8,7 @@ export const dropdownMenuClasses = cn(
   motionTransition("fast"),
 );
 
-/** Vertical stack — 2px gap; item radius 14px = shell 16px − inset 2px. */
+/** Vertical stack — 2px gap; item radius = shell radius − inset 2px (14px at the default 16px; 0 when the surface knob is 0). */
 export const dropdownMenuListClasses = "m-0 flex list-none flex-col gap-0.5 p-0";
 
 /** Gap between anchor shell and menu when positioned with getBoundingClientRect. */
@@ -17,7 +17,7 @@ export const dropdownMenuOffsetPx = 4;
 /** Shared row chrome. Display and width stay on the button or the measure row, not both. */
 export const dropdownItemRowClasses = cn(
   typographyClass("body"),
-  "cursor-pointer items-center gap-2 rounded-[14px] px-3.5 py-2 text-left text-fg",
+  "cursor-pointer items-center gap-2 rounded-[max(0px,calc(var(--radius-surface)_-_2px))] px-3.5 py-2 text-left text-fg",
   "transition-[color,background-color] hover:bg-accent-muted focus-visible:outline-none focus-visible:bg-accent-muted",
   motionTransition("fast"),
 );
