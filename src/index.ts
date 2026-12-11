@@ -728,6 +728,7 @@ export {
   isChartCartesianSeriesDefined,
   resolveChartCartesianGapKeys,
   resolveChartCartesianNoData,
+  resolveChartCartesianYDomain,
   chartKpiHeroRowClasses,
   chartKpiHeroValueClasses,
   chartKpiTrendLabelClasses,
@@ -982,6 +983,7 @@ export type {
   ChartCartesianNoDataProp,
   ChartCartesianPoint,
   ChartCartesianProps,
+  ChartCartesianYDomain,
 } from "./components/organisms/Chart/ChartCartesian";
 export type { ChartSegmentedBarAnimate } from "./components/organisms/Chart/chartSegmentedBarMotion";
 export type { ChartLoadingLayoutClassName, ChartLoadingProps } from "./components/organisms/Chart/ChartLoading";

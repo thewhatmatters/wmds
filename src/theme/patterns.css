@@ -15,6 +15,7 @@
   background-size: var(--wmds-pattern-dot-grid-size) var(--wmds-pattern-dot-grid-size);
 }
 
+[data-theme="studio"] .wmds-pattern-dot-grid,
 [data-theme="dark"] .wmds-pattern-dot-grid {
   --wmds-pattern-dot-grid-dot: color-mix(in srgb, var(--color-text-primary) 12%, transparent);
 }
@@ -32,6 +33,7 @@
   );
 }
 
+[data-theme="studio"] .wmds-pattern-diagonal-lines,
 [data-theme="dark"] .wmds-pattern-diagonal-lines {
   --wmds-pattern-diagonal-lines-stroke: color-mix(in srgb, var(--color-text-primary) 12%, transparent);
 }

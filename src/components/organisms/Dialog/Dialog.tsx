@@ -1,6 +1,7 @@
 import {
   useCallback,
   useRef,
+  useState,
   type MouseEvent,
   type ReactNode,
 } from "react";
@@ -12,6 +13,7 @@ import {
 import { cn } from "../../../lib/cn";
 import { useOverlayLifecycle } from "../../../lib/dialogOverlay";
 import { motionTransitionProp } from "../../../lib/motion";
+import { useOverflowsY } from "../../../lib/useOverflowsY";
 import { DialogProvider, useDialogContext, useDialogLabelIds } from "./DialogContext";
 import { OverlayPanelHeader } from "./OverlayPanelHeader";
 import {
@@ -238,6 +240,9 @@ function DialogContent({
   const hasDescription = description != null;
   const hasScrollBody = children != null || (!hasTitle && hasDescription);
   const hasFooter = footer != null;
+  /** A tall body scrolls; it takes the focus then so a keyboard can scroll it. State, not a ref: the portal mounts on open. */
+  const [bodyElement, setBodyElement] = useState<HTMLDivElement | null>(null);
+  const bodyOverflows = useOverflowsY(bodyElement);
   /** Flex body slot — pins footer to panel bottom (same rhythm as **AlertDialog**). */
   const showBodySlot = hasScrollBody || hasFooter;
 
@@ -275,6 +280,8 @@ function DialogContent({
 
         {showBodySlot ? (
           <div
+            ref={setBodyElement}
+            tabIndex={bodyOverflows ? 0 : undefined}
             className={hasFooter ? overlayPanelDialogBodyScrollClasses : overlayPanelDialogBodyLastScrollClasses}
           >
             {!hasTitle && hasDescription ? (

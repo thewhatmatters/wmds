@@ -16,6 +16,9 @@ const token = (scope: string, name: string) =>
 const LIGHT = ':root,\n[data-theme="light"] {';
 const DARK = '[data-theme="dark"] {';
 const SOFT = '[data-theme="soft"] {';
+const PAPER = '[data-theme="paper"] {';
+const STUDIO = '[data-theme="studio"] {';
+const REPORT = '[data-theme="report"] {';
 
 describe("colour tokens", () => {
   it("never mixes above 100% (the browser drops the whole declaration)", () => {
@@ -24,8 +27,8 @@ describe("colour tokens", () => {
     }
   });
 
-  for (const scope of [LIGHT, DARK]) {
-    it(`secondary fill separates from the body and the surface (${scope.includes("dark") ? "dark" : "light"})`, () => {
+  for (const [name, scope] of [["light", LIGHT], ["dark", DARK], ["studio", STUDIO], ["report", REPORT]] as const) {
+    it(`secondary fill separates from the body and the surface (${name})`, () => {
       const fill = token(scope, "accent-muted");
       expect(fill).not.toBe("");
       expect(contrastRatio(fill, token(scope, "background-body"))).toBeGreaterThanOrEqual(1.1);
@@ -33,7 +36,7 @@ describe("colour tokens", () => {
     });
   }
 
-  for (const [name, scope] of [["light", LIGHT], ["dark", DARK], ["soft", SOFT]] as const) {
+  for (const [name, scope] of [["light", LIGHT], ["dark", DARK], ["soft", SOFT], ["studio", STUDIO], ["report", REPORT]] as const) {
     it(`a field's placeholder reads at 4.5:1 on the body, the surface and the muted fill (${name})`, () => {
       const ink = token(scope, "text-placeholder");
       expect(ink).not.toBe("");
@@ -46,6 +49,50 @@ describe("colour tokens", () => {
       );
     });
   }
+
+  for (const [name, scope] of [["studio", STUDIO], ["report", REPORT]] as const) {
+    it(`kit theme text, actions and the accent read on its page (${name})`, () => {
+      for (const ground of ["background-body", "background-surface", "background-muted"]) {
+        for (const ink of ["text-primary", "text-secondary"]) {
+          expect(contrastRatio(token(scope, ink), token(scope, ground)), `${ink} on ${ground}`).toBeGreaterThanOrEqual(
+            textContrastMinimum,
+          );
+        }
+        // The primary is a filled control: its edge must show on every ground (WCAG 1.4.11).
+        expect(contrastRatio(token(scope, "primary"), token(scope, ground)), `primary on ${ground}`).toBeGreaterThanOrEqual(3);
+        // The accent marks charts and rules.
+        expect(contrastRatio(token(scope, "brand"), token(scope, ground)), `brand on ${ground}`).toBeGreaterThanOrEqual(3);
+      }
+      expect(contrastRatio(token(scope, "on-primary"), token(scope, "primary"))).toBeGreaterThanOrEqual(textContrastMinimum);
+      expect(contrastRatio(token(scope, "on-brand"), token(scope, "brand"))).toBeGreaterThanOrEqual(textContrastMinimum);
+      expect(token(scope, "chart-categorical-1")).toBe(token(scope, "brand"));
+    });
+  }
+
+  it("studio takes every dark value it does not set (status, chart, shadows, hovers)", () => {
+    expect(colors).toContain('[data-theme="studio"],\n[data-theme="dark"] {');
+    expect(state).toContain('[data-theme="studio"],\n[data-theme="dark"] {');
+    // Its own block comes after the dark one, so its page wins.
+    expect(colors.indexOf(STUDIO)).toBeGreaterThan(colors.indexOf(DARK));
+  });
+
+  it("a kit theme on any element re-derives the mixed roles from its own values (light block lists every kit theme)", () => {
+    expect(colors).toContain('[data-theme="paper"],\n[data-theme="studio"],\n[data-theme="report"],\n:root,\n[data-theme="light"] {');
+    expect(state).toContain('[data-theme="paper"],\n[data-theme="report"],\n:root,\n[data-theme="light"] {');
+    // The field, the brand tint and the skeleton are mixes in the light block, so they follow a wrapper's theme.
+    expect(block(colors, LIGHT)).toContain("--color-field: var(--color-primary);");
+    // Each kit block comes after the light and dark blocks, so its own values win.
+    for (const kit of [SOFT, PAPER, STUDIO, REPORT]) expect(colors.indexOf(kit)).toBeGreaterThan(colors.indexOf(DARK));
+  });
+
+  it("paper shares soft's page, and its dark card (inverse tone) is the warm ink at AA; soft keeps the navy", () => {
+    expect(colors).toContain('[data-theme="paper"],\n[data-theme="soft"] {');
+    expect(block(colors, SOFT)).not.toMatch(/--color-brand-surface|--font-display/);
+    expect(block(colors, PAPER)).toContain("--font-display: var(--font-serif);");
+    const surface = token(PAPER, "brand-surface");
+    expect(surface).toBe("#2a241c");
+    expect(contrastRatio(token(PAPER, "on-brand-surface"), surface)).toBeGreaterThanOrEqual(7);
+  });
 
   it("a field's placeholder on a band is the band's muted ink, never the faint disabled mix", () => {
     const tones = block(colors, '[data-tone="inverse"],\n[data-tone="field"] {');

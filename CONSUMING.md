@@ -150,6 +150,7 @@ npx wmds-check app components --max-warnings 0
 | `raw-control` | error | `<button>`, `<input>`, `<select>`, `<textarea>` where a WMDS component exists |
 | `important-override` | error | `!` utilities in `className` on a component imported from `@thewhatmatters/wmds` |
 | `raw-color` | error | hex, `rgb()`, `hsl()`, `oklch()` values in `className` or `style` |
+| `styles-with-tailwind` | error | `@thewhatmatters/wmds/styles.css` imported in an app whose CSS also has `@import "tailwindcss"` — use `theme.css` from the Tailwind entry ([Wire up styles](#wire-up-styles)) |
 | `raw-type` | warning | `text-sm`-style sizes or `text-[…]` — use `type-*` utilities |
 | `raw-motion` | warning | `duration-[…]`, `ease-[…]`, `delay-[…]`, numeric Motion durations |
 | `pattern-drift` | warning | a pasted pattern's markup or classes differ from `docs/patterns/<id>.tsx` in the installed version — its elements in order, its `className` and `style` values, and its `*Classes` constants. Content, data, handlers, and exported names may change without a warning |
@@ -160,19 +161,27 @@ It is a line-based heuristic, not a parser. Silence a deliberate exception on th
 
 ## Wire up styles
 
+Pick **one** entry, by whether the app runs Tailwind itself.
+
+**The app has its own Tailwind** (`@import "tailwindcss"` in its CSS — a Next app usually does): import the theme from that same file, after Tailwind, and **do not** import `styles.css` anywhere.
+
+```css
+/* app/globals.css */
+@import "tailwindcss";
+@import "@thewhatmatters/wmds/theme.css";
+```
+
+That entry brings the tokens, the fonts, the collapse utilities, and an `@source` for the package's built modules, so the app's one Tailwind build generates the utilities the components use, with every base class ordered before every responsive one.
+
+**The app has no Tailwind:** import the prebuilt sheet once.
+
 ```tsx
 import "@thewhatmatters/wmds/styles.css";
 ```
 
-Or theme only (if you configure Tailwind yourself):
+**Never both.** `styles.css` is a finished Tailwind build with its own `@layer utilities`. Beside the app's build the two utilities layers merge, and inside them the later sheet wins at equal specificity: a WMDS `md:flex` from the earlier sheet loses to the app's `hidden`, so responsive layouts (a rail that shows from `md`, a phone-only button) break at the breakpoint. `npx wmds-check` fails this (`styles-with-tailwind`).
 
-```css
-@import "@thewhatmatters/wmds/theme.css";
-```
-
-That entry brings the tokens, the fonts, the collapse utilities, and an `@source` for the package's built modules, so the app's Tailwind generates the utilities the components use.
-
-**Fonts ship in the package.** Geist Sans and Geist Mono are in `dist/files`, and both style entries reference them. Do not install `@fontsource-variable/*` or copy font files into `node_modules`. The fonts are under the SIL Open Font License 1.1; its text and the copyright notice sit beside them as `dist/files/LICENSE-geist.txt` and `dist/files/LICENSE-geist-mono.txt`.
+**Fonts ship in the package.** Geist Sans, Geist Mono and Geist Serif (one weight, 400) are in `dist/files`, and both style entries reference them. Do not install `@fontsource-variable/*` / `@fontsource/*` or copy font files into `node_modules`. The fonts are under the SIL Open Font License 1.1; its text and the copyright notice sit beside them as `dist/files/LICENSE-geist.txt`, `dist/files/LICENSE-geist-mono.txt` and `dist/files/LICENSE-geist-serif.txt`.
 
 **Imports are per module.** The package builds one module per source file, so an app loads GSAP only when it imports **TextSequence** and Rive only when it imports **RiveHand**.
 
@@ -183,6 +192,23 @@ That entry brings the tokens, the fonts, the collapse utilities, and an `@source
 ```
 
 Toggle on any ancestor — same token names, values from `colors.css`.
+
+## Kit themes (soft, paper, studio, report)
+
+Fixed looks for a page an app's user chooses (the PitchKit kit), set the same way, on `<html>` or on the page's own wrapper:
+
+```tsx
+<div data-theme={kitTheme /* "soft" | "paper" | "studio" | "report" */} className="bg-body text-fg">
+```
+
+| `data-theme` | Scheme | Look |
+|---|---|---|
+| `soft` | light | Warm paper. |
+| `paper` | light | Soft's warm paper, display steps in Geist Serif at regular weight, and a dark card (`Card tone="inverse"`, `Band tone="inverse"`) in the warm ink `#2a241c`, not the WhatMatters navy. |
+| `studio` | dark | Deep ink page, filled cards with no stroke and a 20px corner, amber actions and marks. `Card tone="field"` is an amber card with an ink button. Every dark value it doesn't set (status, chart, shadows) comes from `dark`. |
+| `report` | light | Flat white page, square surfaces ruled by a hairline (no shadows), ink actions, one red accent: `--color-brand` and the first chart colour (`border-brand` for a rule over a card). Display steps in Geist Mono at regular weight. |
+
+A kit theme replaces light or dark: it does not follow the viewer's setting. Same token names, so no component takes a `className` to re-theme. On a wrapper, every mixed role of `paper`, `studio` and `report` (the field, the brand tint, hovers) is worked out again from the theme's values; these three own their palette, so brand-kit knobs set on `:root` don't reach inside them. `soft` behaves as before. See **Foundations → Themes**.
 
 ## Grid spine (page layout)
 
@@ -347,7 +373,7 @@ A client's brand on WMDS is a short `brand.css` (imported after `styles.css`, un
 | `--font-display-weight` | each step's own (700 / 600) | display steps: set `400` for a one-weight face, so nothing is faux-bolded |
 | `--font-display-tracking` | each step's own | display steps: `0` for a condensed face |
 | `--font-display-case` | unset | display steps: `uppercase` for a face set in capitals (the accessible name stays the written text) |
-| `--font-serif` | system serif | a slot: point `--font-display` or `--font-family-heading` at `var(--font-serif)` |
+| `--font-serif` | Geist Serif (400 only), then the system serif | a slot: point `--font-display` or `--font-family-heading` at `var(--font-serif)`, with `--font-display-weight: 400` |
 | `--text-display-hero-size` | `clamp(3.5rem, 16vw, 16rem)` | `type-display-hero` (a condensed face carries more vw) |
 | `--color-brand-surface` / `--color-on-brand-surface` | the navy / white | **Band** `tone="inverse"` |
 | `--color-on-brand-surface-muted` | 72% of the ink on the surface | secondary text on `inverse` |

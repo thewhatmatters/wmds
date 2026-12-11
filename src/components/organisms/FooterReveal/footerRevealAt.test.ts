@@ -80,7 +80,8 @@ describe("footer reveal shell", () => {
     const css = readFileSync(new URL("../../../theme/colors.css", import.meta.url), "utf8");
     const brands = [...css.matchAll(/--color-brand:\s*(#[0-9a-fA-F]{6})/g)].map((match) => match[1]);
     // Light: the navy. Dark: the same hue lifted so marks and fills read on the dark body.
-    expect(brands).toEqual(["#011272", "#5566e0"]);
+    // Then the PitchKit kit themes' accents: studio amber, report red (colorTokens.test.ts checks their contrast).
+    expect(brands).toEqual(["#011272", "#5566e0", "#f2b46d", "#c8371f"]);
     const onBrand = css.match(/--color-on-brand:\s*(#[0-9a-fA-F]{6})/)?.[1];
     expect(onBrand).toBe("#ffffff");
     const ratio = contrastRatio(onBrand!, brands[0]!);

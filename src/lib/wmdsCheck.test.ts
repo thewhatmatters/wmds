@@ -228,6 +228,24 @@ export function ServicesCard({ onPick }: { onPick: (value: string) => void }) {
     });
   });
 
+  describe("styles-with-tailwind", () => {
+    it("flags the prebuilt styles.css in an app that runs its own Tailwind", () => {
+      const result = check({
+        "app/globals.css": '@import "tailwindcss";\n',
+        "app/layout.tsx": 'import "@thewhatmatters/wmds/styles.css";\nimport "./globals.css";\n',
+      });
+      expect(result.rules).toEqual(["styles-with-tailwind"]);
+      expect(result.findings[0]).toMatchObject({ file: path.join("src", "app", "layout.tsx"), line: 1, severity: "error" });
+    });
+
+    it("passes theme.css from the Tailwind entry, and styles.css in an app without Tailwind", () => {
+      expect(
+        check({ "app/globals.css": '@import "tailwindcss";\n@import "@thewhatmatters/wmds/theme.css";\n' }).rules,
+      ).toEqual([]);
+      expect(check({ "app/layout.tsx": 'import "@thewhatmatters/wmds/styles.css";\n' }).rules).toEqual([]);
+    });
+  });
+
   describe("brand-contrast", () => {
     // The reference client from the offer sheet ("Theme a client" story).
     const brand = `:root {

@@ -153,6 +153,28 @@ export const ReadOnly: Story = {
   },
 };
 
+export const LongLabelWraps: Story = {
+  name: "Long label at phone width",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "A chip never grows past its container. In a 343px column (a 375px phone less its gutters) a long result label wraps inside the pill, centred, and the row wraps under the name instead of scrolling sideways. Height is the size's minimum, so one line keeps the cluster height.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex w-[343px] max-w-full flex-wrap items-center gap-2 border border-dashed border-border p-2">
+      <span className="font-medium">Barton Bean Roasters</span>
+      <Chip readOnly size="sm">
+        2.6K views per frame · 140 code redemptions · 18% saved the post
+      </Chip>
+      <Chip selected>Weeknight cooking under twenty dollars for two people</Chip>
+      <Chip onRemove={() => undefined}>Austin, San Antonio, Houston and Round Rock</Chip>
+    </div>
+  ),
+};
+
 export const Sizes: Story = {
   name: "Sizes",
   render: () => (

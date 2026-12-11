@@ -40,11 +40,11 @@ writeFileSync(
 );
 
 // Fonts — the package serves Geist itself. Apps do not install or copy the font packages.
-const fontImport = /^@import "(@fontsource-variable\/[^"]+)";\n/gm;
+const fontImport = /^@import "(@fontsource(?:-variable)?\/[^"]+)";\n/gm;
 const fontsSource = readFileSync(path.join(themeDir, "fonts.css"), "utf8");
 const fontPackages = [...fontsSource.matchAll(fontImport)].map((match) => match[1]);
 if (fontPackages.length === 0) {
-  throw new Error("build: src/theme/fonts.css imports no @fontsource-variable packages");
+  throw new Error("build: src/theme/fonts.css imports no @fontsource packages");
 }
 mkdirSync(path.join(dist, "files"), { recursive: true });
 const fontFaces = fontPackages.map((name) => {

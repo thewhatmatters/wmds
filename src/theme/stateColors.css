@@ -2,6 +2,9 @@
  * Interaction state colors — derived from base roles in colors.css.
  * Overlay tints follow Astryx; primary/destructive use color-mix for hover/active.
  */
+/* Light kit themes re-derive the hovers from their own primary when set below <html> (colors.css). */
+[data-theme="paper"],
+[data-theme="report"],
 :root,
 [data-theme="light"] {
   --color-ghost-foreground: var(--color-text-accent);
@@ -41,6 +44,7 @@
   --color-success-focus-ring: color-mix(in oklch, var(--color-success) 70%, transparent);
 }
 
+[data-theme="studio"],
 [data-theme="dark"] {
   --color-ghost-foreground: var(--color-text-primary);
 

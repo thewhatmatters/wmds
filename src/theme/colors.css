@@ -2,12 +2,25 @@
  * WMDS color sheet — Astryx-aligned semantic roles.
  * Light defaults on :root; dark swaps the same names under [data-theme="dark"].
  * PitchKit kit appearance also uses [data-theme="soft"] — same role names, warmer paper.
+ * PitchKit kit themes: [data-theme="paper"] (soft's paper, warm ink dark card, Geist Serif display),
+ * [data-theme="studio"] (deep ink, amber; a dark theme) and [data-theme="report"] (flat white, square, one red).
  * Reference: https://astryx.atmeta.com/docs/color
  *
  * Surface hierarchy: body → surface → card → popover.
  * Status roles: error | success | warning (+ *-muted, on-*).
  * Brand actions: primary / on-primary (WhatMatters — separate from accent).
  */
+/*
+ * Kit themes (paper, studio, report) list here too, first, so a kit theme set on any element (a page wrapper, not
+ * only <html>) re-derives every role that is mixed from another (`--color-field` from the primary, the brand tint,
+ * the skeleton…) from its own values. Without it those mixes are worked out once on :root, with the light primary,
+ * and the wrapper inherits the result: an amber studio field card painted slate (PitchKit, 2026-12-11). Their own
+ * blocks, later in this file, then replace the light values. A kit theme owns its palette, so a brand kit set on
+ * :root does not reach inside it.
+ */
+[data-theme="paper"],
+[data-theme="studio"],
+[data-theme="report"],
 :root,
 [data-theme="light"] {
   /* Native UI (scrollbars, form controls, autofill) follows the theme. */
@@ -208,6 +221,8 @@
   --z-confetti: 110;
 }
 
+/* Studio is a dark theme: it takes every dark value here, then its own block below changes the page. */
+[data-theme="studio"],
 [data-theme="dark"] {
   color-scheme: dark;
   --color-background-body: #1b1b1b;
@@ -323,6 +338,7 @@
  * PitchKit public-kit appearance — not a new semantic role set.
  * Same --color-* names as light, remapped to a warmer paper floor.
  */
+[data-theme="paper"],
 [data-theme="soft"] {
   --color-background-body: #f3eee6;
   --color-background-surface: #fffaf4;
@@ -354,6 +370,120 @@
   --card-glass-tint-default: 70%;
 
   --color-skeleton: color-mix(in srgb, var(--color-text-primary) 8%, var(--color-background-muted));
+}
+
+/**
+ * Paper — PitchKit public-kit theme: soft's warm paper (it shares soft's block above), plus a dark card in the warm
+ * ink rather than the WhatMatters navy (`Card tone="inverse"`, `Band tone="inverse"`) and Geist Serif display steps.
+ * Soft itself is unchanged, so apps on soft keep the navy and Geist.
+ */
+[data-theme="paper"] {
+  color-scheme: light;
+  --color-brand-surface: #2a241c;
+  --color-on-brand-surface: #fffaf4;
+
+  /* Geist Serif ships one weight. */
+  --font-display: var(--font-serif);
+  --font-display-weight: 400;
+  --font-display-tracking: -0.01em;
+}
+
+/**
+ * Studio — PitchKit public-kit appearance (Product Designer's profile mockup, Randy 2026-12-10): deep ink page,
+ * Geist display set tight, filled cards with no stroke and a 20px corner, one amber for actions, marks and the
+ * field (an amber rates card is `Band tone="field"` or a `data-tone="field"` block). The dark option for now:
+ * it inherits every dark value above (status, chart, shadows, focus) and changes only these.
+ */
+[data-theme="studio"] {
+  --color-background-body: #12151b;
+  --color-background-surface: #1b2029;
+  --color-background-card: #1b2029;
+  --color-background-popover: #1b2029;
+  --color-background-muted: #12151b;
+
+  --color-text-primary: #f3f0ea;
+  --color-text-secondary: #a9adb6;
+  --color-text-placeholder: #8f949e;
+  --color-text-disabled: #6b707a;
+  --color-text-accent: #f3f0ea;
+
+  --color-accent: #f3f0ea;
+  --color-accent-muted: #2a303b;
+  --color-on-accent: #12151b;
+
+  --color-border: rgb(243 240 234 / 8%);
+  --color-border-emphasized: #3a414d;
+  --color-border-control: #8f949e;
+  --color-fill-selected: #2a303b;
+  --color-elevation-edge: rgb(243 240 234 / 12%);
+  --color-elevation-surface: rgb(27 32 41 / 94%);
+
+  /* Amber: 10.4:1 on the page, and its ink 10.3:1 on it. */
+  --color-primary: #f2b46d;
+  --color-on-primary: #1d1406;
+  --color-brand: #f2b46d;
+  --color-on-brand: #1d1406;
+  --color-chart-categorical-1: #f2b46d;
+
+  --radius-surface: 20px;
+  --font-display-tracking: -0.03em;
+}
+
+/**
+ * Report — PitchKit public-kit appearance: flat white page, Geist Mono display at regular weight, square surfaces
+ * ruled by a hairline instead of a shadow, ink actions and one red accent (`--color-brand`: charts, the rule over a
+ * card — `border-t-[3px] border-brand`). A light theme: status and chart roles stay light.
+ */
+[data-theme="report"] {
+  color-scheme: light;
+  --color-background-body: #fbfbf9;
+  --color-background-surface: #fbfbf9;
+  --color-background-card: #fbfbf9;
+  --color-background-popover: #fbfbf9;
+  --color-background-muted: #f1f1ee;
+
+  --color-text-primary: #121212;
+  --color-text-secondary: #5b5b57;
+  --color-text-placeholder: #6b6b66;
+  --color-text-disabled: #a3a39e;
+  --color-text-accent: #121212;
+
+  --color-accent: #121212;
+  --color-accent-muted: #e6e6e0;
+  --color-on-accent: #fbfbf9;
+
+  --color-neutral: #1212120f;
+  --color-overlay: #12121280;
+  --color-overlay-hover: #1212120d;
+  --color-overlay-pressed: #1212121a;
+
+  --color-border: #d8d8d2;
+  --color-border-emphasized: #121212;
+  --color-border-control: #767670;
+  --color-fill-selected: #ecece7;
+  --color-elevation-edge: #d8d8d2;
+  --color-elevation-surface: rgb(251 251 249 / 94%);
+
+  --color-primary: #121212;
+  --color-on-primary: #fbfbf9;
+  /* The one red: 5.3:1 on the page. */
+  --color-brand: #c8371f;
+  --color-on-brand: #ffffff;
+  --color-chart-categorical-1: #c8371f;
+
+  --color-skeleton: color-mix(in srgb, var(--color-text-primary) 8%, var(--color-background-muted));
+
+  /* Flat and square: a hairline where other themes cast a shadow. */
+  --radius-surface: 0px;
+  --shadow-soft-sm: 0 0 0 1px var(--color-border);
+  --shadow-soft-card: 0 0 0 1px var(--color-border);
+  --shadow-drop-sm: 0 0 #0000;
+  --shadow-drop-lg: 0 0 0 1px var(--color-border);
+  --shadow-inset-well: none;
+
+  --font-display: var(--font-family-code);
+  --font-display-weight: 400;
+  --font-display-tracking: -0.02em;
 }
 
 /**
