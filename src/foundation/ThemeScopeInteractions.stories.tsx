@@ -1,0 +1,50 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+import { Button } from "../components/atoms/Button/Button";
+import { Card } from "../components/molecules/Card/Card";
+
+/**
+ * Kit themes set on a wrapper, not on <html> (PitchKit sets the kit's theme on the page wrapper): the roles mixed
+ * from other roles follow the wrapper's theme. Run via `npm run test:interactions`.
+ */
+const meta = {
+  title: "Internal/Interactions/Theme scope",
+  tags: ["test", "!dev", "!autodocs"],
+  parameters: { docs: { disable: true }, wmdsLayout: "padded" },
+} satisfies Meta;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const background = (element: Element) => getComputedStyle(element).backgroundColor;
+
+export const KitThemesOnAWrapper: Story = {
+  name: "kit themes on a wrapper re-derive the field, the dark card and the primary",
+  render: () => (
+    <div className="flex flex-col gap-4">
+      <div data-theme="studio" data-testid="studio" className="bg-body p-4">
+        <Card padding="md" tone="field">
+          <Button role="primary">Work with Noor</Button>
+        </Card>
+      </div>
+      <div data-theme="soft" data-testid="soft" className="bg-body p-4">
+        <Card padding="md" tone="inverse">
+          <p>Rates</p>
+        </Card>
+      </div>
+      <div data-theme="report" data-testid="report" className="bg-body p-4">
+        <Button role="primary">Email Noor</Button>
+      </div>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    // Studio: the field is the amber primary, and its button is the ink.
+    expect(background(canvas.getByTestId("studio"))).toBe("rgb(18, 21, 27)");
+    expect(background(canvas.getByTestId("studio").firstElementChild!)).toBe("rgb(242, 180, 109)");
+    expect(background(canvas.getByRole("button", { name: "Work with Noor" }))).toBe("rgb(29, 20, 6)");
+    // Soft: the inverse card is the warm ink, not the WhatMatters navy.
+    expect(background(canvas.getByTestId("soft").firstElementChild!)).toBe("rgb(42, 36, 28)");
+    // Report: the ink primary.
+    expect(background(canvas.getByRole("button", { name: "Email Noor" }))).toBe("rgb(18, 18, 18)");
+  },
+};

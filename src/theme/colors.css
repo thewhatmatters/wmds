@@ -9,6 +9,17 @@
  * Status roles: error | success | warning (+ *-muted, on-*).
  * Brand actions: primary / on-primary (WhatMatters — separate from accent).
  */
+/*
+ * Kit themes (soft, studio, report) list here too, first, so a kit theme set on any element (a page wrapper, not
+ * only <html>) re-derives every role that is mixed from another (`--color-field` from the primary, the brand tint,
+ * the skeleton…) from its own values. Without it those mixes are worked out once on :root, with the light primary,
+ * and the wrapper inherits the result: an amber studio field card painted slate (PitchKit, 2026-12-11). Their own
+ * blocks, later in this file, then replace the light values. A kit theme owns its palette, so a brand kit set on
+ * :root does not reach inside it.
+ */
+[data-theme="soft"],
+[data-theme="studio"],
+[data-theme="report"],
 :root,
 [data-theme="light"] {
   /* Native UI (scrollbars, form controls, autofill) follows the theme. */
@@ -357,6 +368,15 @@
   --card-glass-tint-default: 70%;
 
   --color-skeleton: color-mix(in srgb, var(--color-text-primary) 8%, var(--color-background-muted));
+
+  /* Paper's dark card (`Card tone="inverse"`, `Band tone="inverse"`) is the warm ink, not the WhatMatters navy. */
+  --color-brand-surface: #2a241c;
+  --color-on-brand-surface: #fffaf4;
+
+  /* Paper's display face: Geist Serif, which ships one weight. */
+  --font-display: var(--font-serif);
+  --font-display-weight: 400;
+  --font-display-tracking: -0.01em;
 }
 
 /**

@@ -40,6 +40,10 @@ export type ChartCartesianContextValue = {
   verticalGrid: boolean;
   /** Y-axis tick formatter — defaults to chartFormatAxisValue. */
   yTickFormat?: (value: number) => string;
+  /** X-axis tick formatter — defaults to chartFormatAxisDateLabel. */
+  xTickFormat?: (date: Date) => string;
+  /** Explicit x-axis tick dates (grid columns follow them). */
+  xTickValues?: Date[];
   /** In-series hatch + pill — empty when `noData={false}` or no gaps. */
   noDataLabel: string;
   gapBands: ChartCartesianGapBand[];

@@ -31,6 +31,10 @@
  *                             when both are hex values in the same rule
  *                             Also the page colour: --color-on-paper and --color-on-paper-muted (or the steps
  *                             WMDS derives when they're unset) on --color-paper, and the ink on a white card
+ *   styles-with-tailwind error  the prebuilt @thewhatmatters/wmds/styles.css imported in an app that also runs
+ *                             its own Tailwind (`@import "tailwindcss"`): two utilities layers, and the later
+ *                             sheet's base classes beat the earlier one's responsive ones (`hidden` over
+ *                             `md:flex`). Import theme.css from the Tailwind entry instead
  *
  * Silence one line with a trailing or preceding comment: `wmds-check-ignore raw-control <reason>`.
  * The checks are line-based heuristics, not a parser: they favor few false negatives, and every
@@ -406,6 +410,27 @@ for (const file of cssFiles) {
         }
       }
     }
+  }
+}
+
+// Two Tailwind builds on one page: the prebuilt styles.css and the app's own each carry an `@layer utilities`, the
+// layers merge, and inside them the later sheet wins at equal specificity, so the app's `hidden` beats WMDS's
+// `md:flex` from the earlier one. One build orders every base class before every variant: the app's.
+const tailwindEntry = cssFiles.find((file) => /@import\s+["']tailwindcss["']|@tailwind\s+utilities/.test(readFileSync(file, "utf8")));
+if (tailwindEntry) {
+  for (const file of [...files, ...cssFiles]) {
+    const lines = readFileSync(file, "utf8").split("\n");
+    lines.forEach((text, index) => {
+      if (/["'][^"']*wmds\/styles\.css["']/.test(text) && !ignored(lines, index, "styles-with-tailwind")) {
+        report(
+          file,
+          index + 1,
+          "styles-with-tailwind",
+          "error",
+          `the prebuilt styles.css next to the app's own Tailwind (${path.relative(cwd, tailwindEntry)}) — its responsive classes lose to the app's base ones; drop this import and add @import "@thewhatmatters/wmds/theme.css" after @import "tailwindcss"`,
+        );
+      }
+    });
   }
 }
 

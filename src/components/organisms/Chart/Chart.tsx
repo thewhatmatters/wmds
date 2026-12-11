@@ -467,6 +467,7 @@ export {
   isChartCartesianSeriesDefined,
   resolveChartCartesianGapKeys,
   resolveChartCartesianNoData,
+  resolveChartCartesianYDomain,
 } from "./ChartCartesian";
 export type {
   ChartCartesianDefinedSegment,
@@ -478,6 +479,7 @@ export type {
   ChartCartesianNoDataProp,
   ChartCartesianPoint,
   ChartCartesianProps,
+  ChartCartesianYDomain,
 } from "./ChartCartesian";
 export { ChartLoading, ChartLegend, ChartRankedBars, ChartUnitGrid, ChartDistributionStrip, ChartHeatmap, ChartTooltipContent };
 export type { ChartLoadingLayoutClassName, ChartLoadingProps } from "./ChartLoading";

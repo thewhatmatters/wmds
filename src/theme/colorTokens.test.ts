@@ -75,6 +75,21 @@ describe("colour tokens", () => {
     expect(colors.indexOf(STUDIO)).toBeGreaterThan(colors.indexOf(DARK));
   });
 
+  it("a kit theme on any element re-derives the mixed roles from its own values (light block lists every kit theme)", () => {
+    expect(colors).toContain('[data-theme="soft"],\n[data-theme="studio"],\n[data-theme="report"],\n:root,\n[data-theme="light"] {');
+    expect(state).toContain('[data-theme="soft"],\n[data-theme="report"],\n:root,\n[data-theme="light"] {');
+    // The field, the brand tint and the skeleton are mixes in the light block, so they follow a wrapper's theme.
+    expect(block(colors, LIGHT)).toContain("--color-field: var(--color-primary);");
+    // Each kit block comes after the light and dark blocks, so its own values win.
+    for (const kit of [SOFT, STUDIO, REPORT]) expect(colors.indexOf(kit)).toBeGreaterThan(colors.indexOf(DARK));
+  });
+
+  it("soft's dark card (inverse tone) is its warm ink, and its text reads at AA", () => {
+    const surface = token(SOFT, "brand-surface");
+    expect(surface).toBe("#2a241c");
+    expect(contrastRatio(token(SOFT, "on-brand-surface"), surface)).toBeGreaterThanOrEqual(7);
+  });
+
   it("a field's placeholder on a band is the band's muted ink, never the faint disabled mix", () => {
     const tones = block(colors, '[data-tone="inverse"],\n[data-tone="field"] {');
     expect(tones).toContain("--color-text-placeholder: var(--tone-muted);");

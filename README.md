@@ -33,7 +33,7 @@ Dark mode is `data-theme="dark"` on any ancestor. A client's brand is a short `b
 ## What's included
 
 - **70+ components** — atoms, molecules and organisms, from Button and Input to SiteNav, AppShell, Carousel, Chart and IntakeModal. Full list under [Status](#status).
-- **Tailwind v4 theme** — colour roles with dark mode, a type scale, motion tiers, a page grid and Geist fonts, as one `styles.css` or a `theme.css` for your own Tailwind build.
+- **Tailwind v4 theme** — colour roles with dark mode, a type scale, motion tiers, a page grid and Geist fonts, as one `styles.css` for an app without Tailwind, or a `theme.css` to import after `@import "tailwindcss"` in an app with its own build (never both: [CONSUMING.md → Wire up styles](CONSUMING.md#wire-up-styles)).
 - **Brand kit** — an allow-listed set of CSS knobs (type, section colours, primary) that re-brands every component without forking it, with contrast kept in check.
 - **160+ copy-ready patterns** — every Storybook pattern's code ships in the package (`docs/patterns/`) and as a shadcn-style [`registry.json`](registry.json).
 - **`wmds-check`** — `npx wmds-check` audits an app in CI: raw controls and colours, missing labels, brand-kit contrast, and pasted patterns that drifted from the installed version.

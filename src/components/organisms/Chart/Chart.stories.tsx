@@ -282,6 +282,7 @@ Card.Header / Footer usually carry KPI copy; the chart mark sits in **Card.Body*
 - **Do** use **Skeleton** (**Components/Skeleton**) for initial page/card skeleton screens — mirror layout, then swap for **Chart.Loading** or live marks.
 - **Don't** use \`Chart.SegmentedBar\` for per-day or per-week strips — ticks are not calendar buckets.
 - **Do** use **Chart.Cartesian** hairline defaults — 1.5px stroke, light area fill, solid horizontal grid + dashed vertical columns at x-axis ticks; y-axis \`chartFormatAxisValue\` or \`yTickFormat\`; pass \`verticalGrid={false}\` only when columns add noise.
+- **Do** fit the axis to a level that never nears 0 (followers) with \`yDomain=\"data\"\` (or fixed \`[min, max]\`); totals keep the default \`\"zero\"\`. Label monthly points with \`xTickFormat\` and put a tick on every point with \`xTickValues\` so the last month shows.
 - **Do** pass \`null\` (not \`0\`) for missing Cartesian points — the series breaks and a hatched **No data** band covers the x-run (**Pattern — Cartesian no-data gaps**, ADR-0027).
 - **Don't** use in-series gaps when nothing in the window is plottable — that is a Card.Body empty Pattern (Insights **State — insufficient reach data**), not a full-plot hatch.
 - **Don't** use gaps for fetch chrome — **Skeleton** / **Chart.Loading**.
@@ -814,6 +815,39 @@ export const AreaSingleSeries: Story = {
       seriesKeys={["occupied"]}
       periodKind="month"
       aria-label="Occupied units over time"
+    />
+  ),
+};
+
+const followerHistoryData = [14_100, 14_600, 15_100, 15_600, 16_200, 17_300, 18_400].map((followers, index) => ({
+  date: new Date(2026, 5 + index, 1),
+  followers,
+}));
+const followerToneConfig = chartSeriesConfigFromTone("followers", "Followers", "primary");
+const monthLabel = new Intl.DateTimeFormat("en-US", { month: "short" });
+
+export const CartesianMonthlyLevel: Story = {
+  name: "Reference — monthly level (fitted axis, month ticks)",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "A level that never nears 0 (followers on the 1st of each month). `yDomain=\"data\"` fits the axis to the values so the growth fills the plot; `xTickValues` puts a tick on every point, last month included; `xTickFormat` reads them as months (\"Jun\", not \"Jun 1\"). Defaults: `yDomain=\"zero\"`, about six scale-chosen ticks, month and day labels.",
+      },
+    },
+  },
+  render: () => (
+    <Chart.Cartesian
+      className="max-w-lg"
+      data={followerHistoryData}
+      config={followerToneConfig}
+      seriesKeys={["followers"]}
+      periodKind="month"
+      yDomain="data"
+      xTickValues={followerHistoryData.map((point) => point.date)}
+      xTickFormat={(date) => monthLabel.format(date)}
+      animate="none"
+      aria-label="Followers on the 1st of each month"
     />
   ),
 };

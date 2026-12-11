@@ -6,6 +6,7 @@ import { LinearGradient } from "@visx/gradient";
 import { Group } from "@visx/group";
 import { ParentSize } from "@visx/responsive";
 import { scaleLinear, scaleTime } from "@visx/scale";
+import { resolveChartCartesianYDomain, type ChartCartesianYDomain } from "./chartCartesianDomain";
 import { AreaClosed, LinePath } from "@visx/shape";
 import { line } from "@visx/vendor/d3-shape";
 import { useTooltip, useTooltipInPortal } from "@visx/tooltip";
@@ -94,6 +95,9 @@ export {
   resolveChartCartesianNoData,
 } from "./chartCartesianGaps";
 
+export type { ChartCartesianYDomain } from "./chartCartesianDomain";
+export { resolveChartCartesianYDomain } from "./chartCartesianDomain";
+
 /** Layout-only — width, min-height in dashboard grids. */
 export type ChartCartesianLayoutClassName = string;
 
@@ -121,6 +125,18 @@ export interface ChartCartesianProps {
   verticalGrid?: boolean;
   /** Y-axis tick labels — default locale-aware integers / compact 10k+. */
   yTickFormat?: (value: number) => string;
+  /**
+   * Y-axis range: `"zero"` (default, 0 to the top value), `"data"` (the values' own range, padded — followers, a
+   * level that never nears 0), or fixed `[min, max]`.
+   */
+  yDomain?: ChartCartesianYDomain;
+  /** X-axis tick labels — default `Jul 1` (month and day; month only when `periodKind="year"`). Monthly points: `(date) => format(date, { month: "short" })`. */
+  xTickFormat?: (date: Date) => string;
+  /**
+   * X-axis tick dates. Default: about six evenly spaced dates chosen by the scale, which may skip the last point.
+   * Pass the points' own dates (`data.map((point) => point.date)`) to label every point, first and last included.
+   */
+  xTickValues?: Date[];
   className?: ChartCartesianLayoutClassName;
   children?: ReactNode;
 }
@@ -128,23 +144,6 @@ export interface ChartCartesianProps {
 function defaultYAccessor(point: ChartCartesianPoint, key: string): number {
   const value = point[key];
   return isChartCartesianNumber(value) ? value : Number.NaN;
-}
-
-function resolveYMax(
-  data: ChartCartesianPoint[],
-  seriesKeys: string[],
-  yAccessor: (point: ChartCartesianPoint, key: string) => number,
-): number {
-  let max = 0;
-  for (const point of data) {
-    for (const key of seriesKeys) {
-      const value = yAccessor(point, key);
-      if (Number.isFinite(value)) {
-        max = Math.max(max, value);
-      }
-    }
-  }
-  return max <= 0 ? 1 : max * 1.08;
 }
 
 function ChartCartesianInner({
@@ -162,6 +161,9 @@ function ChartCartesianInner({
   animateEnter,
   verticalGrid,
   yTickFormat,
+  yDomain,
+  xTickFormat,
+  xTickValues,
   children,
   TooltipInPortal,
 }: ChartCartesianProps & {
@@ -197,11 +199,11 @@ function ChartCartesianInner({
   const yScale = useMemo(
     () =>
       scaleLinear<number>({
-        domain: [0, resolveYMax(data, keys, yAccessor!)],
+        domain: resolveChartCartesianYDomain(data, keys, yAccessor!, yDomain),
         range: [innerHeight, 0],
         nice: true,
       }),
-    [data, innerHeight, keys, yAccessor],
+    [data, innerHeight, keys, yAccessor, yDomain],
   );
 
   const gapBands = useMemo(
@@ -249,6 +251,8 @@ function ChartCartesianInner({
       animateEnter,
       verticalGrid,
       yTickFormat,
+      xTickFormat,
+      xTickValues,
       noDataLabel: noDataResolved.label,
       gapBands,
     }),
@@ -257,6 +261,8 @@ function ChartCartesianInner({
       animateEnter,
       verticalGrid,
       yTickFormat,
+      xTickFormat,
+      xTickValues,
       config,
       data,
       gapBands,
@@ -324,6 +330,9 @@ export function ChartCartesian({
   animate = "initial",
   verticalGrid = true,
   yTickFormat,
+  yDomain,
+  xTickFormat,
+  xTickValues,
   className,
   children,
   "aria-label": ariaLabel = "Time series chart",
@@ -356,6 +365,9 @@ export function ChartCartesian({
               animateEnter={shouldEnter}
               verticalGrid={verticalGrid}
               yTickFormat={yTickFormat}
+              yDomain={yDomain}
+              xTickFormat={xTickFormat}
+              xTickValues={xTickValues}
               TooltipInPortal={TooltipInPortal}
             >
               {children}
@@ -382,7 +394,7 @@ const cartesianGridColumnProps = {
 };
 
 export function ChartCartesianGrid() {
-  const { yScale, innerWidth, innerHeight, verticalGrid, xScale } = useChartCartesian();
+  const { yScale, innerWidth, innerHeight, verticalGrid, xScale, xTickValues } = useChartCartesian();
 
   return (
     <>
@@ -392,6 +404,7 @@ export function ChartCartesianGrid() {
           scale={xScale}
           height={innerHeight}
           numTicks={CARTESIAN_X_TICK_COUNT}
+          tickValues={xTickValues}
           {...cartesianGridColumnProps}
         />
       ) : null}
@@ -400,20 +413,21 @@ export function ChartCartesianGrid() {
 }
 
 export function ChartCartesianAxisBottom() {
-  const { xScale, innerHeight, periodKind } = useChartCartesian();
+  const { xScale, innerHeight, periodKind, xTickFormat, xTickValues } = useChartCartesian();
 
   return (
     <AxisBottom
       top={innerHeight}
       scale={xScale}
       numTicks={CARTESIAN_X_TICK_COUNT}
+      tickValues={xTickValues}
       stroke={chartUiTokens.axis}
       tickStroke={chartUiTokens.axis}
       hideTicks
       hideAxisLine
       tickFormat={(value) => {
         const date = value instanceof Date ? value : new Date(value.valueOf());
-        return chartFormatAxisDateLabel(date, periodKind);
+        return xTickFormat ? xTickFormat(date) : chartFormatAxisDateLabel(date, periodKind);
       }}
       tickLabelProps={(_value, index, ticks) => ({
         fill: chartUiTokens.tooltipMuted,

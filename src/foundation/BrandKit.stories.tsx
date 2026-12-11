@@ -23,7 +23,7 @@ A **brand kit** is the small set of allow-listed variables an app sets in \`bran
 | \`--font-family-heading\` | Geist | \`type-heading-*\`, and display when \`--font-display\` is unset |
 | \`--font-display\` | unset (the heading face) | every \`type-display-*\` step |
 | \`--font-display-weight\` / \`-tracking\` / \`-case\` | each step's own | every display step: a one-weight or all-caps face |
-| \`--font-serif\` | system serif | a slot to point the two faces at |
+| \`--font-serif\` | Geist Serif (400 only) | a slot to point the two faces at |
 | \`--text-display-hero-size\` | \`clamp(3.5rem, 16vw, 16rem)\` | \`type-display-hero\` |
 | \`--color-primary\` / \`--color-on-primary\` | slate | primary controls, focus ring |
 | \`--color-brand-surface\` / \`--color-on-brand-surface\` (+ \`-muted\`) | navy / white | **Band** \`tone="inverse"\` |

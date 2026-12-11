@@ -19,13 +19,13 @@ const meta = {
     docs: {
       description: {
         component: `
-A theme is one \`data-theme\` value on \`<html>\` (or on any wrapper). Every theme uses the same role names in **\`src/theme/colors.css\`**, so every component re-skins with no \`className\`.
+A theme is one \`data-theme\` value on \`<html>\` or on any wrapper (the roles mixed from others are worked out again on that wrapper). Every theme uses the same role names in **\`src/theme/colors.css\`**, so every component re-skins with no \`className\`.
 
 | \`data-theme\` | Scheme | What it is |
 |---|---|---|
 | none / \`light\` | light | The WMDS default. |
 | \`dark\` | dark | The same roles, dark values. |
-| \`soft\` | light | Warm paper. PitchKit kit theme **Paper**. |
+| \`soft\` | light | Warm paper, display steps in Geist Serif at 400. Its dark card (\`Card tone=\"inverse\"\`) is the warm ink, not the navy. PitchKit kit theme **Paper**. |
 | \`studio\` | dark | Deep ink page, filled cards with no stroke and a 20px corner, one amber for actions, marks and the field (\`Card tone="field"\` is the amber rates card, with an ink button). Display steps set tight (\`--font-display-tracking: -0.03em\`). Takes every dark value it does not set (status, chart, shadows, hovers). |
 | \`report\` | light | Flat white page, square surfaces ruled by a hairline instead of a shadow, ink actions, one red accent (\`--color-brand\`, \`--color-chart-categorical-1\`). Display steps in Geist Mono at regular weight. |
 
