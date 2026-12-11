@@ -5,14 +5,15 @@
 
 /**
  * The pill: an inline run (not inline-flex), so it sits on the text's baseline and punctuation right
- * after it never wraps away. Fill is the text colour at 4% (8% in dark, where 4% disappears).
+ * after it never wraps away. Fill is the text colour at 4% (8% in dark and studio, where 4% disappears).
  * If a long pill wraps, it splits like text (the default `box-decoration-break: slice`): the padding stays at
  * its two ends, so a wrapped pill can't overflow the line by its padding.
  */
 export const inlinePillClasses =
   "group/inline-pill relative rounded-full bg-[color-mix(in_srgb,var(--color-text-primary)_4%,transparent)] " +
   "py-0 pr-[0.32em] pl-[1.3em] " +
-  "[[data-theme=dark]_&]:bg-[color-mix(in_srgb,var(--color-text-primary)_8%,transparent)]";
+  "[[data-theme=dark]_&]:bg-[color-mix(in_srgb,var(--color-text-primary)_8%,transparent)] " +
+  "[[data-theme=studio]_&]:bg-[color-mix(in_srgb,var(--color-text-primary)_8%,transparent)]";
 
 /** Without a picture, the left padding matches the right. */
 export const inlinePillNoMediaClasses = "pl-[0.32em]";

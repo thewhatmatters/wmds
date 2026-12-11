@@ -41,6 +41,7 @@
   --color-success-focus-ring: color-mix(in oklch, var(--color-success) 70%, transparent);
 }
 
+[data-theme="studio"],
 [data-theme="dark"] {
   --color-ghost-foreground: var(--color-text-primary);
 

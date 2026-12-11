@@ -179,7 +179,7 @@ export function Chip({
         data-size={size}
       >
         {showIcon && icon ? <ChipLeadingIcon size={size} icon={icon} /> : null}
-        <span className="truncate">{children}</span>
+        <span className="min-w-0">{children}</span>
         <IconButton
           inset
           size={size}

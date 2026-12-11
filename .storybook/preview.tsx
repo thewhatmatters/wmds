@@ -23,17 +23,18 @@ function PreviewShell({
   const wmdsLayout = parameters.wmdsLayout ?? "centered";
   const isFullscreen = wmdsLayout === "fullscreen";
   const isPadded = wmdsLayout === "padded";
-  const isDark = globals.theme === "dark";
+  /** `light` is the bare root; every other toolbar theme is a `data-theme` value (colors.css). */
+  const theme = globals.theme && globals.theme !== "light" ? globals.theme : undefined;
   const look = globals.look === "terminal" ? "terminal" : undefined;
 
   /** Sync toolbar theme to :root so autodocs preview chrome picks up token swaps. */
   useEffect(() => {
-    if (isDark) {
-      document.documentElement.dataset.theme = "dark";
+    if (theme) {
+      document.documentElement.dataset.theme = theme;
     } else {
       document.documentElement.removeAttribute("data-theme");
     }
-  }, [isDark]);
+  }, [theme]);
 
   /** Toolbar look (default or terminal) on :root, beside the theme; see src/theme/looks/. */
   useEffect(() => {
@@ -58,7 +59,7 @@ function PreviewShell({
   return (
     <MotionConfig reducedMotion="user">
       <div
-        data-theme={isDark ? "dark" : undefined}
+        data-theme={theme}
         className={[
           "bg-body text-fg font-sans w-full",
           viewMode === "story" ? storyShellClass : docsShellClass,
@@ -73,7 +74,7 @@ function PreviewShell({
 const preview: Preview = {
   globalTypes: {
     theme: {
-      description: "Light or dark token set",
+      description: "Token set: light, dark, or a PitchKit kit theme (soft, studio, report)",
       defaultValue: "light",
       toolbar: {
         title: "Theme",
@@ -81,6 +82,9 @@ const preview: Preview = {
         items: [
           { value: "light", title: "Light", icon: "sun" },
           { value: "dark", title: "Dark", icon: "moon" },
+          { value: "soft", title: "Soft (kit)" },
+          { value: "studio", title: "Studio (kit)" },
+          { value: "report", title: "Report (kit)" },
         ],
         dynamicTitle: true,
       },

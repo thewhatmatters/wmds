@@ -184,6 +184,22 @@ That entry brings the tokens, the fonts, the collapse utilities, and an `@source
 
 Toggle on any ancestor — same token names, values from `colors.css`.
 
+## Kit themes (soft, studio, report)
+
+Three fixed looks for a page an app's user chooses (the PitchKit kit), set the same way:
+
+```tsx
+<html data-theme={kitTheme /* "soft" | "studio" | "report" */}>
+```
+
+| `data-theme` | Scheme | Look |
+|---|---|---|
+| `soft` | light | Warm paper. |
+| `studio` | dark | Deep ink page, filled cards with no stroke and a 20px corner, amber actions and marks. `Card tone="field"` is an amber card with an ink button. Every dark value it doesn't set (status, chart, shadows) comes from `dark`. |
+| `report` | light | Flat white page, square surfaces ruled by a hairline (no shadows), ink actions, one red accent: `--color-brand` and the first chart colour (`border-brand` for a rule over a card). Display steps in Geist Mono at regular weight. |
+
+A kit theme replaces light or dark: it does not follow the viewer's setting. Same token names, so no component takes a `className` to re-theme. See **Foundations → Themes**.
+
 ## Grid spine (page layout)
 
 WMDS ships a Müller-Brockmann **app** grid (`--profile=app`): column-line + 8px baseline, relaxed rows. Tokens live in **`src/theme/grid.css`** and are included in `@thewhatmatters/wmds/styles.css` (and `theme.css` → `grid.css`).

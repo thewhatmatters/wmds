@@ -188,16 +188,18 @@
   --ease-out-expo: var(--ease-out-expo);
 }
 
+[data-theme="studio"],
 [data-theme="dark"] {
   --shadow-inset-highlight: inset 0 1px 0 rgb(255 255 255 / 14%);
 }
 
 /**
- * Ruled footer field. Light and soft themes use `bg-body`.
+ * Ruled footer field. Light, soft and report themes use `bg-body`; studio follows dark.
  * Brand navy on the dark body is under 3:1, so the dark theme keeps the
  * light on-brand surface, and its brand ink stays the deep navy (`--color-brand-surface`):
  * the lifted dark brand is for dark grounds, not white.
  */
+[data-theme="studio"] .footer-reveal-ruled-field,
 [data-theme="dark"] .footer-reveal-ruled-field {
   --color-brand: var(--color-brand-surface);
   background-color: var(--color-on-brand);
