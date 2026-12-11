@@ -1,8 +1,9 @@
 /**
  * WMDS color sheet — Astryx-aligned semantic roles.
  * Light defaults on :root; dark swaps the same names under [data-theme="dark"].
- * PitchKit kit appearances: [data-theme="soft"] (warm paper), [data-theme="studio"] (deep ink, amber; a dark theme)
- * and [data-theme="report"] (flat white, square, one red) — same role names, their own values.
+ * PitchKit kit appearance also uses [data-theme="soft"] — same role names, warmer paper.
+ * PitchKit kit themes: [data-theme="paper"] (soft's paper, warm ink dark card, Geist Serif display),
+ * [data-theme="studio"] (deep ink, amber; a dark theme) and [data-theme="report"] (flat white, square, one red).
  * Reference: https://astryx.atmeta.com/docs/color
  *
  * Surface hierarchy: body → surface → card → popover.
@@ -10,14 +11,14 @@
  * Brand actions: primary / on-primary (WhatMatters — separate from accent).
  */
 /*
- * Kit themes (soft, studio, report) list here too, first, so a kit theme set on any element (a page wrapper, not
+ * Kit themes (paper, studio, report) list here too, first, so a kit theme set on any element (a page wrapper, not
  * only <html>) re-derives every role that is mixed from another (`--color-field` from the primary, the brand tint,
  * the skeleton…) from its own values. Without it those mixes are worked out once on :root, with the light primary,
  * and the wrapper inherits the result: an amber studio field card painted slate (PitchKit, 2026-12-11). Their own
  * blocks, later in this file, then replace the light values. A kit theme owns its palette, so a brand kit set on
  * :root does not reach inside it.
  */
-[data-theme="soft"],
+[data-theme="paper"],
 [data-theme="studio"],
 [data-theme="report"],
 :root,
@@ -337,6 +338,7 @@
  * PitchKit public-kit appearance — not a new semantic role set.
  * Same --color-* names as light, remapped to a warmer paper floor.
  */
+[data-theme="paper"],
 [data-theme="soft"] {
   --color-background-body: #f3eee6;
   --color-background-surface: #fffaf4;
@@ -368,12 +370,19 @@
   --card-glass-tint-default: 70%;
 
   --color-skeleton: color-mix(in srgb, var(--color-text-primary) 8%, var(--color-background-muted));
+}
 
-  /* Paper's dark card (`Card tone="inverse"`, `Band tone="inverse"`) is the warm ink, not the WhatMatters navy. */
+/**
+ * Paper — PitchKit public-kit theme: soft's warm paper (it shares soft's block above), plus a dark card in the warm
+ * ink rather than the WhatMatters navy (`Card tone="inverse"`, `Band tone="inverse"`) and Geist Serif display steps.
+ * Soft itself is unchanged, so apps on soft keep the navy and Geist.
+ */
+[data-theme="paper"] {
+  color-scheme: light;
   --color-brand-surface: #2a241c;
   --color-on-brand-surface: #fffaf4;
 
-  /* Paper's display face: Geist Serif, which ships one weight. */
+  /* Geist Serif ships one weight. */
   --font-display: var(--font-serif);
   --font-display-weight: 400;
   --font-display-tracking: -0.01em;

@@ -74,7 +74,7 @@ function PreviewShell({
 const preview: Preview = {
   globalTypes: {
     theme: {
-      description: "Token set: light, dark, or a PitchKit kit theme (soft, studio, report)",
+      description: "Token set: light, dark, or a PitchKit kit theme (soft, paper, studio, report)",
       defaultValue: "light",
       toolbar: {
         title: "Theme",
@@ -83,6 +83,7 @@ const preview: Preview = {
           { value: "light", title: "Light", icon: "sun" },
           { value: "dark", title: "Dark", icon: "moon" },
           { value: "soft", title: "Soft (kit)" },
+          { value: "paper", title: "Paper (kit)" },
           { value: "studio", title: "Studio (kit)" },
           { value: "report", title: "Report (kit)" },
         ],

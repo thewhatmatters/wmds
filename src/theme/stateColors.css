@@ -3,7 +3,7 @@
  * Overlay tints follow Astryx; primary/destructive use color-mix for hover/active.
  */
 /* Light kit themes re-derive the hovers from their own primary when set below <html> (colors.css). */
-[data-theme="soft"],
+[data-theme="paper"],
 [data-theme="report"],
 :root,
 [data-theme="light"] {

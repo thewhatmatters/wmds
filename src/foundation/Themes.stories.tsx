@@ -25,7 +25,8 @@ A theme is one \`data-theme\` value on \`<html>\` or on any wrapper (the roles m
 |---|---|---|
 | none / \`light\` | light | The WMDS default. |
 | \`dark\` | dark | The same roles, dark values. |
-| \`soft\` | light | Warm paper, display steps in Geist Serif at 400. Its dark card (\`Card tone=\"inverse\"\`) is the warm ink, not the navy. PitchKit kit theme **Paper**. |
+| \`soft\` | light | Warm paper. |
+| \`paper\` | light | Soft's warm paper, display steps in Geist Serif at 400, and a dark card (\`Card tone=\"inverse\"\`) in the warm ink, not the navy. PitchKit kit theme **Paper**. |
 | \`studio\` | dark | Deep ink page, filled cards with no stroke and a 20px corner, one amber for actions, marks and the field (\`Card tone="field"\` is the amber rates card, with an ink button). Display steps set tight (\`--font-display-tracking: -0.03em\`). Takes every dark value it does not set (status, chart, shadows, hovers). |
 | \`report\` | light | Flat white page, square surfaces ruled by a hairline instead of a shadow, ink actions, one red accent (\`--color-brand\`, \`--color-chart-categorical-1\`). Display steps in Geist Mono at regular weight. |
 
@@ -42,7 +43,8 @@ type Story = StoryObj<typeof meta>;
 const themes = [
   { id: "light", label: "Light" },
   { id: "dark", label: "Dark" },
-  { id: "soft", label: "Soft (Paper)" },
+  { id: "soft", label: "Soft" },
+  { id: "paper", label: "Paper" },
   { id: "studio", label: "Studio" },
   { id: "report", label: "Report" },
 ] as const;
@@ -106,7 +108,7 @@ export function ThemeSpecimen({ theme, label }: { theme: ThemeId; label: string 
       </Card>
       <Card
         padding="md"
-        tone={theme === "studio" ? "field" : theme === "soft" ? "inverse" : "default"}
+        tone={theme === "studio" ? "field" : theme === "paper" ? "inverse" : "default"}
         className={theme === "report" ? "border-t-[3px] border-brand" : undefined}
       >
         <div className="flex flex-col gap-4">

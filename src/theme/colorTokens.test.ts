@@ -16,6 +16,7 @@ const token = (scope: string, name: string) =>
 const LIGHT = ':root,\n[data-theme="light"] {';
 const DARK = '[data-theme="dark"] {';
 const SOFT = '[data-theme="soft"] {';
+const PAPER = '[data-theme="paper"] {';
 const STUDIO = '[data-theme="studio"] {';
 const REPORT = '[data-theme="report"] {';
 
@@ -76,18 +77,21 @@ describe("colour tokens", () => {
   });
 
   it("a kit theme on any element re-derives the mixed roles from its own values (light block lists every kit theme)", () => {
-    expect(colors).toContain('[data-theme="soft"],\n[data-theme="studio"],\n[data-theme="report"],\n:root,\n[data-theme="light"] {');
-    expect(state).toContain('[data-theme="soft"],\n[data-theme="report"],\n:root,\n[data-theme="light"] {');
+    expect(colors).toContain('[data-theme="paper"],\n[data-theme="studio"],\n[data-theme="report"],\n:root,\n[data-theme="light"] {');
+    expect(state).toContain('[data-theme="paper"],\n[data-theme="report"],\n:root,\n[data-theme="light"] {');
     // The field, the brand tint and the skeleton are mixes in the light block, so they follow a wrapper's theme.
     expect(block(colors, LIGHT)).toContain("--color-field: var(--color-primary);");
     // Each kit block comes after the light and dark blocks, so its own values win.
-    for (const kit of [SOFT, STUDIO, REPORT]) expect(colors.indexOf(kit)).toBeGreaterThan(colors.indexOf(DARK));
+    for (const kit of [SOFT, PAPER, STUDIO, REPORT]) expect(colors.indexOf(kit)).toBeGreaterThan(colors.indexOf(DARK));
   });
 
-  it("soft's dark card (inverse tone) is its warm ink, and its text reads at AA", () => {
-    const surface = token(SOFT, "brand-surface");
+  it("paper shares soft's page, and its dark card (inverse tone) is the warm ink at AA; soft keeps the navy", () => {
+    expect(colors).toContain('[data-theme="paper"],\n[data-theme="soft"] {');
+    expect(block(colors, SOFT)).not.toMatch(/--color-brand-surface|--font-display/);
+    expect(block(colors, PAPER)).toContain("--font-display: var(--font-serif);");
+    const surface = token(PAPER, "brand-surface");
     expect(surface).toBe("#2a241c");
-    expect(contrastRatio(token(SOFT, "on-brand-surface"), surface)).toBeGreaterThanOrEqual(7);
+    expect(contrastRatio(token(PAPER, "on-brand-surface"), surface)).toBeGreaterThanOrEqual(7);
   });
 
   it("a field's placeholder on a band is the band's muted ink, never the faint disabled mix", () => {

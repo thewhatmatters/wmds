@@ -27,7 +27,7 @@ export const KitThemesOnAWrapper: Story = {
           <Button role="primary">Work with Noor</Button>
         </Card>
       </div>
-      <div data-theme="soft" data-testid="soft" className="bg-body p-4">
+      <div data-theme="paper" data-testid="paper" className="bg-body p-4">
         <Card padding="md" tone="inverse">
           <p>Rates</p>
         </Card>
@@ -42,8 +42,8 @@ export const KitThemesOnAWrapper: Story = {
     expect(background(canvas.getByTestId("studio"))).toBe("rgb(18, 21, 27)");
     expect(background(canvas.getByTestId("studio").firstElementChild!)).toBe("rgb(242, 180, 109)");
     expect(background(canvas.getByRole("button", { name: "Work with Noor" }))).toBe("rgb(29, 20, 6)");
-    // Soft: the inverse card is the warm ink, not the WhatMatters navy.
-    expect(background(canvas.getByTestId("soft").firstElementChild!)).toBe("rgb(42, 36, 28)");
+    // Paper: the inverse card is the warm ink, not the WhatMatters navy.
+    expect(background(canvas.getByTestId("paper").firstElementChild!)).toBe("rgb(42, 36, 28)");
     // Report: the ink primary.
     expect(background(canvas.getByRole("button", { name: "Email Noor" }))).toBe("rgb(18, 18, 18)");
   },
