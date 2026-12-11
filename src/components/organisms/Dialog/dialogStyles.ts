@@ -62,8 +62,13 @@ export const dialogFooterActionsClasses = "flex shrink-0 items-center justify-en
  */
 export const overlayPanelChromeClasses = "flex min-h-0 flex-col overflow-hidden";
 
-/** Viewport cap for centered **Dialog** / **AlertDialog** panels. */
-export const overlayPanelMaxHeightClasses = "max-h-[min(85vh,100%)]";
+/**
+ * Viewport cap for centered **Dialog** / **AlertDialog** panels: 85% of the visible window, and never more than the
+ * window less the overlay's 1rem margin on each side. Both ends are viewport units so the cap always resolves: the
+ * old `min(85vh, 100%)` took 100% of a box with no set height, which computes to no cap at all, so a tall dialog
+ * grew past the window and pushed its footer (Save) off screen. `dvh` follows a phone's collapsing toolbars.
+ */
+export const overlayPanelMaxHeightClasses = "max-h-[min(85dvh,calc(100dvh-2rem))]";
 
 export const overlayPanelHeaderClasses = "shrink-0";
 
@@ -109,6 +114,8 @@ export const overlayPanelBodyScrollClasses = cn(
   dialogBodyCopyClasses,
   cardLayoutSectionInsetXClasses,
   "min-h-0 flex-1 overflow-y-auto overscroll-contain",
+  // Focusable only while it overflows (useOverflowsY): an inset ring, so the panel's edge doesn't clip it.
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring",
 );
 
 export const overlayPanelFooterClasses = cn(dialogFooterClasses, "shrink-0");
