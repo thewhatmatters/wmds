@@ -31,6 +31,7 @@ Modal overlay system — **Dialog** for general modals, **AlertDialog** for bloc
 |---------|-----------|--------|
 | **General modal** | \`Dialog\` + \`Dialog.Content\` | Card shell, optional close, scrim dismiss |
 | **Blocking confirm** | \`AlertDialog\` | Cancel + confirm footer; scrim dismiss off by default |
+| **Confirm button size** | \`AlertDialog buttonSize\` | \`md\` (default) — 44px Cancel and confirm, the touch-target minimum; \`sm\` (36px) only in a desktop-only tool |
 | **Destructive confirm** | \`AlertDialog confirmRole="destructive"\` | Irreversible actions |
 | **Typed confirmation** | \`AlertDialog\` + \`children\` (an **Input**) + \`confirmDisabled\` | \`children\` renders between the description and the actions, outside the description; the field's \`label\` takes markup |
 | **Form in modal** | \`Dialog.Content\` + body children + footer actions | \`size="lg"\` for wider forms |
@@ -61,6 +62,7 @@ AlertDialog — same overlay + compact sm panel
 - **Do** use **AlertDialog** for irreversible or high-stakes confirms — not a generic **Dialog** with two buttons.
 - **Do** compose footer actions from **Button** \`role="secondary"\` + \`primary\` / \`destructive\`.
 - **Do** keep \`dismissOnBackdrop={false}\` on blocking alerts — users must choose an action.
+- **Don't** shrink **AlertDialog**'s buttons with \`className\` or restyle them up to 44px — the default \`buttonSize="md"\` is 44px.
 - **Don't** hand-roll portal/scrim/focus — use **Dialog** / **AlertDialog**.
 - **Do** put page links that must stay reachable under a dialog with no close (\`showClose={false}\`, no scrim or Escape dismiss) in **Dialog.Outside** — never in the inert page behind it.
         `.trim(),

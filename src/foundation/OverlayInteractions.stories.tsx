@@ -403,3 +403,49 @@ export const AlertDialogTypedConfirmation: Story = {
     });
   },
 };
+
+/** The dialog has faded in, so the a11y scan after the play sees it at rest. */
+async function settledAlert() {
+  const dialog = await queryPortal().findByRole("alertdialog");
+  await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"));
+}
+
+function AlertDialogSizes({ buttonSize }: { buttonSize?: "sm" | "md" }) {
+  return (
+    <AlertDialog
+      open
+      onOpenChange={() => undefined}
+      title="Discard draft?"
+      description="Your changes will be lost."
+      confirmLabel="Discard"
+      confirmRole="destructive"
+      buttonSize={buttonSize}
+      onConfirm={() => undefined}
+    />
+  );
+}
+
+export const AlertDialogButtonsMeetTarget: Story = {
+  name: "AlertDialog — cancel and confirm are 44px tall by default; buttonSize sm is 36px",
+  render: () => <AlertDialogSizes />,
+  play: async () => {
+    const cancel = await queryPortal().findByRole("button", { name: "Cancel" });
+    await settledAlert();
+    const confirm = queryPortal().getByRole("button", { name: "Discard" });
+    for (const button of [cancel, confirm]) {
+      expect(button).toHaveAttribute("data-size", "md");
+      expect(button.offsetHeight).toBeGreaterThanOrEqual(44);
+    }
+  },
+};
+
+export const AlertDialogButtonsSmall: Story = {
+  name: "AlertDialog — buttonSize sm keeps the 36px buttons",
+  render: () => <AlertDialogSizes buttonSize="sm" />,
+  play: async () => {
+    const cancel = await queryPortal().findByRole("button", { name: "Cancel" });
+    await settledAlert();
+    expect(cancel).toHaveAttribute("data-size", "sm");
+    expect(cancel.offsetHeight).toBe(36);
+  },
+};
