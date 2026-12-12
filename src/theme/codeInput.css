@@ -1,0 +1,86 @@
+/**
+ * CodeInput without JavaScript — the row is `code-input-row`; its one real `<input>` lies over the drawn cells.
+ *
+ * Hydrated (`data-ready` on the row): the input is invisible and the cells draw its value.
+ * Before hydration the cells can't draw what is typed, so the input shows as a plain field in the cells'
+ * box — whenever it holds focus or a value, and always with scripting off. Nothing moves when the cells
+ * take over; with JS on and the field untouched, nothing changes at all.
+ *
+ * The `--code-input-*` switches are set only in those plain states; unset, every one falls back to the
+ * invisible input.
+ */
+@utility code-input-row {
+  & > input {
+    color: var(--code-input-ink, transparent);
+    caret-color: var(--code-input-ink, transparent);
+    background-color: var(--code-input-ground, transparent);
+    border: 1px solid var(--code-input-edge, transparent);
+    border-radius: var(--radius-control-box);
+    box-shadow: var(--code-input-shadow, none);
+    outline: none;
+    outline-offset: 2px;
+    font-size: 1.625rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.3em;
+    text-indent: 0.3em;
+    text-align: center;
+  }
+
+  & > input::selection {
+    color: var(--code-input-ink, transparent);
+    background-color: var(--code-input-selection, transparent);
+  }
+
+  & > input[aria-invalid="true"] {
+    border-color: var(--code-input-edge-error, transparent);
+    background-color: var(--code-input-ground-error, transparent);
+    box-shadow: var(--code-input-shadow-error, none);
+  }
+
+  & > input:read-only {
+    color: var(--code-input-ink-muted, transparent);
+  }
+
+  & > input:disabled {
+    opacity: 0.7;
+  }
+
+  & > input:focus-visible {
+    outline: var(--code-input-focus, none);
+  }
+
+  & > [data-code-group],
+  & > [data-code-divider] {
+    visibility: var(--code-input-cells, visible);
+  }
+
+  &:not([data-ready]):has(> input:focus),
+  &:not([data-ready]):has(> input:not(:placeholder-shown)) {
+    --code-input-ink: var(--color-text-primary);
+    --code-input-ink-muted: var(--color-text-secondary);
+    --code-input-ground: var(--color-background-surface);
+    --code-input-edge: var(--color-border-control);
+    --code-input-shadow: var(--shadow-raised);
+    --code-input-edge-error: var(--color-error);
+    --code-input-ground-error: var(--color-error-muted);
+    --code-input-shadow-error: inset 0 0 0 1px var(--color-error);
+    --code-input-selection: var(--color-fill-selected);
+    --code-input-focus: 2px solid var(--color-focus-ring);
+    --code-input-cells: hidden;
+  }
+
+  @media (scripting: none) {
+    --code-input-ink: var(--color-text-primary);
+    --code-input-ink-muted: var(--color-text-secondary);
+    --code-input-ground: var(--color-background-surface);
+    --code-input-edge: var(--color-border-control);
+    --code-input-shadow: var(--shadow-raised);
+    --code-input-edge-error: var(--color-error);
+    --code-input-ground-error: var(--color-error-muted);
+    --code-input-shadow-error: inset 0 0 0 1px var(--color-error);
+    --code-input-selection: var(--color-fill-selected);
+    --code-input-focus: 2px solid var(--color-focus-ring);
+    --code-input-cells: hidden;
+  }
+}

@@ -9,8 +9,12 @@ export type CodeInputSize = (typeof codeInputSizes)[number];
 /** Field stack: the cells, then the message. */
 export const codeInputRootClasses = "flex w-full min-w-0 flex-col gap-2";
 
-/** The row the real input covers. `w-fit` so the input's box is the cells' box. */
-export const codeInputRowClasses = "relative flex w-fit max-w-full items-center";
+/**
+ * The row the real input covers. `w-fit` so the input's box is the cells' box. `code-input-row` (theme)
+ * keeps the input invisible over the cells once hydrated, and shows it as a plain field in the same box
+ * before hydration (when it holds focus or a value) and with scripting off.
+ */
+export const codeInputRowClasses = "code-input-row relative flex w-fit max-w-full items-center";
 
 export const codeInputRowGapClasses: Record<CodeInputSize, string> = {
   md: "gap-2",
@@ -19,12 +23,12 @@ export const codeInputRowGapClasses: Record<CodeInputSize, string> = {
 };
 
 /**
- * The real input, laid over every cell: transparent text, no caret, no selection paint. It takes the
- * pointer, focus, typing, paste and one-time-code autofill. 16px so iOS doesn't zoom on focus.
+ * The real input, laid over every cell. It takes the pointer, focus, typing, paste and one-time-code
+ * autofill. Its ink, ground, edge and caret come from `code-input-row`: transparent over the cells, a
+ * plain field without JS. 26px digits, so iOS doesn't zoom on focus.
  */
 export const codeInputNativeClasses =
-  "absolute inset-0 z-10 m-0 size-full cursor-text appearance-none border-0 bg-transparent p-0 " +
-  "text-base text-transparent caret-transparent outline-none selection:bg-transparent selection:text-transparent " +
+  "absolute inset-0 z-10 m-0 size-full cursor-text appearance-none p-0 " +
   "disabled:cursor-not-allowed read-only:cursor-default " +
   // Password managers paint their own badge at the end of a field; keep it off the cells.
   "[&::-webkit-contacts-auto-fill-button]:hidden [&::-webkit-credentials-auto-fill-button]:hidden";

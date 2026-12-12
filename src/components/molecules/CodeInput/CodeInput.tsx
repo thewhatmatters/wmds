@@ -5,6 +5,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ChangeEvent,
   type FocusEvent,
   type PointerEvent,
@@ -102,6 +103,19 @@ export interface CodeInputProps {
   className?: CodeInputLayoutClassName;
 }
 
+function subscribeToNothing() {
+  return () => undefined;
+}
+
+/** `false` on the server and in the hydration render, `true` from the render after it. */
+function useHydrated(): boolean {
+  return useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
+}
+
 interface CodeSelection {
   start: number;
   end: number;
@@ -186,6 +200,33 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(function C
       readSelection();
     }
   }, [value, readSelection]);
+
+  /**
+   * Server HTML and no-JS: the row has no `data-ready`, so the real input shows as a plain field whenever
+   * it holds focus or a value (always, with scripting off — `code-input-row` in the theme). Once hydrated
+   * the cells take over in the same box. Digits typed before hydration are kept, and focus with them.
+   */
+  const hydrated = useHydrated();
+  // On mount — straight after hydration commits, before the cells take over and React writes the value
+  // back — keep what the browser holds: digits typed (or autofilled) into the server HTML, and focus.
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    if (input == null) return;
+    const typed = normalizeCodeDigits(input.value, maxLength);
+    if (typed !== value) {
+      // The caret goes after the kept digits once the stripped value is written back.
+      pendingCaret.current = typed.length;
+      if (!isControlled) setUncontrolled(typed);
+      onChange?.(typed);
+      if (completesCode(value, typed, length)) onComplete?.(typed);
+    }
+    if (document.activeElement === input) {
+      setFocused(true);
+      readSelection();
+    }
+    // Once, on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const raw = event.target.value;
@@ -274,7 +315,7 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(function C
 
     return [
       groupIndex > 0 ? (
-        <span key={`divider-${groupIndex}`} aria-hidden className={codeInputDividerClasses[size]} />
+        <span key={`divider-${groupIndex}`} aria-hidden data-code-divider="" className={codeInputDividerClasses[size]} />
       ) : null,
       <span
         key={`group-${groupIndex}`}
@@ -294,7 +335,11 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(function C
 
   return (
     <div className={cn(codeInputRootClasses, className)} data-status={status}>
-      <div className={cn(codeInputRowClasses, codeInputRowGapClasses[size])}>
+      <div
+        className={cn(codeInputRowClasses, codeInputRowGapClasses[size])}
+        data-code-row=""
+        data-ready={hydrated ? "" : undefined}
+      >
         {rendered}
         <input
           ref={setRefs}
@@ -308,6 +353,8 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(function C
           autoCorrect="off"
           autoCapitalize="off"
           value={value}
+          // Before hydration only: lets the theme tell an empty field from one that holds digits.
+          placeholder={hydrated ? undefined : " "}
           onChange={handleChange}
           onFocus={handleFocus}
           onBlur={handleBlur}

@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { CodeInput, type CodeInputProps } from "../components/molecules/CodeInput/CodeInput";
 import { Field } from "../components/molecules/Field/Field";
@@ -210,5 +212,117 @@ export const InsideField: Story = {
     const input = within(canvasElement).getByRole("textbox", { name: "Sign-in code" });
     const label = canvasElement.querySelector("label");
     expect(label?.htmlFor).toBe(input.id);
+  },
+};
+
+/** The sign-in form a server renders: a real form, so it posts without JavaScript. */
+function ServerForm() {
+  const [value, setValue] = useState("");
+  return (
+    <form action="#verify" method="post" className="w-[min(28rem,90vw)]">
+      <Field label="Sign-in code">
+        <CodeInput name="code" groups={[3, 3]} value={value} onChange={setValue} />
+      </Field>
+      <output data-testid="hydrated-value">{value}</output>
+    </form>
+  );
+}
+
+/** Server HTML in a fresh container, as a browser gets it before (or without) JavaScript. */
+function serverRender(canvasElement: HTMLElement) {
+  const container = document.createElement("div");
+  canvasElement.appendChild(container);
+  container.innerHTML = renderToString(<ServerForm />);
+  const row = container.querySelector<HTMLElement>("[data-code-row]")!;
+  const input = row.querySelector("input")!;
+  const groups = Array.from(row.querySelectorAll<HTMLElement>("[data-code-group], [data-code-divider]"));
+  return { container, row, input, groups };
+}
+
+function isPlainField(input: HTMLInputElement, groups: HTMLElement[]) {
+  return (
+    getComputedStyle(input).color !== "rgba(0, 0, 0, 0)" && groups.every((group) => getComputedStyle(group).visibility === "hidden")
+  );
+}
+
+function isCells(input: HTMLInputElement, groups: HTMLElement[]) {
+  return (
+    getComputedStyle(input).color === "rgba(0, 0, 0, 0)" && groups.every((group) => getComputedStyle(group).visibility === "visible")
+  );
+}
+
+function boxOf(element: HTMLElement) {
+  const { x, y, width, height } = element.getBoundingClientRect();
+  return { x, y, width, height };
+}
+
+async function hydrate(container: HTMLElement) {
+  const errors: unknown[] = [];
+  const root = hydrateRoot(container, <ServerForm />, {
+    onRecoverableError: (error) => errors.push(error),
+  });
+  await waitFor(() => expect(container.querySelector("[data-code-row]")).toHaveAttribute("data-ready"));
+  return { root, errors };
+}
+
+export const ServerHtmlUntouched: Story = {
+  name: "CodeInput — server HTML: cells at rest, nothing changes on hydrate",
+  render: () => <div />,
+  play: async ({ canvasElement }) => {
+    const { container, row, input, groups } = serverRender(canvasElement);
+    expect(row).not.toHaveAttribute("data-ready");
+    // Untouched, the server HTML already looks like the hydrated field: empty cells.
+    expect(isCells(input, groups)).toBe(true);
+    const before = boxOf(row);
+    const inputBefore = boxOf(input);
+
+    const { root, errors } = await hydrate(container);
+    expect(errors).toEqual([]);
+    const hydratedInput = container.querySelector("input")!;
+    expect(isCells(hydratedInput, groups)).toBe(true);
+    expect(boxOf(row)).toEqual(before);
+    expect(boxOf(hydratedInput)).toEqual(inputBefore);
+    expect(hydratedInput).not.toHaveAttribute("placeholder");
+    root.unmount();
+  },
+};
+
+export const ServerHtmlTyped: Story = {
+  name: "CodeInput — server HTML: a plain field to type in, cells take the digits on hydrate",
+  render: () => <div />,
+  play: async ({ canvasElement }) => {
+    const { container, row, input, groups } = serverRender(canvasElement);
+    const before = boxOf(row);
+
+    // Focus shows the real input as a plain field in the cells' box: visible text and caret.
+    input.focus();
+    await waitFor(() => expect(isPlainField(input, groups)).toBe(true));
+    expect(boxOf(input)).toEqual(boxOf(row));
+    await userEvent.keyboard("12a3");
+    // No React yet: the browser keeps what was typed (the form would post it as is).
+    expect(input).toHaveValue("12a3");
+    expect(getComputedStyle(input).caretColor).not.toBe("rgba(0, 0, 0, 0)");
+
+    // A value keeps it plain after blur, so the digits stay readable.
+    input.blur();
+    expect(isPlainField(input, groups)).toBe(true);
+    input.focus();
+
+    const { root, errors } = await hydrate(container);
+    expect(errors).toEqual([]);
+    const hydratedInput = container.querySelector("input")!;
+    // The cells take over in the same box, with the digits typed before hydration (stripped) and focus.
+    expect(boxOf(row)).toEqual(before);
+    await waitFor(() => expect(cellsText(container)).toBe("123"));
+    expect(hydratedInput).toHaveValue("123");
+    expect(within(container).getByTestId("hydrated-value")).toHaveTextContent("123");
+    expect(hydratedInput).toHaveFocus();
+    expect(isCells(hydratedInput, groups)).toBe(true);
+    await waitFor(() => expect(container.querySelector("[data-code-cell='3']")).toHaveAttribute("data-active", "true"));
+
+    await userEvent.keyboard("456");
+    expect(hydratedInput).toHaveValue("123456");
+    expect(cellsText(container)).toBe("123456");
+    root.unmount();
   },
 };
