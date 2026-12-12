@@ -421,7 +421,7 @@ export const AlertDialogSheetOnPhone: Story = {
   play: async () => {
     const dialog = await queryPortal().findByRole("alertdialog", { name: "Sign out?" });
     await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"));
-    const panel = dialog.firstElementChild as HTMLElement;
+    const panel = dialog.querySelector("footer")!.parentElement as HTMLElement;
     await waitFor(() => {
       const rect = panel.getBoundingClientRect();
       expect(Math.round(rect.bottom)).toBe(window.innerHeight);
@@ -448,7 +448,7 @@ export const AlertDialogSheetOnDesktop: Story = {
   play: async () => {
     const dialog = await queryPortal().findByRole("alertdialog", { name: "Sign out?" });
     await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"));
-    const panel = dialog.firstElementChild as HTMLElement;
+    const panel = dialog.querySelector("footer")!.parentElement as HTMLElement;
     const rect = panel.getBoundingClientRect();
     expect(rect.bottom).toBeLessThan(window.innerHeight - 16);
     expect(rect.width).toBeLessThan(window.innerWidth / 2);
