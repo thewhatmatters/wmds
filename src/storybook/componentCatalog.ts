@@ -86,6 +86,7 @@ export const componentCatalog: readonly ComponentCatalogEntry[] = [
   { name: "Checkbox", category: "Form controls", title: "Components/Checkbox/Checkbox", description: "Boolean toggle with label, description, and validation." },
   { name: "CheckboxGroup", category: "Form controls", title: "Components/Checkbox/CheckboxGroup", description: "Multi-select options with a group validation band." },
   { name: "Chip", category: "Form controls", title: "Components/Chip", description: "Filter and toggle pill: multi-select, single-select, removable, or read-only." },
+  { name: "ConnectionList", category: "Form controls", title: "Components/ConnectionList", description: "Bordered list of services to connect: icon tile, name, note, action, and connected or error states." },
   { name: "CopyField", category: "Form controls", title: "Components/CopyField", description: "Read-only monospace value with Copy key seated inside the pill." },
   { name: "ErrorSummary", category: "Form controls", title: "Components/ErrorSummary", description: "\"There's a problem\" at the top of a form after a failed submit: one link per error that focuses its field." },
   { name: "Field", category: "Form controls", title: "Components/Field", description: "Label and layout wrapper, vertical or horizontal." },

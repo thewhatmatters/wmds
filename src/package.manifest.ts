@@ -40,6 +40,7 @@ const molecules = [
   "CheckboxGroup",
   "Chip",
   "Combobox",
+  "ConnectionList",
   "CopyField",
   "DescriptionList",
   "DisplayControls",

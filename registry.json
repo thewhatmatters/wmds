@@ -924,6 +924,23 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-connectionlist--connect-pattern",
+      "type": "registry:block",
+      "title": "ConnectionList — connect an account",
+      "description": "Show code for Storybook Components/ConnectionList → Pattern — connect an account.",
+      "dependencies": [
+        "@thewhatmatters/wmds",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-connectionlist--connect-pattern.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-copyfield--clipboard-blocked",
       "type": "registry:block",
       "title": "CopyField — clipboard blocked",

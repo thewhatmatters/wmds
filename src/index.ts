@@ -346,6 +346,17 @@ export {
   type CheckboxGroupProps,
 } from "./components/molecules/CheckboxGroup/CheckboxGroup";
 export {
+  ConnectionList,
+  connectionItemDefaultLabels,
+  connectionStatuses,
+  type ConnectionActionProps,
+  type ConnectionItemLabels,
+  type ConnectionItemProps,
+  type ConnectionListLayoutClassName,
+  type ConnectionListProps,
+  type ConnectionStatus,
+} from "./components/molecules/ConnectionList/ConnectionList";
+export {
   CopyField,
   copyFieldCopiedLabel,
   copyFieldCopyLabel,
