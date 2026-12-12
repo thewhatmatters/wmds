@@ -475,6 +475,14 @@
       "source": "src/components/molecules/CodeInput/CodeInput.stories.tsx"
     },
     {
+      "id": "components-connectionlist--connect-pattern",
+      "title": "Components/ConnectionList",
+      "name": "Pattern — connect an account",
+      "file": "patterns/components-connectionlist--connect-pattern.tsx",
+      "storybook": "?path=/story/components-connectionlist--connect-pattern",
+      "source": "src/components/molecules/ConnectionList/ConnectionList.stories.tsx"
+    },
+    {
       "id": "components-copyfield--clipboard-blocked",
       "title": "Components/CopyField",
       "name": "Pattern — clipboard blocked",
@@ -528,6 +536,14 @@
       "name": "Pattern — alert dialog (destructive)",
       "file": "patterns/components-dialog--alert-dialog-destructive.tsx",
       "storybook": "?path=/story/components-dialog--alert-dialog-destructive",
+      "source": "src/components/organisms/Dialog/Dialog.stories.tsx"
+    },
+    {
+      "id": "components-dialog--alert-dialog-sheet-on-mobile",
+      "title": "Components/Dialog",
+      "name": "Pattern — alert dialog (sheet on phones)",
+      "file": "patterns/components-dialog--alert-dialog-sheet-on-mobile.tsx",
+      "storybook": "?path=/story/components-dialog--alert-dialog-sheet-on-mobile",
       "source": "src/components/organisms/Dialog/Dialog.stories.tsx"
     },
     {

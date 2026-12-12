@@ -6,7 +6,9 @@ import { DialogPortal } from "./Dialog";
 import { DialogProvider, useDialogLabelIds } from "./DialogContext";
 import {
   alertDialogTitleClasses,
+  dialogPanelSheetOnMobileClasses,
   dialogPanelSizeClasses,
+  type AlertDialogPlacement,
   dialogHeaderInsetTopClasses,
   dialogPanelInsetXClasses,
   dialogPanelShellClasses,
@@ -29,6 +31,8 @@ export type AlertDialogButtonSize = (typeof alertDialogButtonSizes)[number];
 
 /** Layout-only — not for surface overrides. */
 export type AlertDialogLayoutClassName = string;
+
+export { alertDialogPlacements, type AlertDialogPlacement } from "./dialogStyles";
 
 export interface AlertDialogProps {
   open: boolean;
@@ -54,6 +58,11 @@ export interface AlertDialogProps {
   dismissOnBackdrop?: boolean;
   /** Escape — default `true`. */
   dismissOnEscape?: boolean;
+  /**
+   * `center` (default), or `sheet-on-mobile`: a bottom sheet below `md` (edge to edge, rising from the
+   * bottom, footer clear of the home indicator) and the centred panel from `md`.
+   */
+  placement?: AlertDialogPlacement;
   /**
    * Cancel and confirm **Button** size. Default `md` — 44px, the touch-target minimum (ADR-0003); `sm`
    * (36px) only for a dense desktop-only tool where the dialog is never reached by touch.
@@ -82,6 +91,7 @@ export function AlertDialog({
   cancelDisabled = false,
   dismissOnBackdrop = false,
   dismissOnEscape = true,
+  placement = "center",
   buttonSize = "md",
   className,
 }: AlertDialogProps) {
@@ -114,6 +124,7 @@ export function AlertDialog({
         aria-labelledby={titleId}
         aria-describedby={description != null ? descriptionId : undefined}
         initialFocusSelector='[data-alert-dialog-cancel="true"]'
+        sheetOnMobile={placement === "sheet-on-mobile"}
       >
         <Card
           padding="none"
@@ -124,6 +135,7 @@ export function AlertDialog({
             overlayPanelMaxHeightClasses,
             dialogPanelShellClasses,
             dialogPanelInsetXClasses,
+            placement === "sheet-on-mobile" && dialogPanelSheetOnMobileClasses,
             className,
           )}
         >

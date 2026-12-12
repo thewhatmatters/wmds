@@ -404,6 +404,57 @@ export const AlertDialogTypedConfirmation: Story = {
   },
 };
 
+export const AlertDialogSheetOnPhone: Story = {
+  name: "AlertDialog — sheet on phones: bottom edge, full width",
+  globals: { viewport: { value: "mobile", isRotated: false } },
+  render: () => (
+    <AlertDialog
+      open
+      onOpenChange={() => undefined}
+      placement="sheet-on-mobile"
+      title="Sign out?"
+      description="Your kit stays live."
+      confirmLabel="Sign out"
+      onConfirm={() => undefined}
+    />
+  ),
+  play: async () => {
+    const dialog = await queryPortal().findByRole("alertdialog", { name: "Sign out?" });
+    await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"));
+    const panel = dialog.querySelector("footer")!.parentElement as HTMLElement;
+    await waitFor(() => {
+      const rect = panel.getBoundingClientRect();
+      expect(Math.round(rect.bottom)).toBe(window.innerHeight);
+      expect(Math.round(rect.width)).toBe(window.innerWidth);
+    });
+    expect(queryPortal().getByRole("button", { name: "Cancel" })).toHaveFocus();
+  },
+};
+
+export const AlertDialogSheetOnDesktop: Story = {
+  name: "AlertDialog — sheet on phones stays centred on desktop",
+  globals: { viewport: { value: "desktop", isRotated: false } },
+  render: () => (
+    <AlertDialog
+      open
+      onOpenChange={() => undefined}
+      placement="sheet-on-mobile"
+      title="Sign out?"
+      description="Your kit stays live."
+      confirmLabel="Sign out"
+      onConfirm={() => undefined}
+    />
+  ),
+  play: async () => {
+    const dialog = await queryPortal().findByRole("alertdialog", { name: "Sign out?" });
+    await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"));
+    const panel = dialog.querySelector("footer")!.parentElement as HTMLElement;
+    const rect = panel.getBoundingClientRect();
+    expect(rect.bottom).toBeLessThan(window.innerHeight - 16);
+    expect(rect.width).toBeLessThan(window.innerWidth / 2);
+  },
+};
+
 /** The dialog has faded in, so the a11y scan after the play sees it at rest. */
 async function settledAlert() {
   const dialog = await queryPortal().findByRole("alertdialog");
