@@ -96,6 +96,7 @@ export const componentCatalog: readonly ComponentCatalogEntry[] = [
   { name: "PillGroup", category: "Form controls", title: "Components/PillGroup", description: "Wrapping radio pills for a single choice." },
   { name: "Radio", category: "Form controls", title: "Components/Radio/Radio", description: "Single option circle; compose inside RadioGroup." },
   { name: "RadioGroup", category: "Form controls", title: "Components/Radio/RadioGroup", description: "Mutually exclusive options with a group validation band." },
+  { name: "ResendButton", category: "Form controls", title: "Components/ResendButton", description: "\"Resend code in 0:58\", then a button that sends a new code; announces once when ready, and shows a rate-limit line." },
   { name: "Search", category: "Form controls", title: "Components/Search", description: "Hero search pill with an inset button and removable filters." },
   { name: "SegmentedControl", category: "Form controls", title: "Components/SegmentedControl", description: "Connected segments with a sliding thumb for settings and view switching." },
   { name: "Select", category: "Form controls", title: "Components/Select", description: "Pill trigger with a floating listbox." },
