@@ -459,6 +459,14 @@
       "source": "src/components/molecules/CheckboxGroup/CheckboxGroup.stories.tsx"
     },
     {
+      "id": "components-codeinput--sign-in-code-pattern",
+      "title": "Components/CodeInput",
+      "name": "Pattern — sign-in code",
+      "file": "patterns/components-codeinput--sign-in-code-pattern.tsx",
+      "storybook": "?path=/story/components-codeinput--sign-in-code-pattern",
+      "source": "src/components/molecules/CodeInput/CodeInput.stories.tsx"
+    },
+    {
       "id": "components-copyfield--clipboard-blocked",
       "title": "Components/CopyField",
       "name": "Pattern — clipboard blocked",
