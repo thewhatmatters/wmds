@@ -825,6 +825,19 @@
       ]
     },
     {
+      "name": "ResendButton",
+      "tier": "molecule",
+      "category": "Form controls",
+      "summary": "\"Resend code in 0:58\", then a button that sends a new code; announces once when ready, and shows a rate-limit line.",
+      "storybook": {
+        "title": "Components/ResendButton",
+        "docs": "?path=/docs/components-resendbutton--docs"
+      },
+      "patterns": [
+        "components-resendbutton--resend-pattern"
+      ]
+    },
+    {
       "name": "RiveHand",
       "tier": "atom",
       "category": "Marketing",

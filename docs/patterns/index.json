@@ -987,6 +987,14 @@
       "source": "src/components/molecules/RadioGroup/RadioGroup.stories.tsx"
     },
     {
+      "id": "components-resendbutton--resend-pattern",
+      "title": "Components/ResendButton",
+      "name": "Pattern — resend code",
+      "file": "patterns/components-resendbutton--resend-pattern.tsx",
+      "storybook": "?path=/story/components-resendbutton--resend-pattern",
+      "source": "src/components/molecules/ResendButton/ResendButton.stories.tsx"
+    },
+    {
       "id": "components-scrollhorizontal--project-gallery-pattern",
       "title": "Components/ScrollHorizontal",
       "name": "Pattern — project gallery",

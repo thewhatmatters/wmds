@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { useId, type ReactElement } from "react";
 import { Check, Loader2, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion, useTime, useTransform } from "motion/react";
 import { cn } from "../../../lib/cn";
@@ -62,6 +62,8 @@ export function ButtonStatusIcon({
   size: ButtonSize;
   icon?: ReactElement;
 }) {
+  // One layout id per button: a shared one made two status buttons on a page trade (and lose) the glyph.
+  const layoutId = `status-icon-${useId()}`;
   if (status === "idle" && icon == null) {
     return null;
   }
@@ -71,7 +73,7 @@ export function ButtonStatusIcon({
       <motion.span
         key={status}
         layout
-        layoutId="status-icon"
+        layoutId={layoutId}
         className="inline-flex shrink-0 items-center justify-center"
         initial={{ opacity: 0, scale: 0.5, filter: "blur(4px)" }}
         animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}

@@ -86,6 +86,11 @@ export const compositionShellExceptions: CompositionShellException[] = [
     reason: "CodeInput owns the alert glyph (Lucide CircleAlert in ButtonIcon) that leads its error message.",
   },
   {
+    file: "components/molecules/ResendButton/ResendButton.tsx",
+    ruleId: "lucide-import",
+    reason: "ResendButton owns its clock glyph (ButtonIcon) on the countdown line and the resend glyph passed to Button icon.",
+  },
+  {
     file: "components/molecules/CopyField/CopyField.tsx",
     ruleId: "lucide-import",
     reason: "CopyField owns the copy glyph (Lucide Copy) passed to Button icon. The confirmation check is Button's status glyph.",
