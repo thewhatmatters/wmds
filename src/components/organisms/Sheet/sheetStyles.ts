@@ -8,6 +8,8 @@ import {
 } from "../../molecules/Card/cardStyles";
 import {
   dialogBackdropClasses,
+  dialogOutsideClasses,
+  dialogOutsideInkClasses,
   overlayPanelFooterDelineatedInnerClasses,
   overlayPanelFooterDelineatedShellClasses,
 } from "../Dialog/dialogStyles";
@@ -132,3 +134,46 @@ export const sheetPanelReducedMotionVariants: Variants = {
   visible: { opacity: 1 },
   exit: { opacity: 0 },
 };
+
+/**
+ * The element with `role="dialog"`: a column at the sheet's edge that holds the sliding panel and the
+ * **Sheet.Outside** slot. It never moves (the panel inside slides), so the slot sits on the scrim
+ * beside the panel instead of inside its clipped, transformed box. Side sheets take their width here.
+ */
+export const sheetDialogColumnClasses: Record<SheetSide, string> = {
+  bottom: "relative z-[1] flex max-h-full min-h-0 w-full flex-col",
+  end: "relative z-[1] flex h-full min-h-0 flex-col",
+  start: "relative z-[1] flex h-full min-h-0 flex-col",
+};
+
+/** Width on the column for side sheets (the panel fills it); none for `bottom`. */
+export const sheetDialogColumnSizeClasses: Record<SheetSide, Record<SheetSize, string>> = {
+  bottom: { sm: "", md: "", lg: "" },
+  end: sheetPanelSizeClasses.end,
+  start: sheetPanelSizeClasses.start,
+};
+
+/** The panel inside the column: `bottom` keeps its max-height; side panels fill the column's height. */
+export const sheetPanelInColumnClasses: Record<SheetSide, Record<SheetSize, string>> = {
+  bottom: sheetPanelSizeClasses.bottom,
+  end: { sm: "min-h-0 flex-1", md: "min-h-0 flex-1", lg: "min-h-0 flex-1" },
+  start: { sm: "min-h-0 flex-1", md: "min-h-0 flex-1", lg: "min-h-0 flex-1" },
+};
+
+/**
+ * **Sheet.Outside** slot — on the scrim at the panel's free edge: 12px above a bottom sheet (drawn
+ * first, tabbed last), under a side sheet's panel above the window's bottom (or its safe area).
+ * Collapsed while empty, so a sheet without it looks the same.
+ */
+export const sheetOutsideSlotClasses: Record<SheetSide, string> = {
+  bottom: "pointer-events-none order-first flex shrink-0 justify-center px-4 pb-3 empty:!hidden",
+  end: "pointer-events-none flex shrink-0 justify-center px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] empty:!hidden",
+  start:
+    "pointer-events-none flex shrink-0 justify-center px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] empty:!hidden",
+};
+
+/**
+ * The **Sheet.Outside** pill is **Dialog.Outside**'s: the page's text colour as its ground and the page
+ * colour as its ink, so it reads on the scrim in both themes; each direct child a 44px-tall hit area.
+ */
+export { dialogOutsideClasses as sheetOutsideClasses, dialogOutsideInkClasses as sheetOutsideInkClasses };

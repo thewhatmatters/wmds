@@ -2142,6 +2142,22 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-sheet--outside-links",
+      "type": "registry:block",
+      "title": "Sheet — links outside the sheet",
+      "description": "Show code for Storybook Components/Sheet → Pattern — links outside the sheet.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-sheet--outside-links.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-sheet--side-sheet",
       "type": "registry:block",
       "title": "Sheet — side sheet",

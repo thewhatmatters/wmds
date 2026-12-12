@@ -873,6 +873,7 @@ export {
   sheetSizes,
   type SheetContentProps,
   type SheetLayoutClassName,
+  type SheetOutsideProps,
   type SheetProps,
   type SheetSide,
   type SheetSize,

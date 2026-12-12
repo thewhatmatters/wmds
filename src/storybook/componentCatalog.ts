@@ -138,7 +138,7 @@ export const componentCatalog: readonly ComponentCatalogEntry[] = [
   { name: "Dropdown", category: "Overlay", title: "Components/Dropdown", description: "Shared menu panel and three-slot rows used by Select and MoreMenu." },
   { name: "IntakeModal", category: "Overlay", title: "Components/IntakeModal", description: "Full-screen Start a project shell with step progress and a pinned footer." },
   { name: "Panel", category: "Overlay", title: "Components/Panel", description: "Non-blocking edge rail; the page stays interactive." },
-  { name: "Sheet", category: "Overlay", title: "Components/Sheet", description: "Dismissible bottom drawer or side panel that blocks the page." },
+  { name: "Sheet", category: "Overlay", title: "Components/Sheet", description: "Dismissible bottom drawer or side panel that blocks the page; Sheet.Outside keeps page links on the scrim beside it." },
   { name: "Toast", category: "Overlay", title: "Components/Toast", description: "Temporary notifications in a layered deck." },
   { name: "Tooltip", category: "Overlay", title: "Components/Tooltip", description: "Short supplemental label on hover and focus." },
 

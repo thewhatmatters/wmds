@@ -944,7 +944,7 @@
       "name": "Sheet",
       "tier": "organism",
       "category": "Overlay",
-      "summary": "Dismissible bottom drawer or side panel that blocks the page.",
+      "summary": "Dismissible bottom drawer or side panel that blocks the page; Sheet.Outside keeps page links on the scrim beside it.",
       "storybook": {
         "title": "Components/Sheet",
         "docs": "?path=/docs/components-sheet--docs"
@@ -952,6 +952,7 @@
       "patterns": [
         "components-sheet--bottom-sheet",
         "components-sheet--end-sheet",
+        "components-sheet--outside-links",
         "components-sheet--side-sheet",
         "components-sheet--side-sheet-header-actions",
         "components-sheet--side-sheet-url-deep-link"
