@@ -8,6 +8,9 @@ export interface DialogContextValue {
   dismissOnBackdrop: boolean;
   dismissOnEscape: boolean;
   triggerRef: React.RefObject<HTMLElement | null>;
+  /** Where **Dialog.Outside** renders: a slot after the panel, inside the dialog (and its focus trap). */
+  outsideSlot?: HTMLElement | null;
+  setOutsideSlot?: (element: HTMLElement | null) => void;
 }
 
 const DialogContext = createContext<DialogContextValue | null>(null);

@@ -135,3 +135,26 @@ export const carouselCursorLayerClasses = "pointer-events-none absolute inset-0 
 
 export const carouselCursorClasses =
   "pointer-events-none absolute left-0 top-0 z-10 flex size-14 items-center justify-center rounded-full bg-fg text-body opacity-0 shadow-soft-sm transition-[opacity,scale] duration-fast ease-standard data-[shown]:opacity-100 data-[dragging]:scale-90 [&_svg]:size-6";
+
+/**
+ * `controls`: one row under the items — the scrubber and the counter in the main column, Previous and Next
+ * at the end.
+ */
+export const carouselFooterClasses = "mt-1 flex w-full min-w-0 items-center gap-3";
+
+/** The scrubber and the counter side by side, taking the room the buttons leave. */
+export const carouselFooterMainClasses = "flex min-w-0 flex-1 items-center gap-3";
+
+/** Previous and Next. Hidden (keeping their space) while every item fits, like the scrubber. */
+export const carouselNavClasses = "ms-auto flex shrink-0 items-center gap-2 data-[overflowing=false]:invisible";
+
+/** The chevrons point the other way in a right-to-left row. */
+export const carouselNavGlyphClasses = "rtl:-scale-x-100";
+
+/** In the `controls` row the counter sits beside the scrubber, on its centre line. */
+export const carouselCounterInFooterClasses: Record<CarouselProgressPlacement, string> = {
+  center: "!mt-0 shrink-0",
+  start: "!mt-0 shrink-0",
+  full: "!mt-0 shrink-0",
+  none: "!mt-0 shrink-0",
+};

@@ -30,6 +30,8 @@ describe("Toaster hydration", () => {
     });
 
     expect(errors).toEqual([]);
-    expect(document.body.querySelector("ol[aria-label='Notifications']")).not.toBeNull();
+    const region = document.body.querySelector("section[aria-label='Notifications']");
+    expect(region).not.toBeNull();
+    expect(region?.querySelector(":scope > ol")).not.toBeNull();
   });
 });

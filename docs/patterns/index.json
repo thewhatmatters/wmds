@@ -323,6 +323,14 @@
       "source": "src/components/organisms/Carousel/Carousel.stories.tsx"
     },
     {
+      "id": "components-carousel--slides-with-controls",
+      "title": "Components/Carousel",
+      "name": "Pattern — slides with controls",
+      "file": "patterns/components-carousel--slides-with-controls.tsx",
+      "storybook": "?path=/story/components-carousel--slides-with-controls",
+      "source": "src/components/organisms/Carousel/Carousel.stories.tsx"
+    },
+    {
       "id": "components-chart--audience-activity-heatmap",
       "title": "Components/Chart",
       "name": "Pattern — matrix heatmap",
@@ -459,6 +467,14 @@
       "source": "src/components/molecules/CheckboxGroup/CheckboxGroup.stories.tsx"
     },
     {
+      "id": "components-codeinput--sign-in-code-pattern",
+      "title": "Components/CodeInput",
+      "name": "Pattern — sign-in code",
+      "file": "patterns/components-codeinput--sign-in-code-pattern.tsx",
+      "storybook": "?path=/story/components-codeinput--sign-in-code-pattern",
+      "source": "src/components/molecules/CodeInput/CodeInput.stories.tsx"
+    },
+    {
       "id": "components-copyfield--clipboard-blocked",
       "title": "Components/CopyField",
       "name": "Pattern — clipboard blocked",
@@ -544,6 +560,14 @@
       "name": "Pattern — form dialog",
       "file": "patterns/components-dialog--form-dialog.tsx",
       "storybook": "?path=/story/components-dialog--form-dialog",
+      "source": "src/components/organisms/Dialog/Dialog.stories.tsx"
+    },
+    {
+      "id": "components-dialog--outside-links",
+      "title": "Components/Dialog",
+      "name": "Pattern — links outside the panel",
+      "file": "patterns/components-dialog--outside-links.tsx",
+      "storybook": "?path=/story/components-dialog--outside-links",
       "source": "src/components/organisms/Dialog/Dialog.stories.tsx"
     },
     {

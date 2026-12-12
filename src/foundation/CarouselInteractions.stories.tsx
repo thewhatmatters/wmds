@@ -658,3 +658,90 @@ export const LoopContained: Story = {
     await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth);
   },
 };
+
+const indexChanges = fn();
+
+export const Controls: Story = {
+  name: "controls: Previous and Next step one item and are aria-disabled at the ends",
+  render: () => (
+    <div className="w-[34rem]">
+      <Carousel aria-label="What you get" itemWidth={84} progress="start" counter controls onIndexChange={indexChanges}>
+        {["Your numbers, live", "Rates beside your numbers", "One link per pitch"].map((title) => (
+          <Carousel.Item key={title}>
+            <Card variant="muted" padding="md" className="h-48">
+              <Card.Body>
+                <p className="type-heading-3">{title}</p>
+              </Card.Body>
+            </Card>
+          </Carousel.Item>
+        ))}
+      </Carousel>
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    indexChanges.mockClear();
+    const viewport = canvasElement.querySelector<HTMLElement>("[data-carousel-viewport]")!;
+    const items = [...canvasElement.querySelectorAll<HTMLElement>("[data-carousel-item]")];
+    const previous = canvas.getByRole("button", { name: "Previous" });
+    const next = canvas.getByRole("button", { name: "Next" });
+
+    await waitFor(() => expect(previous).toHaveAttribute("aria-disabled", "true"));
+    expect(next).not.toHaveAttribute("aria-disabled");
+    expect(canvas.getByText("1 of 3")).toBeInTheDocument();
+
+    await userEvent.click(next);
+    await settledScroll(viewport);
+    expect(restingItem(viewport, items)).toBe(1);
+    await waitFor(() => expect(canvas.getByText("2 of 3")).toBeInTheDocument());
+    expect(previous).not.toHaveAttribute("aria-disabled");
+
+    // Keyboard: Next keeps focus, and at the end it is aria-disabled but still focused.
+    next.focus();
+    await userEvent.keyboard("{Enter}");
+    await settledScroll(viewport);
+    await waitFor(() => expect(next).toHaveAttribute("aria-disabled", "true"));
+    expect(next).toHaveFocus();
+    expect(Math.abs(viewport.scrollLeft - maxScroll(viewport))).toBeLessThanOrEqual(1.5);
+    await waitFor(() => expect(canvas.getByText("3 of 3")).toBeInTheDocument());
+
+    // A press on a disabled Next does nothing.
+    await userEvent.keyboard("{Enter}");
+    await settledScroll(viewport);
+    expect(Math.abs(viewport.scrollLeft - maxScroll(viewport))).toBeLessThanOrEqual(1.5);
+
+    await userEvent.click(previous);
+    await settledScroll(viewport);
+    expect(restingItem(viewport, items)).toBe(1);
+    await waitFor(() => expect(next).not.toHaveAttribute("aria-disabled"));
+    expect(indexChanges).toHaveBeenCalledWith(1, 3);
+  },
+};
+
+export const ControlsReducedMotion: Story = {
+  name: "controls move the row at once under reduced motion",
+  render: () => (
+    <MotionConfig reducedMotion="always">
+      <div className="w-[34rem]">
+        <Carousel aria-label="What you get" itemWidth={84} controls>
+          {["One", "Two", "Three"].map((title) => (
+            <Carousel.Item key={title}>
+              <Card variant="muted" padding="md" className="h-40">
+                <Card.Body>
+                  <p className="type-heading-3">{title}</p>
+                </Card.Body>
+              </Card>
+            </Carousel.Item>
+          ))}
+        </Carousel>
+      </div>
+    </MotionConfig>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const viewport = canvasElement.querySelector<HTMLElement>("[data-carousel-viewport]")!;
+    const items = [...canvasElement.querySelectorAll<HTMLElement>("[data-carousel-item]")];
+    await userEvent.click(canvas.getByRole("button", { name: "Next" }));
+    // No glide: the row is on the second item in the same frame.
+    expect(restingItem(viewport, items)).toBe(1);
+    expect("moving" in viewport.dataset).toBe(false);
+  },
+};

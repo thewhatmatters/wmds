@@ -18,6 +18,10 @@ import { DialogProvider, useDialogContext, useDialogLabelIds } from "./DialogCon
 import { OverlayPanelHeader } from "./OverlayPanelHeader";
 import {
   dialogBackdropClasses,
+  dialogOutsideClasses,
+  dialogOutsideInkClasses,
+  dialogOutsideSlotClasses,
+  dialogOverlayRootWithOutsideClasses,
   dialogOverlayRootSheetOnMobileClasses,
   dialogOverlayRootClasses,
   dialogOverlayRootFullClasses,
@@ -103,6 +107,7 @@ export function DialogPortal({
     dismissOnBackdrop,
     dismissOnEscape,
     triggerRef,
+    setOutsideSlot,
   } = useDialogContext("DialogPortal");
 
   const panelRef = useRef<HTMLDivElement>(null);
@@ -144,6 +149,7 @@ export function DialogPortal({
           className={cn(
             dialogOverlayRootClasses,
             fill && dialogOverlayRootFullClasses,
+            setOutsideSlot != null && dialogOverlayRootWithOutsideClasses,
             sheetOnMobile && dialogOverlayRootSheetOnMobileClasses,
           )}
           initial={{ opacity: 0 }}
@@ -153,6 +159,8 @@ export function DialogPortal({
           onMouseDown={handleBackdropClick}
         >
           <div className={dialogBackdropClasses} aria-hidden="true" />
+          {/* The dialog element holds the panel and the **Dialog.Outside** slot, so both are in the focus trap. */}
+          {/* Opacity only here: a transform would make this element the box the fixed Outside slot is placed in. */}
           <motion.div
             ref={panelRef}
             className={cn("relative z-[1] flex w-full justify-center", fill && dialogPanelBoxFullClasses)}
@@ -160,15 +168,26 @@ export function DialogPortal({
             aria-modal="true"
             aria-labelledby={ariaLabelledBy}
             aria-describedby={ariaDescribedBy}
-            initial={{ opacity: 0, scale: 0.96, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.98, y: 4 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
             transition={motionTransitionProp("medium")}
             onMouseDown={(event) => {
               event.stopPropagation();
             }}
           >
-            {children}
+            <motion.div
+              className={cn("flex w-full justify-center", fill && dialogPanelBoxFullClasses)}
+              initial={{ scale: 0.96, y: 8 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.98, y: 4 }}
+              transition={motionTransitionProp("medium")}
+            >
+              {children}
+            </motion.div>
+            {setOutsideSlot != null ? (
+              <div ref={setOutsideSlot} data-dialog-outside="" className={dialogOutsideSlotClasses} />
+            ) : null}
           </motion.div>
         </motion.div>
       ) : null}
@@ -186,6 +205,7 @@ function DialogRoot({
 }: DialogProps) {
   const { titleId, descriptionId } = useDialogLabelIds("dialog");
   const triggerRef = useRef<HTMLElement | null>(null);
+  const [outsideSlot, setOutsideSlot] = useState<HTMLElement | null>(null);
 
   return (
     <DialogProvider
@@ -197,6 +217,8 @@ function DialogRoot({
         dismissOnBackdrop,
         dismissOnEscape,
         triggerRef,
+        outsideSlot,
+        setOutsideSlot,
       }}
     >
       {children}
@@ -309,6 +331,32 @@ function DialogContent({
   );
 }
 
+export interface DialogOutsideProps {
+  /** Links or short actions that belong to the page, not the dialog — Privacy, Support, Delete your data. */
+  children: ReactNode;
+  /** `nav` for a set of links (name it with `aria-label`); `div` (default) otherwise. */
+  as?: "div" | "nav";
+  "aria-label"?: string;
+  /** Layout-only. */
+  className?: DialogLayoutClassName;
+}
+
+/**
+ * Content outside the panel — a pill pinned over the bottom of the window, on the page's ink so it
+ * reads on the scrim. It renders in the dialog's portal after the panel: inside the dialog and its
+ * focus trap (Tab reaches it after the panel), outside the panel's box.
+ */
+function DialogOutside({ children, as: Element = "div", "aria-label": ariaLabel, className }: DialogOutsideProps) {
+  const { outsideSlot } = useDialogContext("Dialog.Outside");
+  if (outsideSlot == null) return null;
+  return createPortal(
+    <Element aria-label={ariaLabel} className={cn(dialogOutsideClasses, className)}>
+      <div className={dialogOutsideInkClasses}>{children}</div>
+    </Element>,
+    outsideSlot,
+  );
+}
+
 /**
  * Modal overlay — portal scrim, focus trap, scroll lock; composes **Card** shell.
  * Composes **Card** shell + portal scrim; use **AlertDialog** for blocking confirms.
@@ -316,4 +364,5 @@ function DialogContent({
 export const Dialog = Object.assign(DialogRoot, {
   Trigger: DialogTrigger,
   Content: DialogContent,
+  Outside: DialogOutside,
 });

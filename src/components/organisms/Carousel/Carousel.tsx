@@ -26,7 +26,7 @@ import {
   useSpring,
   useTransform,
 } from "motion/react";
-import { Pause, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { IconButton } from "../../atoms/IconButton/IconButton";
 import { iconButtonCoarseTapAreaClasses } from "../../atoms/IconButton/iconButtonStyles";
 import { cn } from "../../../lib/cn";
@@ -48,6 +48,11 @@ import {
 } from "./carouselMath";
 import {
   carouselControlsClasses,
+  carouselCounterInFooterClasses,
+  carouselFooterClasses,
+  carouselFooterMainClasses,
+  carouselNavClasses,
+  carouselNavGlyphClasses,
   carouselDriftControlOnFocusClasses,
   carouselCounterClasses,
   carouselCursorClasses,
@@ -88,6 +93,10 @@ export interface CarouselLabels {
   item: (position: number, count: number) => string;
   /** The visible counter under the row. Default: "1 of 6". */
   counter: (position: number, count: number) => string;
+  /** The `controls` button that steps back. Default: "Previous". */
+  previous: string;
+  /** The `controls` button that steps on. Default: "Next". */
+  next: string;
 }
 
 /** The row is a labelled region: name it, or point at the heading that does. */
@@ -115,6 +124,13 @@ interface CarouselBaseProps {
   progress?: CarouselProgressPlacement;
   /** Show "1 of 6" under the row, announced politely as it changes. Hidden while every item fits. Default: `false`. */
   counter?: boolean;
+  /**
+   * Previous and Next buttons (**IconButton**, 44px targets) at the end of the row under the items, beside
+   * the counter and the scrubber. Each steps one item; Previous is `aria-disabled` at the start and Next at
+   * the end (focus stays on it). Hidden, keeping their space, while every item fits. With `loop` they never
+   * stop. Default: `false`.
+   */
+  controls?: boolean;
   /** Fires with the 0-based index and the item count when the item the row rests on changes. */
   onIndexChange?: (index: number, count: number) => void;
   /** Controlled: the row moves to this item (0-based) when it changes. */
@@ -164,6 +180,8 @@ const CarouselItemContext = createContext<CarouselItemContextValue | null>(null)
 const defaultLabels: CarouselLabels = {
   item: (position, count) => `${position} of ${count}`,
   counter: (position, count) => `${position} of ${count}`,
+  previous: "Previous",
+  next: "Next",
 };
 
 interface CarouselMetrics {
@@ -242,6 +260,7 @@ function CarouselRoot({
   fade = true,
   progress = "center",
   counter = false,
+  controls = false,
   onIndexChange,
   activeIndex,
   labels,
@@ -268,6 +287,8 @@ function CarouselRoot({
   const suppressClick = useRef(false);
   /** `null` until the row is measured — the server and the first paint. */
   const [overflowing, setOverflowing] = useState<boolean | null>(null);
+  /** Where the row is against its ends, for the `controls` buttons. */
+  const [ends, setEnds] = useState({ start: true, end: false });
   /** The item the row rests on — it follows the scroll once the row has been still for a moment. */
   const [restingIndex, setRestingIndex] = useState(0);
   const settleTimer = useRef<number | undefined>(undefined);
@@ -309,6 +330,9 @@ function CarouselRoot({
     root.style.setProperty("--carousel-progress", String(carouselProgress(position, max)));
     setEdgeFade(viewport, "--scroll-fade-s", position > 1);
     setEdgeFade(viewport, "--scroll-fade-e", position < max - 1);
+    const atStart = position <= 1;
+    const atEnd = position >= max - 1;
+    setEnds((previous) => (previous.start === atStart && previous.end === atEnd ? previous : { start: atStart, end: atEnd }));
     window.clearTimeout(settleTimer.current);
     settleTimer.current = window.setTimeout(() => {
       const index = carouselActiveIndex(metrics.current.offsets, Math.abs(viewport.scrollLeft), metrics.current.max);
@@ -712,6 +736,20 @@ function CarouselRoot({
     moveTo(to);
   }
 
+  /** `controls`: one item back (`-1`) or on (`1`), in reading order. A `loop` wraps back past the start. */
+  function step(by: 1 | -1) {
+    const { points, loopWidth } = metrics.current;
+    let from = target.current ?? readPosition();
+    if (by === -1 && loop && loopWidth > 0 && from <= 1) {
+      // Past the start of a loop: jump to the copy of the first item (it looks the same), then step back.
+      stop();
+      writePosition(loopWidth);
+      drive.jump(loopWidth);
+      from = loopWidth;
+    }
+    moveTo(carouselStep(points, from, by));
+  }
+
   function handleProgressPointerDown(event: PointerEvent<HTMLDivElement>) {
     const progressTrack = progressTrackRef.current;
     const thumb = thumbRef.current;
@@ -856,6 +894,101 @@ function CarouselRoot({
           </div>
         ) : null}
       </div>
+      {controls ? (
+        <div className={carouselFooterClasses}>
+          <div className={carouselFooterMainClasses}>
+      {progressShown !== "none" || showDriftControl ? (
+        <div
+          className={
+            showDriftControl && !(pauseOnFocus && progressShown === "none") ? carouselControlsClasses[progressShown] : "contents"
+          }
+        >
+      {progressShown !== "none" ? (
+        // Hidden from assistive tech and not a tab stop: the row takes the same keys, and a
+        // second control for one position would say everything twice.
+        <div
+          aria-hidden="true"
+          data-carousel-progress=""
+          data-overflowing={overflowState}
+          className={cn(
+            carouselProgressClasses,
+            showDriftControl ? carouselProgressInControlsClasses[progressShown] : carouselProgressPlacementClasses[progressShown],
+          )}
+          onPointerDown={handleProgressPointerDown}
+          onPointerMove={handleProgressPointerMove}
+          onPointerUp={handleProgressPointerEnd}
+          onPointerCancel={handleProgressPointerEnd}
+        >
+          <div ref={progressTrackRef} className={carouselProgressTrackClasses}>
+            <div ref={thumbRef} className={carouselProgressThumbClasses} data-carousel-progress-thumb="" />
+          </div>
+        </div>
+      ) : null}
+      {showDriftControl ? (
+        pauseOnFocus ? (
+          // Out of sight until the button inside has keyboard focus (the wrapper carries it: IconButton's size wins over sr-only).
+          <span className={carouselDriftControlOnFocusClasses}>
+            <IconButton
+              role="ghost"
+              size="sm"
+              className={iconButtonCoarseTapAreaClasses}
+              aria-label={driftPaused ? "Play" : "Pause"}
+              icon={driftPaused ? <Play strokeWidth={2} /> : <Pause strokeWidth={2} />}
+              onClick={() => setDriftPaused((paused) => !paused)}
+              data-carousel-drift-control=""
+            />
+          </span>
+        ) : (
+          <IconButton
+            role="ghost"
+            size="sm"
+            className={iconButtonCoarseTapAreaClasses}
+            aria-label={driftPaused ? "Play" : "Pause"}
+            icon={driftPaused ? <Play strokeWidth={2} /> : <Pause strokeWidth={2} />}
+            onClick={() => setDriftPaused((paused) => !paused)}
+            data-carousel-drift-control=""
+          />
+        )
+      ) : null}
+        </div>
+      ) : null}
+      {counterShown ? (
+        // Always in the tree so a screen reader catches the change; the row's items already say
+        // their place, so this is the one spoken update while the visitor moves.
+        <p
+          aria-live="polite"
+          aria-atomic="true"
+          data-carousel-counter=""
+          data-overflowing={overflowState}
+          className={cn(carouselCounterClasses, controls && carouselCounterInFooterClasses[progressShown])}
+        >
+          {counterLabel}
+        </p>
+      ) : null}
+          </div>
+          <div className={carouselNavClasses} data-carousel-nav="" data-overflowing={overflowState}>
+            <IconButton
+              role="outline"
+              size="md"
+              aria-label={labels?.previous ?? defaultLabels.previous}
+              icon={<ChevronLeft strokeWidth={2} className={carouselNavGlyphClasses} />}
+              disabled={!loop && ends.start}
+              onClick={() => step(-1)}
+              data-carousel-previous=""
+            />
+            <IconButton
+              role="outline"
+              size="md"
+              aria-label={labels?.next ?? defaultLabels.next}
+              icon={<ChevronRight strokeWidth={2} className={carouselNavGlyphClasses} />}
+              disabled={!loop && ends.end}
+              onClick={() => step(1)}
+              data-carousel-next=""
+            />
+          </div>
+        </div>
+      ) : (
+        <>
       {progressShown !== "none" || showDriftControl ? (
         <div
           className={
@@ -924,6 +1057,8 @@ function CarouselRoot({
           {counterLabel}
         </p>
       ) : null}
+        </>
+      )}
     </div>
   );
 }

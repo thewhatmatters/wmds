@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "../../atoms/Button/Button";
 import { Input } from "../../atoms/Input/Input";
+import { TextLink } from "../../atoms/TextLink/TextLink";
 import { AlertDialog, alertDialogConfirmRoles } from "./AlertDialog";
 import { Dialog, dialogSizes } from "./Dialog";
 import { dialogFooterActionsClasses } from "./dialogStyles";
@@ -33,6 +34,7 @@ Modal overlay system — **Dialog** for general modals, **AlertDialog** for bloc
 | **Destructive confirm** | \`AlertDialog confirmRole="destructive"\` | Irreversible actions |
 | **Typed confirmation** | \`AlertDialog\` + \`children\` (an **Input**) + \`confirmDisabled\` | \`children\` renders between the description and the actions, outside the description; the field's \`label\` takes markup |
 | **Form in modal** | \`Dialog.Content\` + body children + footer actions | \`size="lg"\` for wider forms |
+| **Links outside the panel** | \`Dialog.Outside\` beside \`Dialog.Content\` | A pill pinned over the bottom of the window on the page's ink — Privacy, Support, Delete your data under a dialog that can't be closed. In the dialog and its focus trap, after the panel |
 | **Detail view, media viewer** | \`Dialog.Content size="full"\` | The window less a margin (up to 90rem × 60rem); the whole screen on phones. \`headerEnd\` holds previous / next beside the close; \`aria-labelledby\` names it from a heading in the body. See **Guides/Resource detail** |
 
 Shared overlay: portal to \`document.body\`, \`aria-modal\`, focus trap, scroll lock, **medium** enter/exit motion.
@@ -41,10 +43,11 @@ Shared overlay: portal to \`document.body\`, \`aria-modal\`, focus trap, scroll 
 
 \`\`\`
 Dialog (open / onOpenChange)
-└── Dialog.Content — Card shell (rounded-2xl shadow-md)
-    ├── Card.Header — \`headerStart\` | title · \`headerEnd\` + optional IconButton close
-    ├── body — 24px inset copy / form fields
-    └── Card.Footer — Button action cluster
+├── Dialog.Content — Card shell (rounded-2xl shadow-md)
+│   ├── Card.Header — \`headerStart\` | title · \`headerEnd\` + optional IconButton close
+│   ├── body — 24px inset copy / form fields
+│   └── Card.Footer — Button action cluster
+└── Dialog.Outside — optional pill after the panel, 20px over the window's bottom; page ink ground, page-colour links
 
 AlertDialog — same overlay + compact sm panel
 ├── title
@@ -59,6 +62,7 @@ AlertDialog — same overlay + compact sm panel
 - **Do** compose footer actions from **Button** \`role="secondary"\` + \`primary\` / \`destructive\`.
 - **Do** keep \`dismissOnBackdrop={false}\` on blocking alerts — users must choose an action.
 - **Don't** hand-roll portal/scrim/focus — use **Dialog** / **AlertDialog**.
+- **Do** put page links that must stay reachable under a dialog with no close (\`showClose={false}\`, no scrim or Escape dismiss) in **Dialog.Outside** — never in the inert page behind it.
         `.trim(),
       },
     },
@@ -139,6 +143,82 @@ export function NotificationSettingsDialog() {
   );
 }
 `),
+};
+
+const outsideSource = `
+import { useState } from "react";
+import { Button, Dialog, TextLink } from "@thewhatmatters/wmds";
+
+export function ConnectGate({ email }: { email: string }) {
+  const [open, setOpen] = useState(true);
+
+  return (
+    <>
+      <Button role="primary" onClick={() => setOpen(true)}>
+        Open the gate
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen} dismissOnBackdrop={false} dismissOnEscape={false}>
+        <Dialog.Content
+          title="Build your live media kit"
+          description="Connect Instagram once and your numbers stay up to date."
+          showClose={false}
+          footer={<p className="type-supporting text-muted break-all">Signed in as {email}</p>}
+        >
+          <Button role="primary" className="w-full" onClick={() => setOpen(false)}>
+            Connect Instagram
+          </Button>
+        </Dialog.Content>
+        <Dialog.Outside as="nav" aria-label="Account and help">
+          <TextLink href="/privacy">Privacy</TextLink>
+          <TextLink href="/support">Support</TextLink>
+          <TextLink href="/delete">Delete your data</TextLink>
+        </Dialog.Outside>
+      </Dialog>
+    </>
+  );
+}
+`;
+
+export const OutsideLinks: Story = {
+  name: "Pattern — links outside the panel",
+  render: function OutsideLinksPattern() {
+    const [open, setOpen] = useState(true);
+    return (
+      <>
+        <Button role="primary" onClick={() => setOpen(true)}>
+          Open the gate
+        </Button>
+        <Dialog open={open} onOpenChange={setOpen} dismissOnBackdrop={false} dismissOnEscape={false}>
+          <Dialog.Content
+            title="Build your live media kit"
+            description="Connect Instagram once and your numbers stay up to date."
+            showClose={false}
+            footer={<p className="type-supporting text-muted break-all">Signed in as ana.flores@example.com</p>}
+          >
+            <Button role="primary" className="w-full" onClick={() => setOpen(false)}>
+              Connect Instagram
+            </Button>
+          </Dialog.Content>
+          <Dialog.Outside as="nav" aria-label="Account and help">
+            <TextLink href="#privacy">Privacy</TextLink>
+            <TextLink href="#support">Support</TextLink>
+            <TextLink href="#delete">Delete your data</TextLink>
+          </Dialog.Outside>
+        </Dialog>
+      </>
+    );
+  },
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "A dialog that can't be dismissed still leaves a way to the page's links. **Dialog.Outside** draws them on a pill over the bottom of the window — the page's ink as its ground, so it reads on the scrim in both themes — inside the dialog's focus trap: Tab goes Connect → Privacy → Support → Delete your data → back to Connect.",
+        },
+      },
+    },
+    outsideSource,
+  ),
 };
 
 export const FormDialog: Story = {
