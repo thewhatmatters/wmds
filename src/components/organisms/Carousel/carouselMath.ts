@@ -19,6 +19,17 @@ export function carouselClamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
+/**
+ * How much an ancestor's transform scales an element on screen: its drawn width over its layout width.
+ * `getBoundingClientRect` is in screen pixels and `scrollLeft` in layout pixels, so a rect is divided by
+ * this before it is compared with a scroll position (a dialog that scales in from 0.96, say). `1` when
+ * either width is unknown.
+ */
+export function carouselLayoutScale(screenWidth: number, layoutWidth: number): number {
+  if (!(screenWidth > 0) || !(layoutWidth > 0)) return 1;
+  return screenWidth / layoutWidth;
+}
+
 /** How far the row can scroll. `0` when every item fits. */
 export function carouselMaxScroll(viewWidth: number, contentWidth: number): number {
   return Math.max(0, contentWidth - viewWidth);
