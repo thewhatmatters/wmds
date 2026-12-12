@@ -85,10 +85,41 @@ export const OutsideInTrap: Story = {
     await userEvent.tab({ shift: true });
     expect(links[2]).toHaveFocus();
 
+    // Each link is a 44px-tall hit area at the caption size (12px type, unchanged).
+    for (const link of links) {
+      expect(link.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+      expect(getComputedStyle(link).fontSize).toBe("12px");
+    }
+    expect(nav.getBoundingClientRect().height).toBeLessThanOrEqual(46);
+
     // The pill's ink on its ground passes AA.
     const pill = nav;
     const ground = getComputedStyle(pill).backgroundColor;
     const ink = getComputedStyle(links[0]!).color;
     expect(contrast(ground, ink)).toBeGreaterThanOrEqual(4.5);
+  },
+};
+
+export const OutsideButtonTarget: Story = {
+  name: "Dialog.Outside — a button child gets the same 44px hit area",
+  render: function OutsideButtonRender() {
+    const [open, setOpen] = useState(true);
+    return (
+      <Dialog open={open} onOpenChange={setOpen} dismissOnBackdrop={false} dismissOnEscape={false}>
+        <Dialog.Content title="Build your live media kit" showClose={false}>
+          <Button onClick={() => setOpen(false)}>Connect</Button>
+        </Dialog.Content>
+        <Dialog.Outside>
+          <button type="button">Sign out</button>
+        </Dialog.Outside>
+      </Dialog>
+    );
+  },
+  play: async () => {
+    const dialog = await within(document.body).findByRole("dialog", { name: "Build your live media kit" });
+    await waitFor(() => expect(getComputedStyle(dialog.parentElement!).opacity).toBe("1"));
+    const signOut = within(dialog).getByRole("button", { name: "Sign out" });
+    expect(signOut.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    expect(getComputedStyle(signOut).fontSize).toBe("12px");
   },
 };

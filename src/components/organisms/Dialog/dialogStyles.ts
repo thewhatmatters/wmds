@@ -208,13 +208,17 @@ export const dialogOverlayRootWithOutsideClasses = "has-[[data-dialog-outside]:n
  * through the text roles, and the focus ring follows it.
  */
 export const dialogOutsideClasses = cn(
-  "pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-[var(--radius-control)] bg-[var(--dialog-outside-ink)] px-5 py-2 shadow-soft-sm",
+  "pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-x-4 rounded-[var(--radius-control)] bg-[var(--dialog-outside-ink)] px-5 shadow-soft-sm",
   "[--dialog-outside-ink:var(--color-text-primary)] [--dialog-outside-ground:var(--color-background-body)]",
 );
 
-/** The inner layer re-points the text and focus roles at the pill's ink. */
+/**
+ * The inner layer re-points the text and focus roles at the pill's ink, and gives each direct child (a
+ * link or button) a 44px-tall hit area at every width without changing the type size — the pill is
+ * those targets' height, so it needs no padding of its own.
+ */
 export const dialogOutsideInkClasses = cn(
-  "type-supporting contents",
+  "type-supporting contents *:inline-flex *:min-h-11 *:items-center",
   "[--color-text-primary:var(--dialog-outside-ground)] [--color-text-secondary:var(--dialog-outside-ground)]",
   "[--color-focus-ring:var(--dialog-outside-ground)]",
 );
