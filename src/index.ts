@@ -814,6 +814,7 @@ export {
   dialogSizes,
   type DialogContentProps,
   type DialogLayoutClassName,
+  type DialogOutsideProps,
   type DialogProps,
   type DialogSize,
 } from "./components/organisms/Dialog/Dialog";

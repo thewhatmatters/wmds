@@ -539,6 +539,14 @@
       "source": "src/components/organisms/Dialog/Dialog.stories.tsx"
     },
     {
+      "id": "components-dialog--outside-links",
+      "title": "Components/Dialog",
+      "name": "Pattern — links outside the panel",
+      "file": "patterns/components-dialog--outside-links.tsx",
+      "storybook": "?path=/story/components-dialog--outside-links",
+      "source": "src/components/organisms/Dialog/Dialog.stories.tsx"
+    },
+    {
       "id": "components-displaycontrols--page-utilities",
       "title": "Components/DisplayControls",
       "name": "Pattern — page display controls",
