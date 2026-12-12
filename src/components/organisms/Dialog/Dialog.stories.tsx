@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor, within } from "storybook/test";
 import { Button } from "../../atoms/Button/Button";
 import { Input } from "../../atoms/Input/Input";
 import { TextLink } from "../../atoms/TextLink/TextLink";
@@ -207,6 +208,15 @@ export const OutsideLinks: Story = {
         </Dialog>
       </>
     );
+  },
+  // The story opens on load: let the overlay finish fading in before the accessibility scan.
+  play: async () => {
+    const dialog = await within(document.body).findByRole("dialog", { name: "Build your live media kit" });
+    await waitFor(() => {
+      for (const element of [dialog.parentElement!, dialog, dialog.firstElementChild as HTMLElement]) {
+        expect(getComputedStyle(element).opacity).toBe("1");
+      }
+    });
   },
   parameters: withStoryCopySource(
     {
