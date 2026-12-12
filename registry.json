@@ -651,6 +651,22 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-carousel--slides-with-controls",
+      "type": "registry:block",
+      "title": "Carousel — slides with controls",
+      "description": "Show code for Storybook Components/Carousel → Pattern — slides with controls.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-carousel--slides-with-controls.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-chart--audience-activity-heatmap",
       "type": "registry:block",
       "title": "Chart — matrix heatmap",

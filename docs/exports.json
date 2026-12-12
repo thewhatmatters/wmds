@@ -182,7 +182,8 @@
         "docs": "?path=/docs/components-carousel--docs"
       },
       "patterns": [
-        "components-carousel--image-carousel"
+        "components-carousel--image-carousel",
+        "components-carousel--slides-with-controls"
       ]
     },
     {
