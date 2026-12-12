@@ -13,7 +13,10 @@ export const toastPositions = [
 export type ToastPosition = (typeof toastPositions)[number];
 
 const toastViewportBaseClasses =
-  "pointer-events-none fixed z-[70] grid w-[min(24rem,calc(100vw-2rem))]";
+  "pointer-events-none fixed z-[70] w-[min(24rem,calc(100vw-2rem))]";
+
+/** The list inside the region: one grid cell that every toast stacks in. */
+export const toastListClasses = "grid w-full";
 
 export const toastViewportPositionClasses: Record<ToastPosition, string> = {
   "top-left": cn(

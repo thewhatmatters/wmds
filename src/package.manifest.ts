@@ -39,6 +39,7 @@ const molecules = [
   "ChatQa",
   "CheckboxGroup",
   "Chip",
+  "CodeInput",
   "Combobox",
   "ConnectionList",
   "CopyField",

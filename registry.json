@@ -651,6 +651,22 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-carousel--slides-with-controls",
+      "type": "registry:block",
+      "title": "Carousel — slides with controls",
+      "description": "Show code for Storybook Components/Carousel → Pattern — slides with controls.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-carousel--slides-with-controls.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-chart--audience-activity-heatmap",
       "type": "registry:block",
       "title": "Chart — matrix heatmap",
@@ -924,6 +940,22 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-codeinput--sign-in-code-pattern",
+      "type": "registry:block",
+      "title": "CodeInput — sign-in code",
+      "description": "Show code for Storybook Components/CodeInput → Pattern — sign-in code.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-codeinput--sign-in-code-pattern.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-connectionlist--connect-pattern",
       "type": "registry:block",
       "title": "ConnectionList — connect an account",
@@ -1095,6 +1127,22 @@
       "files": [
         {
           "path": "docs/patterns/components-dialog--form-dialog.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
+      "name": "components-dialog--outside-links",
+      "type": "registry:block",
+      "title": "Dialog — links outside the panel",
+      "description": "Show code for Storybook Components/Dialog → Pattern — links outside the panel.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-dialog--outside-links.tsx",
           "type": "registry:component"
         }
       ],
