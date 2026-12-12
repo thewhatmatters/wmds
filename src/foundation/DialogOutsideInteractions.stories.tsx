@@ -55,6 +55,13 @@ export const OutsideInTrap: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Open gate" }));
     const body = within(document.body);
     const dialog = await body.findByRole("dialog", { name: "Build your live media kit" });
+    // Let the overlay, the dialog and the panel finish fading in, so the checks (and the a11y scan
+    // after them) see them at rest.
+    await waitFor(() => {
+      for (const element of [dialog.parentElement!, dialog, dialog.firstElementChild as HTMLElement]) {
+        expect(getComputedStyle(element).opacity).toBe("1");
+      }
+    });
     const nav = await within(dialog).findByRole("navigation", { name: "Account and help" });
     const connect = within(dialog).getByRole("button", { name: "Connect" });
     const links = within(nav).getAllByRole("link");
