@@ -129,6 +129,10 @@ async function settledToast(region: HTMLElement) {
     for (const item of items) {
       expect(item.getAnimations({ subtree: true })).toHaveLength(0);
     }
+    // Motion drives some values from script: the newest toast and its content are fully in.
+    const newest = items[0]!;
+    expect(getComputedStyle(newest).opacity).toBe("1");
+    expect(getComputedStyle(newest.firstElementChild as HTMLElement).opacity).toBe("1");
   });
 }
 
