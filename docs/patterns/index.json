@@ -1059,6 +1059,14 @@
       "source": "src/components/organisms/Sheet/Sheet.stories.tsx"
     },
     {
+      "id": "components-sheet--outside-links",
+      "title": "Components/Sheet",
+      "name": "Pattern — links outside the sheet",
+      "file": "patterns/components-sheet--outside-links.tsx",
+      "storybook": "?path=/story/components-sheet--outside-links",
+      "source": "src/components/organisms/Sheet/Sheet.stories.tsx"
+    },
+    {
       "id": "components-sheet--side-sheet",
       "title": "Components/Sheet",
       "name": "Pattern — side sheet",

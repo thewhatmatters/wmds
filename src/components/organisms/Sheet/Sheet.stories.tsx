@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor, within } from "storybook/test";
 import { ChevronDown, ChevronUp, SlidersHorizontal } from "lucide-react";
 import { Button } from "../../atoms/Button/Button";
 import { IconButton } from "../../atoms/IconButton/IconButton";
@@ -33,6 +34,7 @@ Dismissible edge overlay — bottom drawer or side sheet. Shares portal scrim, f
 | **End sheet** | \`side="end"\` — detail rail, settings on desktop |
 | **Start sheet** | \`side="start"\` — nav or tool palette |
 | **Size** | \`sm\` / \`md\` / \`lg\` — max-height (bottom) or width (side) |
+| **Links outside the panel** | \`Sheet.Outside\` beside \`Sheet.Content\` — a pill on the scrim, 12px above a bottom sheet (under a side sheet's panel), on the page's ink — Privacy, Support, Delete your data under a sheet that can't be closed. In the dialog and its focus trap, after the panel; each link 44px tall |
 
 Below \`md\`: \`side="end"\` is **full-screen** — no inset, no radius, close stays top-right; the header and footer stay pinned, only the body scrolls, and the footer clears the home indicator (safe-area padding). From \`md\` it is a rail with a light scrim. \`bottom\` and \`start\` keep a 16px strip of scrim on the trailing edge below \`md\`.
 
@@ -44,10 +46,11 @@ Use **Panel** when the page should stay interactive without a scrim — see **Co
 
 \`\`\`
 Sheet (open / onOpenChange)
-└── Sheet.Content — Card header rhythm + scrollable body + optional footer
-    ├── header — \`headerStart\` | title | \`headerActions\` + close (**Card.Header** \`start\` | \`end\`)
-    ├── body — flex-1 overflow-y scroll
-    └── footer — pinned (shrink-0), end-aligned Button cluster
+├── Sheet.Content — Card header rhythm + scrollable body + optional footer
+│   ├── header — \`headerStart\` | title | \`headerActions\` + close (**Card.Header** \`start\` | \`end\`)
+│   ├── body — flex-1 overflow-y scroll
+│   └── footer — pinned (shrink-0), end-aligned Button cluster
+└── Sheet.Outside — optional pill after the panel, on the scrim: above a bottom sheet, under a side sheet's panel
 \`\`\`
 
 ## Best practices
@@ -58,6 +61,7 @@ Sheet (open / onOpenChange)
 - **Do** dismiss via scrim, Escape, and close — same as **Dialog**.
 - **Don't** use for blocking confirms — **AlertDialog**.
 - **Don't** use \`top\` — not a WMDS pattern; use **bottom** or side sheets only.
+- **Do** put page links that must stay reachable under a sheet with no close (\`showClose={false}\`, no scrim or Escape dismiss) in **Sheet.Outside** — never in the inert page behind it.
         `.trim(),
       },
     },
@@ -212,6 +216,92 @@ export function SettingsSheet() {
   );
 }
 `),
+};
+
+const outsideSource = `
+import { useState } from "react";
+import { Button, Sheet, TextLink } from "@thewhatmatters/wmds";
+
+export function ConnectGateSheet({ email }: { email: string }) {
+  const [open, setOpen] = useState(true);
+
+  return (
+    <>
+      <Button role="primary" onClick={() => setOpen(true)}>
+        Open the gate
+      </Button>
+      <Sheet open={open} onOpenChange={setOpen} dismissOnBackdrop={false} dismissOnEscape={false}>
+        <Sheet.Content
+          title="Build your live media kit"
+          description="Connect Instagram once and your numbers stay up to date."
+          showClose={false}
+          size="sm"
+          footer={<p className="type-supporting text-muted break-all">Signed in as {email}</p>}
+        >
+          <Button role="primary" className="w-full" onClick={() => setOpen(false)}>
+            Connect Instagram
+          </Button>
+        </Sheet.Content>
+        <Sheet.Outside as="nav" aria-label="Account and help">
+          <TextLink href="/privacy">Privacy</TextLink>
+          <TextLink href="/support">Support</TextLink>
+          <TextLink href="/delete">Delete your data</TextLink>
+        </Sheet.Outside>
+      </Sheet>
+    </>
+  );
+}
+`;
+
+export const OutsideLinks: Story = {
+  name: "Pattern — links outside the sheet",
+  render: function OutsideLinksPattern() {
+    const [open, setOpen] = useState(true);
+    return (
+      <>
+        <Button role="primary" onClick={() => setOpen(true)}>
+          Open the gate
+        </Button>
+        <Sheet open={open} onOpenChange={setOpen} dismissOnBackdrop={false} dismissOnEscape={false}>
+          <Sheet.Content
+            title="Build your live media kit"
+            description="Connect Instagram once and your numbers stay up to date."
+            showClose={false}
+            size="sm"
+            footer={<p className="type-supporting text-muted break-all">Signed in as ana.flores@example.com</p>}
+          >
+            <Button role="primary" className="w-full" onClick={() => setOpen(false)}>
+              Connect Instagram
+            </Button>
+          </Sheet.Content>
+          <Sheet.Outside as="nav" aria-label="Account and help">
+            <TextLink href="#privacy">Privacy</TextLink>
+            <TextLink href="#support">Support</TextLink>
+            <TextLink href="#delete">Delete your data</TextLink>
+          </Sheet.Outside>
+        </Sheet>
+      </>
+    );
+  },
+  // The story opens on load: let the overlay fade and the panel slide finish before the accessibility scan.
+  play: async () => {
+    const dialog = await within(document.body).findByRole("dialog", { name: "Build your live media kit" });
+    await waitFor(() => {
+      expect(getComputedStyle(dialog.parentElement!).opacity).toBe("1");
+      expect(getComputedStyle(dialog.firstElementChild as HTMLElement).transform).toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
+    });
+  },
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "A bottom sheet that can't be dismissed still leaves a way to the page's links. **Sheet.Outside** draws them on a pill on the scrim, 12px above the sheet — the page's ink as its ground, so it reads on the scrim in both themes — inside the sheet's focus trap: Tab goes Connect → Privacy → Support → Delete your data → back to Connect. Each link is 44px tall.",
+        },
+      },
+    },
+    outsideSource,
+  ),
 };
 
 export const BottomSheetScroll: Story = {

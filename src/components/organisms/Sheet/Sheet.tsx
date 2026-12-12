@@ -1,6 +1,7 @@
 import {
   useCallback,
   useRef,
+  useState,
   type MouseEvent,
   type ReactNode,
 } from "react";
@@ -22,14 +23,19 @@ import { OverlayPanelHeader } from "../Dialog/OverlayPanelHeader";
 import { SheetProvider, useSheetContext, useSheetLabelIds } from "./SheetContext";
 import {
   sheetBackdropClasses,
+  sheetDialogColumnClasses,
+  sheetDialogColumnSizeClasses,
   sheetEndBackdropClasses,
+  sheetOutsideClasses,
+  sheetOutsideInkClasses,
+  sheetOutsideSlotClasses,
+  sheetPanelInColumnClasses,
   sheetOverlayRootClasses,
   sheetPanelBaseClasses,
   sheetPanelMotionTransition,
   sheetPanelMotionVariants,
   sheetPanelPlacementClasses,
   sheetPanelReducedMotionVariants,
-  sheetPanelSizeClasses,
   sheetSafeAreaBottomClasses,
   sheetSides,
   sheetSizes,
@@ -93,16 +99,20 @@ function SheetPortal({
     dismissOnBackdrop,
     dismissOnEscape,
     triggerRef,
+    outsideSlot,
+    setOutsideSlot,
   } = useSheetContext("SheetPortal");
 
   const reduceMotion = useReducedMotion();
+  /** The dialog column — panel and **Sheet.Outside** slot — is the focus trap. */
+  const dialogRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
   const close = useCallback(() => {
     onOpenChange(false);
   }, [onOpenChange]);
 
-  useOverlayLifecycle(panelRef, {
+  useOverlayLifecycle(dialogRef, {
     open,
     onClose: close,
     closeOnEscape: dismissOnEscape,
@@ -115,6 +125,10 @@ function SheetPortal({
     }
     const target = event.target as Node;
     if (panelRef.current?.contains(target)) {
+      return;
+    }
+    // A press on the **Sheet.Outside** pill is not a press on the scrim (the slot around it is).
+    if (outsideSlot != null && outsideSlot !== target && outsideSlot.contains(target)) {
       return;
     }
     // Keep the press from moving focus to the page after close() has returned it to the opener.
@@ -141,35 +155,44 @@ function SheetPortal({
             className={side === "end" ? sheetEndBackdropClasses : sheetBackdropClasses}
             aria-hidden="true"
           />
-          <motion.div
-            ref={panelRef}
-            className={cn(
-              sheetPanelBaseClasses,
-              sheetPanelPlacementClasses[side],
-              sheetPanelSizeClasses[side][size],
-              overlayPanelChromeClasses,
-              "relative z-[1]",
-            )}
+          {/* The dialog never moves; the panel inside slides. Its slot after the panel holds **Sheet.Outside**,
+              so the pill is in the dialog and its focus trap but outside the panel's clipped, moving box. */}
+          <div
+            ref={dialogRef}
+            className={cn(sheetDialogColumnClasses[side], sheetDialogColumnSizeClasses[side][size])}
             id={id}
             role="dialog"
             aria-modal="true"
             aria-labelledby={ariaLabelledBy}
             aria-describedby={ariaDescribedBy}
-            variants={
-              reduceMotion === true
-                ? sheetPanelReducedMotionVariants
-                : sheetPanelMotionVariants(side)
-            }
-            initial="hidden"
-            animate="visible"
-            exit="exit"
-            transition={sheetPanelMotionTransition(side)}
-            onMouseDown={(event) => {
-              event.stopPropagation();
-            }}
           >
-            {children}
-          </motion.div>
+            <motion.div
+              ref={panelRef}
+              className={cn(
+                sheetPanelBaseClasses,
+                sheetPanelPlacementClasses[side],
+                sheetPanelInColumnClasses[side][size],
+                overlayPanelChromeClasses,
+              )}
+              variants={
+                reduceMotion === true
+                  ? sheetPanelReducedMotionVariants
+                  : sheetPanelMotionVariants(side)
+              }
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              transition={sheetPanelMotionTransition(side)}
+              onMouseDown={(event) => {
+                event.stopPropagation();
+              }}
+            >
+              {children}
+            </motion.div>
+            {setOutsideSlot != null ? (
+              <div ref={setOutsideSlot} data-sheet-outside="" className={sheetOutsideSlotClasses[side]} />
+            ) : null}
+          </div>
         </motion.div>
       ) : null}
     </AnimatePresence>,
@@ -186,6 +209,7 @@ function SheetRoot({
 }: SheetProps) {
   const { titleId, descriptionId } = useSheetLabelIds("sheet");
   const triggerRef = useRef<HTMLElement | null>(null);
+  const [outsideSlot, setOutsideSlot] = useState<HTMLElement | null>(null);
 
   return (
     <SheetProvider
@@ -197,6 +221,8 @@ function SheetRoot({
         dismissOnBackdrop,
         dismissOnEscape,
         triggerRef,
+        outsideSlot,
+        setOutsideSlot,
       }}
     >
       {children}
@@ -308,6 +334,32 @@ function SheetContent({
   );
 }
 
+export interface SheetOutsideProps {
+  /** Links or short actions that belong to the page, not the sheet — Privacy, Support, Delete your data. */
+  children: ReactNode;
+  /** `nav` for a set of links (name it with `aria-label`); `div` (default) otherwise. */
+  as?: "div" | "nav";
+  "aria-label"?: string;
+  /** Layout-only. */
+  className?: SheetLayoutClassName;
+}
+
+/**
+ * Content outside the panel, on the scrim — a pill 12px above a bottom sheet (under a side sheet's
+ * panel), on the page's ink so it reads on the scrim. It renders in the sheet's portal after the
+ * panel: inside the dialog and its focus trap (Tab reaches it after the panel), outside the panel's box.
+ */
+function SheetOutside({ children, as: Element = "div", "aria-label": ariaLabel, className }: SheetOutsideProps) {
+  const { outsideSlot } = useSheetContext("Sheet.Outside");
+  if (outsideSlot == null) return null;
+  return createPortal(
+    <Element aria-label={ariaLabel} className={cn(sheetOutsideClasses, className)}>
+      <div className={sheetOutsideInkClasses}>{children}</div>
+    </Element>,
+    outsideSlot,
+  );
+}
+
 /**
  * Edge-attached dismissible overlay — bottom drawer or side sheet.
  * Shares scrim/focus/scroll lock with **Dialog**; reserve **Panel** for a future persistent flyover pattern.
@@ -315,4 +367,5 @@ function SheetContent({
 export const Sheet = Object.assign(SheetRoot, {
   Trigger: SheetTrigger,
   Content: SheetContent,
+  Outside: SheetOutside,
 });

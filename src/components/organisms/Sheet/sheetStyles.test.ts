@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  sheetDialogColumnSizeClasses,
   sheetEndBackdropClasses,
+  sheetOutsideClasses,
+  sheetOutsideInkClasses,
+  sheetOutsideSlotClasses,
+  sheetPanelInColumnClasses,
   sheetOverlayRootClasses,
   sheetPanelBaseClasses,
   sheetPanelPlacementClasses,
@@ -33,5 +38,32 @@ describe("end side sheet", () => {
   it("clears the home indicator and uses a token scrim", () => {
     expect(sheetSafeAreaBottomClasses).toContain("safe-area-inset-bottom");
     expect(sheetEndBackdropClasses).toContain("bg-overlay/50");
+  });
+});
+
+describe("Sheet.Outside", () => {
+  it("sits on the scrim above a bottom sheet, drawn first, and collapses while empty", () => {
+    expect(sheetOutsideSlotClasses.bottom).toContain("order-first");
+    expect(sheetOutsideSlotClasses.bottom).toContain("pb-3");
+    for (const side of ["bottom", "end", "start"] as const) {
+      expect(sheetOutsideSlotClasses[side]).toContain("empty:!hidden");
+      expect(sheetOutsideSlotClasses[side]).toContain("pointer-events-none");
+    }
+  });
+
+  it("is a page-ink pill with 44px links", () => {
+    expect(sheetOutsideClasses).toContain("var(--color-text-primary)");
+    expect(sheetOutsideClasses).toContain("pointer-events-auto");
+    expect(sheetOutsideClasses).not.toMatch(/\bpy-/);
+    for (const token of ["*:min-h-11", "*:inline-flex", "*:items-center"]) {
+      expect(sheetOutsideInkClasses.split(" ")).toContain(token);
+    }
+  });
+
+  it("gives side sheets their width on the dialog column", () => {
+    expect(sheetDialogColumnSizeClasses.end).toEqual(sheetPanelSizeClasses.end);
+    expect(sheetPanelInColumnClasses.end.md).toContain("flex-1");
+    expect(sheetDialogColumnSizeClasses.bottom.md).toBe("");
+    expect(sheetPanelInColumnClasses.bottom).toEqual(sheetPanelSizeClasses.bottom);
   });
 });
