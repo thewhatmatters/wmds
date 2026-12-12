@@ -26,6 +26,21 @@ export const dialogPanelSizeClasses: Record<DialogSize, string> = {
   full: "h-full w-full max-w-[90rem] max-md:rounded-none md:max-h-[60rem]",
 };
 
+export const alertDialogPlacements = ["center", "sheet-on-mobile"] as const;
+
+/** **AlertDialog** `placement`: centred everywhere, or a bottom sheet below `md` and centred from `md`. */
+export type AlertDialogPlacement = (typeof alertDialogPlacements)[number];
+
+/** `sheet-on-mobile`: below `md` the overlay drops its margin and holds the panel on the bottom edge. */
+export const dialogOverlayRootSheetOnMobileClasses = "max-md:items-end max-md:p-0";
+
+/**
+ * `sheet-on-mobile`: below `md` the panel runs edge to edge, square at the bottom, and keeps its footer
+ * above the home indicator. From `md` it is the centred panel.
+ */
+export const dialogPanelSheetOnMobileClasses =
+  "max-md:max-w-none max-md:rounded-b-none max-md:pb-[env(safe-area-inset-bottom)] max-md:max-h-[85dvh]";
+
 /** `size="full"` — no margin around the panel on phones, a wider one from tablet up. */
 export const dialogOverlayRootFullClasses = "max-md:p-0 md:p-6";
 

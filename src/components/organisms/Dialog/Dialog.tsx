@@ -18,6 +18,7 @@ import { DialogProvider, useDialogContext, useDialogLabelIds } from "./DialogCon
 import { OverlayPanelHeader } from "./OverlayPanelHeader";
 import {
   dialogBackdropClasses,
+  dialogOverlayRootSheetOnMobileClasses,
   dialogOverlayRootClasses,
   dialogOverlayRootFullClasses,
   dialogPanelBoxFullClasses,
@@ -81,6 +82,8 @@ export interface DialogPortalProps {
   initialFocusSelector?: string;
   /** Fill the window (the whole screen on phones) — **Dialog.Content** `size="full"`. */
   fill?: boolean;
+  /** A bottom sheet below `md` — **AlertDialog** `placement="sheet-on-mobile"`. */
+  sheetOnMobile?: boolean;
   children: ReactNode;
 }
 
@@ -91,6 +94,7 @@ export function DialogPortal({
   "aria-describedby": ariaDescribedBy,
   initialFocusSelector,
   fill = false,
+  sheetOnMobile = false,
   children,
 }: DialogPortalProps) {
   const {
@@ -137,7 +141,11 @@ export function DialogPortal({
     <AnimatePresence>
       {open ? (
         <motion.div
-          className={cn(dialogOverlayRootClasses, fill && dialogOverlayRootFullClasses)}
+          className={cn(
+            dialogOverlayRootClasses,
+            fill && dialogOverlayRootFullClasses,
+            sheetOnMobile && dialogOverlayRootSheetOnMobileClasses,
+          )}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
