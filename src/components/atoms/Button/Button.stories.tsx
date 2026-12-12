@@ -63,7 +63,7 @@ Pill-shaped by default (\`layout="pill"\`). **Row layout** is flat full-width �
 
 - **Do** copy a named story below — don't mix \`status\` with \`count\`, \`endIcon\`, or \`mono\`.
 - **Do** use \`status\` for every send, with real words (\`statusLabels={{ loading: "Sending…" }}\`). The pill keeps one width through every state, stays focusable, and ignores repeat presses while loading (Loading states Y8). In a form, success hands over to the confirmation screen and doesn't return to idle; errors go to the **ErrorSummary**.
-- **Do** use \`status\` for form submit and async feedback; with \`icon\`, the status glyph morphs out of the icon. \`status\` sits on the pill's live region, so its labels are announced.
+- **Do** use \`status\` for form submit and async feedback; with \`icon\`, the status glyph morphs out of the icon. A polite status beside the pill announces every label but idle, so a status button says nothing when it mounts or swaps in.
 - **Do** set \`external\` on a link to another site, and \`newTab\` only when leaving would lose the reader's work — never hand-write \`target\`, \`rel\`, or "(opens in a new tab)".
 - **Do** use \`count\` only for numeric notification badges on nav actions.
 - **Don't** pass arbitrary nodes — no slots, no \`className\` for colors.
@@ -282,7 +282,7 @@ export const CopyButton: Story = {
       docs: {
         description: {
           story:
-            "Copies text and confirms it. The Copy glyph morphs into the check and the label into \"Copied\"; a refused clipboard shows \"Couldn't copy\". Either holds for `buttonStatusHoldMs` (2s), then the button returns. The labels sit in the button's live region, so screen readers hear the result.",
+            "Copies text and confirms it. The Copy glyph morphs into the check and the label into \"Copied\"; a refused clipboard shows \"Couldn't copy\". Either holds for `buttonStatusHoldMs` (2s), then the button returns. A polite status beside the button reads the result; it is empty while idle.",
         },
       },
     },

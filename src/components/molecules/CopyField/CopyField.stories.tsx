@@ -53,7 +53,7 @@ CopyField
 ├── label — type-label, color inherited (a \`text-on-brand\` parent paints it)
 ├── PromptBar shell
 │   ├── Input (inline, mono, readOnly) — type-code value, truncates
-│   └── Button (secondary, sm) — Copy icon, then the status check; polite live region
+│   └── Button (secondary, sm) — Copy icon, then the status check; a polite status beside it
 └── hint — polite status, only when the clipboard is blocked
 \`\`\`
 
@@ -113,7 +113,7 @@ export const Copied: Story = {
       docs: {
         description: {
           story:
-            "The confirmation. The button's polite live region announces Copied. It holds for 2s, then the label returns to Copy key. `state=\"copied\"` pins that appearance.",
+            "The confirmation. The button's polite status announces Copied. It holds for 2s, then the label returns to Copy key. `state=\"copied\"` pins that appearance.",
         },
       },
     },
