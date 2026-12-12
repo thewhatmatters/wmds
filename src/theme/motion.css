@@ -81,3 +81,23 @@
     inset-inline-start: 100%;
   }
 }
+
+/* CodeInput caret — a blinking bar in the active empty cell; steady under reduced motion. */
+@keyframes wmds-caret-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@utility code-caret {
+  animation: wmds-caret-blink 1.06s step-end infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}

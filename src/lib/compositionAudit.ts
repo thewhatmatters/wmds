@@ -81,6 +81,11 @@ export const compositionShellExceptions: CompositionShellException[] = [
     reason: "Chip owns the filter/toggle shell (aria-pressed segment control).",
   },
   {
+    file: "components/molecules/CodeInput/CodeInput.tsx",
+    ruleId: "lucide-import",
+    reason: "CodeInput owns the alert glyph (Lucide CircleAlert in ButtonIcon) that leads its error message.",
+  },
+  {
     file: "components/molecules/CopyField/CopyField.tsx",
     ruleId: "lucide-import",
     reason: "CopyField owns the copy glyph (Lucide Copy) passed to Button icon. The confirmation check is Button's status glyph.",

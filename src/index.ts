@@ -346,6 +346,18 @@ export {
   type CheckboxGroupProps,
 } from "./components/molecules/CheckboxGroup/CheckboxGroup";
 export {
+  CodeInput,
+  codeInputMaxLength,
+  codeInputMinLength,
+  codeInputSizes,
+  codeInputStatuses,
+  normalizeCodeDigits,
+  type CodeInputLayoutClassName,
+  type CodeInputProps,
+  type CodeInputSize,
+  type CodeInputStatus,
+} from "./components/molecules/CodeInput/CodeInput";
+export {
   CopyField,
   copyFieldCopiedLabel,
   copyFieldCopyLabel,

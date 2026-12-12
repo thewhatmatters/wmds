@@ -274,6 +274,19 @@
       "patterns": []
     },
     {
+      "name": "CodeInput",
+      "tier": "molecule",
+      "category": "Form controls",
+      "summary": "One-time code field: one real numeric input over 4–8 drawn cells, with paste, autofill, error and verifying states.",
+      "storybook": {
+        "title": "Components/CodeInput",
+        "docs": "?path=/docs/components-codeinput--docs"
+      },
+      "patterns": [
+        "components-codeinput--sign-in-code-pattern"
+      ]
+    },
+    {
       "name": "Combobox",
       "tier": "molecule",
       "category": "Form controls",
