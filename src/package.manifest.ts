@@ -41,6 +41,7 @@ const molecules = [
   "Chip",
   "CodeInput",
   "Combobox",
+  "ConnectionList",
   "CopyField",
   "DescriptionList",
   "DisplayControls",

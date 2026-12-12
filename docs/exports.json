@@ -310,6 +310,19 @@
       "patterns": []
     },
     {
+      "name": "ConnectionList",
+      "tier": "molecule",
+      "category": "Form controls",
+      "summary": "Bordered list of services to connect: icon tile, name, note, action, and connected or error states.",
+      "storybook": {
+        "title": "Components/ConnectionList",
+        "docs": "?path=/docs/components-connectionlist--docs"
+      },
+      "patterns": [
+        "components-connectionlist--connect-pattern"
+      ]
+    },
+    {
       "name": "CopyField",
       "tier": "molecule",
       "category": "Form controls",
