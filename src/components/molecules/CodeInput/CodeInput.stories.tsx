@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState, type FormEvent, type ReactNode } from "react";
+import { renderToString } from "react-dom/server";
 import { Button } from "../../atoms/Button/Button";
 import { storyMetaDocsDefaults, withStoryCopySource } from "../../../lib/storyCopySource";
 import { typographyClass } from "../../../lib/typography";
@@ -55,6 +56,7 @@ CodeInput
 │   │   └── cell × group size — 26px medium digit; the next cell gets a 2px primary ring and a caret
 │   ├── divider between groups — 16×2 (12×2 on md), skeleton colour, aria-hidden
 │   └── input — transparent, laid over every cell; takes focus, typing, paste and autofill
+│       (before hydration and without JS: a plain field in the same box — see below)
 └── message — alert icon + text, role="alert", linked by aria-describedby
 \`\`\`
 
@@ -65,6 +67,14 @@ CodeInput
 - Focus selects the whole code, so typing replaces it.
 - \`onComplete(value)\` fires on the edit that leaves a new complete code — reaching \`length\` digits, or replacing a complete code — with all 8 when an 8-digit paste arrives at once. A 7th digit typed after a complete 6 does not fire it again.
 - The cells are hidden from assistive tech: the input's label and value are what is read.
+
+## Without JavaScript
+
+The cells can only draw digits once React runs, so the server HTML carries the real input as a **plain field** in the cells' box: the page's surface, the control border, 26px digits, a caret and a focus ring (\`code-input-row\` in the theme).
+
+- **Scripting off:** always the plain field — typed, autofilled and posted like any text input (give it a \`name\` inside a \`form\` with an \`action\`). \`status="error"\` gives it the error edge and ground; \`readOnly\` mutes the digits.
+- **Before hydration:** the empty, untouched field shows the empty cells, exactly as after hydration, so nothing changes when the page hydrates. Focus or a value turns it into the plain field, so what is typed is visible.
+- **On hydration:** the cells take over in the same box — no layout shift. Digits typed or autofilled before then are kept (non-digits stripped, \`onChange\` / \`onComplete\` called once) and so is focus, with the caret after the last digit.
 
 ## Best practices
 
@@ -298,6 +308,44 @@ export const StatesReference: Story = {
         <Field label="PIN">
           <CodeInput length={4} />
         </Field>
+      </Specimen>
+    </div>
+  ),
+};
+
+function ServerHtml({ children }: { children: ReactNode }) {
+  // The server's HTML, never hydrated: what a browser shows before (or without) JavaScript.
+  return <div dangerouslySetInnerHTML={{ __html: renderToString(children) }} />;
+}
+
+export const BeforeHydrationReference: Story = {
+  name: "Reference — before hydration",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Server HTML that never hydrates, as a browser shows it before JavaScript runs. Empty, it shows the cells it will have once hydrated; focus it and type, and the real input shows as a plain field in the same box. A value from the server (a form posted without JavaScript and sent back with an error) shows the same plain field. With scripting off it is always the plain field.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex flex-col gap-8">
+      <Specimen title="Empty — focus it and type">
+        <ServerHtml>
+          <CodeInput groups={[3, 3]} name="code" aria-label="Sign-in code, 6 digits" />
+        </ServerHtml>
+      </Specimen>
+      <Specimen title="Sent back with a wrong code">
+        <ServerHtml>
+          <CodeInput
+            groups={[3, 3]}
+            name="code"
+            aria-label="Sign-in code, 6 digits"
+            defaultValue="482913"
+            status="error"
+            message="That code didn’t match. Check the 6 digits and try again."
+          />
+        </ServerHtml>
       </Specimen>
     </div>
   ),
