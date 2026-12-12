@@ -38,13 +38,14 @@ import {
   toastItemClasses,
   toastItemContentRowClasses,
   toastStatusClasses,
+  toastListClasses,
   toastTitleClasses,
   toastViewportPositionClasses,
   type ToastPosition,
 } from "./toastStyles";
 
 export interface ToasterProps
-  extends Pick<HTMLAttributes<HTMLOListElement>, "aria-label"> {
+  extends Pick<HTMLAttributes<HTMLElement>, "aria-label"> {
   position?: ToastPosition;
   /** Maximum simultaneously rendered notifications. Default `5`. */
   maxVisible?: number;
@@ -119,15 +120,9 @@ function ToastItem({
   return (
     <motion.li
       layout
-      role={
-        index === 0
-          ? record.tone === "error"
-            ? "alert"
-            : "status"
-          : undefined
-      }
+      // Older toasts sit behind the newest one: hidden from screen readers and out of the tab order.
       aria-hidden={index > 0 || undefined}
-      aria-atomic="true"
+      inert={index > 0 ? true : undefined}
       className={toastItemClasses}
       initial={toastInitialState(position, shouldReduceMotion)}
       animate={{ opacity: 1, x: 0, y: stackY, scale: stackScale }}
@@ -142,6 +137,15 @@ function ToastItem({
       }
     >
       <motion.div
+        // The live role sits inside the `li` (a list item can't take `status` or `alert`).
+        role={
+          index === 0
+            ? record.tone === "error"
+              ? "alert"
+              : "status"
+            : undefined
+        }
+        aria-atomic={index === 0 ? true : undefined}
         className={toastItemContentRowClasses}
         animate={{ opacity: index === 0 ? 1 : 0 }}
         transition={motionTransitionProp("fast")}
@@ -223,24 +227,27 @@ export function Toaster({
   const visible = records.slice(-Math.max(1, maxVisible));
   const ordered = [...visible].reverse();
 
+  // A labelled `section` is a region landmark, so the portal's content sits inside one (axe "region").
   return createPortal(
-    <ol
+    <section
       aria-label={ariaLabel}
       className={cn(toastViewportPositionClasses[position], className)}
       data-position={position}
     >
-      <AnimatePresence initial={false}>
-        {ordered.map((record, index) => (
-          <ToastItem
-            key={record.id}
-            record={record}
-            position={position}
-            index={index}
-            maxVisible={maxVisible}
-          />
-        ))}
-      </AnimatePresence>
-    </ol>,
+      <ol className={toastListClasses}>
+        <AnimatePresence initial={false}>
+          {ordered.map((record, index) => (
+            <ToastItem
+              key={record.id}
+              record={record}
+              position={position}
+              index={index}
+              maxVisible={maxVisible}
+            />
+          ))}
+        </AnimatePresence>
+      </ol>
+    </section>,
     document.body,
   );
 }

@@ -176,3 +176,30 @@ export const overlayPanelFooterShellClasses = cn(
   overlayPanelFooterDelineatedClasses,
   "pb-4",
 );
+
+/**
+ * **Dialog.Outside** — the slot after the panel: pinned 20px over the bottom of the window (or its safe
+ * area), centred, above the scrim. Collapsed while empty.
+ */
+export const dialogOutsideSlotClasses =
+  "pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-[2] flex justify-center px-4 empty:!hidden";
+
+/** With something outside, the overlay keeps the panel clear of the pill. */
+export const dialogOverlayRootWithOutsideClasses = "has-[[data-dialog-outside]:not(:empty)]:pb-20";
+
+/**
+ * The pill: the page's text colour as its ground and the page colour as its ink, so it reads on the scrim
+ * in both themes (white on the 50% scrim alone is under 4.5:1). Links inside (**TextLink**) take that ink
+ * through the text roles, and the focus ring follows it.
+ */
+export const dialogOutsideClasses = cn(
+  "pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-[var(--radius-control)] bg-[var(--dialog-outside-ink)] px-5 py-2 shadow-soft-sm",
+  "[--dialog-outside-ink:var(--color-text-primary)] [--dialog-outside-ground:var(--color-background-body)]",
+);
+
+/** The inner layer re-points the text and focus roles at the pill's ink. */
+export const dialogOutsideInkClasses = cn(
+  "type-supporting contents",
+  "[--color-text-primary:var(--dialog-outside-ground)] [--color-text-secondary:var(--dialog-outside-ground)]",
+  "[--color-focus-ring:var(--dialog-outside-ground)]",
+);

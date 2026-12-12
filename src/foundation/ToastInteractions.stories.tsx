@@ -56,10 +56,11 @@ export const ActionAndDismiss: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: /hide post/i }));
 
-    const viewport = within(document.body).getByRole("list", {
+    const region = within(document.body).getByRole("region", {
       name: /notifications/i,
     });
-    expect(viewport).toHaveAttribute("data-position", "top-right");
+    const viewport = within(region).getByRole("list");
+    expect(region).toHaveAttribute("data-position", "top-right");
     expect(within(viewport).getByRole("status")).toHaveTextContent(
       /post hidden/i,
     );
@@ -103,25 +104,72 @@ export const StackAndPlacement: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: /add stack/i }));
 
-    const viewport = within(document.body).getByRole("list", {
+    const region = within(document.body).getByRole("region", {
       name: /notifications/i,
     });
+    const viewport = within(region).getByRole("list");
     const notifications = Array.from(viewport.children);
 
-    expect(viewport).toHaveAttribute("data-position", "top-center");
+    expect(region).toHaveAttribute("data-position", "top-center");
     expect(notifications).toHaveLength(2);
     expect(notifications[0]).toHaveTextContent("Third");
     expect(notifications[1]).toHaveTextContent("Second");
     expect(within(viewport).getAllByRole("status")).toHaveLength(1);
     expect(notifications[1]).toHaveAttribute("aria-hidden", "true");
+    expect(notifications[1]).toHaveAttribute("inert");
+    await settledToast(region);
   },
 };
 
-/**
- * Known accessibility violations — listed in docs/audits/2026-10-03.md.
- * Checks fail on every other story. These report without failing until the component is fixed.
- * Remove a story from this list when it passes.
- */
-for (const story of [StackAndPlacement]) {
-  story.parameters = { ...story.parameters, a11y: { test: "todo" } };
+/** Waits until the newest toast has finished entering, so contrast is checked at rest. */
+async function settledToast(region: HTMLElement) {
+  await waitFor(() => {
+    const items = region.querySelectorAll("li");
+    expect(items.length).toBeGreaterThan(0);
+    for (const item of items) {
+      expect(item.getAnimations({ subtree: true })).toHaveLength(0);
+    }
+    // Motion drives some values from script: the newest toast and its content are fully in.
+    const newest = items[0]!;
+    expect(getComputedStyle(newest).opacity).toBe("1");
+    expect(getComputedStyle(newest.firstElementChild as HTMLElement).opacity).toBe("1");
+  });
 }
+
+/**
+ * The stack sits in a labelled region (a `section` on `body`), so axe's `region` rule passes on any
+ * page with a toast. The full page is checked; the story's own canvas is not a landmark, so only
+ * results inside the Toaster count.
+ */
+export const RegionLandmark: Story = {
+  name: "Toast — region landmark",
+  render: () => <StackFixture />,
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /add stack/i }));
+
+    const region = within(document.body).getByRole("region", {
+      name: /notifications/i,
+    });
+    expect(region.tagName).toBe("SECTION");
+    expect(region.parentElement).toBe(document.body);
+    await settledToast(region);
+
+    const { default: axe } = await import("axe-core");
+    const results = await axe.run(document, {
+      runOnly: {
+        type: "rule",
+        values: ["region", "list", "listitem", "aria-allowed-role", "aria-hidden-focus"],
+      },
+    });
+    const inToaster = results.violations.filter((violation) =>
+      violation.nodes.some((node) =>
+        node.target.some((selector) => {
+          const element =
+            typeof selector === "string" ? document.querySelector(selector) : null;
+          return element != null && (region.contains(element) || element.contains(region));
+        }),
+      ),
+    );
+    expect(inToaster.map((violation) => violation.id)).toEqual([]);
+  },
+};

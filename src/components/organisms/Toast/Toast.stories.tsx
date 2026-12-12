@@ -41,7 +41,7 @@ Temporary layered notification stack with optional semantic tone, description, a
 
 ## Anatomy
 
-- **Toaster** — one fixed portal viewport; placement and maximum visible layered deck
+- **Toaster** — one fixed portal viewport: a \`section\` region landmark (named by \`aria-label\`, default "Notifications") around the list; placement and maximum visible layered deck
 - **Toast item** — live-region shell with title and optional description
 - **Status** — semantic **Badge iconOnly**
 - **Action** — **Button** \`size="xs"\`
