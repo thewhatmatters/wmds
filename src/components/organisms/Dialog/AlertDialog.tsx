@@ -24,6 +24,11 @@ export const alertDialogConfirmRoles = ["primary", "destructive"] as const;
 
 export type AlertDialogConfirmRole = (typeof alertDialogConfirmRoles)[number];
 
+export const alertDialogButtonSizes = ["sm", "md"] as const;
+
+/** Footer button size: `md` (44px, default) or `sm` (36px). */
+export type AlertDialogButtonSize = (typeof alertDialogButtonSizes)[number];
+
 /** Layout-only — not for surface overrides. */
 export type AlertDialogLayoutClassName = string;
 
@@ -58,6 +63,11 @@ export interface AlertDialogProps {
    * bottom, footer clear of the home indicator) and the centred panel from `md`.
    */
   placement?: AlertDialogPlacement;
+  /**
+   * Cancel and confirm **Button** size. Default `md` — 44px, the touch-target minimum (ADR-0003); `sm`
+   * (36px) only for a dense desktop-only tool where the dialog is never reached by touch.
+   */
+  buttonSize?: AlertDialogButtonSize;
   className?: AlertDialogLayoutClassName;
 }
 
@@ -82,6 +92,7 @@ export function AlertDialog({
   dismissOnBackdrop = false,
   dismissOnEscape = true,
   placement = "center",
+  buttonSize = "md",
   className,
 }: AlertDialogProps) {
   const { titleId, descriptionId } = useDialogLabelIds("alert-dialog");
@@ -150,7 +161,7 @@ export function AlertDialog({
 
           <footer className={overlayPanelDialogFooterClasses}>
             <Button
-              size="sm"
+              size={buttonSize}
               role="ghost"
               disabled={cancelDisabled || confirmStatus === "loading"}
               data-alert-dialog-cancel="true"
@@ -159,7 +170,7 @@ export function AlertDialog({
               {cancelLabel}
             </Button>
             <Button
-              size="sm"
+              size={buttonSize}
               role={confirmRole}
               status={confirmStatus}
               disabled={confirmDisabled}

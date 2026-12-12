@@ -835,8 +835,10 @@ export {
 } from "./components/organisms/MoreMenu/MoreMenu";
 export {
   AlertDialog,
+  alertDialogButtonSizes,
   alertDialogConfirmRoles,
   alertDialogPlacements,
+  type AlertDialogButtonSize,
   type AlertDialogConfirmRole,
   type AlertDialogPlacement,
   type AlertDialogLayoutClassName,
