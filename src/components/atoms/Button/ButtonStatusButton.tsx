@@ -89,75 +89,82 @@ export const ButtonStatusButton = forwardRef<
   const paint = getStatusPaint(status, role);
 
   return (
-    <motion.button
-      {...(buttonProps as unknown as ComponentProps<typeof motion.button>)}
-      ref={ref}
-      type={type}
-      disabled={disabled}
-      aria-disabled={isBusyDisabled || undefined}
-      aria-busy={status === "loading" || undefined}
-      aria-live="polite"
-      aria-label={ariaLabel}
-      aria-pressed={ariaPressed}
-      aria-keyshortcuts={ariaKeyShortcuts}
-      data-role={role}
-      data-size={size}
-      data-status={status}
-      animate={paint}
-      initial={false}
-      className={cn(
-        buttonBaseClasses,
-        "justify-center",
-        buttonStatusSizeClasses[size],
-        buttonPillClass,
-        getStatusShellClass(status, role),
-        "overflow-hidden",
-        // Busy, not disabled: keep the full fill (Y8). aria-disabled would otherwise dim it to 70%, which reads
-        // as "can't press this" and drops the label under 4.5:1.
-        isBusyDisabled && "aria-disabled:!opacity-100",
-        className,
-      )}
-      whileTap={isDisabled ? undefined : { scale: 0.98 }}
-      transition={statusMorphTransition}
-      onClick={(event) => {
-        if (isBusyDisabled) {
-          // Also stops a submit button from submitting its form again.
-          event.preventDefault();
-          return;
-        }
-        onClick?.(event);
-      }}
-      id={id}
-      name={name}
-      form={form}
-    >
-      {/* Loading states Y8: the button keeps one width through idle, loading, success and error. Hidden
-          copies of every state size one grid cell; the live state sits on top of them. */}
-      <span className="inline-grid items-center justify-items-center">
-        {buttonStatusOrder.map((each) => (
+    <>
+      <motion.button
+        {...(buttonProps as unknown as ComponentProps<typeof motion.button>)}
+        ref={ref}
+        type={type}
+        disabled={disabled}
+        aria-disabled={isBusyDisabled || undefined}
+        aria-busy={status === "loading" || undefined}
+        aria-label={ariaLabel}
+        aria-pressed={ariaPressed}
+        aria-keyshortcuts={ariaKeyShortcuts}
+        data-role={role}
+        data-size={size}
+        data-status={status}
+        animate={paint}
+        initial={false}
+        className={cn(
+          buttonBaseClasses,
+          "justify-center",
+          buttonStatusSizeClasses[size],
+          buttonPillClass,
+          getStatusShellClass(status, role),
+          "overflow-hidden",
+          // Busy, not disabled: keep the full fill (Y8). aria-disabled would otherwise dim it to 70%, which reads
+          // as "can't press this" and drops the label under 4.5:1.
+          isBusyDisabled && "aria-disabled:!opacity-100",
+          className,
+        )}
+        whileTap={isDisabled ? undefined : { scale: 0.98 }}
+        transition={statusMorphTransition}
+        onClick={(event) => {
+          if (isBusyDisabled) {
+            // Also stops a submit button from submitting its form again.
+            event.preventDefault();
+            return;
+          }
+          onClick?.(event);
+        }}
+        id={id}
+        name={name}
+        form={form}
+      >
+        {/* Loading states Y8: the button keeps one width through idle, loading, success and error. Hidden
+            copies of every state size one grid cell; the live state sits on top of them. */}
+        <span className="inline-grid items-center justify-items-center">
+          {buttonStatusOrder.map((each) => (
+            <span
+              key={each}
+              aria-hidden
+              className={cn(
+                "invisible col-start-1 row-start-1 inline-flex items-center whitespace-nowrap",
+                (each !== "idle" || icon != null) && buttonStatusIconGapClasses[size],
+              )}
+            >
+              {each !== "idle" || icon != null ? <span className={cn("shrink-0", buttonIconSizeClasses[size])} /> : null}
+              {/* Generated text: sizes the cell without adding words to the button's text. */}
+              <span data-label={labels[each]} className="before:content-[attr(data-label)]" />
+            </span>
+          ))}
           <span
-            key={each}
-            aria-hidden
             className={cn(
-              "invisible col-start-1 row-start-1 inline-flex items-center whitespace-nowrap",
-              (each !== "idle" || icon != null) && buttonStatusIconGapClasses[size],
+              "col-start-1 row-start-1 inline-flex items-center",
+              (status !== "idle" || icon != null) && buttonStatusIconGapClasses[size],
             )}
           >
-            {each !== "idle" || icon != null ? <span className={cn("shrink-0", buttonIconSizeClasses[size])} /> : null}
-            {/* Generated text: sizes the cell without adding words to the button's text. */}
-            <span data-label={labels[each]} className="before:content-[attr(data-label)]" />
+            <ButtonStatusIcon status={status} size={size} icon={icon} />
+            <ButtonStatusLabel label={label} />
           </span>
-        ))}
-        <span
-          className={cn(
-            "col-start-1 row-start-1 inline-flex items-center",
-            (status !== "idle" || icon != null) && buttonStatusIconGapClasses[size],
-          )}
-        >
-          <ButtonStatusIcon status={status} size={size} icon={icon} />
-          <ButtonStatusLabel label={label} />
         </span>
+      </motion.button>
+      {/* The announcement: a polite status beside the button, empty while idle, so mounting a button (or
+          swapping one in) says nothing; "Sending…", "Sent" and the error are read as they arrive. Not inside
+          the button, where it would join its name. */}
+      <span role="status" className="sr-only" data-button-status-announcer="">
+        {status === "idle" ? "" : label}
       </span>
-    </motion.button>
+    </>
   );
 });
