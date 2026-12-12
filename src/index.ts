@@ -836,7 +836,9 @@ export {
 export {
   AlertDialog,
   alertDialogConfirmRoles,
+  alertDialogPlacements,
   type AlertDialogConfirmRole,
+  type AlertDialogPlacement,
   type AlertDialogLayoutClassName,
   type AlertDialogProps,
 } from "./components/organisms/Dialog/AlertDialog";

@@ -31,6 +31,7 @@ Modal overlay system — **Dialog** for general modals, **AlertDialog** for bloc
 |---------|-----------|--------|
 | **General modal** | \`Dialog\` + \`Dialog.Content\` | Card shell, optional close, scrim dismiss |
 | **Blocking confirm** | \`AlertDialog\` | Cancel + confirm footer; scrim dismiss off by default |
+| **Confirm as a sheet on phones** | \`AlertDialog placement="sheet-on-mobile"\` | A bottom sheet below \`md\`, the centred panel from \`md\` |
 | **Destructive confirm** | \`AlertDialog confirmRole="destructive"\` | Irreversible actions |
 | **Typed confirmation** | \`AlertDialog\` + \`children\` (an **Input**) + \`confirmDisabled\` | \`children\` renders between the description and the actions, outside the description; the field's \`label\` takes markup |
 | **Form in modal** | \`Dialog.Content\` + body children + footer actions | \`size="lg"\` for wider forms |
@@ -535,6 +536,69 @@ export const AlertDialogPrimary: Story = {
       </>
     );
   },
+};
+
+const sheetSource = `
+import { useState } from "react";
+import { AlertDialog, Button } from "@thewhatmatters/wmds";
+
+export function SignOutConfirm({ onSignOut }: { onSignOut: () => void }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <Button role="secondary" onClick={() => setOpen(true)}>
+        Sign out
+      </Button>
+      <AlertDialog
+        open={open}
+        onOpenChange={setOpen}
+        placement="sheet-on-mobile"
+        title="Sign out?"
+        description="Your kit stays live. Sign in again with a code from your email."
+        confirmLabel="Sign out"
+        onConfirm={() => {
+          setOpen(false);
+          onSignOut();
+        }}
+      />
+    </>
+  );
+}
+`;
+
+export const AlertDialogSheetOnMobile: Story = {
+  name: "Pattern — alert dialog (sheet on phones)",
+  render: function AlertDialogSheetPattern() {
+    const [open, setOpen] = useState(true);
+    return (
+      <>
+        <Button role="secondary" onClick={() => setOpen(true)}>
+          Sign out
+        </Button>
+        <AlertDialog
+          open={open}
+          onOpenChange={setOpen}
+          placement="sheet-on-mobile"
+          title="Sign out?"
+          description="Your kit stays live. Sign in again with a code from your email."
+          confirmLabel="Sign out"
+          onConfirm={() => setOpen(false)}
+        />
+      </>
+    );
+  },
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "`placement=\"sheet-on-mobile\"`: below `md` (768px) the confirm sits on the bottom edge, full width, square at the bottom and clear of the home indicator; from `md` it is the centred panel. Same focus, Escape and scrim rules.",
+        },
+      },
+    },
+    sheetSource,
+  ),
 };
 
 export const DialogSizes: Story = {

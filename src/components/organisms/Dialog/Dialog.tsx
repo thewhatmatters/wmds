@@ -22,6 +22,7 @@ import {
   dialogOutsideInkClasses,
   dialogOutsideSlotClasses,
   dialogOverlayRootWithOutsideClasses,
+  dialogOverlayRootSheetOnMobileClasses,
   dialogOverlayRootClasses,
   dialogOverlayRootFullClasses,
   dialogPanelBoxFullClasses,
@@ -85,6 +86,8 @@ export interface DialogPortalProps {
   initialFocusSelector?: string;
   /** Fill the window (the whole screen on phones) — **Dialog.Content** `size="full"`. */
   fill?: boolean;
+  /** A bottom sheet below `md` — **AlertDialog** `placement="sheet-on-mobile"`. */
+  sheetOnMobile?: boolean;
   children: ReactNode;
 }
 
@@ -95,6 +98,7 @@ export function DialogPortal({
   "aria-describedby": ariaDescribedBy,
   initialFocusSelector,
   fill = false,
+  sheetOnMobile = false,
   children,
 }: DialogPortalProps) {
   const {
@@ -146,6 +150,7 @@ export function DialogPortal({
             dialogOverlayRootClasses,
             fill && dialogOverlayRootFullClasses,
             setOutsideSlot != null && dialogOverlayRootWithOutsideClasses,
+            sheetOnMobile && dialogOverlayRootSheetOnMobileClasses,
           )}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}

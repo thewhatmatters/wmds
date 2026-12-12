@@ -6,7 +6,9 @@ import { DialogPortal } from "./Dialog";
 import { DialogProvider, useDialogLabelIds } from "./DialogContext";
 import {
   alertDialogTitleClasses,
+  dialogPanelSheetOnMobileClasses,
   dialogPanelSizeClasses,
+  type AlertDialogPlacement,
   dialogHeaderInsetTopClasses,
   dialogPanelInsetXClasses,
   dialogPanelShellClasses,
@@ -24,6 +26,8 @@ export type AlertDialogConfirmRole = (typeof alertDialogConfirmRoles)[number];
 
 /** Layout-only — not for surface overrides. */
 export type AlertDialogLayoutClassName = string;
+
+export { alertDialogPlacements, type AlertDialogPlacement } from "./dialogStyles";
 
 export interface AlertDialogProps {
   open: boolean;
@@ -49,6 +53,11 @@ export interface AlertDialogProps {
   dismissOnBackdrop?: boolean;
   /** Escape — default `true`. */
   dismissOnEscape?: boolean;
+  /**
+   * `center` (default), or `sheet-on-mobile`: a bottom sheet below `md` (edge to edge, rising from the
+   * bottom, footer clear of the home indicator) and the centred panel from `md`.
+   */
+  placement?: AlertDialogPlacement;
   className?: AlertDialogLayoutClassName;
 }
 
@@ -72,6 +81,7 @@ export function AlertDialog({
   cancelDisabled = false,
   dismissOnBackdrop = false,
   dismissOnEscape = true,
+  placement = "center",
   className,
 }: AlertDialogProps) {
   const { titleId, descriptionId } = useDialogLabelIds("alert-dialog");
@@ -103,6 +113,7 @@ export function AlertDialog({
         aria-labelledby={titleId}
         aria-describedby={description != null ? descriptionId : undefined}
         initialFocusSelector='[data-alert-dialog-cancel="true"]'
+        sheetOnMobile={placement === "sheet-on-mobile"}
       >
         <Card
           padding="none"
@@ -113,6 +124,7 @@ export function AlertDialog({
             overlayPanelMaxHeightClasses,
             dialogPanelShellClasses,
             dialogPanelInsetXClasses,
+            placement === "sheet-on-mobile" && dialogPanelSheetOnMobileClasses,
             className,
           )}
         >
