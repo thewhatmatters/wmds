@@ -113,6 +113,7 @@ const meta = {
     bleed: { control: "boolean" },
     fade: { control: "boolean" },
     counter: { control: "boolean" },
+    controls: { control: "boolean" },
     onIndexChange: { control: false },
     activeIndex: { control: "number" },
     itemWidth: { control: "object" },
@@ -126,6 +127,7 @@ const meta = {
     bleed: false,
     fade: true,
     counter: false,
+    controls: false,
   },
   parameters: {
     wmdsLayout: "padded",
@@ -146,6 +148,7 @@ A horizontal row of items with a progress scrubber under it — a strip of work 
 | **Edge fade** | \`fade\` (default on) — items fade where the row clips them |
 | **Scrubber** | \`progress\` — \`center\` (default) or \`start\`: a shorter track, full width on phones; \`full\`: the row's width; \`none\`: no scrubber |
 | **Counter** | \`counter\` (default off) — a visible "1 of 6" under the row, announced politely; hidden while every item fits. \`labels.counter\` words it |
+| **Previous / Next** | \`controls\` (default off) — two **IconButton**s (44px) at the end of the row under the items, beside the counter and scrubber. One item a press; Previous is \`aria-disabled\` at the start and Next at the end. \`labels.previous\` / \`labels.next\` word them |
 | **Follow the row** | \`onIndexChange(index, count)\` — 0-based, fires when the item the row rests on changes |
 | **Move the row** | \`activeIndex\` — 0-based; the row moves to that item when it changes |
 | **Item names** | \`labels={{ item: (position, count) => … }}\` — default "2 of 4" |
@@ -156,8 +159,10 @@ A horizontal row of items with a progress scrubber under it — a strip of work 
 Carousel
 ├── row — a labelled region and the tab stop; scrolls sideways
 │   └── Carousel.Item — a group named by its place ("2 of 4"), on the grid gutter
-└── scrubber — a slim track in a 44px hit area
-    └── filled part — its place is the row's progress, its width the share of the row in view
+├── scrubber — a slim track in a 44px hit area
+│   └── filled part — its place is the row's progress, its width the share of the row in view
+├── counter — "1 of 6" (\`counter\`)
+└── Previous · Next — IconButton outline md (\`controls\`), at the row's end
 \`\`\`
 
 **Keyboard.** The row takes focus. Left and Right move one item, Home and End go to the ends; in a right-to-left page the arrows swap. Tab reaches links inside the items, and a focused item scrolls into view.
@@ -176,7 +181,7 @@ The row measures itself again when it resizes and when an image finishes loading
 - **Do** make **Carousel.Item** a direct child of **Carousel**, one per item.
 - **Don't** put the only way to reach something behind a drag — an item that navigates is a link, and a drag never clicks it.
 - **Don't** use it for a gallery driven by page scroll — that is **ScrollHorizontal**.
-- **Don't** add previous and next buttons beside it; the row, the keys, and the scrubber cover it.
+- **Don't** hand-roll previous and next buttons beside it — turn on \`controls\` when a few large slides need them (**Pattern — slides with controls**); for a strip of tiles the row, the keys and the scrubber cover it.
         `.trim(),
       },
     },
@@ -226,6 +231,89 @@ export function ImageCarousel({ label, images }: { label: string; images: Carous
   );
 }
 `,
+  ),
+};
+
+const slideSource = `
+import { Card, Carousel } from "@thewhatmatters/wmds";
+
+export interface CarouselSlide {
+  id: string;
+  title: string;
+  body: string;
+}
+
+export function SlidesWithControls({ label, slides }: { label: string; slides: CarouselSlide[] }) {
+  return (
+    <Carousel
+      aria-label={label}
+      itemWidth={{ base: 88, sm: 84 }}
+      progress="start"
+      counter
+      controls
+      fade={false}
+    >
+      {slides.map((slide) => (
+        <Carousel.Item key={slide.id}>
+          <Card variant="muted" padding="md" className="h-full min-h-48">
+            <Card.Body>
+              <div className="flex max-w-44 flex-col gap-2">
+                <h3 className="type-heading-3 text-fg">{slide.title}</h3>
+                <p className="type-body text-muted">{slide.body}</p>
+              </div>
+            </Card.Body>
+          </Card>
+        </Carousel.Item>
+      ))}
+    </Carousel>
+  );
+}
+`;
+
+const sampleSlides = [
+  { id: "live", title: "Your numbers, live", body: "Followers, reach and engagement refresh on their own." },
+  { id: "rates", title: "Rates beside your numbers", body: "Set your prices once. Brands see them right next to your stats." },
+  { id: "links", title: "One link per pitch", body: "Send each brand a link to your kit with the offer you made them." },
+];
+
+export const SlidesWithControls: Story = {
+  name: "Pattern — slides with controls",
+  args: { "aria-label": "What you get" },
+  render: (args) => (
+    <div className="mx-auto w-full max-w-[34rem]">
+      <Carousel
+        aria-label={args["aria-label"] ?? "What you get"}
+        itemWidth={{ base: 88, sm: 84 }}
+        progress="start"
+        counter
+        controls
+        fade={false}
+      >
+        {sampleSlides.map((slide) => (
+          <Carousel.Item key={slide.id}>
+            <Card variant="muted" padding="md" className="h-full min-h-48">
+              <Card.Body>
+                <div className="flex max-w-44 flex-col gap-2">
+                  <h3 className="type-heading-3 text-fg">{slide.title}</h3>
+                  <p className="type-body text-muted">{slide.body}</p>
+                </div>
+              </Card.Body>
+            </Card>
+          </Carousel.Item>
+        ))}
+      </Carousel>
+    </div>
+  ),
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "A few large slides in a dialog or a narrow column: the next one peeks at the end, and under the row sit the scrubber and \"1 of 3\" with Previous and Next at the end. Previous is `aria-disabled` on the first slide and Next on the last; focus stays on the button. Swipe, drag and the arrow keys move the row too.",
+        },
+      },
+    },
+    slideSource,
   ),
 };
 

@@ -48,7 +48,7 @@ export const compositionShellExceptions: CompositionShellException[] = [
   {
     file: "components/organisms/Carousel/Carousel.tsx",
     ruleId: "lucide-import",
-    reason: "Carousel owns the Pause / Play glyphs on its autoplay control (IconButton): moving content must be stoppable (WCAG 2.2.2).",
+    reason: "Carousel owns the Pause / Play glyphs on its autoplay control (IconButton): moving content must be stoppable (WCAG 2.2.2); and the ChevronLeft / ChevronRight glyphs on its `controls` (IconButton).",
   },
   {
     file: "components/molecules/Accordion/Accordion.tsx",
