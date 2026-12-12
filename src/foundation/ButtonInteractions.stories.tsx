@@ -66,7 +66,7 @@ export const CopyConfirms: Story = {
     const writeText = spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
     try {
       const button = canvas.getByRole("button", { name: "Copy for LLM" });
-      expect(button).toHaveAttribute("aria-live", "polite");
+      expect(button).not.toHaveAttribute("aria-live");
       expect(canvasElement.querySelector("[data-testid='copy-glyph']")).not.toBeNull();
 
       await userEvent.click(button);
@@ -74,6 +74,7 @@ export const CopyConfirms: Story = {
       await waitFor(() => {
         expect(button).toHaveAttribute("data-status", "success");
         expect(button).toHaveTextContent("Copied");
+        expect(canvas.getByRole("status")).toHaveTextContent("Copied");
       });
       // The Copy glyph has morphed into the check.
       await waitFor(() => {
@@ -209,9 +210,13 @@ export const SendKeepsWidth: Story = {
   play: async ({ canvas, args }) => {
     const button = canvas.getByRole("button", { name: "Send" });
     const idleWidth = button.offsetWidth;
-    await expect(button).toHaveAttribute("aria-live", "polite");
+    // Not a live region itself; its status region is empty while idle.
+    await expect(button).not.toHaveAttribute("aria-live");
+    const announcer = canvas.getByRole("status");
+    await expect(announcer).toBeEmptyDOMElement();
     await userEvent.click(button);
     await waitFor(() => expect(button).toHaveAccessibleName("Sending…"));
+    await expect(announcer).toHaveTextContent("Sending…");
     await expect(button.offsetWidth).toBe(idleWidth);
     await expect(button).toHaveAttribute("aria-busy", "true");
     // Still focusable, and a second press while sending does nothing.
@@ -222,6 +227,37 @@ export const SendKeepsWidth: Story = {
     button.click();
     await expect((args as unknown as { onSend: ReturnType<typeof fn> }).onSend).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(button).toHaveAccessibleName("Sent"));
+    await expect(announcer).toHaveTextContent("Sent");
     await expect(button.offsetWidth).toBe(idleWidth);
+  },
+};
+
+function SwapIn() {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <Button role="secondary" onClick={() => setShown(true)}>
+        Show sign in
+      </Button>
+      {shown ? (
+        <Button status="idle" statusLabels={{ idle: "Sign in", loading: "Signing in…" }}>
+          Sign in
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+export const SilentOnMount: Story = {
+  name: "a status button says nothing when it mounts or swaps in while idle",
+  render: () => <SwapIn />,
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Show sign in" }));
+    const button = await canvas.findByRole("button", { name: "Sign in" });
+    expect(button).not.toHaveAttribute("aria-live");
+    expect(button.closest("[aria-live]")).toBeNull();
+    // The only live region it brings is its status, and that is empty.
+    const live = canvasElement.querySelectorAll("[aria-live], [role='status'], [role='alert']");
+    expect([...live].every((region) => (region.textContent ?? "") === "")).toBe(true);
   },
 };

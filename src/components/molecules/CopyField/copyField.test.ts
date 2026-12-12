@@ -31,7 +31,7 @@ function mount(props: ComponentProps<typeof CopyField>) {
   });
   const field = container.querySelector("input");
   const button = container.querySelector("button");
-  const hint = container.querySelector("[role='status']");
+  const hint = container.querySelector("[role='status']:not([data-button-status-announcer])");
   if (field == null || button == null || hint == null) {
     throw new Error("CopyField did not render a field, button, and status hint");
   }
@@ -96,7 +96,10 @@ describe("CopyField", () => {
 
     expect(view.field.readOnly).toBe(true);
     expect(view.field.className).toContain("type-code");
-    expect(view.button.getAttribute("aria-live")).toBe("polite");
+    expect(view.button.getAttribute("aria-live")).toBeNull();
+    const announcer = container!.querySelector("[data-button-status-announcer]");
+    expect(announcer?.getAttribute("role")).toBe("status");
+    expect(announcer?.textContent).toBe("");
     expect(view.button.getAttribute("data-status")).toBe("idle");
     expect(view.button.textContent).toContain("Copy key");
 
@@ -113,6 +116,7 @@ describe("CopyField", () => {
     expect(writeText).toHaveBeenCalledWith(secret);
     expect(view.button.getAttribute("data-status")).toBe("success");
     expect(view.button.textContent).toContain("Copied");
+    expect(container!.querySelector("[data-button-status-announcer]")?.textContent).toBe("Copied");
     expect(view.hint.textContent).toBe("");
 
     await act(async () => {
