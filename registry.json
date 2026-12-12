@@ -1116,6 +1116,22 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-dialog--outside-links",
+      "type": "registry:block",
+      "title": "Dialog — links outside the panel",
+      "description": "Show code for Storybook Components/Dialog → Pattern — links outside the panel.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-dialog--outside-links.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-displaycontrols--page-utilities",
       "type": "registry:block",
       "title": "DisplayControls — page display controls",

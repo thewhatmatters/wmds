@@ -352,7 +352,8 @@
         "components-dialog--alert-dialog-destructive",
         "components-dialog--alert-dialog-typed-confirmation",
         "components-dialog--default-dialog",
-        "components-dialog--form-dialog"
+        "components-dialog--form-dialog",
+        "components-dialog--outside-links"
       ]
     },
     {
