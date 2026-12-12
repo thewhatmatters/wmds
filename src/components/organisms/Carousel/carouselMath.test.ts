@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   carouselActiveIndex,
+  carouselLayoutScale,
   carouselMaxScroll,
   carouselNearestSnap,
   carouselOverflows,
@@ -19,6 +20,13 @@ describe("carouselMath", () => {
     expect(carouselMaxScroll(400, 300)).toBe(0);
     expect(carouselOverflows(400, 1000)).toBe(true);
     expect(carouselOverflows(400, 400.5)).toBe(false);
+  });
+
+  it("reads an ancestor's scale from an element's drawn and layout widths", () => {
+    expect(carouselLayoutScale(480, 500)).toBeCloseTo(0.96);
+    expect(carouselLayoutScale(500, 500)).toBe(1);
+    expect(carouselLayoutScale(0, 500)).toBe(1);
+    expect(carouselLayoutScale(480, 0)).toBe(1);
   });
 
   it("rests on each item's leading edge and caps the last ones at the end of the row", () => {

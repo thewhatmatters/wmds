@@ -1,10 +1,13 @@
+import { useEffect, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MotionConfig } from "motion/react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { Band } from "../components/atoms/Band/Band";
+import { Button } from "../components/atoms/Button/Button";
 import { Card } from "../components/molecules/Card/Card";
 import { cardLayoutBodyOccupantRadiusClasses } from "../components/molecules/Card/cardStyles";
 import { Carousel, type CarouselProgressPlacement } from "../components/organisms/Carousel/Carousel";
+import { Dialog } from "../components/organisms/Dialog/Dialog";
 
 /**
  * Browser interaction tests for **Carousel** — run via `npm run test:interactions`.
@@ -743,5 +746,104 @@ export const ControlsReducedMotion: Story = {
     // No glide: the row is on the second item in the same frame.
     expect(restingItem(viewport, items)).toBe(1);
     expect("moving" in viewport.dataset).toBe(false);
+  },
+};
+
+const stepTitles = ["Connect your account", "Pick what to show", "Share your link"];
+
+/** Direct **Carousel.Item** children: the counter counts them. */
+function stepCards() {
+  return stepTitles.map((title) => (
+    <Carousel.Item key={title}>
+      <Card variant="muted" padding="md" className="h-40">
+        <Card.Body>
+          <p className="type-heading-3">{title}</p>
+        </Card.Body>
+      </Card>
+    </Carousel.Item>
+  ));
+}
+
+/** Next, then Previous: the row goes back to the first item, the counter says so, and Previous is aria-disabled. */
+async function nextThenPrevious(scope: HTMLElement) {
+  const region = within(scope);
+  const viewport = scope.querySelector<HTMLElement>("[data-carousel-viewport]")!;
+  const items = [...scope.querySelectorAll<HTMLElement>("[data-carousel-item]")];
+  const previous = region.getByRole("button", { name: "Previous" });
+  const next = region.getByRole("button", { name: "Next" });
+  await waitFor(() => expect(previous).toHaveAttribute("aria-disabled", "true"));
+
+  await userEvent.click(next);
+  await settledScroll(viewport);
+  expect(restingItem(viewport, items)).toBe(1);
+  await waitFor(() => expect(region.getByText("2 of 3")).toBeInTheDocument());
+  expect(previous).not.toHaveAttribute("aria-disabled");
+
+  await userEvent.click(previous);
+  await settledScroll(viewport);
+  expect(viewport.scrollLeft).toBeLessThanOrEqual(1);
+  expect(restingItem(viewport, items)).toBe(0);
+  await waitFor(() => expect(region.getByText("1 of 3")).toBeInTheDocument());
+  await waitFor(() => expect(previous).toHaveAttribute("aria-disabled", "true"));
+}
+
+export const ControlsInDialog: Story = {
+  name: "controls in a Dialog: Previous goes back to the first item after the panel scales in",
+  render: function ControlsInDialogRender() {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <Button onClick={() => setOpen(true)}>Connect Instagram</Button>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <Dialog.Content title="Connect Instagram" size="md">
+            <Carousel aria-label="How it works" itemWidth={84} progress="none" counter controls>
+              {stepCards()}
+            </Carousel>
+          </Dialog.Content>
+        </Dialog>
+      </>
+    );
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Connect Instagram" }));
+    const dialog = await within(document.body).findByRole("dialog", { name: "Connect Instagram" });
+    // The panel scales in from 0.96; let it come to rest so the steps (and the a11y scan after them) see it there.
+    const panel = dialog.firstElementChild as HTMLElement;
+    await waitFor(() => {
+      expect(getComputedStyle(dialog).opacity).toBe("1");
+      expect(["none", "matrix(1, 0, 0, 1, 0, 0)"]).toContain(getComputedStyle(panel).transform);
+    });
+    await nextThenPrevious(dialog);
+  },
+};
+
+export const ControlsInScaledParent: Story = {
+  name: "controls in a parent that scales in: Previous goes back to the first item",
+  render: function ControlsInScaledParentRender() {
+    const [scaled, setScaled] = useState(true);
+    useEffect(() => {
+      const timer = window.setTimeout(() => setScaled(false), 50);
+      return () => window.clearTimeout(timer);
+    }, []);
+    return (
+      <div
+        data-testid="scaled-parent"
+        data-scaled={scaled ? "" : undefined}
+        className="w-[34rem] origin-center transition-transform duration-150"
+        style={{ transform: scaled ? "scale(0.96)" : "scale(1)" }}
+      >
+        <Carousel aria-label="How it works" itemWidth={84} progress="none" counter controls>
+          {stepCards()}
+        </Carousel>
+      </div>
+    );
+  },
+  play: async ({ canvas }) => {
+    const parent = canvas.getByTestId("scaled-parent");
+    await waitFor(() => {
+      expect("scaled" in parent.dataset).toBe(false);
+      expect(getComputedStyle(parent).transform).toBe("matrix(1, 0, 0, 1, 0, 0)");
+    });
+    await nextThenPrevious(parent);
   },
 };

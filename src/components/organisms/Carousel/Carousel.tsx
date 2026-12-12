@@ -36,6 +36,7 @@ import {
   carouselActiveIndex,
   carouselClamp,
   carouselDragThreshold,
+  carouselLayoutScale,
   carouselMaxScroll,
   carouselNearestSnap,
   carouselOverflows,
@@ -201,6 +202,8 @@ interface CarouselDragState {
   pointerId: number;
   startX: number;
   startPosition: number;
+  /** Screen px per layout px under the row (a scaled ancestor), so the row follows the pointer. */
+  scale: number;
   /** Past the threshold — the pointer is moving the row. */
   active: boolean;
   /** The press caught the row mid-glide. */
@@ -220,6 +223,11 @@ const restingDelay = 120;
 
 /** Extra px either side of the filled part that still count as a press on it. */
 const thumbHitSlop = 10;
+
+/** Screen px per layout px for `element`: below 1 while an ancestor scales it down (a dialog scaling in). */
+function layoutScale(element: HTMLElement): number {
+  return carouselLayoutScale(element.getBoundingClientRect().width, element.offsetWidth);
+}
 
 /** A pointer that has already gone cannot be captured; the drag carries on without it. */
 function capturePointer(element: Element, pointerId: number) {
@@ -458,20 +466,23 @@ function CarouselRoot({
     const max = carouselMaxScroll(view, content);
     const items = Array.from(track.querySelectorAll<HTMLElement>(":scope > [data-carousel-item]:not([data-carousel-clone])"));
     const firstClone = track.querySelector<HTMLElement>(":scope > [data-carousel-clone]");
+    // Rects are in screen pixels and include an ancestor's transform (a dialog scaling in); scroll
+    // positions are layout pixels. Divide by the scale so the snap points match `scrollLeft`.
+    const scale = layoutScale(viewport);
     const first = items[0]?.getBoundingClientRect();
     const offsets =
       first == null
         ? []
         : items.map((item) => {
             const rect = item.getBoundingClientRect();
-            return direction === 1 ? rect.left - first.left : first.right - rect.right;
+            return (direction === 1 ? rect.left - first.left : first.right - rect.right) / scale;
           });
     const loopWidth =
       firstClone == null || first == null
         ? 0
-        : direction === 1
-          ? firstClone.getBoundingClientRect().left - first.left
-          : first.right - firstClone.getBoundingClientRect().right;
+        : (direction === 1
+            ? firstClone.getBoundingClientRect().left - first.left
+            : first.right - firstClone.getBoundingClientRect().right) / scale;
     metrics.current = { max, direction, points: carouselSnapPoints(offsets, max), offsets, loopWidth };
 
     const progressTrack = progressTrackRef.current;
@@ -626,7 +637,8 @@ function CarouselRoot({
     if (!badge || !layer) return;
     if (event.pointerType !== "mouse" || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     const rect = layer.getBoundingClientRect();
-    badge.style.transform = `translate3d(${event.clientX - rect.left}px, ${event.clientY - rect.top}px, 0) translate(-50%, -50%)`;
+    const scale = layoutScale(layer);
+    badge.style.transform = `translate3d(${(event.clientX - rect.left) / scale}px, ${(event.clientY - rect.top) / scale}px, 0) translate(-50%, -50%)`;
     badge.dataset.shown = "";
     if (drag.current?.active) badge.dataset.dragging = "";
     else delete badge.dataset.dragging;
@@ -658,6 +670,7 @@ function CarouselRoot({
       pointerId: event.pointerId,
       startX: event.clientX,
       startPosition: readPosition(),
+      scale: layoutScale(event.currentTarget),
       active: false,
       interrupted,
     };
@@ -681,7 +694,7 @@ function CarouselRoot({
       window.getSelection()?.removeAllRanges();
       setMoving(true);
     }
-    drive.set(state.startPosition - metrics.current.direction * (event.clientX - state.startX));
+    drive.set(state.startPosition - (metrics.current.direction * (event.clientX - state.startX)) / state.scale);
   }
 
   function handlePointerEnd(event: PointerEvent<HTMLDivElement>) {
