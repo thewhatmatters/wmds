@@ -56,6 +56,8 @@ signed-in page chrome — a sidebar on `bg-body`, the page as an inset raised su
 
 **Below `lg`.** `railBelowLg="strip"` (default) shows `railStrip` in the rail's place: the strip and `main` share one scroller inside the page surface (`main` keeps the page inset and no longer scrolls by itself), and the strip's wrapper is `display: contents`, so a **StickyHeader** inside sticks to that scroller. Give the strip its landmark (`as="aside"` + `aria-label`). `railBelowLg="sheet"` puts `rail` in a **Sheet** on `railSide`, open through `railOpen` / `onRailOpenChange` or `useAppShell().setRailOpen`; `railStrip`, if given, still shows above the page as its trigger. The Sheet closes when the viewport grows past `lg`. `hidden` shows neither.
 
+**Height.** `height="fill"` (default) is the parent's height, so the parent must have one; `height="viewport"` is `100dvh`, for a shell that is the whole page. The page then scrolls inside the shell (in `main`, or in the strip-and-`main` scroller below `lg`) and the document never does — the condition for the strip to stick. Don't set a height through `className`: the root's own height class would compete with it.
+
 **Without a title.** Omitting `title` drops the title bar (and its `banner`): the page holds its own `h1`. The sidebar toggles live in the title bar, so a shell with a `sidebar` and no `title` needs its own control calling `useAppShell().toggleSidebar` (Ctrl/⌘+B still works).
 
 **Server rendering.** The rail and the strip are both in the server HTML; CSS shows one per breakpoint, so there is no viewport query and no mismatch. The rail **Sheet** renders nothing until it opens.

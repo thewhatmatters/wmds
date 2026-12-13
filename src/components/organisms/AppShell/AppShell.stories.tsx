@@ -24,7 +24,7 @@ import { CopyField } from "../../molecules/CopyField/CopyField";
 import { KitStrip } from "../../molecules/StickyHeader/StickyHeader.stories";
 import { SharePopover } from "../Popover/Popover.stories";
 import { Tab } from "../Tab/Tab";
-import { AppShell, type AppShellAsideMode, type AppShellMenuButton } from "./AppShell";
+import { AppShell, type AppShellAsideMode, type AppShellHeight, type AppShellMenuButton } from "./AppShell";
 
 const sections: NavListSectionDef[] = [
   {
@@ -726,6 +726,7 @@ export const PhoneMenuOpen: Story = {
 export interface KitRailPageProps {
   name?: string;
   address?: string;
+  height?: AppShellHeight;
 }
 
 const kitTabs = [
@@ -736,12 +737,13 @@ const kitTabs = [
 ];
 
 /** A content rail beside an app page — the rail is the product's subject; the page is the private side. */
-export function KitRailPage({ name = "Maya Chen", address = "https://kit.example/maya" }: KitRailPageProps) {
+export function KitRailPage({ name = "Maya Chen", address = "https://kit.example/maya", height }: KitRailPageProps) {
   const [view, setView] = useState("today");
   const current = kitTabs.find((tab) => tab.value === view) ?? kitTabs[0]!;
 
   return (
     <AppShell
+      height={height}
       labels={{ rail: "Your kit" }}
       rail={
         <div className="flex min-h-full flex-col gap-6 px-6 py-5">
@@ -887,7 +889,7 @@ function SharePopover({ address }: { address: string }) {
               emphasis="quiet"
               align="start"
               icon={<Mail strokeWidth={2} />}
-              render={<a href={\`mailto:?body=\${encodeURIComponent(address)}\`} />}
+              render={<a href={"mailto:?body=" + encodeURIComponent(address)} />}
             >
               Send by email
             </Button>
@@ -952,7 +954,7 @@ export function KitRailPage({ name, address }: KitRailPageProps) {
 
   return (
     <AppShell
-      className="h-dvh"
+      height="viewport"
       labels={{ rail: "Your kit" }}
       rail={
         <div className="flex min-h-full flex-col gap-6 px-6 py-5">
@@ -1037,10 +1039,20 @@ export function KitRailPage({ name, address }: KitRailPageProps) {
 
 export const KitRailPhone: Story = {
   name: "State — kit rail, phone",
-  render: () => (
-    <div className="h-dvh">
-      <KitRailPage />
-    </div>
-  ),
+  // No sized wrapper: height="viewport" makes the shell the page, so the strip sticks in its own scroller.
+  render: () => <KitRailPage height="viewport" />,
   ...lockedViewportStory("mobile"),
+};
+
+export const KitRailViewport: Story = {
+  name: "State — kit rail, the whole page (height=\"viewport\")",
+  render: () => <KitRailPage height="viewport" />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`height=\"viewport\"` sizes the shell to the dynamic viewport with no wrapper, so the document never scrolls: the rail and the page each scroll on their own, and below `lg` the strip pins and collapses.",
+      },
+    },
+  },
 };

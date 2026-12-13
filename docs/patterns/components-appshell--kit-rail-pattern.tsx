@@ -46,7 +46,7 @@ function SharePopover({ address }: { address: string }) {
               emphasis="quiet"
               align="start"
               icon={<Mail strokeWidth={2} />}
-              render={<a href={`mailto:?body=${encodeURIComponent(address)}`} />}
+              render={<a href={"mailto:?body=" + encodeURIComponent(address)} />}
             >
               Send by email
             </Button>
@@ -111,7 +111,7 @@ export function KitRailPage({ name, address }: KitRailPageProps) {
 
   return (
     <AppShell
-      className="h-dvh"
+      height="viewport"
       labels={{ rail: "Your kit" }}
       rail={
         <div className="flex min-h-full flex-col gap-6 px-6 py-5">

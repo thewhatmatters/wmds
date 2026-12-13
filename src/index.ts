@@ -726,6 +726,7 @@ export {
 export {
   AppShell,
   appShellAsideModes,
+  appShellHeights,
   appShellMenuButtons,
   appShellRailBelowLgModes,
   appShellRailSides,
@@ -733,6 +734,7 @@ export {
   useAppShell,
   type AppShellAsideMode,
   type AppShellContextValue,
+  type AppShellHeight,
   type AppShellMenuButton,
   type AppShellRailBelowLg,
   type AppShellRailSide,

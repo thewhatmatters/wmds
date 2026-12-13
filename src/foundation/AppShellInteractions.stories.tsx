@@ -156,3 +156,53 @@ export const KitRailPhoneDark: Story = {
     </div>
   ),
 };
+
+export const KitRailViewportPhone: Story = {
+  name: "AppShell — height=\"viewport\", no sized parent: the page scrolls in the shell and the strip pins",
+  globals: { viewport: { value: "mobile", isRotated: false } },
+  // An unsized wrapper, as in an app's body: Storybook's root has a height, which would let h-full pass by accident.
+  render: () => (
+    <div data-testid="unsized">
+      <KitRailPage height="viewport" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const strip = canvas.getByRole("complementary", { name: "Your kit" });
+    const main = canvas.getByRole("main");
+    const scroller = main.parentElement!;
+    const shell = scroller.closest<HTMLElement>(".h-dvh");
+    expect(shell).not.toBeNull();
+    // The shell is the viewport's height, so the document itself never scrolls.
+    expect(Math.round(shell!.getBoundingClientRect().height)).toBe(window.innerHeight);
+    expect(document.scrollingElement!.scrollHeight).toBeLessThanOrEqual(window.innerHeight);
+    // The strip and main share one scroller that really scrolls.
+    expect(strip.parentElement!.parentElement).toBe(scroller);
+    expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight);
+    await waitFor(() => expect(getComputedStyle(strip).position).toBe("sticky"));
+
+    scroller.scrollTop = strip.offsetHeight + 200;
+    await waitFor(() => expect(strip).toHaveAttribute("data-state", "collapsed"));
+    expect(document.scrollingElement!.scrollTop).toBe(0);
+    // Pinned: the 60px row sits at the top of the scroller.
+    const row = strip.lastElementChild as HTMLElement;
+    expect(Math.abs(row.getBoundingClientRect().top - scroller.getBoundingClientRect().top)).toBeLessThanOrEqual(1);
+    scroller.scrollTop = 0;
+    await waitFor(() => expect(strip).toHaveAttribute("data-state", "expanded"));
+  },
+};
+
+export const KitRailViewportDesktop: Story = {
+  name: "AppShell — height=\"viewport\" from lg: rail and page scroll on their own, the document doesn't",
+  globals: { viewport: { value: "desktop", isRotated: false } },
+  // An unsized wrapper, as in an app's body: Storybook's root has a height, which would let h-full pass by accident.
+  render: () => (
+    <div data-testid="unsized">
+      <KitRailPage height="viewport" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const rail = canvas.getByRole("complementary", { name: "Your kit" });
+    expect(Math.round(rail.getBoundingClientRect().height)).toBe(window.innerHeight);
+    expect(document.scrollingElement!.scrollHeight).toBeLessThanOrEqual(window.innerHeight);
+  },
+};

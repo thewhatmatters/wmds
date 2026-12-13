@@ -3,7 +3,19 @@ import { cardLayoutShellShapeClasses } from "../../molecules/Card/cardStyles";
 import { pageHeaderAppBandHeightClasses } from "../../molecules/PageHeader/pageHeaderStyles";
 
 /** Page canvas — the sidebar sits directly on `bg-body`. */
-export const appShellRootClasses = "flex h-full min-h-0 w-full bg-body font-sans text-fg";
+export const appShellRootClasses = "flex min-h-0 w-full bg-body font-sans text-fg";
+
+export const appShellHeights = ["fill", "viewport"] as const;
+export type AppShellHeight = (typeof appShellHeights)[number];
+
+/**
+ * `fill` — the parent's height (the parent must have one); `viewport` — the dynamic viewport height, for a
+ * shell that is the whole page. Either way the page scrolls inside the shell, not the document.
+ */
+export const appShellHeightClasses: Record<AppShellHeight, string> = {
+  fill: "h-full",
+  viewport: "h-dvh",
+};
 
 /** Sidebar column from `lg`; below it the same content opens in a start **Sheet**. */
 export const appShellSidebarClasses = "flex h-full min-h-0 w-60 shrink-0 flex-col pt-2 max-lg:!hidden";

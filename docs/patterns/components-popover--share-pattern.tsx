@@ -30,7 +30,7 @@ export function SharePopover({ address }: SharePopoverProps) {
               emphasis="quiet"
               align="start"
               icon={<Mail strokeWidth={2} />}
-              render={<a href={`mailto:?body=${encodeURIComponent(address)}`} />}
+              render={<a href={"mailto:?body=" + encodeURIComponent(address)} />}
             >
               Send by email
             </Button>

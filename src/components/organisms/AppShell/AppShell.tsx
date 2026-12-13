@@ -46,6 +46,7 @@ import {
   appShellRailStripClasses,
   appShellRailSurfaceClasses,
   appShellScrollerClasses,
+  appShellHeightClasses,
   appShellRootClasses,
   appShellSheetBodyClasses,
   appShellSidebarBodyClasses,
@@ -54,7 +55,10 @@ import {
   appShellSurfaceClasses,
   appShellToggleDesktopClasses,
   appShellToggleMobileClasses,
+  type AppShellHeight,
 } from "./appShellStyles";
+
+export { appShellHeights, type AppShellHeight } from "./appShellStyles";
 
 /** Layout-only — height and placement of the shell. */
 export type AppShellLayoutClassName = string;
@@ -176,6 +180,12 @@ export interface AppShellProps {
    * `h1` stays in the page for screen readers but is only visible from `lg`.
    */
   menuButton?: AppShellMenuButton;
+  /**
+   * Shell height: `fill` (default) takes the parent's height — the parent must have one; `viewport` is the
+   * dynamic viewport height (`100dvh`), for a shell that is the whole page. Either way the page scrolls inside
+   * the shell, so a **StickyHeader** in `railStrip` can stick. Set it here, not with a height in `className`.
+   */
+  height?: AppShellHeight;
   /** Page content. **AppShell.Brand**, **Sidebar**, **Header**, and **Aside** children fill their slots instead. */
   children?: ReactNode;
   className?: AppShellLayoutClassName;
@@ -319,6 +329,7 @@ function AppShellRoot({
   defaultRailOpen = false,
   onRailOpenChange,
   menuButton = "icon",
+  height = "fill",
   labels: labelsProp,
   children,
   className,
@@ -592,7 +603,7 @@ function AppShellRoot({
 
   return (
     <AppShellContext.Provider value={context}>
-      <div className={cn(appShellRootClasses, className)}>
+      <div className={cn(appShellRootClasses, appShellHeightClasses[height], className)}>
         <SkipLink target={mainId}>{labels.skipToContent}</SkipLink>
         {hasSidebar ? (
           <div
