@@ -92,6 +92,10 @@ Popover                      open / defaultOpen / onOpenChange, phone
 - **Do** compose the trigger from **Button** or **IconButton** through \`render\`.
 - **Don't** nest a popover in a popover, or put a page's main task in one.
 - **Don't** open it on hover — it holds controls.
+
+## WebKit and accessibility checks
+
+The popup sits between two visually hidden focus guards that keep Tab order right across the portal: Tab past the last control goes on to the control after the trigger and closes it; Shift+Tab from the first goes back to the trigger. On Apple's WebKit the guards carry \`role="button"\` with no name, on purpose — VoiceOver's cursor has to land on them to be sent back into the popup — so axe in WebKit reports \`aria-command-name\` on each guard (Chromium hides them, and passes). Don't remove or hide the guards: focus return and Tab out of the popover depend on them. In a WebKit axe gate, turn off only \`aria-command-name\` for \`[data-base-ui-focus-guard][role="button"]\` and keep every other rule on. \`npm run check:overlays-webkit\` (with Storybook running) checks the keyboard paths in Chromium and WebKit and counts the guard findings.
         `.trim(),
       },
     },
@@ -203,4 +207,23 @@ export const Placement: Story = {
       </Popover>
     </div>
   ),
+};
+
+export const BetweenControls: Story = {
+  name: "Reference — keyboard between other controls",
+  render: () => (
+    <div className="flex min-h-[420px] flex-wrap items-start gap-3">
+      <Button role="outline">Before</Button>
+      <SharePopover address="https://kit.example/maya" />
+      <Button role="outline">After</Button>
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Open Share, then Tab through it: past the last control focus goes on to After and the popover closes; Shift+Tab from the first control goes back to Share. Escape closes it and returns focus to Share.",
+      },
+    },
+  },
 };
