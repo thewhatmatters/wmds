@@ -1,0 +1,50 @@
+import { cn } from "../../../lib/cn";
+import { motionTransition } from "../../../lib/motion";
+import { typographyClass } from "../../../lib/typography";
+
+export const popoverSides = ["top", "bottom", "left", "right", "inline-start", "inline-end"] as const;
+export type PopoverSide = (typeof popoverSides)[number];
+
+export const popoverAlignments = ["start", "center", "end"] as const;
+export type PopoverAlignment = (typeof popoverAlignments)[number];
+
+export const popoverSizes = ["sm", "md", "lg"] as const;
+export type PopoverSize = (typeof popoverSizes)[number];
+
+/** `popover` everywhere, or a bottom **Sheet** below `sm` (640px). */
+export const popoverPhoneModes = ["popover", "sheet"] as const;
+export type PopoverPhoneMode = (typeof popoverPhoneModes)[number];
+
+/** Below `sm` — the width the `phone="sheet"` mode switches at. */
+export const popoverSheetQuery = "(max-width: 639.98px)";
+
+export const popoverPositionerClasses = "z-50";
+
+/** Widths — never wider than the viewport less 16px each side. */
+export const popoverSizeClasses: Record<PopoverSize, string> = {
+  sm: "w-[min(18rem,calc(100vw-2rem))]",
+  md: "w-[min(22rem,calc(100vw-2rem))]",
+  lg: "w-[min(28rem,calc(100vw-2rem))]",
+};
+
+/** The menu surface (Dropdown's shell) at the card radius, with a soft shadow; fades and scales from the trigger. */
+export const popoverPopupClasses = cn(
+  "flex max-h-[var(--available-height)] flex-col overflow-hidden rounded-[var(--radius-surface)] border border-elevation-edge bg-surface text-fg shadow-soft-sm outline-none",
+  "origin-[var(--transform-origin)] transition-[opacity,transform]",
+  motionTransition("fast"),
+  "data-starting-style:scale-95 data-starting-style:opacity-0",
+  "data-ending-style:scale-95 data-ending-style:opacity-0",
+  "data-instant:transition-none motion-reduce:transition-none",
+);
+
+/** Header row: the Card header's 16px inset, 12px above the title. */
+export const popoverHeaderClasses = "pt-3";
+
+/** Body under the header — the Card header's 16px inset; scrolls when taller than the space left. */
+export const popoverBodyClasses = cn(typographyClass("body"), "min-h-0 overflow-y-auto px-4 pb-4");
+
+/** Body under the header row. */
+export const popoverBodyUnderHeaderClasses = "pt-3";
+
+/** Body when there's no header row: the same inset on every side. */
+export const popoverBodyHeaderlessClasses = "pt-4";
