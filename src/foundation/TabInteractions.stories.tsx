@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Lock } from "lucide-react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Badge } from "../components/atoms/Badge/Badge";
 import { Tab } from "../components/organisms/Tab/Tab";
@@ -104,7 +105,7 @@ export const EndContentName: Story = {
   name: "Tab — end content is read after a comma and keeps arrow keys",
   render: () => <PlanTabs width="480px" />,
   play: async ({ canvas }) => {
-    const pitches = canvas.getByRole("tab", { name: "Pitches, Pro" });
+    const pitches = canvas.getByRole("tab", { name: /^Pitches\s*,\s*Pro$/ });
     expect(within(pitches).getByText("Pro")).toBeVisible();
     canvas.getByRole("tab", { name: "Today" }).focus();
     await userEvent.keyboard("{ArrowRight}{ArrowRight}");
@@ -122,10 +123,10 @@ export const EndContentInMore: Story = {
     const tablist = canvas.getByRole("tablist", { name: "Your kit" });
     expect(tablist.scrollWidth).toBeLessThanOrEqual(tablist.parentElement!.clientWidth);
     await userEvent.click(more);
-    const item = await canvas.findByRole("menuitem", { name: "Pitches, Pro" });
+    const item = await canvas.findByRole("menuitem", { name: /^Pitches\s*,\s*Pro$/ });
     await userEvent.click(item);
     await waitFor(() =>
-      expect(canvas.getByRole("tab", { name: "Pitches, Pro" })).toHaveAttribute("aria-selected", "true"),
+      expect(canvas.getByRole("tab", { name: /^Pitches\s*,\s*Pro$/ })).toHaveAttribute("aria-selected", "true"),
     );
   },
 };
@@ -135,3 +136,95 @@ export const EndContentDark: Story = {
   globals: { theme: "dark" },
   render: () => <PlanTabs width="480px" />,
 };
+
+/** axe leaves `label-content-name-mismatch` (WCAG 2.5.3, label in name) off by default; these stories turn it on. */
+const labelInName = {
+  a11y: {
+    test: "error",
+    config: { rules: [{ id: "label-content-name-mismatch", enabled: true }] },
+  },
+} as const;
+
+function EndVariants({ width }: { width: string }) {
+  const [value, setValue] = useState("today");
+  return (
+    <div style={{ width }}>
+      <Tab.Group aria-label="End content" value={value} onValueChange={setValue}>
+        <Tab value="today">Today</Tab>
+        <Tab value="pitches" end={<Badge size="sm" emphasis="outline" mono>Pro</Badge>}>
+          Pitches
+        </Tab>
+        <Tab value="insights" end={<Badge size="sm" emphasis="muted">New</Badge>}>
+          Insights
+        </Tab>
+        <Tab value="members" count={8} end={<Badge size="sm" emphasis="outline" mono>Pro</Badge>}>
+          Members
+        </Tab>
+        <Tab value="history" end={<Lock aria-label="Locked" role="img" strokeWidth={2} />}>
+          History
+        </Tab>
+        <Tab value="drafts" end={<Lock aria-hidden strokeWidth={2} />}>
+          Drafts
+        </Tab>
+      </Tab.Group>
+    </div>
+  );
+}
+
+/** Runs axe's label-in-name rule (experimental, so off in the default Storybook run) over the canvas and the menu. */
+async function expectNoLabelInNameViolations(root: HTMLElement) {
+  const axe = (await import("axe-core")).default;
+  const result = await axe.run(root, {
+    runOnly: ["label-content-name-mismatch"],
+    rules: { "label-content-name-mismatch": { enabled: true } },
+  });
+  expect(result.violations.flatMap((violation) => violation.nodes.map((node) => node.html))).toEqual([]);
+  // With no aria-label the rule has nothing to check (inapplicable): the content is the name.
+}
+
+/** Each tab's visible words, in order, must sit inside its name (label in name). */
+function expectLabelInName(element: HTMLElement, name: string) {
+  expect(element).not.toHaveAttribute("aria-label");
+  expect(element).toHaveAccessibleName(name);
+}
+
+export const EndLabelInName: Story = {
+  name: "Tab — end content: the visible text is the name (mono, plain, count, icon)",
+  parameters: labelInName,
+  render: () => <EndVariants width="760px" />,
+  play: async ({ canvas, canvasElement }) => {
+    // The comma is visually hidden; browsers space it ("Pitches , Pro"), and speech reads a pause.
+    expectLabelInName(canvas.getByRole("tab", { name: /^Pitches\s*,\s*Pro$/ }), "Pitches , Pro");
+    expectLabelInName(canvas.getByRole("tab", { name: /^Insights/ }), "Insights , New");
+    expectLabelInName(canvas.getByRole("tab", { name: /^Members/ }), "Members 8 , Pro");
+    expectLabelInName(canvas.getByRole("tab", { name: /^History/ }), "History , Locked");
+    // A decorative end adds nothing — no dangling comma.
+    expectLabelInName(canvas.getByRole("tab", { name: /^Drafts/ }), "Drafts");
+    await expectNoLabelInNameViolations(canvasElement);
+  },
+};
+
+export const EndLabelInNameInMore: Story = {
+  name: "Tab — end content in More keeps its visible text in the name",
+  parameters: labelInName,
+  render: () => <EndVariants width="200px" />,
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: /more/i }));
+    const item = await canvas.findByRole("menuitem", { name: /^Pitches\s*,\s*Pro$/ });
+    expectLabelInName(item, "Pitches , Pro");
+    expectLabelInName(canvas.getByRole("menuitem", { name: /^Members/ }), "Members 8 , Pro");
+    expectLabelInName(canvas.getByRole("menuitem", { name: /^Drafts/ }), "Drafts");
+    await expectNoLabelInNameViolations(canvasElement);
+  },
+};
+
+export const EndLabelInNameDark: Story = {
+  name: "Tab — end content label in name, dark (axe)",
+  globals: { theme: "dark" },
+  parameters: labelInName,
+  render: () => <EndVariants width="760px" />,
+  play: async ({ canvasElement }) => {
+    await expectNoLabelInNameViolations(canvasElement);
+  },
+};
+

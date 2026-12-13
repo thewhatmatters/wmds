@@ -50,7 +50,7 @@ Tab.Group
 - Keep labels concise, but do not truncate destinations to force them into the viewport.
 - Keep the active tab visible; overflow promotion handles selections from More.
 - Use \`count\` for compact totals.
-- Use \`end\` for one small mark after the label — a **Badge** \`size="sm"\` ("Pro"), never a control. Its text is read after a comma ("Pitches, Pro"); it also shows in More and counts toward the fit. An icon-only \`end\` takes its own \`aria-label\`, or \`aria-hidden\` when it only decorates.
+- Use \`end\` for one small mark after the label — a **Badge** \`size="sm"\` ("Pro"), never a control. The tab's content is its name — never an \`aria-label\` — so the visible words, a mono "PRO" included, stay in the name; a visually hidden comma before \`end\` reads "Pitches, Pro". It also shows in More and counts toward the fit. An icon-only \`end\` takes its own \`aria-label\` (read after the comma), or \`aria-hidden\` when it only decorates (no comma).
 - Render the controlled panel outside Tab.Group and connect it with \`panelId\`.
         `.trim(),
       },

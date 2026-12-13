@@ -44,9 +44,10 @@ export interface TabItemProps {
   count?: number;
   /**
    * Trailing content after the label (and `count`) — a **Badge** `size="sm"` ("Pro"), a Lucide
-   * icon. Shown in the tab, in the More menu, and measured for overflow. Its text joins the
-   * accessible name after a comma ("Pitches, Pro"); an icon-only `end` needs its own `aria-label`
-   * or `aria-hidden`.
+   * icon. Shown in the tab, in the More menu, and measured for overflow. The tab's content names it, so
+   * the visible words stay in the name (label in name); a visually hidden comma before it reads
+   * "Pitches, Pro". An icon-only `end` needs its own `aria-label`, or `aria-hidden` when it only
+   * decorates (then no comma is added).
    */
   end?: ReactNode;
   disabled?: boolean;
@@ -74,22 +75,35 @@ interface TabContextValue {
 
 const TabContext = createContext<TabContextValue | null>(null);
 
-function TabEnd({ end }: { end: ReactNode }) {
-  return <span className={cn(tabItemContentClasses, tabEndClasses)}>{end}</span>;
+/**
+ * Whether `end` adds words to the name: its text, or an `aria-label` / `aria-labelledby` inside it that
+ * isn't under `aria-hidden`. A decorative icon adds nothing, so no comma is spoken for it.
+ */
+function endIsSpoken(node: ReactNode): boolean {
+  if (typeof node === "string" || typeof node === "number") return String(node).trim() !== "";
+  if (Array.isArray(node)) return node.some(endIsSpoken);
+  if (!isValidElement<Record<string, unknown>>(node)) return false;
+  const props = node.props;
+  if (props["aria-hidden"] === true || props["aria-hidden"] === "true") return false;
+  if (typeof props["aria-label"] === "string" && props["aria-label"].trim() !== "") return true;
+  if (typeof props["aria-labelledby"] === "string") return true;
+  return endIsSpoken(props.children as ReactNode);
 }
 
 /**
- * With `end` text, the name is spelled out so it reads "Pitches, Pro" (or "Members 8, Pro") in every
- * browser — the DOM alone would run the words together or space the comma.
+ * The end slot. The tab's content names it, so the visible words stay in the name (label in name,
+ * WCAG 2.5.3); a visually hidden comma before spoken `end` content reads "Pitches, Pro".
  */
-function tabAccessibleName({ children, count, end }: TabItemProps): string | undefined {
-  const endText = end != null ? textOf(end).trim() : "";
-  if (endText === "") return undefined;
-  return `${[children, count?.toLocaleString()].filter(Boolean).join(" ")}, ${endText}`;
+function TabEnd({ end }: { end: ReactNode }) {
+  return (
+    <>
+      {endIsSpoken(end) ? <span className="sr-only">, </span> : null}
+      <span className={cn(tabItemContentClasses, tabEndClasses)}>{end}</span>
+    </>
+  );
 }
 
-function TabItem(props: TabItemProps) {
-  const { value, children, count, end, disabled, panelId } = props;
+function TabItem({ value, children, count, end, disabled, panelId }: TabItemProps) {
   const group = useContext(TabContext);
   if (group == null) {
     throw new Error("[WMDS Tab] Tab items must be rendered inside Tab.Group.");
@@ -103,7 +117,6 @@ function TabItem(props: TabItemProps) {
       type="button"
       role="tab"
       aria-selected={selected}
-      aria-label={tabAccessibleName(props)}
       aria-controls={panelId}
       tabIndex={selected ? 0 : -1}
       disabled={disabled}
@@ -293,7 +306,6 @@ function TabGroup({
               <Dropdown.Item
                 {...menu.rowProps(index)}
                 role="menuitem"
-                aria-label={tabAccessibleName(item.props)}
                 truncate={false}
                 selected={item.props.value === value}
                 disabled={item.props.disabled}
