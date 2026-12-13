@@ -9,6 +9,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type MouseEvent,
   type ReactNode,
 } from "react";
@@ -40,6 +41,11 @@ import {
   appShellBrandClasses,
   appShellCanvasClasses,
   appShellMainClasses,
+  appShellMainInScrollerClasses,
+  appShellRailClasses,
+  appShellRailStripClasses,
+  appShellRailSurfaceClasses,
+  appShellScrollerClasses,
   appShellRootClasses,
   appShellSheetBodyClasses,
   appShellSidebarBodyClasses,
@@ -64,6 +70,8 @@ export interface AppShellLabels {
   aside: string;
   /** The skip link, the first tab stop, which moves focus to the page content. */
   skipToContent: string;
+  /** Name of the content rail's landmark (`aside`) and of its **Sheet** below `lg`. */
+  rail: string;
 }
 
 const DEFAULT_LABELS: AppShellLabels = {
@@ -72,6 +80,7 @@ const DEFAULT_LABELS: AppShellLabels = {
   menu: "Menu",
   aside: "Details",
   skipToContent: "Skip to content",
+  rail: "Overview",
 };
 
 export const appShellAsideModes = ["overlay", "docked", "inset"] as const;
@@ -80,9 +89,23 @@ export type AppShellAsideMode = (typeof appShellAsideModes)[number];
 export const appShellMenuButtons = ["icon", "label", "picker"] as const;
 export type AppShellMenuButton = (typeof appShellMenuButtons)[number];
 
+export const appShellRailSides = ["start", "end"] as const;
+export type AppShellRailSide = (typeof appShellRailSides)[number];
+
+export const appShellRailSurfaces = ["body", "muted"] as const;
+export type AppShellRailSurface = (typeof appShellRailSurfaces)[number];
+
+/** What the rail becomes below `lg`. */
+export const appShellRailBelowLgModes = ["strip", "sheet", "hidden"] as const;
+export type AppShellRailBelowLg = (typeof appShellRailBelowLgModes)[number];
+
 export interface AppShellProps {
-  /** Page title — the `h1` in the title bar. */
-  title: string;
+  /**
+   * Page title — the `h1` in the title bar. Omit it for a shell with no title bar (the page's own
+   * content then holds the `h1`); the sidebar toggle lives in the title bar, so a sidebar without a
+   * title needs your own control calling `useAppShell().toggleSidebar`.
+   */
+  title?: string;
   /** Brand row at the top of the sidebar — wordmark or **Avatar** + name. Same 56px band as the title bar. */
   brand?: ReactNode;
   /** Sidebar body — a **NavList**. Omit it for a shell with no sidebar. */
@@ -116,6 +139,34 @@ export interface AppShellProps {
   asideOpen?: boolean;
   defaultAsideOpen?: boolean;
   onAsideOpenChange?: (open: boolean) => void;
+  /**
+   * A wide content rail beside the page from `lg` — a profile, a kit, a summary the page works on. Its
+   * own landmark (`aside`, named `labels.rail`), full height and sticky, scrolling on its own when taller
+   * than the viewport. Sits after the sidebar (`railSide="start"`) or after the page (`end`).
+   */
+  rail?: ReactNode;
+  /** Rail width from `lg`, any CSS length — default `"27.5rem"` (440px). Never more than half the shell. */
+  railWidth?: string;
+  /** Rail fill: `body` (default — the page background, like the sidebar) or `muted` (`bg-muted-surface`). */
+  railSurface?: AppShellRailSurface;
+  /** `start` (default — before the page, so the skip link jumps past it) or `end`. */
+  railSide?: AppShellRailSide;
+  /**
+   * Below `lg`: `strip` (default) shows `railStrip` above the page in the rail's place; `sheet` opens the
+   * rail in a **Sheet** (`railOpen` or `useAppShell().setRailOpen`), with `railStrip`, if given, above the
+   * page as its trigger; `hidden` shows neither.
+   */
+  railBelowLg?: AppShellRailBelowLg;
+  /**
+   * The rail's compact form above the page below `lg` — a **StickyHeader** that collapses as the page
+   * scrolls (give it `as="aside"` and an `aria-label`: it is the rail's landmark there). It scrolls in
+   * the page's scroller, so it can stick.
+   */
+  railStrip?: ReactNode;
+  /** Rail **Sheet** open below `lg` (`railBelowLg="sheet"`) — controlled. */
+  railOpen?: boolean;
+  defaultRailOpen?: boolean;
+  onRailOpenChange?: (open: boolean) => void;
   labels?: Partial<AppShellLabels>;
   /**
    * The phone menu button (below `lg`): `icon` (default); `label`, the icon plus `labels.menu` as visible
@@ -174,6 +225,9 @@ export interface AppShellContextValue {
   setAsideOpen: (open: boolean) => void;
   /** Collapses or expands the sidebar from `lg`; opens or closes the menu below it. */
   toggleSidebar: () => void;
+  /** The rail's **Sheet** below `lg` (`railBelowLg="sheet"`) is open. */
+  railOpen: boolean;
+  setRailOpen: (open: boolean) => void;
 }
 
 const AppShellContext = createContext<AppShellContextValue | null>(null);
@@ -255,6 +309,15 @@ function AppShellRoot({
   defaultAsideOpen = false,
   onAsideOpenChange,
   asideMode = "overlay",
+  rail,
+  railWidth = "27.5rem",
+  railSurface = "body",
+  railSide = "start",
+  railBelowLg = "strip",
+  railStrip,
+  railOpen: railOpenProp,
+  defaultRailOpen = false,
+  onRailOpenChange,
   menuButton = "icon",
   labels: labelsProp,
   children,
@@ -281,6 +344,8 @@ function AppShellRoot({
     defaultAsideOpen,
     onAsideOpenChange,
   );
+  const [railOpen, setRailOpen] = useControllableOpen(railOpenProp, defaultRailOpen, onRailOpenChange);
+  const hasRail = rail != null;
   const [menuOpen, setMenuOpen] = useState(false);
   // False on the server and the first paint, so a docked aside starts as the overlay until the query runs.
   const [isDesktop, setIsDesktop] = useState(false);
@@ -311,6 +376,14 @@ function AppShellRoot({
     }
   }, [setSidebarOpen, sidebarOpen]);
 
+  // The rail's Sheet closes too (it is the rail itself from `lg`).
+  const setRailSheetClosedRef = useRef(() => {});
+  useEffect(() => {
+    setRailSheetClosedRef.current = () => {
+      if (railOpen) setRailOpen(false);
+    };
+  }, [railOpen, setRailOpen]);
+
   // Close the phone menu when the viewport grows past `lg`.
   useEffect(() => {
     const query = window.matchMedia(DESKTOP_QUERY);
@@ -318,7 +391,10 @@ function AppShellRoot({
     setMediaKnown(true);
     function handleChange(event: MediaQueryListEvent) {
       setIsDesktop(event.matches);
-      if (event.matches) setMenuOpen(false);
+      if (event.matches) {
+        setMenuOpen(false);
+        setRailSheetClosedRef.current();
+      }
     }
     query.addEventListener("change", handleChange);
     return () => query.removeEventListener("change", handleChange);
@@ -347,8 +423,10 @@ function AppShellRoot({
       asideOpen,
       setAsideOpen,
       toggleSidebar,
+      railOpen,
+      setRailOpen,
     }),
-    [asideOpen, menuOpen, setAsideOpen, setSidebarOpen, sidebarOpen, toggleSidebar],
+    [asideOpen, menuOpen, railOpen, setAsideOpen, setRailOpen, setSidebarOpen, sidebarOpen, toggleSidebar],
   );
 
   // A link or button chosen inside the navigation closes the phone menu.
@@ -419,6 +497,17 @@ function AppShellRoot({
       else document.getElementById(`${sidebarId}-main`)?.focus();
     }
   }
+
+  const railScroller = railStrip != null && railBelowLg !== "hidden";
+  const railColumn = hasRail ? (
+    <aside
+      aria-label={labels.rail}
+      className={cn(appShellRailClasses, appShellRailSurfaceClasses[railSurface])}
+      style={{ "--app-shell-rail-width": railWidth } as CSSProperties}
+    >
+      {rail}
+    </aside>
+  ) : null;
 
   const desktopLabel = sidebarOpen ? labels.collapse : labels.expand;
   const mainId = `${sidebarId}-main`;
@@ -517,9 +606,10 @@ function AppShellRoot({
           </div>
         ) : null}
 
+        {hasRail && railSide === "start" ? railColumn : null}
         <div className={appShellCanvasClasses}>
           <div className={appShellSurfaceClasses}>
-            {menuButton === "picker" ? (
+            {title == null ? null : menuButton === "picker" ? (
               // The picker names the page below lg, so the h1 is visible only from lg (screen readers always get it).
               <PageHeader
                 variant="app"
@@ -543,6 +633,14 @@ function AppShellRoot({
                 </main>
                 {dockedAside}
               </div>
+            ) : railScroller ? (
+              // Below `lg` the strip scrolls with the page, in one scroller, so a StickyHeader can stick.
+              <div className={appShellScrollerClasses}>
+                <div className={appShellRailStripClasses}>{railStrip}</div>
+                <main id={mainId} tabIndex={-1} className={appShellMainInScrollerClasses}>
+                  {slots.content}
+                </main>
+              </div>
             ) : (
               <main id={mainId} tabIndex={-1} className={appShellMainClasses}>
                 {slots.content}
@@ -551,6 +649,7 @@ function AppShellRoot({
           </div>
           {docked && !inset ? dockedAside : null}
         </div>
+        {hasRail && railSide === "end" ? railColumn : null}
 
         {hasSidebar ? (
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
@@ -561,6 +660,14 @@ function AppShellRoot({
                 <div className={appShellSidebarBodyClasses}>{sidebar}</div>
                 {footerRow}
               </div>
+            </Sheet.Content>
+          </Sheet>
+        ) : null}
+
+        {hasRail && railBelowLg === "sheet" ? (
+          <Sheet open={railOpen} onOpenChange={setRailOpen}>
+            <Sheet.Content side={railSide} title={labels.rail}>
+              {rail}
             </Sheet.Content>
           </Sheet>
         ) : null}

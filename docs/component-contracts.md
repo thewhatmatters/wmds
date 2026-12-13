@@ -50,6 +50,16 @@ signed-in page chrome — a sidebar on `bg-body`, the page as an inset raised su
 
 **Mobile toggle name.** Below `lg` the title-bar toggle is a ghost **IconButton** whose accessible name is **"Menu"** (`labels.menu`), with `aria-haspopup="dialog"` and `aria-expanded`. The **Sheet** it opens has the same title. The desktop toggle is named "Collapse sidebar" / "Expand sidebar" (`labels.collapse`, `labels.expand`) and is hidden below `lg`. Keep "Menu" as the phone name — tests and screen reader users find the control by it. Translate it through `labels.menu`; do not rename it to a page or product name.
 
+## AppShell — content rail
+
+**From `lg`.** `rail` renders an `aside` named `labels.rail` (default "Overview") beside the page — after the sidebar with `railSide="start"` (default), so the skip link to `main` jumps past it, or after the page with `end`. It is `railWidth` wide (any CSS length, default `27.5rem` = 440px, never more than half the shell), full height and sticky: `h-dvh` capped at the shell's height, so it fills a fixed-height shell and stays in view when the document scrolls. Taller content scrolls inside the rail; its direct children never shrink to fit. `railSurface` is `body` (default, the page background, like the sidebar) or `muted`. The rail adds no padding — the content sets its own.
+
+**Below `lg`.** `railBelowLg="strip"` (default) shows `railStrip` in the rail's place: the strip and `main` share one scroller inside the page surface (`main` keeps the page inset and no longer scrolls by itself), and the strip's wrapper is `display: contents`, so a **StickyHeader** inside sticks to that scroller. Give the strip its landmark (`as="aside"` + `aria-label`). `railBelowLg="sheet"` puts `rail` in a **Sheet** on `railSide`, open through `railOpen` / `onRailOpenChange` or `useAppShell().setRailOpen`; `railStrip`, if given, still shows above the page as its trigger. The Sheet closes when the viewport grows past `lg`. `hidden` shows neither.
+
+**Without a title.** Omitting `title` drops the title bar (and its `banner`): the page holds its own `h1`. The sidebar toggles live in the title bar, so a shell with a `sidebar` and no `title` needs its own control calling `useAppShell().toggleSidebar` (Ctrl/⌘+B still works).
+
+**Server rendering.** The rail and the strip are both in the server HTML; CSS shows one per breakpoint, so there is no viewport query and no mismatch. The rail **Sheet** renders nothing until it opens.
+
 ## AppShell — server rendering
 
 **Which parts render on the server.** All of **AppShell** server-renders when it is imported from a client module: the sidebar column (brand row, **NavList**, `sidebarFooter`), the title bar with both toggles, and `main` with the page. The desktop and phone toggles are two buttons, one hidden by CSS per breakpoint, so the server HTML needs no viewport query. The phone **Sheet** and the aside **Panel** render nothing until they open (they portal on the client), so no dialog is in the server HTML. `sidebarOpen` and the aside state start from `defaultSidebarOpen` / `defaultAsideOpen`. **DisplayControls** renders its `auto` state on the server; `useSyncExternalStore` with a server snapshot of `"auto"` switches to the saved choice after hydration without a mismatch.

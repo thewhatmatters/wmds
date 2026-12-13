@@ -36,6 +36,23 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-appshell--kit-rail-pattern",
+      "type": "registry:block",
+      "title": "AppShell — kit rail",
+      "description": "Show code for Storybook Components/AppShell → Pattern — kit rail.",
+      "dependencies": [
+        "@thewhatmatters/wmds",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-appshell--kit-rail-pattern.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-appshell--portal-dashboard-pattern",
       "type": "registry:block",
       "title": "AppShell — portal dashboard",
@@ -1950,6 +1967,23 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-popover--share-pattern",
+      "type": "registry:block",
+      "title": "Popover — share popover",
+      "description": "Show code for Storybook Components/Popover → Pattern — share popover.",
+      "dependencies": [
+        "@thewhatmatters/wmds",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-popover--share-pattern.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-pricelist--menu",
       "type": "registry:block",
       "title": "PriceList — menu section",
@@ -2405,6 +2439,23 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-stickyheader--kit-strip-pattern",
+      "type": "registry:block",
+      "title": "StickyHeader — collapsing profile strip",
+      "description": "Show code for Storybook Components/StickyHeader → Pattern — collapsing profile strip.",
+      "dependencies": [
+        "@thewhatmatters/wmds",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-stickyheader--kit-strip-pattern.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-switch--default",
       "type": "registry:block",
       "title": "Switch — default",
@@ -2431,6 +2482,22 @@
       "files": [
         {
           "path": "docs/patterns/components-switch--settings-row.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
+      "name": "components-tab--end-content",
+      "type": "registry:block",
+      "title": "Tab — tab with a plan badge",
+      "description": "Show code for Storybook Components/Tab → Pattern — tab with a plan badge.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-tab--end-content.tsx",
           "type": "registry:component"
         }
       ],

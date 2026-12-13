@@ -19,6 +19,14 @@
       "source": "src/components/molecules/Accordion/Accordion.stories.tsx"
     },
     {
+      "id": "components-appshell--kit-rail-pattern",
+      "title": "Components/AppShell",
+      "name": "Pattern — kit rail",
+      "file": "patterns/components-appshell--kit-rail-pattern.tsx",
+      "storybook": "?path=/story/components-appshell--kit-rail-pattern",
+      "source": "src/components/organisms/AppShell/AppShell.stories.tsx"
+    },
+    {
       "id": "components-appshell--portal-dashboard-pattern",
       "title": "Components/AppShell",
       "name": "Pattern — portal dashboard",
@@ -963,6 +971,14 @@
       "source": "src/components/molecules/PillGroup/PillGroup.stories.tsx"
     },
     {
+      "id": "components-popover--share-pattern",
+      "title": "Components/Popover",
+      "name": "Pattern — share popover",
+      "file": "patterns/components-popover--share-pattern.tsx",
+      "storybook": "?path=/story/components-popover--share-pattern",
+      "source": "src/components/organisms/Popover/Popover.stories.tsx"
+    },
+    {
       "id": "components-pricelist--menu",
       "title": "Components/PriceList",
       "name": "Pattern — menu section",
@@ -1187,6 +1203,14 @@
       "source": "src/components/molecules/Steps/Steps.stories.tsx"
     },
     {
+      "id": "components-stickyheader--kit-strip-pattern",
+      "title": "Components/StickyHeader",
+      "name": "Pattern — collapsing profile strip",
+      "file": "patterns/components-stickyheader--kit-strip-pattern.tsx",
+      "storybook": "?path=/story/components-stickyheader--kit-strip-pattern",
+      "source": "src/components/molecules/StickyHeader/StickyHeader.stories.tsx"
+    },
+    {
       "id": "components-switch--default",
       "title": "Components/Switch",
       "name": "Pattern — default",
@@ -1201,6 +1225,14 @@
       "file": "patterns/components-switch--settings-row.tsx",
       "storybook": "?path=/story/components-switch--settings-row",
       "source": "src/components/atoms/Switch/Switch.stories.tsx"
+    },
+    {
+      "id": "components-tab--end-content",
+      "title": "Components/Tab",
+      "name": "Pattern — tab with a plan badge",
+      "file": "patterns/components-tab--end-content.tsx",
+      "storybook": "?path=/story/components-tab--end-content",
+      "source": "src/components/organisms/Tab/Tab.stories.tsx"
     },
     {
       "id": "components-tab--settings-pages",

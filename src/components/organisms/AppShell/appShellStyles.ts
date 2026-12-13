@@ -61,3 +61,26 @@ export const appShellAsideInsetClasses =
 
 /** Inset aside header: the title bar's 56px band, title and description centred in it. */
 export const appShellAsideInsetHeaderClasses = cn("box-border !items-center !py-0 border-b border-border", pageHeaderAppBandHeightClasses);
+
+/**
+ * Content rail from `lg`: a full-height column beside the page, `--app-shell-rail-width` wide (at most half
+ * the shell). Sticky with the viewport's height when the document scrolls; the shell's height when the
+ * shell is a fixed-height frame. Scrolls on its own when its content is taller (its children never shrink
+ * to fit, so a card inside keeps its height).
+ */
+export const appShellRailClasses =
+  "sticky top-0 box-border flex h-dvh max-h-full w-[var(--app-shell-rail-width)] max-w-[50%] shrink-0 flex-col self-start overflow-y-auto overscroll-contain max-lg:!hidden [&>*]:shrink-0";
+
+export const appShellRailSurfaceClasses: Record<"body" | "muted", string> = {
+  body: "bg-body",
+  muted: "bg-muted-surface",
+};
+
+/** Below `lg` with a rail strip: one scroller for the strip and the page. */
+export const appShellScrollerClasses = "min-h-0 flex-1 overflow-y-auto";
+
+/** The strip's wrapper adds no box (so a StickyHeader inside sticks to the scroller); gone from `lg`. */
+export const appShellRailStripClasses = "contents lg:!hidden";
+
+/** `main` inside that scroller — the page inset, no scroll of its own. */
+export const appShellMainInScrollerClasses = "px-[var(--grid-margin)] py-6 focus-visible:outline-none";
