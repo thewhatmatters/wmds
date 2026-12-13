@@ -41,6 +41,9 @@ export const tabItemContentClasses = "relative z-10";
 export const tabCountClasses =
   "font-mono text-[10.5px] leading-none tabular-nums text-muted";
 
+/** `end` slot — a small Badge or icon beside the label, never shrinking. */
+export const tabEndClasses = "inline-flex shrink-0 items-center [&_svg]:size-3.5";
+
 export const tabMoreIconClasses = "size-3.5 shrink-0 stroke-current";
 
 /**

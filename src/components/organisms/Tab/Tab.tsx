@@ -21,6 +21,7 @@ import { cn } from "../../../lib/cn";
 import { motionTransitionProp } from "../../../lib/motion";
 import {
   tabCountClasses,
+  tabEndClasses,
   tabIndicatorClasses,
   tabItemClasses,
   tabItemContentClasses,
@@ -41,6 +42,13 @@ export interface TabItemProps {
   value: string;
   children: string;
   count?: number;
+  /**
+   * Trailing content after the label (and `count`) — a **Badge** `size="sm"` ("Pro"), a Lucide
+   * icon. Shown in the tab, in the More menu, and measured for overflow. Its text joins the
+   * accessible name after a comma ("Pitches, Pro"); an icon-only `end` needs its own `aria-label`
+   * or `aria-hidden`.
+   */
+  end?: ReactNode;
   disabled?: boolean;
   /** ID of the controlled panel. */
   panelId?: string;
@@ -66,7 +74,22 @@ interface TabContextValue {
 
 const TabContext = createContext<TabContextValue | null>(null);
 
-function TabItem({ value, children, count, disabled, panelId }: TabItemProps) {
+function TabEnd({ end }: { end: ReactNode }) {
+  return <span className={cn(tabItemContentClasses, tabEndClasses)}>{end}</span>;
+}
+
+/**
+ * With `end` text, the name is spelled out so it reads "Pitches, Pro" (or "Members 8, Pro") in every
+ * browser — the DOM alone would run the words together or space the comma.
+ */
+function tabAccessibleName({ children, count, end }: TabItemProps): string | undefined {
+  const endText = end != null ? textOf(end).trim() : "";
+  if (endText === "") return undefined;
+  return `${[children, count?.toLocaleString()].filter(Boolean).join(" ")}, ${endText}`;
+}
+
+function TabItem(props: TabItemProps) {
+  const { value, children, count, end, disabled, panelId } = props;
   const group = useContext(TabContext);
   if (group == null) {
     throw new Error("[WMDS Tab] Tab items must be rendered inside Tab.Group.");
@@ -80,6 +103,7 @@ function TabItem({ value, children, count, disabled, panelId }: TabItemProps) {
       type="button"
       role="tab"
       aria-selected={selected}
+      aria-label={tabAccessibleName(props)}
       aria-controls={panelId}
       tabIndex={selected ? 0 : -1}
       disabled={disabled}
@@ -106,6 +130,7 @@ function TabItem({ value, children, count, disabled, panelId }: TabItemProps) {
           {count.toLocaleString()}
         </span>
       ) : null}
+      {end != null ? <TabEnd end={end} /> : null}
     </button>
   );
 }
@@ -117,10 +142,15 @@ function toTabItems(children: ReactNode): ReactElement<TabItemProps>[] {
   );
 }
 
+/** The More menu row's trailing text for sizing — the count, then the `end` slot's text. */
+function measureEndText({ count, end }: TabItemProps): string {
+  return [count?.toLocaleString(), end != null ? textOf(end) || "●" : undefined].filter(Boolean).join(" ");
+}
+
 function toMeasureRows(items: ReactElement<TabItemProps>[]): DropdownMenuMeasureRow[] {
   return items.map((item) => ({
     label: item.props.children,
-    end: item.props.count != null ? item.props.count.toLocaleString() : undefined,
+    end: measureEndText(item.props) || undefined,
     selectionCheck: true,
   }));
 }
@@ -243,6 +273,7 @@ function TabGroup({
               {item.props.count != null ? (
                 <span className={tabCountClasses}>{item.props.count.toLocaleString()}</span>
               ) : null}
+              {item.props.end != null ? <span className={tabEndClasses}>{item.props.end}</span> : null}
             </span>
           ))}
           <span
@@ -262,10 +293,18 @@ function TabGroup({
               <Dropdown.Item
                 {...menu.rowProps(index)}
                 role="menuitem"
+                aria-label={tabAccessibleName(item.props)}
                 truncate={false}
                 selected={item.props.value === value}
                 disabled={item.props.disabled}
-                end={item.props.count?.toLocaleString()}
+                end={
+                  item.props.count != null || item.props.end != null ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      {item.props.count?.toLocaleString()}
+                      {item.props.end != null ? <TabEnd end={item.props.end} /> : null}
+                    </span>
+                  ) : undefined
+                }
                 onClick={() => selectOverflowValue(item)}
               >
                 {item.props.children}

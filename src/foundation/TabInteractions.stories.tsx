@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { Badge } from "../components/atoms/Badge/Badge";
 import { Tab } from "../components/organisms/Tab/Tab";
 
 const meta = {
@@ -81,4 +82,56 @@ export const OverflowKeepsItsWidth: Story = {
     const holder = canvas.getByTestId("holder");
     expect(holder.scrollWidth).toBe(holder.clientWidth);
   },
+};
+
+function PlanTabs({ width }: { width: string }) {
+  const [value, setValue] = useState("today");
+  return (
+    <div style={{ width }}>
+      <Tab.Group aria-label="Your kit" value={value} onValueChange={setValue}>
+        <Tab value="today">Today</Tab>
+        <Tab value="insights">Insights</Tab>
+        <Tab value="pitches" end={<Badge size="sm" emphasis="outline" mono>Pro</Badge>}>
+          Pitches
+        </Tab>
+        <Tab value="history">History</Tab>
+      </Tab.Group>
+    </div>
+  );
+}
+
+export const EndContentName: Story = {
+  name: "Tab — end content is read after a comma and keeps arrow keys",
+  render: () => <PlanTabs width="480px" />,
+  play: async ({ canvas }) => {
+    const pitches = canvas.getByRole("tab", { name: "Pitches, Pro" });
+    expect(within(pitches).getByText("Pro")).toBeVisible();
+    canvas.getByRole("tab", { name: "Today" }).focus();
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+    await waitFor(() => expect(pitches).toHaveFocus());
+    expect(pitches).toHaveAttribute("aria-selected", "true");
+  },
+};
+
+export const EndContentInMore: Story = {
+  name: "Tab — end content moves into More and is measured",
+  render: () => <PlanTabs width="240px" />,
+  play: async ({ canvas }) => {
+    const more = await canvas.findByRole("button", { name: /more/i });
+    // The hidden tab with its badge is measured, so the visible row never overflows.
+    const tablist = canvas.getByRole("tablist", { name: "Your kit" });
+    expect(tablist.scrollWidth).toBeLessThanOrEqual(tablist.parentElement!.clientWidth);
+    await userEvent.click(more);
+    const item = await canvas.findByRole("menuitem", { name: "Pitches, Pro" });
+    await userEvent.click(item);
+    await waitFor(() =>
+      expect(canvas.getByRole("tab", { name: "Pitches, Pro" })).toHaveAttribute("aria-selected", "true"),
+    );
+  },
+};
+
+export const EndContentDark: Story = {
+  name: "Tab — end content, dark (axe)",
+  globals: { theme: "dark" },
+  render: () => <PlanTabs width="480px" />,
 };
