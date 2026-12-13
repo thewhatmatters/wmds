@@ -106,6 +106,8 @@ export const CopyField = forwardRef<HTMLInputElement, CopyFieldProps>(function C
   const fieldRef = useRef<HTMLInputElement | null>(null);
   const mountedRef = useRef(true);
   const [internal, setInternal] = useState<CopyFieldState>("idle");
+  // One count per attempt: each copy (or each refused copy) is announced again, even with the same words.
+  const [attempts, setAttempts] = useState(0);
   const controlled = state !== undefined;
   const phase = state ?? internal;
 
@@ -125,11 +127,12 @@ export const CopyField = forwardRef<HTMLInputElement, CopyFieldProps>(function C
     };
   }, []);
 
+  // The hold restarts with every copy, so a second copy keeps "Copied" up for a full hold.
   useEffect(() => {
     if (controlled || internal !== "copied") return;
     const timer = window.setTimeout(() => setInternal("idle"), buttonStatusHoldMs);
     return () => window.clearTimeout(timer);
-  }, [controlled, internal]);
+  }, [attempts, controlled, internal]);
 
   useEffect(() => {
     if (phase !== "fallback") return;
@@ -148,6 +151,7 @@ export const CopyField = forwardRef<HTMLInputElement, CopyFieldProps>(function C
         await write(value);
         if (!mountedRef.current || controlled) return;
         setInternal("copied");
+        setAttempts((count) => count + 1);
         return;
       } catch {
         // Clipboard API blocked. Do not log — a rejection can include the value.
@@ -167,6 +171,7 @@ export const CopyField = forwardRef<HTMLInputElement, CopyFieldProps>(function C
     }
     if (!mountedRef.current || controlled) return;
     setInternal("fallback");
+    setAttempts((count) => count + 1);
   }
 
   const onFocus: FocusEventHandler<HTMLInputElement> = () => {
@@ -218,6 +223,10 @@ export const CopyField = forwardRef<HTMLInputElement, CopyFieldProps>(function C
           icon={<Copy strokeWidth={2} />}
           status={buttonStatus}
           statusLabels={{ success: copiedLabel }}
+          statusKey={attempts}
+          // The name stays the action ("Copy key") while the label shows "Copied"; the polite status
+          // beside the button says "Copied", once per copy.
+          aria-label={copyLabel}
           className={copyFieldButtonClasses}
           onKeyDown={onButtonKeyDown}
           onClick={() => {
@@ -233,7 +242,7 @@ export const CopyField = forwardRef<HTMLInputElement, CopyFieldProps>(function C
         aria-live="polite"
         className={cn(copyFieldHintClasses, phase !== "fallback" && "sr-only")}
       >
-        {phase === "fallback" ? fallbackHint : ""}
+        {phase === "fallback" ? <span key={attempts}>{fallbackHint}</span> : ""}
       </p>
     </div>
   );

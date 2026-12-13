@@ -36,6 +36,8 @@ export interface ButtonStatusButtonProps
   role?: ButtonRole;
   size?: ButtonSize;
   statusLabels?: Partial<Record<ButtonStatus, string>>;
+  /** A new key re-announces the same status. */
+  statusKey?: string | number;
   /** Leading icon while idle; the status glyphs morph out of it. */
   icon?: ReactElement;
   disableOnError?: boolean;
@@ -62,6 +64,7 @@ export const ButtonStatusButton = forwardRef<
     role = "primary",
     size = "md",
     statusLabels,
+    statusKey,
     icon,
     disableOnError = false,
     disabled,
@@ -163,7 +166,8 @@ export const ButtonStatusButton = forwardRef<
           swapping one in) says nothing; "Sending…", "Sent" and the error are read as they arrive. Not inside
           the button, where it would join its name. */}
       <span role="status" className="sr-only" data-button-status-announcer="">
-        {status === "idle" ? "" : label}
+        {/* Keyed, so a new `statusKey` puts the same words in again and they are read again. */}
+        {status === "idle" ? "" : <span key={statusKey ?? status}>{label}</span>}
       </span>
     </>
   );
