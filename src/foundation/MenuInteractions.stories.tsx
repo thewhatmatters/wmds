@@ -367,3 +367,92 @@ export const SiteNavMore: Story = {
     expect(more).toHaveFocus();
   },
 };
+
+function AccountMenuFixture({ name, handle }: { name: string; handle: string }) {
+  const [last, setLast] = useState("none");
+  return (
+    <div className="flex flex-col items-end gap-3">
+      <MoreMenu
+        aria-label="Account menu"
+        avatar={{ name }}
+        header={{ title: name, description: handle }}
+        items={[
+          { id: "account", label: "Account", href: "#account" },
+          { id: "open-kit", label: "Open kit", href: "#kit", newTab: true },
+          { id: "sign-out", label: "Sign out" },
+        ]}
+        onAction={setLast}
+      />
+      <p data-testid="last">{last}</p>
+    </div>
+  );
+}
+
+export const AccountMenu: Story = {
+  name: "MoreMenu — avatar trigger, header, link rows: menu keys, Escape back to the trigger",
+  render: () => <AccountMenuFixture name="Noor Haddad" handle="@noor.eats" />,
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: "Account menu" });
+    expect(trigger).toHaveAttribute("aria-haspopup", "menu");
+    expect(Math.round(trigger.getBoundingClientRect().height)).toBe(40);
+
+    trigger.focus();
+    await userEvent.keyboard("{Enter}");
+    const menu = await body().findByRole("menu", { name: "Account menu" });
+    // The header describes the menu; it is not a row and never takes focus.
+    expect(menu).toHaveAccessibleDescription("Noor Haddad @noor.eats");
+    const rows = within(menu).getAllByRole("menuitem");
+    expect(rows.map((row) => row.textContent)).toEqual(["Account", "Open kit (opens in a new tab)", "Sign out"]);
+    await waitFor(() => expect(rows[0]).toHaveFocus());
+
+    const account = within(menu).getByRole("menuitem", { name: "Account" });
+    expect(account.tagName).toBe("A");
+    expect(account).toHaveAttribute("href", "#account");
+    const kit = within(menu).getByRole("menuitem", { name: "Open kit (opens in a new tab)" });
+    expect(kit).toHaveAttribute("target", "_blank");
+    expect(kit).toHaveAttribute("rel", "noopener noreferrer");
+
+    await userEvent.keyboard("{ArrowDown}");
+    await waitFor(() => expect(kit).toHaveFocus());
+    await userEvent.keyboard("{ArrowUp}{ArrowUp}");
+    await waitFor(() => expect(within(menu).getByRole("menuitem", { name: "Sign out" })).toHaveFocus());
+    // Type-ahead: "a" jumps to Account.
+    await userEvent.keyboard("a");
+    await waitFor(() => expect(account).toHaveFocus());
+
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(body().queryByRole("menu")).toBeNull());
+    expect(trigger).toHaveFocus();
+
+    // An action row runs onAction and returns focus to the trigger.
+    await userEvent.keyboard("{ArrowUp}");
+    const signOut = await body().findByRole("menuitem", { name: "Sign out" });
+    await waitFor(() => expect(signOut).toHaveFocus());
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(canvas.getByTestId("last")).toHaveTextContent("sign-out"));
+    expect(trigger).toHaveFocus();
+
+    // Leave it open for the accessibility scan.
+    await userEvent.click(trigger);
+    await body().findByRole("menu", { name: "Account menu" });
+  },
+};
+
+export const AccountMenuLongName: Story = {
+  name: "MoreMenu — a long name and handle truncate in a menu at most 288px wide",
+  render: () => (
+    <AccountMenuFixture
+      name="Maria Fernanda Gutiérrez-Castellanos de la Vega"
+      handle="@mariafernanda.cooks.everything.in.oaxaca"
+    />
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Account menu" }));
+    const menu = await body().findByRole("menu", { name: "Account menu" });
+    expect(menu.getBoundingClientRect().width).toBeLessThanOrEqual(288);
+    const title = within(menu).getByText("Maria Fernanda Gutiérrez-Castellanos de la Vega");
+    expect(title.scrollWidth).toBeGreaterThan(title.clientWidth);
+    expect(getComputedStyle(title).textOverflow).toBe("ellipsis");
+    expect(menu.scrollWidth).toBeLessThanOrEqual(menu.clientWidth);
+  },
+};

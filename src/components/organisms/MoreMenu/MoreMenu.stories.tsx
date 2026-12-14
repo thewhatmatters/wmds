@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { Download, Share2, Trash2 } from "lucide-react";
-import { storyCopySource, storyMetaDocsDefaults } from "../../../lib/storyCopySource";
+import { Download, LogOut, Share2, SquareArrowOutUpRight, Trash2, UserRound } from "lucide-react";
+import { storyCopySource, storyMetaDocsDefaults, withStoryCopySource } from "../../../lib/storyCopySource";
 import { ButtonIcon } from "../../atoms/Button/ButtonIcon";
 import { Card, cardBodyTextClasses, cardSubtitleClasses, cardTitleClasses } from "../../molecules/Card/Card";
 import { SegmentedControl } from "../../molecules/SegmentedControl/SegmentedControl";
@@ -35,6 +35,7 @@ Kebab **IconButton** + floating **Dropdown** action menu — **Card.Header** \`e
 |---------|--------|
 | **Action menu** | \`items\` + \`onAction\` — stable \`id\` per row |
 | **With icons** | \`items[].start\` — **ButtonIcon** + Lucide from stories |
+| **Account menu** | \`avatar\` (the trigger is the person's **Avatar** in a 40px circle, 44px tap area on touch) + \`header\` (name and handle above the rows, not focusable) + link rows (\`href\`, \`newTab\`, or \`render\` for a router link) |
 | **Card header cluster** | \`size="xs"\` beside **SegmentedControl** \`sm\`; \`size="sm"\` beside **Select** \`md\` |
 
 Menu **right-aligns** to the trigger (\`align="end"\`) and clamps to the nearest **Card** shell (\`data-layout="shell"\`).
@@ -43,7 +44,11 @@ Menu **right-aligns** to the trigger (\`align="end"\`) and clamps to the nearest
 
 - **Trigger** — **IconButton** \`role="ghost"\` + vertical kebab (built-in); retains its ghost hover surface while the menu is expanded
 - **Menu** — **Dropdown.Menu** \`role="menu"\` — fixed position, **4px** below trigger
-- **Row** — **Dropdown.Item** \`role="menuitem"\` — \`start\` | label | \`end\`; hover/keyboard \`active\` fill only (no selection check)
+- **Row** — **Dropdown.Item** \`role="menuitem"\` — \`start\` | label | \`end\`; hover/keyboard \`active\` fill only (no selection check); a \`button\`, or a link with \`href\` / \`render\`
+- **Header** (optional) — \`header.title\` and \`header.description\` above the rows under a hairline; one line each, truncated (the full text in \`title\`); the menu's \`aria-describedby\`, never a row
+- **Avatar trigger** (optional) — \`avatar\` replaces the kebab: **Avatar** \`md\` (36px) in a 40px circle with the ghost hover halo; named by \`aria-label\` ("Account menu")
+
+Keyboard: Enter, Space or ↓ opens on the first row, ↑ on the last; ↑ / ↓ / Home / End move; typing a letter jumps to the next row starting with it; Escape closes and returns focus to the trigger; Tab closes. Choosing a link row closes the menu and leaves focus to the navigation.
 
 ## Best practices
 
@@ -255,5 +260,156 @@ export function MarketCardHeader() {
         </Card.Body>
       </Card>
     );
+  },
+};
+
+const accountMenuSource = `
+"use client";
+
+import { LogOut, SquareArrowOutUpRight, UserRound } from "lucide-react";
+import { ButtonIcon, MoreMenu } from "@thewhatmatters/wmds";
+
+export interface AccountMenuProps {
+  name: string;
+  handle: string;
+  /** The Instagram photo; without it the menu shows the initials. */
+  photo?: string;
+  /** The public kit's address. */
+  kitHref: string;
+  onSignOut: () => void;
+}
+
+export function AccountMenu({ name, handle, photo, kitHref, onSignOut }: AccountMenuProps) {
+  return (
+    <MoreMenu
+      aria-label="Account menu"
+      avatar={{ name, src: photo }}
+      header={{ title: name, description: handle }}
+      items={[
+        {
+          id: "account",
+          label: "Account",
+          href: "/account",
+          start: (
+            <ButtonIcon size="sm">
+              <UserRound strokeWidth={2} />
+            </ButtonIcon>
+          ),
+        },
+        {
+          id: "open-kit",
+          label: "Open kit",
+          href: kitHref,
+          newTab: true,
+          start: (
+            <ButtonIcon size="sm">
+              <SquareArrowOutUpRight strokeWidth={2} />
+            </ButtonIcon>
+          ),
+        },
+        {
+          id: "sign-out",
+          label: "Sign out",
+          start: (
+            <ButtonIcon size="sm">
+              <LogOut strokeWidth={2} />
+            </ButtonIcon>
+          ),
+        },
+      ]}
+      onAction={(id) => {
+        if (id === "sign-out") onSignOut();
+      }}
+    />
+  );
+}
+`;
+
+function accountItems(kitHref: string) {
+  return [
+    {
+      id: "account",
+      label: "Account",
+      href: "#account",
+      start: (
+        <ButtonIcon size="sm">
+          <UserRound strokeWidth={2} />
+        </ButtonIcon>
+      ),
+    },
+    {
+      id: "open-kit",
+      label: "Open kit",
+      href: kitHref,
+      newTab: true,
+      start: (
+        <ButtonIcon size="sm">
+          <SquareArrowOutUpRight strokeWidth={2} />
+        </ButtonIcon>
+      ),
+    },
+    {
+      id: "sign-out",
+      label: "Sign out",
+      start: (
+        <ButtonIcon size="sm">
+          <LogOut strokeWidth={2} />
+        </ButtonIcon>
+      ),
+    },
+  ];
+}
+
+export const AccountMenu: Story = {
+  name: "Pattern — account menu",
+  render: function AccountMenuRender() {
+    const [last, setLast] = useState<string | null>(null);
+    return (
+      <div className="flex flex-col items-end gap-3">
+        <MoreMenu
+          aria-label="Account menu"
+          avatar={{ name: "Noor Haddad" }}
+          header={{ title: "Noor Haddad", description: "@noor.eats" }}
+          items={accountItems("#kit")}
+          onAction={setLast}
+        />
+        <p className={cardSubtitleClasses} aria-live="polite">
+          {last == null ? "\u00a0" : `Chose ${last}`}
+        </p>
+      </div>
+    );
+  },
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "`avatar` makes the trigger the person's **Avatar** (photo or initials) in a 40px circle — 44px tap area on touch screens — named by `aria-label` (\"Account menu\"). `header` puts the name and handle above the rows: not focusable, not a row, read as the menu's description, truncated when long. Rows with `href` are links (`newTab` opens a new tab and says so; `render` takes the app's router link); a row without one is an action for `onAction`.",
+        },
+      },
+    },
+    accountMenuSource,
+  ),
+};
+
+export const AccountMenuLongName: Story = {
+  name: "Reference — account menu with a long name",
+  render: () => (
+    <MoreMenu
+      aria-label="Account menu"
+      avatar={{ name: "Maria Fernanda Gutiérrez-Castellanos de la Vega" }}
+      header={{
+        title: "Maria Fernanda Gutiérrez-Castellanos de la Vega",
+        description: "@mariafernanda.cooks.everything.in.oaxaca.daily",
+      }}
+      items={accountItems("#kit")}
+    />
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story: "The menu grows to 288px for the header at most; a longer name or handle truncates (the full text is its `title`).",
+      },
+    },
   },
 };

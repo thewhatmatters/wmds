@@ -12,6 +12,15 @@ export interface OverflowMenuOptions {
   toMenuRows: (overflowIds: readonly string[]) => DropdownMenuRow[];
   /** How to size the menu (slots, counts, a check). Default: the rows' labels. */
   toMeasureRows?: (overflowIds: readonly string[]) => DropdownMenuMeasureRow[];
+  /** Pixels of the row the items can't use — a track's padding around them (Tab `variant="pill"`). */
+  trackInset?: number;
+  /**
+   * The row's own width when it is sized from its content (an `auto` grid column, a shrink-wrapped
+   * flex item): every item side by side, not only the ones showing. Without it a row that once folded
+   * items into More is as wide as what it shows, so it never has room to show them again. Uses
+   * `contain: inline-size` with that width as the intrinsic size; the row needs `min-width: 0` to shrink.
+   */
+  intrinsicWidth?: boolean;
 }
 
 /**
@@ -21,13 +30,22 @@ export interface OverflowMenuOptions {
  * remeasure once fonts load), the fit ({@link resolveOverflow}), and the More menu's behaviour
  * ({@link useDropdownMenu}, roving focus). Callers render their own items, More button, and rows.
  */
-export function useOverflowMenu({ ids, activeId, toMenuRows, toMeasureRows }: OverflowMenuOptions) {
+export function useOverflowMenu({
+  ids,
+  activeId,
+  toMenuRows,
+  toMeasureRows,
+  trackInset = 0,
+  intrinsicWidth = false,
+}: OverflowMenuOptions) {
   const rowRef = useRef<HTMLElement | null>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
   const moreMeasureRef = useRef<HTMLElement | null>(null);
   const measureRefs = useRef(new Map<string, HTMLElement>());
   const [visibleIds, setVisibleIds] = useState<readonly string[]>(ids);
   const [overflowIds, setOverflowIds] = useState<readonly string[]>([]);
+  /** Every item side by side plus the track's inset — the row's intrinsic width (`intrinsicWidth`). */
+  const [fullWidth, setFullWidth] = useState<number | null>(null);
 
   const menuRows = toMenuRows(overflowIds);
   const menu = useDropdownMenu({
@@ -58,17 +76,20 @@ export function useOverflowMenu({ ids, activeId, toMenuRows, toMeasureRows }: Ov
       width: measureRefs.current.get(id)?.getBoundingClientRect().width ?? 0,
     }));
     if (measured.some((item) => item.width === 0)) return;
+    const total = measured.reduce((sum, item) => sum + item.width, 0) + trackInset;
+    setFullWidth((current) => (current != null && Math.abs(current - total) < 0.5 ? current : total));
 
     const result = resolveOverflow(
       measured,
       activeId,
       row.getBoundingClientRect().width,
       more.getBoundingClientRect().width,
+      trackInset,
     );
     setVisibleIds(result.visibleValues);
     setOverflowIds(result.overflowValues);
     if (result.overflowValues.length === 0) close();
-  }, [activeId, close, idsKey]);
+  }, [activeId, close, idsKey, trackInset]);
 
   useLayoutEffect(() => {
     recalculate();
@@ -89,6 +110,10 @@ export function useOverflowMenu({ ids, activeId, toMenuRows, toMeasureRows }: Ov
     /** Spread on the element whose width the items share; it also wraps More and its menu. */
     rowProps: {
       ...menu.rootProps,
+      style:
+        intrinsicWidth && fullWidth != null
+          ? ({ contain: "inline-size", containIntrinsicInlineSize: `${Math.ceil(fullWidth)}px` } as const)
+          : undefined,
       ref: (node: HTMLElement | null) => {
         rowRef.current = node;
         menu.rootProps.ref(node);

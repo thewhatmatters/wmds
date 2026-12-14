@@ -275,3 +275,177 @@ export const ThreeTabsFitAtTheirWidth: Story = {
     expect(canvas.queryByRole("button", { name: /more/i })).toBeNull();
   },
 };
+
+function PillTabs({ width, layout = "stretch" }: { width: number; layout?: "hug" | "stretch" }) {
+  const [value, setValue] = useState("kit");
+  return (
+    <div style={{ width }}>
+      <Tab.Group aria-label="Kit pages" value={value} onValueChange={setValue} variant="pill" size="lg" layout={layout}>
+        <Tab value="insights">Insights</Tab>
+        <Tab value="kit">Kit</Tab>
+        <Tab
+          value="pitches"
+          end={
+            <Badge size="sm" emphasis="outline" mono>
+              Pro
+            </Badge>
+          }
+        >
+          Pitches
+        </Tab>
+      </Tab.Group>
+    </div>
+  );
+}
+
+export const PillStretchEqualAt358: Story = {
+  name: "Tab — pill, stretched across a 390px phone: 44px track, three equal tabs, arrow keys",
+  render: () => <PillTabs width={358} />,
+  play: async ({ canvas }) => {
+    const tablist = canvas.getByRole("tablist", { name: "Kit pages" });
+    await document.fonts.ready;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const track = tablist.parentElement as HTMLElement;
+    expect(Math.round(track.getBoundingClientRect().height)).toBe(44);
+    expect(Math.round(track.getBoundingClientRect().width)).toBe(358);
+    const tabs = within(tablist).getAllByRole("tab");
+    expect(tabs).toHaveLength(3);
+    const widths = tabs.map((tab) => tab.getBoundingClientRect().width);
+    expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+    expect(canvas.queryByRole("button", { name: /more/i })).toBeNull();
+    expect(within(tablist).getByRole("tab", { name: "Pitches, Pro" })).toBeInTheDocument();
+
+    const kit = within(tablist).getByRole("tab", { name: "Kit" });
+    expect(kit).toHaveAttribute("aria-selected", "true");
+    kit.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await waitFor(() => {
+      const pitches = within(tablist).getByRole("tab", { name: "Pitches, Pro" });
+      expect(pitches).toHaveAttribute("aria-selected", "true");
+      expect(pitches).toHaveFocus();
+    });
+  },
+};
+
+export const PillFitsAt288: Story = {
+  name: "Tab — pill, stretched at 288px (a 320px phone): all three fit, no More",
+  render: () => <PillTabs width={288} />,
+  play: async ({ canvas }) => {
+    const tablist = canvas.getByRole("tablist", { name: "Kit pages" });
+    await document.fonts.ready;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(within(tablist).getAllByRole("tab")).toHaveLength(3);
+    expect(canvas.queryByRole("button", { name: /more/i })).toBeNull();
+    expect((tablist.parentElement as HTMLElement).scrollWidth).toBeLessThanOrEqual(288);
+  },
+};
+
+export const PillMoreInsideTrack: Story = {
+  name: "Tab — pill with too many tabs: More sits inside the track and nothing spills out",
+  render: function PillMoreInsideTrackExample() {
+    const [value, setValue] = useState("profile");
+    return (
+      <div className="w-[320px]">
+        <Tab.Group aria-label="Settings pages" value={value} onValueChange={setValue} variant="pill">
+          <Tab value="profile">Profile</Tab>
+          <Tab value="notifications">Notifications</Tab>
+          <Tab value="security">Security</Tab>
+          <Tab value="general">General</Tab>
+          <Tab value="billing">Billing</Tab>
+        </Tab.Group>
+      </div>
+    );
+  },
+  play: async ({ canvas }) => {
+    const tablist = canvas.getByRole("tablist", { name: "Settings pages" });
+    const more = await canvas.findByRole("button", { name: /more/i });
+    const track = tablist.parentElement as HTMLElement;
+    expect(more.parentElement).toBe(track);
+    await document.fonts.ready;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(track.getBoundingClientRect().right).toBeLessThanOrEqual(
+      (track.parentElement as HTMLElement).getBoundingClientRect().right + 0.5,
+    );
+    await userEvent.click(more);
+    await userEvent.click(canvas.getByRole("menuitem", { name: "Billing" }));
+    await waitFor(() => expect(within(tablist).getByRole("tab", { name: "Billing" })).toHaveAttribute("aria-selected", "true"));
+  },
+};
+
+/** The tabs in a top bar's middle `auto` column — the column is as wide as the group asks to be. */
+function TopBarTabs({ variant }: { variant: "pill" | "underline" }) {
+  const [value, setValue] = useState("kit");
+  return (
+    <div data-testid="frame" style={{ width: 1440 }}>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center">
+        <span>Logo</span>
+        <div className="min-w-0">
+          <Tab.Group
+            aria-label="Kit pages"
+            value={value}
+            onValueChange={setValue}
+            variant={variant}
+            size="lg"
+            layout="stretch-mobile"
+            className="justify-center"
+          >
+            <Tab value="insights">Insights</Tab>
+            <Tab value="kit">Kit</Tab>
+            <Tab
+              value="pitches"
+              end={
+                <Badge size="sm" emphasis="outline" mono>
+                  Pro
+                </Badge>
+              }
+            >
+              Pitches
+            </Tab>
+          </Tab.Group>
+        </div>
+        <span />
+      </div>
+    </div>
+  );
+}
+
+async function resizeAndCheck(canvas: ReturnType<typeof within>, widths: readonly number[]) {
+  const frame = canvas.getByTestId("frame");
+  const tablist = canvas.getByRole("tablist", { name: "Kit pages" });
+  for (const width of widths) {
+    frame.style.width = `${width}px`;
+    if (width < 300) {
+      // Narrower than the three tabs: More takes the overflow, the only width where it may show.
+      await waitFor(() => expect(canvas.getByRole("button", { name: /more/i })).toBeInTheDocument());
+      continue;
+    }
+    await waitFor(() => {
+      expect(within(tablist).getAllByRole("tab")).toHaveLength(3);
+      expect(canvas.queryByRole("button", { name: /more/i })).toBeNull();
+    });
+    // Moving to another page (a client-side navigation) keeps all three.
+    await userEvent.click(within(tablist).getByRole("tab", { name: width % 2 === 0 ? "Insights" : "Kit" }));
+    await waitFor(() => expect(canvas.queryByRole("button", { name: /more/i })).toBeNull());
+    expect(within(tablist).getAllByRole("tab")).toHaveLength(3);
+  }
+}
+
+const resizeWidths = [1440, 320, 1440, 390, 768, 1024, 1440, 220, 1440, 220, 320, 390, 768, 1024, 1440, 1024, 768, 390, 320] as const;
+
+export const PillTopBarResize: Story = {
+  name: "Tab — pill in an auto column: after folding into More, growing back shows all three (320 → 1440 and back)",
+  render: () => <TopBarTabs variant="pill" />,
+  play: async ({ canvas }) => {
+    await document.fonts.ready;
+    await resizeAndCheck(canvas, resizeWidths);
+  },
+};
+
+export const UnderlineTopBarResize: Story = {
+  name: "Tab — underline in an auto column: after folding into More, growing back shows all three",
+  render: () => <TopBarTabs variant="underline" />,
+  play: async ({ canvas }) => {
+    await document.fonts.ready;
+    await resizeAndCheck(canvas, resizeWidths);
+  },
+};

@@ -15,7 +15,7 @@ import { useOverlayLifecycle } from "../../../lib/dialogOverlay";
 import { motionTransitionProp } from "../../../lib/motion";
 import { useOverflowsY } from "../../../lib/useOverflowsY";
 import { DialogProvider, useDialogContext, useDialogLabelIds } from "./DialogContext";
-import { OverlayPanelHeader } from "./OverlayPanelHeader";
+import { OverlayPanelCloseButton, OverlayPanelHeader } from "./OverlayPanelHeader";
 import {
   dialogBackdropClasses,
   dialogOutsideClasses,
@@ -26,7 +26,19 @@ import {
   dialogOverlayRootClasses,
   dialogOverlayRootFullClasses,
   dialogPanelBoxFullClasses,
+  dialogHeaderBarClasses,
+  dialogHeaderBarFullOnMobileClasses,
+  dialogHeaderBarSlotClasses,
+  dialogHeaderBarTitleClasses,
+  type DialogHeaderLayout,
+  dialogPanelBoxFullOnMobileClasses,
+  dialogPanelFullOnMobileClasses,
+  dialogOverlayRootFullOnMobileClasses,
+  dialogHeaderInsetTopFullOnMobileClasses,
+  dialogFooterInsetBottomFullOnMobileClasses,
+  dialogBodyLastInsetBottomFullOnMobileClasses,
   dialogPanelSizeClasses,
+  dialogHeaderLayouts,
   dialogSizes,
   overlayPanelChromeClasses,
   overlayPanelDialogBodyScrollClasses,
@@ -39,8 +51,8 @@ import {
   type DialogSize,
 } from "./dialogStyles";
 
-export type { DialogSize } from "./dialogStyles";
-export { dialogSizes };
+export type { DialogHeaderLayout, DialogSize } from "./dialogStyles";
+export { dialogHeaderLayouts, dialogSizes };
 
 /** Layout-only — max-width lives on `size`; not for surface overrides. */
 export type DialogLayoutClassName = string;
@@ -66,6 +78,13 @@ export interface DialogContentProps {
   headerEnd?: ReactNode;
   /** Header dismiss — default `true` for generic dialogs. */
   showClose?: boolean;
+  /**
+   * `stack` (default): the padded title, its description under it, `headerEnd` and close at the top end.
+   * `bar`: a toolbar — 56px below `md`, 64px from `md`, a hairline under it, `headerStart` · title ·
+   * `headerEnd` on one centred line (an edit form: Close **IconButton** · title · Save **Button**, both
+   * `size="md"` for 44px targets). The `description` moves to the top of the body.
+   */
+  headerLayout?: DialogHeaderLayout;
   /** Footer action cluster — compose **Button** roles. */
   footer?: ReactNode;
   /**
@@ -73,6 +92,12 @@ export interface DialogContentProps {
    * margin (up to 90rem × 60rem), and the whole screen on phones: media viewers and detail views.
    */
   size?: DialogSize;
+  /**
+   * Below `md` the panel fills the window — square corners, the header and footer clear the notch and
+   * the home indicator, the header and footer stay put and only the body scrolls. From `md` it is the
+   * centred panel of its `size`. Default `false`. (`size="full"` already fills the screen on phones.)
+   */
+  fullOnMobile?: boolean;
   /** Names the dialog when there is no `title` — the id of a heading inside the body. */
   "aria-labelledby"?: string;
   className?: DialogLayoutClassName;
@@ -86,6 +111,8 @@ export interface DialogPortalProps {
   initialFocusSelector?: string;
   /** Fill the window (the whole screen on phones) — **Dialog.Content** `size="full"`. */
   fill?: boolean;
+  /** Fill the window below `md` only — **Dialog.Content** `fullOnMobile`. */
+  fillOnMobile?: boolean;
   /** A bottom sheet below `md` — **AlertDialog** `placement="sheet-on-mobile"`. */
   sheetOnMobile?: boolean;
   children: ReactNode;
@@ -98,6 +125,7 @@ export function DialogPortal({
   "aria-describedby": ariaDescribedBy,
   initialFocusSelector,
   fill = false,
+  fillOnMobile = false,
   sheetOnMobile = false,
   children,
 }: DialogPortalProps) {
@@ -149,6 +177,7 @@ export function DialogPortal({
           className={cn(
             dialogOverlayRootClasses,
             fill && dialogOverlayRootFullClasses,
+            fillOnMobile && dialogOverlayRootFullOnMobileClasses,
             setOutsideSlot != null && dialogOverlayRootWithOutsideClasses,
             sheetOnMobile && dialogOverlayRootSheetOnMobileClasses,
           )}
@@ -163,7 +192,13 @@ export function DialogPortal({
           {/* Opacity only here: a transform would make this element the box the fixed Outside slot is placed in. */}
           <motion.div
             ref={panelRef}
-            className={cn("relative z-[1] flex w-full justify-center", fill && dialogPanelBoxFullClasses)}
+            className={cn(
+              // The boxes around the panel span the window to centre it; they take no presses, so a
+              // press beside, above or below the panel reaches the scrim (dismissOnBackdrop).
+              "pointer-events-none relative z-[1] flex w-full justify-center",
+              fill && dialogPanelBoxFullClasses,
+              fillOnMobile && dialogPanelBoxFullOnMobileClasses,
+            )}
             role={role}
             aria-modal="true"
             aria-labelledby={ariaLabelledBy}
@@ -177,7 +212,11 @@ export function DialogPortal({
             }}
           >
             <motion.div
-              className={cn("flex w-full justify-center", fill && dialogPanelBoxFullClasses)}
+              className={cn(
+                "pointer-events-none flex w-full justify-center *:pointer-events-auto",
+                fill && dialogPanelBoxFullClasses,
+                fillOnMobile && dialogPanelBoxFullOnMobileClasses,
+              )}
               initial={{ scale: 0.96, y: 8 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.98, y: 4 }}
@@ -259,16 +298,23 @@ function DialogContent({
   headerStart,
   showClose = true,
   headerEnd,
+  headerLayout = "stack",
   footer,
   size = "md",
+  fullOnMobile = false,
   "aria-labelledby": ariaLabelledBy,
   className,
   children,
 }: DialogContentProps) {
+  /** `size="full"` already fills the screen on phones. */
+  const fillOnMobile = fullOnMobile && size !== "full";
   const { titleId, descriptionId, onOpenChange } = useDialogContext("Dialog.Content");
   const hasTitle = title != null;
   const hasDescription = description != null;
-  const hasScrollBody = children != null || (!hasTitle && hasDescription);
+  const bar = headerLayout === "bar";
+  /** The description sits in the body when there is no title to sit under, or when the header is a bar. */
+  const descriptionInBody = hasDescription && (!hasTitle || bar);
+  const hasScrollBody = children != null || descriptionInBody;
   const hasFooter = footer != null;
   /** A tall body scrolls; it takes the focus then so a keyboard can scroll it. State, not a ref: the portal mounts on open. */
   const [bodyElement, setBodyElement] = useState<HTMLDivElement | null>(null);
@@ -282,19 +328,42 @@ function DialogContent({
       aria-labelledby={hasTitle ? titleId : ariaLabelledBy}
       aria-describedby={hasDescription ? descriptionId : undefined}
       fill={size === "full"}
+      fillOnMobile={fillOnMobile}
     >
       <Card
         padding="none"
         bodyTerminal={footer == null}
+        headerless={bar ? true : undefined}
         className={cn(
           dialogPanelSizeClasses[size],
           overlayPanelChromeClasses,
           size === "full" ? undefined : overlayPanelMaxHeightClasses,
           dialogPanelShellClasses,
           dialogPanelInsetXClasses,
+          fillOnMobile && dialogPanelFullOnMobileClasses,
           className,
         )}
       >
+        {bar ? (
+          <div className={cn(dialogHeaderBarClasses, fillOnMobile && dialogHeaderBarFullOnMobileClasses)}>
+            {headerStart != null ? <div className={dialogHeaderBarSlotClasses}>{headerStart}</div> : null}
+            {hasTitle ? (
+              <h2 id={titleId} className={dialogHeaderBarTitleClasses}>
+                {title}
+              </h2>
+            ) : (
+              <div className="flex-1" />
+            )}
+            {headerEnd != null || showClose ? (
+              <div className={dialogHeaderBarSlotClasses}>
+                {headerEnd}
+                {showClose ? (
+<OverlayPanelCloseButton label="Close dialog" onClose={() => onOpenChange(false)} />
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        ) : (
         <OverlayPanelHeader
           titleId={titleId}
           descriptionId={descriptionId}
@@ -305,16 +374,20 @@ function DialogContent({
           showClose={showClose}
           closeLabel="Close dialog"
           onClose={() => onOpenChange(false)}
-          className={dialogHeaderInsetTopClasses}
+          className={cn(dialogHeaderInsetTopClasses, fillOnMobile && dialogHeaderInsetTopFullOnMobileClasses)}
         />
+        )}
 
         {showBodySlot ? (
           <div
             ref={setBodyElement}
             tabIndex={bodyOverflows ? 0 : undefined}
-            className={hasFooter ? overlayPanelDialogBodyScrollClasses : overlayPanelDialogBodyLastScrollClasses}
+            className={cn(
+              hasFooter ? overlayPanelDialogBodyScrollClasses : overlayPanelDialogBodyLastScrollClasses,
+              fillOnMobile && !hasFooter && dialogBodyLastInsetBottomFullOnMobileClasses,
+            )}
           >
-            {!hasTitle && hasDescription ? (
+            {descriptionInBody ? (
               <p id={descriptionId} className="text-muted">
                 {description}
               </p>
@@ -324,7 +397,9 @@ function DialogContent({
         ) : null}
 
         {hasFooter ? (
-          <footer className={overlayPanelDialogFooterClasses}>{footer}</footer>
+          <footer
+            className={cn(overlayPanelDialogFooterClasses, fillOnMobile && dialogFooterInsetBottomFullOnMobileClasses)}
+          >{footer}</footer>
         ) : null}
       </Card>
     </DialogPortal>

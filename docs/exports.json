@@ -368,6 +368,7 @@
         "components-dialog--alert-dialog-typed-confirmation",
         "components-dialog--default-dialog",
         "components-dialog--form-dialog",
+        "components-dialog--full-on-mobile",
         "components-dialog--outside-links"
       ]
     },
@@ -688,6 +689,7 @@
         "docs": "?path=/docs/components-moremenu--docs"
       },
       "patterns": [
+        "components-moremenu--account-menu",
         "components-moremenu--action-menu",
         "components-moremenu--in-card-header"
       ]
@@ -1104,6 +1106,7 @@
       },
       "patterns": [
         "components-tab--end-content",
+        "components-tab--page-pill",
         "components-tab--settings-pages"
       ]
     },

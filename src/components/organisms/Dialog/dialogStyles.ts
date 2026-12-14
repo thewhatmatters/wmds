@@ -47,6 +47,51 @@ export const dialogOverlayRootFullClasses = "max-md:p-0 md:p-6";
 /** `size="full"` — the panel's box fills the overlay, so the Card inside can take its height. */
 export const dialogPanelBoxFullClasses = "h-full items-center";
 
+/** `fullOnMobile` — below `md` the overlay drops its margin so the panel can fill the window. */
+export const dialogOverlayRootFullOnMobileClasses = "max-md:p-0";
+
+/** `fullOnMobile` — below `md` the panel's box fills the overlay, so the Card inside can take its height. */
+export const dialogPanelBoxFullOnMobileClasses = "max-md:h-full max-md:items-stretch";
+
+/**
+ * `fullOnMobile` — below `md` the panel is the whole window: no width or height cap, square corners, and
+ * the side insets clear a landscape notch. From `md` it is the centred panel of its `size`.
+ */
+export const dialogPanelFullOnMobileClasses =
+  "max-md:h-full max-md:max-h-none max-md:max-w-none max-md:rounded-none max-md:pl-[calc(0.5rem+env(safe-area-inset-left))] max-md:pr-[calc(0.5rem+env(safe-area-inset-right))]";
+
+/** `fullOnMobile` — the header clears the status bar / notch. */
+export const dialogHeaderInsetTopFullOnMobileClasses = "max-md:pt-[calc(0.5rem+env(safe-area-inset-top))]";
+
+/** `fullOnMobile` — the footer clears the home indicator. */
+export const dialogFooterInsetBottomFullOnMobileClasses = "max-md:pb-[calc(0.5rem+env(safe-area-inset-bottom))]";
+
+/** `fullOnMobile` with no footer — the body is the last row and clears the home indicator. */
+export const dialogBodyLastInsetBottomFullOnMobileClasses = "max-md:pb-[calc(22px+env(safe-area-inset-bottom))]";
+
+export const dialogHeaderLayouts = ["stack", "bar"] as const;
+
+/** **Dialog.Content** `headerLayout`: the padded title stack (default), or a toolbar bar. */
+export type DialogHeaderLayout = (typeof dialogHeaderLayouts)[number];
+
+/**
+ * `headerLayout="bar"` — a toolbar across the top of the panel: 56px below `md`, 64px from `md`, a hairline
+ * under it, `headerStart` · title · `headerEnd` centred on one line. It runs to the panel's edges (the
+ * shell's `px-2` and 2px top are taken back) with 16px inside at each end.
+ */
+export const dialogHeaderBarClasses = cn(
+  "-mx-2 -mt-[2px] box-content flex h-14 shrink-0 items-center gap-2 border-b border-border px-4 md:h-16",
+);
+
+/** The bar's title — one line, truncated, the **Card** subheading scale. */
+export const dialogHeaderBarTitleClasses = cn(cardTitleClasses, "min-w-0 flex-1 truncate");
+
+/** A slot at either end of the bar — controls keep their size. */
+export const dialogHeaderBarSlotClasses = "flex shrink-0 items-center gap-1";
+
+/** `fullOnMobile` + bar — the bar clears the status bar / notch (box-content keeps the 56px row). */
+export const dialogHeaderBarFullOnMobileClasses = "max-md:pt-[env(safe-area-inset-top)]";
+
 /** Dialog body copy — typography only; horizontal inset comes from section stack / header. */
 export const dialogBodyCopyClasses = cn(typographyClass("body"), "text-fg");
 

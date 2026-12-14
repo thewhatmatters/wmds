@@ -60,6 +60,41 @@ for (const [engine, type] of [["chromium", chromium], ["webkit", webkit]]) {
       // Tabs sit side by side, so only the height grows; the width is the tab's own.
       report(`${engine} ${width} Tab "${name}" (md)`, await hitBox(page, page.getByRole("tab", { name })), 0, 44);
     }
+
+    await page.goto(story("components-tab--page-pill"), { waitUntil: "networkidle" });
+    await page.getByRole("tab").first().waitFor();
+    for (const name of ["Insights", "Kit"]) {
+      const result = await hitBox(page, page.getByRole("tab", { name }));
+      report(`${engine} ${width} Tab pill "${name}" (lg)`, result, 0, 44);
+      // stretch-mobile draws the tab itself 44px tall on a phone, not only its tap area.
+      if (width < 768) {
+        const drawn = Number(result.box.split("x")[1]);
+        const ok = drawn >= 44;
+        console.log(`${ok ? "ok  " : "FAIL"} ${engine} ${width} Tab pill "${name}" drawn height ${drawn}px (44 on a phone)`);
+        if (!ok) failures.push(`${engine} ${width} Tab pill "${name}" drawn`);
+      }
+    }
+
+    await page.goto(story("components-moremenu--account-menu"), { waitUntil: "networkidle" });
+    // A 40px avatar: the invisible layer brings it to 44px on a touch screen.
+    report(`${engine} ${width} MoreMenu avatar "Account menu"`, await hitBox(page, page.getByRole("button", { name: "Account menu" })));
+    await page.getByRole("button", { name: "Account menu" }).click();
+    await page.getByRole("menu").waitFor();
+    for (const name of ["Account", "Open kit (opens in a new tab)", "Sign out"]) {
+      // Rows sit side by side vertically, so only the height has to reach 44px.
+      report(`${engine} ${width} MoreMenu row "${name}"`, await hitBox(page, page.getByRole("menuitem", { name })), 0, 44);
+    }
+    await page.keyboard.press("Escape");
+
+    await page.goto(story("components-dialog--full-on-mobile"), { waitUntil: "networkidle" });
+    const editProfile = page.getByRole("dialog", { name: "Edit profile" });
+    await editProfile.waitFor();
+    await page.waitForTimeout(600);
+    // Save is off until something changed; an off button takes no presses, so change the name first.
+    await editProfile.getByRole("textbox", { name: "Name" }).fill("Noor H.");
+    for (const name of ["Close", "Save"]) {
+      report(`${engine} ${width} Dialog bar "${name}"`, await hitBox(page, editProfile.getByRole("button", { name })));
+    }
     await context.close();
   }
   await browser.close();

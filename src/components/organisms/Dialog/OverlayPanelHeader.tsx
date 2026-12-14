@@ -37,6 +37,20 @@ export interface OverlayPanelHeaderProps {
   className?: string;
 }
 
+/** The built-in dismiss — a ghost **IconButton** `sm` with a 44px tap area on touch screens. */
+export function OverlayPanelCloseButton({ label, onClose }: { label: string; onClose?: () => void }) {
+  return (
+    <IconButton
+      size="sm"
+      role="ghost"
+      className={iconButtonCoarseTapAreaClasses}
+      icon={<X strokeWidth={2} />}
+      aria-label={label}
+      onClick={() => onClose?.()}
+    />
+  );
+}
+
 export function OverlayPanelHeader({
   titleId,
   descriptionId,
@@ -93,16 +107,7 @@ export function OverlayPanelHeader({
         showClose || headerEnd != null ? (
           <div className="flex items-center gap-1">
             {headerEnd}
-            {showClose ? (
-              <IconButton
-                size="sm"
-                role="ghost"
-                className={iconButtonCoarseTapAreaClasses}
-                icon={<X strokeWidth={2} />}
-                aria-label={closeLabel}
-                onClick={() => onClose?.()}
-              />
-            ) : null}
+            {showClose ? <OverlayPanelCloseButton label={closeLabel} onClose={onClose} /> : null}
           </div>
         ) : null
       }

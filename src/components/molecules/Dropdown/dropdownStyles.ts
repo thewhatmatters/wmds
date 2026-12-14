@@ -18,6 +18,8 @@ export const dropdownMenuOffsetPx = 4;
 export const dropdownItemRowClasses = cn(
   typographyClass("body"),
   "cursor-pointer items-center gap-2 rounded-[max(0px,calc(var(--radius-surface)_-_2px))] px-3.5 py-2 text-left text-fg",
+  // A touch screen gets 44px rows (the touch-target height); a mouse keeps the 40px row.
+  "pointer-coarse:min-h-11",
   "transition-[color,background-color] hover:bg-accent-muted focus-visible:outline-none focus-visible:bg-accent-muted",
   motionTransition("fast"),
 );

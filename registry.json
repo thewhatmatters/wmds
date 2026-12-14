@@ -1166,6 +1166,23 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-dialog--full-on-mobile",
+      "type": "registry:block",
+      "title": "Dialog — full screen on phones",
+      "description": "Show code for Storybook Components/Dialog → Pattern — full screen on phones.",
+      "dependencies": [
+        "@thewhatmatters/wmds",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-dialog--full-on-mobile.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-dialog--outside-links",
       "type": "registry:block",
       "title": "Dialog — links outside the panel",
@@ -1745,6 +1762,23 @@
       "files": [
         {
           "path": "docs/patterns/components-meter--table-column.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
+      "name": "components-moremenu--account-menu",
+      "type": "registry:block",
+      "title": "MoreMenu — account menu",
+      "description": "Show code for Storybook Components/MoreMenu → Pattern — account menu.",
+      "dependencies": [
+        "@thewhatmatters/wmds",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-moremenu--account-menu.tsx",
           "type": "registry:component"
         }
       ],
@@ -2498,6 +2532,22 @@
       "files": [
         {
           "path": "docs/patterns/components-tab--end-content.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
+      "name": "components-tab--page-pill",
+      "type": "registry:block",
+      "title": "Tab — page tabs as a pill",
+      "description": "Show code for Storybook Components/Tab → Pattern — page tabs as a pill.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-tab--page-pill.tsx",
           "type": "registry:component"
         }
       ],
