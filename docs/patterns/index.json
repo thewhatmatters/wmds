@@ -579,6 +579,14 @@
       "source": "src/components/organisms/Dialog/Dialog.stories.tsx"
     },
     {
+      "id": "components-dialog--full-on-mobile",
+      "title": "Components/Dialog",
+      "name": "Pattern — full screen on phones",
+      "file": "patterns/components-dialog--full-on-mobile.tsx",
+      "storybook": "?path=/story/components-dialog--full-on-mobile",
+      "source": "src/components/organisms/Dialog/Dialog.stories.tsx"
+    },
+    {
       "id": "components-dialog--outside-links",
       "title": "Components/Dialog",
       "name": "Pattern — links outside the panel",
@@ -1232,6 +1240,14 @@
       "name": "Pattern — tab with a plan badge",
       "file": "patterns/components-tab--end-content.tsx",
       "storybook": "?path=/story/components-tab--end-content",
+      "source": "src/components/organisms/Tab/Tab.stories.tsx"
+    },
+    {
+      "id": "components-tab--page-pill",
+      "title": "Components/Tab",
+      "name": "Pattern — page tabs as a pill",
+      "file": "patterns/components-tab--page-pill.tsx",
+      "storybook": "?path=/story/components-tab--page-pill",
       "source": "src/components/organisms/Tab/Tab.stories.tsx"
     },
     {

@@ -13,7 +13,7 @@ import {
   type ReactNode,
 } from "react";
 import { ChevronDown } from "lucide-react";
-import { LayoutGroup, motion } from "motion/react";
+import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { Dropdown } from "../../molecules/Dropdown/Dropdown";
 import { type DropdownMenuMeasureRow } from "../../molecules/Dropdown/dropdownMenuPosition";
 import { textOf, useOverflowMenu } from "../../molecules/Dropdown/useOverflowMenu";
@@ -26,18 +26,29 @@ import {
   tabIndicatorClasses,
   tabItemClasses,
   tabItemContentClasses,
+  tabItemLayoutClasses,
   tabItemSelectedClasses,
   tabItemSizeClasses,
   tabListClasses,
+  tabListLayoutClasses,
   tabMeasureClipClasses,
   tabMeasureRailClasses,
   tabMoreIconClasses,
+  tabPillItemClasses,
+  tabPillItemStretchSizeClasses,
+  tabPillThumbClasses,
+  tabPillTrackClasses,
+  tabPillTrackInsetPx,
+  tabPillTrackSizeClasses,
   tabRootClasses,
+  tabTrackLayoutClasses,
+  type TabLayout,
   type TabSize,
+  type TabVariant,
 } from "./tabStyles";
 
-export type { TabSize } from "./tabStyles";
-export { tabSizes } from "./tabStyles";
+export type { TabLayout, TabSize, TabVariant } from "./tabStyles";
+export { tabLayouts, tabSizes, tabVariants } from "./tabStyles";
 
 export interface TabItemProps {
   value: string;
@@ -61,6 +72,17 @@ export interface TabGroupProps {
   value: string;
   onValueChange: (value: string) => void;
   size?: TabSize;
+  /**
+   * `underline` (default): muted labels, a rule under the selected one. `pill`: the tabs sit in a
+   * rounded track (the **SegmentedControl** well) and the selected tab is a raised pill that slides
+   * to the next one (no slide under reduced motion). The track is the `size` height: `lg` is 44px.
+   */
+  variant?: TabVariant;
+  /**
+   * `hug` (default): the tabs take their labels' width. `stretch`: the row fills its container and the
+   * tabs share it equally. `stretch-mobile`: `stretch` below `md`, `hug` from `md` — a top bar's tabs.
+   */
+  layout?: TabLayout;
   children: ReactNode;
   className?: string;
 }
@@ -68,6 +90,9 @@ export interface TabGroupProps {
 interface TabContextValue {
   value: string;
   size: TabSize;
+  variant: TabVariant;
+  layout: TabLayout;
+  reduceMotion: boolean;
   layoutId: string;
   onValueChange: (value: string) => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>, value: string) => void;
@@ -111,6 +136,7 @@ function TabItem({ value, children, count, end, disabled, panelId }: TabItemProp
   }
 
   const selected = value === group.value;
+  const pill = group.variant === "pill";
 
   return (
     <button
@@ -122,8 +148,8 @@ function TabItem({ value, children, count, end, disabled, panelId }: TabItemProp
       tabIndex={selected ? 0 : -1}
       disabled={disabled}
       className={cn(
-        tabItemClasses,
-        tabItemSizeClasses[group.size],
+        tabItemClassesFor(group.variant, group.size, group.layout),
+        tabItemLayoutClasses[group.layout],
         selected && tabItemSelectedClasses,
       )}
       data-value={value}
@@ -133,8 +159,8 @@ function TabItem({ value, children, count, end, disabled, panelId }: TabItemProp
       {selected ? (
         <motion.span
           layoutId={group.layoutId}
-          className={tabIndicatorClasses}
-          transition={motionTransitionProp("fast")}
+          className={pill ? tabPillThumbClasses : tabIndicatorClasses}
+          transition={group.reduceMotion ? { duration: 0 } : motionTransitionProp("fast")}
           aria-hidden
         />
       ) : null}
@@ -151,6 +177,12 @@ function TabItem({ value, children, count, end, disabled, panelId }: TabItemProp
       {end != null ? <TabEnd end={end} /> : null}
     </button>
   );
+}
+
+function tabItemClassesFor(variant: TabVariant, size: TabSize, layout: TabLayout): string {
+  return variant === "pill"
+    ? cn(tabPillItemClasses, tabPillItemStretchSizeClasses[layout][size])
+    : cn(tabItemClasses, tabItemSizeClasses[size]);
 }
 
 function toTabItems(children: ReactNode): ReactElement<TabItemProps>[] {
@@ -178,10 +210,15 @@ function TabGroup({
   value,
   onValueChange,
   size = "md",
+  variant = "underline",
+  layout = "hug",
   children,
   className,
 }: TabGroupProps) {
   const layoutId = useId();
+  const reduceMotion = useReducedMotion() ?? false;
+  const pill = variant === "pill";
+  const itemClasses = tabItemClassesFor(variant, size, layout);
   const visibleTabRefs = useRef(new Map<string, HTMLButtonElement>());
   const pendingFocusValue = useRef<string | null>(null);
   const items = useMemo(() => toTabItems(children), [children]);
@@ -194,6 +231,7 @@ function TabGroup({
     toMenuRows: (ids) =>
       pick(ids).map((item) => ({ label: textOf(item.props.children), disabled: item.props.disabled })),
     toMeasureRows: (ids) => toMeasureRows(pick(ids)),
+    trackInset: pill ? tabPillTrackInsetPx : 0,
   });
   const { menu } = overflow;
 
@@ -243,6 +281,9 @@ function TabGroup({
   const context: TabContextValue = {
     value,
     size,
+    variant,
+    layout,
+    reduceMotion,
     layoutId,
     onValueChange: selectValue,
     onKeyDown: handleTabKeyDown,
@@ -252,14 +293,15 @@ function TabGroup({
     },
   };
 
-  return (
-    <div {...overflow.rowProps} className={cn(tabRootClasses, className)}>
+  /** The tablist, then More (not a tab, so outside the tablist) — inside the track for a pill. */
+  const row = (
+    <>
       <LayoutGroup id={layoutId}>
         <div
           role="tablist"
           aria-label={ariaLabel}
           aria-orientation="horizontal"
-          className={tabListClasses}
+          className={cn(tabListClasses, tabListLayoutClasses[layout])}
         >
           <TabContext.Provider value={context}>{visibleItems}</TabContext.Provider>
         </div>
@@ -271,13 +313,25 @@ function TabGroup({
           aria-haspopup="menu"
           aria-expanded={menu.triggerProps["aria-expanded"]}
           aria-controls={menu.triggerProps["aria-controls"]}
-          className={cn(tabItemClasses, tabItemSizeClasses[size])}
+          className={itemClasses}
           onClick={menu.toggle}
         >
           <span>More</span>
           <ChevronDown className={tabMoreIconClasses} strokeWidth={2} aria-hidden />
         </button>
       ) : null}
+    </>
+  );
+
+  return (
+    <div {...overflow.rowProps} className={cn(tabRootClasses, className)}>
+      {pill ? (
+        <div className={cn(tabPillTrackClasses, tabPillTrackSizeClasses[size], tabTrackLayoutClasses[layout])}>
+          {row}
+        </div>
+      ) : (
+        row
+      )}
 
       <div className={tabMeasureClipClasses} aria-hidden>
         <div className={tabMeasureRailClasses}>
@@ -285,7 +339,7 @@ function TabGroup({
             <span
               key={item.props.value}
               ref={overflow.measureRef(item.props.value)}
-              className={cn(tabItemClasses, tabItemSizeClasses[size])}
+              className={itemClasses}
             >
               <span>{item.props.children}</span>
               {item.props.count != null ? (
@@ -296,7 +350,7 @@ function TabGroup({
           ))}
           <span
             ref={overflow.moreMeasureRef}
-            className={cn(tabItemClasses, tabItemSizeClasses[size])}
+            className={itemClasses}
           >
             <span>More</span>
             <ChevronDown className={tabMoreIconClasses} strokeWidth={2} />

@@ -12,6 +12,8 @@ export interface OverflowMenuOptions {
   toMenuRows: (overflowIds: readonly string[]) => DropdownMenuRow[];
   /** How to size the menu (slots, counts, a check). Default: the rows' labels. */
   toMeasureRows?: (overflowIds: readonly string[]) => DropdownMenuMeasureRow[];
+  /** Pixels of the row the items can't use — a track's padding around them (Tab `variant="pill"`). */
+  trackInset?: number;
 }
 
 /**
@@ -21,7 +23,13 @@ export interface OverflowMenuOptions {
  * remeasure once fonts load), the fit ({@link resolveOverflow}), and the More menu's behaviour
  * ({@link useDropdownMenu}, roving focus). Callers render their own items, More button, and rows.
  */
-export function useOverflowMenu({ ids, activeId, toMenuRows, toMeasureRows }: OverflowMenuOptions) {
+export function useOverflowMenu({
+  ids,
+  activeId,
+  toMenuRows,
+  toMeasureRows,
+  trackInset = 0,
+}: OverflowMenuOptions) {
   const rowRef = useRef<HTMLElement | null>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
   const moreMeasureRef = useRef<HTMLElement | null>(null);
@@ -64,11 +72,12 @@ export function useOverflowMenu({ ids, activeId, toMenuRows, toMeasureRows }: Ov
       activeId,
       row.getBoundingClientRect().width,
       more.getBoundingClientRect().width,
+      trackInset,
     );
     setVisibleIds(result.visibleValues);
     setOverflowIds(result.overflowValues);
     if (result.overflowValues.length === 0) close();
-  }, [activeId, close, idsKey]);
+  }, [activeId, close, idsKey, trackInset]);
 
   useLayoutEffect(() => {
     recalculate();

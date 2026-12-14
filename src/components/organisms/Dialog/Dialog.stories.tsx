@@ -1,7 +1,9 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { X } from "lucide-react";
 import { expect, waitFor, within } from "storybook/test";
 import { Button } from "../../atoms/Button/Button";
+import { IconButton } from "../../atoms/IconButton/IconButton";
 import { Input } from "../../atoms/Input/Input";
 import { TextLink } from "../../atoms/TextLink/TextLink";
 import { AlertDialog, alertDialogConfirmRoles } from "./AlertDialog";
@@ -37,6 +39,8 @@ Modal overlay system — **Dialog** for general modals, **AlertDialog** for bloc
 | **Typed confirmation** | \`AlertDialog\` + \`children\` (an **Input**) + \`confirmDisabled\` | \`children\` renders between the description and the actions, outside the description; the field's \`label\` takes markup |
 | **Form in modal** | \`Dialog.Content\` + body children + footer actions | \`size="lg"\` for wider forms |
 | **Links outside the panel** | \`Dialog.Outside\` beside \`Dialog.Content\` | A pill pinned over the bottom of the window on the page's ink — Privacy, Support, Delete your data under a dialog that can't be closed. In the dialog and its focus trap, after the panel |
+| **Full screen on phones** | \`Dialog.Content fullOnMobile\` | Below \`md\` the panel fills the window — square corners, header and footer clear the notch and home indicator, only the body scrolls; from \`md\` the centred panel of its \`size\` |
+| **Header as a toolbar** | \`Dialog.Content headerLayout="bar"\` | 56px on phones, 64px from \`md\`, hairline under it: \`headerStart\` (Close **IconButton**) · title · \`headerEnd\` (Save **Button**), \`size="md"\` controls for 44px targets; \`description\` moves into the body |
 | **Detail view, media viewer** | \`Dialog.Content size="full"\` | The window less a margin (up to 90rem × 60rem); the whole screen on phones. \`headerEnd\` holds previous / next beside the close; \`aria-labelledby\` names it from a heading in the body. See **Guides/Resource detail** |
 
 Shared overlay: portal to \`document.body\`, \`aria-modal\`, focus trap, scroll lock, **medium** enter/exit motion.
@@ -637,4 +641,122 @@ export const AlertDialogConfirmRoles: Story = {
       </ul>
     );
   },
+};
+
+const editProfileSource = `
+"use client";
+
+import { useState } from "react";
+import { X } from "lucide-react";
+import { Button, Dialog, IconButton, Input } from "@thewhatmatters/wmds";
+
+export interface ProfileValues {
+  name: string;
+  city: string;
+}
+
+export interface EditProfileDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  initial: ProfileValues;
+  onSave: (values: ProfileValues) => void;
+}
+
+export function EditProfileDialog({ open, onOpenChange, initial, onSave }: EditProfileDialogProps) {
+  const [values, setValues] = useState<ProfileValues>(initial);
+  const changed = values.name !== initial.name || values.city !== initial.city;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog.Content
+        fullOnMobile
+        headerLayout="bar"
+        showClose={false}
+        title="Edit profile"
+        headerStart={
+          <IconButton role="ghost" size="md" icon={<X />} aria-label="Close" onClick={() => onOpenChange(false)} />
+        }
+        headerEnd={
+          <Button role="primary" size="md" disabled={!changed} onClick={() => onSave(values)}>
+            Save
+          </Button>
+        }
+      >
+        <div className="flex flex-col gap-5 pb-2">
+          <Input
+            label="Name"
+            value={values.name}
+            onChange={(event) => setValues({ ...values, name: event.target.value })}
+          />
+          <Input
+            label="City"
+            value={values.city}
+            onChange={(event) => setValues({ ...values, city: event.target.value })}
+          />
+        </div>
+      </Dialog.Content>
+    </Dialog>
+  );
+}
+`;
+
+export const FullOnMobile: Story = {
+  name: "Pattern — full screen on phones",
+  render: function FullOnMobilePattern() {
+    const [open, setOpen] = useState(true);
+    const initial = { name: "Noor Haddad", city: "Austin, Texas" };
+    const [values, setValues] = useState(initial);
+    const changed = values.name !== initial.name || values.city !== initial.city;
+    return (
+      <>
+        <Button role="secondary" onClick={() => setOpen(true)}>
+          Edit profile
+        </Button>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <Dialog.Content
+            fullOnMobile
+            headerLayout="bar"
+            showClose={false}
+            title="Edit profile"
+            headerStart={
+              <IconButton role="ghost" size="md" icon={<X />} aria-label="Close" onClick={() => setOpen(false)} />
+            }
+            headerEnd={
+              <Button role="primary" size="md" disabled={!changed} onClick={() => setOpen(false)}>
+                Save
+              </Button>
+            }
+          >
+            <div className="flex flex-col gap-5 pb-2">
+              <Input
+                label="Name"
+                value={values.name}
+                onChange={(event) => setValues({ ...values, name: event.target.value })}
+              />
+              <Input
+                label="City"
+                value={values.city}
+                onChange={(event) => setValues({ ...values, city: event.target.value })}
+              />
+            </div>
+          </Dialog.Content>
+        </Dialog>
+      </>
+    );
+  },
+  play: async () => {
+    const dialog = await within(document.body).findByRole("dialog", { name: "Edit profile" });
+    await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"));
+  },
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "`fullOnMobile`: below `md` the dialog is the whole window — square corners, the header clears the notch and the body, the only part that scrolls, clears the home indicator. From `md` it is the centred `md` panel. `headerLayout=\"bar\"` makes the header a toolbar — 56px on phones, 64px from `md`, a hairline under it: Close (a ghost **IconButton**) in `headerStart` with `showClose={false}`, the title, Save (**Button** `primary`) in `headerEnd`, both `size=\"md\"` — 44px targets.",
+        },
+      },
+    },
+    editProfileSource,
+  ),
 };

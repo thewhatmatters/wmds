@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Badge } from "../../atoms/Badge/Badge";
-import { Tab, tabSizes } from "./Tab";
+import { Tab, tabLayouts, tabSizes, tabVariants, type TabLayout } from "./Tab";
 import { storyCopySource, storyMetaDocsDefaults, withStoryCopySource } from "../../../lib/storyCopySource";
 
 const settingsTabs = [
@@ -22,6 +22,8 @@ const meta = {
   ...storyMetaDocsDefaults(),
   argTypes: {
     size: { control: "select", options: [...tabSizes] },
+    variant: { control: "inline-radio", options: [...tabVariants] },
+    layout: { control: "inline-radio", options: [...tabLayouts] },
     children: { control: false },
     onValueChange: { action: "value changed" },
   },
@@ -39,8 +41,9 @@ When tabs exceed the available width, the final control becomes **More**. Select
 
 \`\`\`
 Tab.Group
-├── active label + bottom rule — one Motion indicator
-├── pill surface — hover feedback only
+├── active label + bottom rule — one Motion indicator (variant="underline", default)
+├── or: track + raised selected pill — one Motion thumb (variant="pill")
+├── pill surface — hover feedback only (underline)
 ├── Tab × visible capacity — label · count? · end?
 └── More? → Dropdown.Menu → hidden tabs
 \`\`\`
@@ -54,6 +57,8 @@ Tab.Group
 - More appears only when the tabs don't fit their row; tabs that fit, to the fraction of a pixel, all show.
 - Use \`end\` for one small mark after the label — a **Badge** \`size="sm"\` ("Pro"), never a control. The tab's content is its name — never an \`aria-label\` — so the visible words, a mono "PRO" included, stay in the name; a visually hidden comma before \`end\` reads "Pitches, Pro". It also shows in More and counts toward the fit. An icon-only \`end\` takes its own \`aria-label\` (read after the comma), or \`aria-hidden\` when it only decorates (no comma).
 - Render the controlled panel outside Tab.Group and connect it with \`panelId\`.
+- \`variant="pill"\` draws the tabs in a rounded track (the **SegmentedControl** well) with the selected tab as a raised pill that slides to the next one — page tabs in a top bar. It is still a \`tablist\`: arrow keys move, \`end\`, counts, the fit and More all work. Under reduced motion the pill moves without sliding. The track is the \`size\` height (\`lg\` 44px; on a touch screen \`sm\` and \`md\` tabs get a 44px tap area). Page tabs, each with a URL, navigate in \`onValueChange\`. Not **SegmentedControl**, which is a setting, not navigation.
+- \`layout="stretch"\` fills the container and shares it equally between the tabs (a long label keeps its width; the rest share what is left). \`layout="stretch-mobile"\` does that below \`md\` and hugs the labels from \`md\` — three page tabs across a phone, a centred pill in a desktop top bar (\`className="justify-center"\`).
         `.trim(),
       },
     },
@@ -207,6 +212,154 @@ export const EndContentOverflow: Story = {
     docs: {
       description: {
         story: "At 240px the badged tab moves into More and keeps its badge there.",
+      },
+    },
+  },
+};
+
+
+function PagePillTabs({ width = "100%", layout = "stretch-mobile" }: { width?: string; layout?: TabLayout }) {
+  const [page, setPage] = useState("kit");
+
+  return (
+    <div style={{ width }}>
+      <Tab.Group
+        aria-label="Kit pages"
+        value={page}
+        onValueChange={setPage}
+        variant="pill"
+        size="lg"
+        layout={layout}
+        className="justify-center"
+      >
+        <Tab value="insights">Insights</Tab>
+        <Tab value="kit">Kit</Tab>
+        <Tab
+          value="pitches"
+          end={
+            <Badge size="sm" emphasis="outline" mono>
+              Pro
+            </Badge>
+          }
+        >
+          Pitches
+        </Tab>
+      </Tab.Group>
+    </div>
+  );
+}
+
+const pagePillSource = `
+"use client";
+
+import { Badge, Tab } from "@thewhatmatters/wmds";
+
+export type KitPage = "insights" | "kit" | "pitches";
+
+export interface KitPageTabsProps {
+  /** The page on screen. */
+  page: KitPage;
+  /** Go to a page — the app's router (each tab has its own URL). */
+  onNavigate: (page: KitPage) => void;
+}
+
+const pages: readonly KitPage[] = ["insights", "kit", "pitches"];
+
+function isKitPage(value: string): value is KitPage {
+  return pages.some((page) => page === value);
+}
+
+/** Centred in the top bar from md; a full-width row of three equal tabs below it. */
+export function KitPageTabs({ page, onNavigate }: KitPageTabsProps) {
+  return (
+    <Tab.Group
+      aria-label="Kit pages"
+      value={page}
+      onValueChange={(value) => {
+        if (isKitPage(value)) onNavigate(value);
+      }}
+      variant="pill"
+      size="lg"
+      layout="stretch-mobile"
+      className="justify-center"
+    >
+      <Tab value="insights">Insights</Tab>
+      <Tab value="kit">Kit</Tab>
+      <Tab
+        value="pitches"
+        end={
+          <Badge size="sm" emphasis="outline" mono>
+            Pro
+          </Badge>
+        }
+      >
+        Pitches
+      </Tab>
+    </Tab.Group>
+  );
+}
+`;
+
+export const PagePill: Story = {
+  name: "Pattern — page tabs as a pill",
+  render: () => <PagePillTabs />,
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "`variant=\"pill\"`: the page tabs of a top bar — a rounded track, the selected page a raised pill. `size=\"lg\"` is 44px; `layout=\"stretch-mobile\"` makes three equal tabs across a phone and a centred pill from `md`. Each tab navigates in `onValueChange` (the app's router); arrow keys move between them. The pill slides; under reduced motion it moves at once.",
+        },
+      },
+    },
+    pagePillSource,
+  ),
+};
+
+export const PagePillStretch: Story = {
+  name: "Reference — pill tabs across a phone",
+  render: () => <PagePillTabs width="358px" layout="stretch" />,
+  parameters: {
+    docs: {
+      description: {
+        story: "`layout=\"stretch\"` at 358px (a 390px phone less 16px each side): three equal tabs, the full width, 44px tall.",
+      },
+    },
+  },
+};
+
+export const PagePillStretch320: Story = {
+  name: "Reference — pill tabs at 288px",
+  render: () => <PagePillTabs width="288px" layout="stretch" />,
+  parameters: {
+    docs: {
+      description: {
+        story: "A 320px phone less 16px each side: the three tabs still fit, so More never shows; the badged tab keeps its width.",
+      },
+    },
+  },
+};
+
+export const PagePillOverflow: Story = {
+  name: "Reference — pill tabs with More",
+  render: function PagePillOverflowRender() {
+    const [value, setValue] = useState("profile");
+    return (
+      <div style={{ width: "360px" }}>
+        <Tab.Group aria-label="Settings pages" value={value} onValueChange={setValue} variant="pill">
+          {settingsTabs.map((item) => (
+            <Tab key={item.value} value={item.value} count={item.count}>
+              {item.label}
+            </Tab>
+          ))}
+        </Tab.Group>
+      </div>
+    );
+  },
+  parameters: {
+    docs: {
+      description: {
+        story: "Too many for the row: More sits inside the track, after the last tab that fits.",
       },
     },
   },

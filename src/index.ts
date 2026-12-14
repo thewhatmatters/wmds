@@ -864,8 +864,10 @@ export {
 } from "./components/organisms/Dialog/AlertDialog";
 export {
   Dialog,
+  dialogHeaderLayouts,
   dialogSizes,
   type DialogContentProps,
+  type DialogHeaderLayout,
   type DialogLayoutClassName,
   type DialogOutsideProps,
   type DialogProps,
@@ -1024,10 +1026,14 @@ export {
 } from "./components/organisms/ScrollHorizontal/ScrollHorizontal";
 export {
   Tab,
+  tabLayouts,
   tabSizes,
+  tabVariants,
   type TabGroupProps,
   type TabItemProps,
+  type TabLayout,
   type TabSize,
+  type TabVariant,
 } from "./components/organisms/Tab/Tab";
 export {
   Toast,

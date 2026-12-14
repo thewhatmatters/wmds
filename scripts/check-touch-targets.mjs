@@ -60,6 +60,22 @@ for (const [engine, type] of [["chromium", chromium], ["webkit", webkit]]) {
       // Tabs sit side by side, so only the height grows; the width is the tab's own.
       report(`${engine} ${width} Tab "${name}" (md)`, await hitBox(page, page.getByRole("tab", { name })), 0, 44);
     }
+
+    await page.goto(story("components-tab--page-pill"), { waitUntil: "networkidle" });
+    await page.getByRole("tab").first().waitFor();
+    for (const name of ["Insights", "Kit"]) {
+      report(`${engine} ${width} Tab pill "${name}" (lg)`, await hitBox(page, page.getByRole("tab", { name })), 0, 44);
+    }
+
+    await page.goto(story("components-dialog--full-on-mobile"), { waitUntil: "networkidle" });
+    const editProfile = page.getByRole("dialog", { name: "Edit profile" });
+    await editProfile.waitFor();
+    await page.waitForTimeout(600);
+    // Save is off until something changed; an off button takes no presses, so change the name first.
+    await editProfile.getByRole("textbox", { name: "Name" }).fill("Noor H.");
+    for (const name of ["Close", "Save"]) {
+      report(`${engine} ${width} Dialog bar "${name}"`, await hitBox(page, editProfile.getByRole("button", { name })));
+    }
     await context.close();
   }
   await browser.close();
