@@ -212,18 +212,23 @@ const edgeViewports = {
   edge1024: { name: "1024", styles: { width: "1024px", height: "800px" }, type: "desktop" as const },
 };
 
-/** The page surface's box and corners, in layout pixels against the document's width. */
+/**
+ * The page surface's box and corners, in layout pixels against the frame the shell fills (the story
+ * root). The frame, not the document: a classic scrollbar on a Storybook wrapper (Linux CI) narrows it.
+ */
 function surfaceBox(root: HTMLElement) {
   const surface = root.querySelector<HTMLElement>("[data-app-shell-surface]")!;
-  let left = 0;
-  for (let node: HTMLElement | null = surface; node != null; node = node.offsetParent as HTMLElement | null) {
-    left += node.offsetLeft;
-  }
+  const offsetIn = (node: HTMLElement) => {
+    let left = 0;
+    for (let at: HTMLElement | null = node; at != null; at = at.offsetParent as HTMLElement | null) left += at.offsetLeft;
+    return left;
+  };
+  const left = offsetIn(surface) - offsetIn(root);
   const style = getComputedStyle(surface);
   return {
     left,
     right: left + surface.offsetWidth,
-    width: document.documentElement.clientWidth,
+    width: root.clientWidth,
     radius: style.borderTopLeftRadius,
     shadow: style.boxShadow,
   };
@@ -251,7 +256,7 @@ export const EdgeToEdgeRail390: Story = {
   play: async ({ canvas, canvasElement }) => {
     await expectEdgeToEdge(canvasElement);
     const strip = canvas.getByRole("complementary", { name: "Your kit" });
-    expect(strip.offsetWidth).toBe(document.documentElement.clientWidth);
+    expect(strip.offsetWidth).toBe(canvasElement.clientWidth);
     const scroller = canvas.getByRole("main").parentElement!;
     // The strip still pins and collapses in the page's own scroller.
     await waitFor(() => expect(getComputedStyle(strip).position).toBe("sticky"));
@@ -291,7 +296,7 @@ export const EdgeToEdge1023: Story = {
   parameters: { viewport: { options: edgeViewports } },
   render: () => <KitRailPage height="viewport" insetBelowLg={false} />,
   play: async ({ canvasElement }) => {
-    expect(document.documentElement.clientWidth).toBe(1023);
+    expect(window.innerWidth).toBe(1023);
     await expectEdgeToEdge(canvasElement);
   },
 };
@@ -302,7 +307,7 @@ export const InsetFrom1024: Story = {
   parameters: { viewport: { options: edgeViewports } },
   render: () => <KitRailPage height="viewport" insetBelowLg={false} />,
   play: async ({ canvasElement }) => {
-    expect(document.documentElement.clientWidth).toBe(1024);
+    expect(window.innerWidth).toBe(1024);
     const rail = canvasElement.querySelector<HTMLElement>('aside[aria-label="Your kit"]:not([data-state])')!;
     await waitFor(() => {
       const box = surfaceBox(canvasElement);
