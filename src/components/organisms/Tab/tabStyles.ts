@@ -15,9 +15,19 @@ export const tabListClasses = cn(
   motionTransition("fast"),
 );
 
+/**
+ * On a touch screen an invisible layer above and below brings `sm` (28px) and `md` (36px) tabs, and More,
+ * to a 44px tap area without changing their height or width; `lg` is 44px already.
+ */
 export const tabItemSizeClasses: Record<TabSize, string> = {
-  sm: cn(clusterHeightClasses.sm, "px-2.5"),
-  md: cn(clusterHeightClasses.md, "px-3"),
+  sm: cn(
+    clusterHeightClasses.sm,
+    "px-2.5 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2 pointer-coarse:after:content-['']",
+  ),
+  md: cn(
+    clusterHeightClasses.md,
+    "px-3 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1 pointer-coarse:after:content-['']",
+  ),
   lg: cn(clusterHeightClasses.lg, "px-4"),
 };
 
@@ -40,6 +50,12 @@ export const tabItemContentClasses = "relative z-10";
 
 export const tabCountClasses =
   "font-mono text-[10.5px] leading-none tabular-nums text-muted";
+
+/** `end` slot — a small Badge or icon beside the label, never shrinking. */
+export const tabEndClasses = "inline-flex shrink-0 items-center [&_svg]:size-3.5";
+
+/** The comma before spoken `end` content: inline, zero size — read, never seen, and never spaced. */
+export const tabEndSeparatorClasses = "text-[0px] leading-none";
 
 export const tabMoreIconClasses = "size-3.5 shrink-0 stroke-current";
 

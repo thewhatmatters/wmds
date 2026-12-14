@@ -1,0 +1,71 @@
+// Touch-target check in Chromium and WebKit with a coarse pointer: Popover's Close (anchored, and the
+// bottom Sheet below sm) and md Tab rows. Each control must answer elementFromPoint across a 44px box
+// centred on it. Usage: start Storybook, then `node scripts/check-touch-targets.mjs http://localhost:6006`.
+import { chromium, webkit } from "playwright";
+
+const base = process.argv[2] ?? "http://localhost:6006";
+const story = (id) => `${base}/iframe.html?id=${id}&viewMode=story`;
+const failures = [];
+
+/** Size of the box (centred on the control) where elementFromPoint still lands on it, 1px steps. */
+async function hitBox(page, locator) {
+  return locator.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const hits = (x, y) => {
+      const at = document.elementFromPoint(x, y);
+      return at != null && (at === el || el.contains(at));
+    };
+    let up = 0;
+    while (hits(cx, cy - up - 1) && up < 40) up += 1;
+    let down = 0;
+    while (hits(cx, cy + down + 1) && down < 40) down += 1;
+    let left = 0;
+    while (hits(cx - left - 1, cy) && left < 40) left += 1;
+    let right = 0;
+    while (hits(cx + right + 1, cy) && right < 40) right += 1;
+    return {
+      box: `${Math.round(r.width)}x${Math.round(r.height)}`,
+      tap: `${left + right + 1}x${up + down + 1}`,
+      tapW: left + right + 1,
+      tapH: up + down + 1,
+      coarse: matchMedia("(pointer: coarse)").matches,
+    };
+  });
+}
+
+function report(label, result, minW = 44, minH = 44) {
+  const ok = result.coarse && result.tapW >= minW && result.tapH >= minH;
+  console.log(`${ok ? "ok  " : "FAIL"} ${label}: drawn ${result.box}, tap ${result.tap}, coarse ${result.coarse}`);
+  if (!ok) failures.push(label);
+}
+
+for (const [engine, type] of [["chromium", chromium], ["webkit", webkit]]) {
+  const browser = await type.launch();
+  for (const width of [1440, 390]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 }, hasTouch: true, isMobile: engine === "chromium" });
+    const page = await context.newPage();
+    await page.goto(story("components-popover--share-pattern"), { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Share" }).click();
+    const dialog = page.getByRole("dialog", { name: "Share your kit" });
+    await dialog.waitFor();
+    await page.waitForTimeout(600);
+    const presentation = (await dialog.getAttribute("aria-modal")) === "true" ? "sheet" : "popover";
+    report(`${engine} ${width} Popover Close (${presentation})`, await hitBox(page, dialog.getByRole("button", { name: /^Close/ })));
+
+    await page.goto(story("components-tab--end-content"), { waitUntil: "networkidle" });
+    await page.getByRole("tab").first().waitFor();
+    for (const name of ["Today", "Insights"]) {
+      // Tabs sit side by side, so only the height grows; the width is the tab's own.
+      report(`${engine} ${width} Tab "${name}" (md)`, await hitBox(page, page.getByRole("tab", { name })), 0, 44);
+    }
+    await context.close();
+  }
+  await browser.close();
+}
+
+if (failures.length > 0) {
+  console.error(`\n${failures.length} check(s) failed`);
+  process.exit(1);
+}

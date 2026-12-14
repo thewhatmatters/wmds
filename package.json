@@ -94,7 +94,9 @@
     "release:prepare": "node scripts/release-prepare.mjs",
     "docs:generate": "node scripts/generate-package-docs.mjs",
     "check:docs": "node scripts/generate-package-docs.mjs --check",
-    "check:show-code": "node scripts/check-show-code.mjs"
+    "check:show-code": "node scripts/check-show-code.mjs",
+    "check:overlays-webkit": "node scripts/check-overlay-keyboard-webkit.mjs",
+    "check:touch-targets": "node scripts/check-touch-targets.mjs"
   },
   "peerDependencies": {
     "@visx/visx": "^4.0.0",

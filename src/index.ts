@@ -644,6 +644,16 @@ export {
   type StepProgressProps,
 } from "./components/molecules/StepProgress/StepProgress";
 export {
+  StickyHeader,
+  stickyHeaderDefaultCollapsedHeight,
+  stickyHeaderStates,
+  stickyHeaderSurfaces,
+  type StickyHeaderLayoutClassName,
+  type StickyHeaderProps,
+  type StickyHeaderState,
+  type StickyHeaderSurface,
+} from "./components/molecules/StickyHeader/StickyHeader";
+export {
   TaskRows,
   taskRowStatuses,
   taskRowsDetailLayouts,
@@ -716,11 +726,19 @@ export {
 export {
   AppShell,
   appShellAsideModes,
+  appShellHeights,
   appShellMenuButtons,
+  appShellRailBelowLgModes,
+  appShellRailSides,
+  appShellRailSurfaces,
   useAppShell,
   type AppShellAsideMode,
   type AppShellContextValue,
+  type AppShellHeight,
   type AppShellMenuButton,
+  type AppShellRailBelowLg,
+  type AppShellRailSide,
+  type AppShellRailSurface,
   type AppShellLabels,
   type AppShellLayoutClassName,
   type AppShellProps,
@@ -867,6 +885,21 @@ export {
   type PanelSide,
   type PanelSize,
 } from "./components/organisms/Panel/Panel";
+export {
+  Popover,
+  popoverAlignments,
+  popoverPhoneModes,
+  popoverSides,
+  popoverSizes,
+  type PopoverAlignment,
+  type PopoverContentProps,
+  type PopoverLayoutClassName,
+  type PopoverPhoneMode,
+  type PopoverProps,
+  type PopoverSide,
+  type PopoverSize,
+  type PopoverTriggerProps,
+} from "./components/organisms/Popover/Popover";
 export {
   Sheet,
   sheetSides,

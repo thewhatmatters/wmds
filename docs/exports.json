@@ -45,12 +45,13 @@
       "name": "AppShell",
       "tier": "organism",
       "category": "Layout",
-      "summary": "App chrome: a sidebar on the page background, the page as an inset raised surface with a title bar, a phone Sheet menu, and an optional aside.",
+      "summary": "App chrome: a sidebar on the page background, the page as an inset raised surface with an optional title bar, a phone Sheet menu, an optional aside, and a wide content rail that becomes a strip on phones.",
       "storybook": {
         "title": "Components/AppShell",
         "docs": "?path=/docs/components-appshell--docs"
       },
       "patterns": [
+        "components-appshell--kit-rail-pattern",
         "components-appshell--portal-dashboard-pattern"
       ]
     },
@@ -763,6 +764,19 @@
       ]
     },
     {
+      "name": "Popover",
+      "tier": "organism",
+      "category": "Overlay",
+      "summary": "Anchored, non-modal panel of any content beside its trigger; a bottom Sheet on phones when asked.",
+      "storybook": {
+        "title": "Components/Popover",
+        "docs": "?path=/docs/components-popover--docs"
+      },
+      "patterns": [
+        "components-popover--share-pattern"
+      ]
+    },
+    {
       "name": "PriceList",
       "tier": "molecule",
       "category": "Table & list",
@@ -1053,6 +1067,19 @@
       ]
     },
     {
+      "name": "StickyHeader",
+      "tier": "molecule",
+      "category": "Layout",
+      "summary": "A header that collapses to a compact pinned row as the page scrolls, without moving the content below.",
+      "storybook": {
+        "title": "Components/StickyHeader",
+        "docs": "?path=/docs/components-stickyheader--docs"
+      },
+      "patterns": [
+        "components-stickyheader--kit-strip-pattern"
+      ]
+    },
+    {
       "name": "Switch",
       "tier": "atom",
       "category": "Form controls",
@@ -1070,12 +1097,13 @@
       "name": "Tab",
       "tier": "organism",
       "category": "Navigation",
-      "summary": "Peer page and view tabs with a More overflow menu.",
+      "summary": "Peer page and view tabs with a More overflow menu and an optional trailing mark.",
       "storybook": {
         "title": "Components/Tab",
         "docs": "?path=/docs/components-tab--docs"
       },
       "patterns": [
+        "components-tab--end-content",
         "components-tab--settings-pages"
       ]
     },

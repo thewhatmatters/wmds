@@ -1,6 +1,8 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Lock } from "lucide-react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { Badge } from "../components/atoms/Badge/Badge";
 import { Tab } from "../components/organisms/Tab/Tab";
 
 const meta = {
@@ -80,5 +82,196 @@ export const OverflowKeepsItsWidth: Story = {
     // holder's scrollable width, or a phone page scrolls sideways.
     const holder = canvas.getByTestId("holder");
     expect(holder.scrollWidth).toBe(holder.clientWidth);
+  },
+};
+
+function PlanTabs({ width }: { width: string }) {
+  const [value, setValue] = useState("today");
+  return (
+    <div style={{ width }}>
+      <Tab.Group aria-label="Your kit" value={value} onValueChange={setValue}>
+        <Tab value="today">Today</Tab>
+        <Tab value="insights">Insights</Tab>
+        <Tab value="pitches" end={<Badge size="sm" emphasis="outline" mono>Pro</Badge>}>
+          Pitches
+        </Tab>
+      </Tab.Group>
+    </div>
+  );
+}
+
+export const EndContentName: Story = {
+  name: "Tab — end content is read after a comma and keeps arrow keys",
+  render: () => <PlanTabs width="480px" />,
+  play: async ({ canvas }) => {
+    const pitches = canvas.getByRole("tab", { name: /^Pitches, Pro$/ });
+    expect(within(pitches).getByText("Pro")).toBeVisible();
+    canvas.getByRole("tab", { name: "Today" }).focus();
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+    await waitFor(() => expect(pitches).toHaveFocus());
+    expect(pitches).toHaveAttribute("aria-selected", "true");
+  },
+};
+
+export const EndContentInMore: Story = {
+  name: "Tab — end content moves into More and is measured",
+  render: () => <PlanTabs width="240px" />,
+  play: async ({ canvas }) => {
+    const more = await canvas.findByRole("button", { name: /more/i });
+    // The hidden tab with its badge is measured, so the visible row never overflows.
+    const tablist = canvas.getByRole("tablist", { name: "Your kit" });
+    expect(tablist.scrollWidth).toBeLessThanOrEqual(tablist.parentElement!.clientWidth);
+    await userEvent.click(more);
+    const item = await canvas.findByRole("menuitem", { name: /^Pitches, Pro$/ });
+    await userEvent.click(item);
+    await waitFor(() =>
+      expect(canvas.getByRole("tab", { name: /^Pitches, Pro$/ })).toHaveAttribute("aria-selected", "true"),
+    );
+  },
+};
+
+export const EndContentDark: Story = {
+  name: "Tab — end content, dark (axe)",
+  globals: { theme: "dark" },
+  render: () => <PlanTabs width="480px" />,
+};
+
+/** axe leaves `label-content-name-mismatch` (WCAG 2.5.3, label in name) off by default; these stories turn it on. */
+const labelInName = {
+  a11y: {
+    test: "error",
+    config: { rules: [{ id: "label-content-name-mismatch", enabled: true }] },
+  },
+} as const;
+
+function EndVariants({ width }: { width: string }) {
+  const [value, setValue] = useState("today");
+  return (
+    <div style={{ width }}>
+      <Tab.Group aria-label="End content" value={value} onValueChange={setValue}>
+        <Tab value="today">Today</Tab>
+        <Tab value="pitches" end={<Badge size="sm" emphasis="outline" mono>Pro</Badge>}>
+          Pitches
+        </Tab>
+        <Tab value="insights" end={<Badge size="sm" emphasis="muted">New</Badge>}>
+          Insights
+        </Tab>
+        <Tab value="members" count={8} end={<Badge size="sm" emphasis="outline" mono>Pro</Badge>}>
+          Members
+        </Tab>
+        <Tab value="history" end={<Lock aria-label="Locked" role="img" strokeWidth={2} />}>
+          History
+        </Tab>
+        <Tab value="drafts" end={<Lock aria-hidden strokeWidth={2} />}>
+          Drafts
+        </Tab>
+      </Tab.Group>
+    </div>
+  );
+}
+
+/** Runs axe's label-in-name rule (experimental, so off in the default Storybook run) over the canvas and the menu. */
+async function expectNoLabelInNameViolations(root: HTMLElement) {
+  const axe = (await import("axe-core")).default;
+  const result = await axe.run(root, {
+    runOnly: ["label-content-name-mismatch"],
+    rules: { "label-content-name-mismatch": { enabled: true } },
+  });
+  expect(result.violations.flatMap((violation) => violation.nodes.map((node) => node.html))).toEqual([]);
+  // With no aria-label the rule has nothing to check (inapplicable): the content is the name.
+}
+
+/** Each tab's visible words, in order, must sit inside its name (label in name). */
+function expectLabelInName(element: HTMLElement, name: string) {
+  expect(element).not.toHaveAttribute("aria-label");
+  expect(element).toHaveAccessibleName(name);
+}
+
+export const EndLabelInName: Story = {
+  name: "Tab — end content: the visible text is the name (mono, plain, count, icon)",
+  parameters: labelInName,
+  render: () => <EndVariants width="760px" />,
+  play: async ({ canvas, canvasElement }) => {
+    // The comma is zero-size inline text after the label, so the name is exactly "Pitches, Pro".
+    expectLabelInName(canvas.getByRole("tab", { name: /^Pitches, Pro$/ }), "Pitches, Pro");
+    expectLabelInName(canvas.getByRole("tab", { name: /^Insights/ }), "Insights, New");
+    expectLabelInName(canvas.getByRole("tab", { name: /^Members/ }), "Members 8, Pro");
+    expectLabelInName(canvas.getByRole("tab", { name: /^History/ }), "History, Locked");
+    // A decorative end adds nothing — no dangling comma.
+    expectLabelInName(canvas.getByRole("tab", { name: /^Drafts/ }), "Drafts");
+    await expectNoLabelInNameViolations(canvasElement);
+  },
+};
+
+export const EndLabelInNameInMore: Story = {
+  name: "Tab — end content in More keeps its visible text in the name",
+  parameters: labelInName,
+  render: () => <EndVariants width="200px" />,
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: /more/i }));
+    const item = await canvas.findByRole("menuitem", { name: /^Pitches, Pro$/ });
+    expectLabelInName(item, "Pitches, Pro");
+    expectLabelInName(canvas.getByRole("menuitem", { name: /^Members/ }), "Members 8, Pro");
+    expectLabelInName(canvas.getByRole("menuitem", { name: /^Drafts/ }), "Drafts");
+    await expectNoLabelInNameViolations(canvasElement);
+  },
+};
+
+export const EndLabelInNameDark: Story = {
+  name: "Tab — end content label in name, dark (axe)",
+  globals: { theme: "dark" },
+  parameters: labelInName,
+  render: () => <EndVariants width="760px" />,
+  play: async ({ canvasElement }) => {
+    await expectNoLabelInNameViolations(canvasElement);
+  },
+};
+
+
+function ThreeTabs({ width, size }: { width: number; size?: "sm" | "md" | "lg" }) {
+  const [value, setValue] = useState("today");
+  return (
+    <div style={{ width }} data-testid="column">
+      <Tab.Group aria-label="Your kit pages" size={size} value={value} onValueChange={setValue}>
+        <Tab value="today">Today</Tab>
+        <Tab value="insights">Insights</Tab>
+        <Tab value="pitches" end={<Badge size="sm" emphasis="outline" mono>Pro</Badge>}>
+          Pitches
+        </Tab>
+      </Tab.Group>
+    </div>
+  );
+}
+
+export const ThreeTabsFitAt272: Story = {
+  name: "Tab — three tabs that fit show without More (272px column)",
+  render: () => <ThreeTabs width={272} />,
+  play: async ({ canvas }) => {
+    const tablist = canvas.getByRole("tablist", { name: "Your kit pages" });
+    // Let the fonts load and the fit settle, then read layout widths (offsetWidth, not the visual box).
+    await document.fonts.ready;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const tabs = within(tablist).queryAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Today", "Insights", expect.stringContaining("Pitches")]);
+    expect(canvas.queryByRole("button", { name: /more/i })).toBeNull();
+    expect(tablist.scrollWidth).toBeLessThanOrEqual(272);
+  },
+};
+
+
+export const ThreeTabsFitAtTheirWidth: Story = {
+  name: "Tab — tabs that fit by a fraction of a pixel still show without More (258px)",
+  render: () => <ThreeTabs width={258} />,
+  play: async ({ canvas }) => {
+    const tablist = canvas.getByRole("tablist", { name: "Your kit pages" });
+    await document.fonts.ready;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    // The three tabs are about 257.4px wide in layout; each rounded up they made 259 and folded Pitches away.
+    const total = within(tablist)
+      .getAllByRole("tab")
+      .reduce((sum, tab) => sum + tab.getBoundingClientRect().width, 0);
+    expect(total).toBeLessThanOrEqual(258);
+    expect(within(tablist).getAllByRole("tab")).toHaveLength(3);
+    expect(canvas.queryByRole("button", { name: /more/i })).toBeNull();
   },
 };

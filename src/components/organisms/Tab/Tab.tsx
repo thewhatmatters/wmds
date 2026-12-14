@@ -21,6 +21,8 @@ import { cn } from "../../../lib/cn";
 import { motionTransitionProp } from "../../../lib/motion";
 import {
   tabCountClasses,
+  tabEndClasses,
+  tabEndSeparatorClasses,
   tabIndicatorClasses,
   tabItemClasses,
   tabItemContentClasses,
@@ -41,6 +43,14 @@ export interface TabItemProps {
   value: string;
   children: string;
   count?: number;
+  /**
+   * Trailing content after the label (and `count`) — a **Badge** `size="sm"` ("Pro"), a Lucide
+   * icon. Shown in the tab, in the More menu, and measured for overflow. The tab's content names it, so
+   * the visible words stay in the name (label in name); a visually hidden comma before it reads
+   * "Pitches, Pro". An icon-only `end` needs its own `aria-label`, or `aria-hidden` when it only
+   * decorates (then no comma is added).
+   */
+  end?: ReactNode;
   disabled?: boolean;
   /** ID of the controlled panel. */
   panelId?: string;
@@ -66,7 +76,35 @@ interface TabContextValue {
 
 const TabContext = createContext<TabContextValue | null>(null);
 
-function TabItem({ value, children, count, disabled, panelId }: TabItemProps) {
+/**
+ * Whether `end` adds words to the name: its text, or an `aria-label` / `aria-labelledby` inside it that
+ * isn't under `aria-hidden`. A decorative icon adds nothing, so no comma is spoken for it.
+ */
+function endIsSpoken(node: ReactNode): boolean {
+  if (typeof node === "string" || typeof node === "number") return String(node).trim() !== "";
+  if (Array.isArray(node)) return node.some(endIsSpoken);
+  if (!isValidElement<Record<string, unknown>>(node)) return false;
+  const props = node.props;
+  if (props["aria-hidden"] === true || props["aria-hidden"] === "true") return false;
+  if (typeof props["aria-label"] === "string" && props["aria-label"].trim() !== "") return true;
+  if (typeof props["aria-labelledby"] === "string") return true;
+  return endIsSpoken(props.children as ReactNode);
+}
+
+/**
+ * The comma before spoken `end` content. It sits inline at the end of the text before it, at zero
+ * size, so the name reads "Pitches, Pro" — an out-of-flow (`sr-only`) span would make browsers space it
+ * ("Pitches , Pro"). The tab's content names it, so the visible words stay in the name (WCAG 2.5.3).
+ */
+function TabEndSeparator({ end }: { end: ReactNode }) {
+  return end != null && endIsSpoken(end) ? <span className={tabEndSeparatorClasses}>,</span> : null;
+}
+
+function TabEnd({ end }: { end: ReactNode }) {
+  return <span className={cn(tabItemContentClasses, tabEndClasses)}>{end}</span>;
+}
+
+function TabItem({ value, children, count, end, disabled, panelId }: TabItemProps) {
   const group = useContext(TabContext);
   if (group == null) {
     throw new Error("[WMDS Tab] Tab items must be rendered inside Tab.Group.");
@@ -100,12 +138,17 @@ function TabItem({ value, children, count, disabled, panelId }: TabItemProps) {
           aria-hidden
         />
       ) : null}
-      <span className={tabItemContentClasses}>{children}</span>
+      <span className={tabItemContentClasses}>
+        {children}
+        {count == null ? <TabEndSeparator end={end} /> : null}
+      </span>
       {count != null ? (
         <span className={cn(tabItemContentClasses, tabCountClasses)}>
           {count.toLocaleString()}
+          <TabEndSeparator end={end} />
         </span>
       ) : null}
+      {end != null ? <TabEnd end={end} /> : null}
     </button>
   );
 }
@@ -117,10 +160,15 @@ function toTabItems(children: ReactNode): ReactElement<TabItemProps>[] {
   );
 }
 
+/** The More menu row's trailing text for sizing — the count, then the `end` slot's text. */
+function measureEndText({ count, end }: TabItemProps): string {
+  return [count?.toLocaleString(), end != null ? textOf(end) || "●" : undefined].filter(Boolean).join(" ");
+}
+
 function toMeasureRows(items: ReactElement<TabItemProps>[]): DropdownMenuMeasureRow[] {
   return items.map((item) => ({
     label: item.props.children,
-    end: item.props.count != null ? item.props.count.toLocaleString() : undefined,
+    end: measureEndText(item.props) || undefined,
     selectionCheck: true,
   }));
 }
@@ -243,6 +291,7 @@ function TabGroup({
               {item.props.count != null ? (
                 <span className={tabCountClasses}>{item.props.count.toLocaleString()}</span>
               ) : null}
+              {item.props.end != null ? <span className={tabEndClasses}>{item.props.end}</span> : null}
             </span>
           ))}
           <span
@@ -265,10 +314,23 @@ function TabGroup({
                 truncate={false}
                 selected={item.props.value === value}
                 disabled={item.props.disabled}
-                end={item.props.count?.toLocaleString()}
+                end={
+                  item.props.count != null || item.props.end != null ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      {item.props.count != null ? (
+                        <span>
+                          {item.props.count.toLocaleString()}
+                          <TabEndSeparator end={item.props.end} />
+                        </span>
+                      ) : null}
+                      {item.props.end != null ? <TabEnd end={item.props.end} /> : null}
+                    </span>
+                  ) : undefined
+                }
                 onClick={() => selectOverflowValue(item)}
               >
                 {item.props.children}
+                {item.props.count == null ? <TabEndSeparator end={item.props.end} /> : null}
               </Dropdown.Item>
             </li>
           ))}

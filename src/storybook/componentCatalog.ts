@@ -106,10 +106,11 @@ export const componentCatalog: readonly ComponentCatalogEntry[] = [
   { name: "TextArea", category: "Form controls", title: "Components/TextArea", description: "Multiline field with the same label, status, and loading as Input." },
 
   // Layout
-  { name: "AppShell", category: "Layout", title: "Components/AppShell", description: "App chrome: a sidebar on the page background, the page as an inset raised surface with a title bar, a phone Sheet menu, and an optional aside." },
+  { name: "AppShell", category: "Layout", title: "Components/AppShell", description: "App chrome: a sidebar on the page background, the page as an inset raised surface with an optional title bar, a phone Sheet menu, an optional aside, and a wide content rail that becomes a strip on phones." },
   { name: "Band", category: "Layout", title: "Components/Band", description: "Full-bleed page section in a brand tone (inverse, field) on the page's own columns." },
   { name: "DisplayControls", category: "Layout", title: "Components/DisplayControls", description: "Grid visibility and theme mode controls, including a theme-only appearance switch." },
   { name: "PageHeader", category: "Layout", title: "Components/PageHeader", description: "Page chrome row: app band, section heading, or toolbar." },
+  { name: "StickyHeader", category: "Layout", title: "Components/StickyHeader", description: "A header that collapses to a compact pinned row as the page scrolls, without moving the content below." },
   { name: "TileGrid", category: "Layout", title: "Components/TileGrid", description: "A grid of tiles that pack as masonry or sit in equal rows, in reading order either way." },
 
   // Marketing
@@ -130,7 +131,7 @@ export const componentCatalog: readonly ComponentCatalogEntry[] = [
   { name: "Pagination", category: "Navigation", planned: true, description: "Not built yet." },
   { name: "SiteNav", category: "Navigation", title: "Components/SiteNav", description: "Marketing site header that collapses to a pinned pill, with mega menus." },
   { name: "SkipLink", category: "Navigation", title: "Components/SkipLink", description: "\"Skip to content\": the first Tab stop on a page, hidden until focused, that moves the focus into main." },
-  { name: "Tab", category: "Navigation", title: "Components/Tab", description: "Peer page and view tabs with a More overflow menu." },
+  { name: "Tab", category: "Navigation", title: "Components/Tab", description: "Peer page and view tabs with a More overflow menu and an optional trailing mark." },
   { name: "TextLink", category: "Navigation", title: "Components/TextLink", description: "Inline link inside prose, with an external variant." },
 
   // Overlay
@@ -138,6 +139,7 @@ export const componentCatalog: readonly ComponentCatalogEntry[] = [
   { name: "Dropdown", category: "Overlay", title: "Components/Dropdown", description: "Shared menu panel and three-slot rows used by Select and MoreMenu." },
   { name: "IntakeModal", category: "Overlay", title: "Components/IntakeModal", description: "Full-screen Start a project shell with step progress and a pinned footer." },
   { name: "Panel", category: "Overlay", title: "Components/Panel", description: "Non-blocking edge rail; the page stays interactive." },
+  { name: "Popover", category: "Overlay", title: "Components/Popover", description: "Anchored, non-modal panel of any content beside its trigger; a bottom Sheet on phones when asked." },
   { name: "Sheet", category: "Overlay", title: "Components/Sheet", description: "Dismissible bottom drawer or side panel that blocks the page; Sheet.Outside keeps page links on the scrim beside it." },
   { name: "Toast", category: "Overlay", title: "Components/Toast", description: "Temporary notifications in a layered deck." },
   { name: "Tooltip", category: "Overlay", title: "Components/Tooltip", description: "Short supplemental label on hover and focus." },

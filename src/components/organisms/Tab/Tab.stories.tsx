@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Badge } from "../../atoms/Badge/Badge";
 import { Tab, tabSizes } from "./Tab";
-import { storyCopySource, storyMetaDocsDefaults } from "../../../lib/storyCopySource";
+import { storyCopySource, storyMetaDocsDefaults, withStoryCopySource } from "../../../lib/storyCopySource";
 
 const settingsTabs = [
   { value: "profile", label: "Profile" },
@@ -40,7 +41,7 @@ When tabs exceed the available width, the final control becomes **More**. Select
 Tab.Group
 ├── active label + bottom rule — one Motion indicator
 ├── pill surface — hover feedback only
-├── Tab × visible capacity
+├── Tab × visible capacity — label · count? · end?
 └── More? → Dropdown.Menu → hidden tabs
 \`\`\`
 
@@ -48,7 +49,10 @@ Tab.Group
 
 - Keep labels concise, but do not truncate destinations to force them into the viewport.
 - Keep the active tab visible; overflow promotion handles selections from More.
-- Use \`count\` for compact totals—do not put Badge inside a tab.
+- Use \`count\` for compact totals.
+- Pick the height with \`size\`: \`sm\` 28px, \`md\` 36px (default), \`lg\` 44px. On a touch screen \`sm\` and \`md\` tabs, and More, get an invisible layer that makes the tap area 44px tall, so a phone keeps \`md\`'s narrower tabs; \`lg\` is 44px everywhere but each tab is 8px wider.
+- More appears only when the tabs don't fit their row; tabs that fit, to the fraction of a pixel, all show.
+- Use \`end\` for one small mark after the label — a **Badge** \`size="sm"\` ("Pro"), never a control. The tab's content is its name — never an \`aria-label\` — so the visible words, a mono "PRO" included, stay in the name; a visually hidden comma before \`end\` reads "Pitches, Pro". It also shows in More and counts toward the fit. An icon-only \`end\` takes its own \`aria-label\` (read after the comma), or \`aria-hidden\` when it only decorates (no comma).
 - Render the controlled panel outside Tab.Group and connect it with \`panelId\`.
         `.trim(),
       },
@@ -130,3 +134,80 @@ export const CompactOverflow: Story = {
   render: () => <SettingsTabs width="280px" />,
 };
 
+
+function PlanTabs({ width = "100%" }: { width?: string }) {
+  const [view, setView] = useState("today");
+
+  return (
+    <div style={{ width }}>
+      <Tab.Group aria-label="Your kit" value={view} onValueChange={setView}>
+        <Tab value="today">Today</Tab>
+        <Tab value="insights">Insights</Tab>
+        <Tab
+          value="pitches"
+          end={
+            <Badge size="sm" emphasis="outline" mono>
+              Pro
+            </Badge>
+          }
+        >
+          Pitches
+        </Tab>
+      </Tab.Group>
+    </div>
+  );
+}
+
+export const EndContent: Story = {
+  name: "Pattern — tab with a plan badge",
+  render: () => <PlanTabs />,
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "`end` puts a small **Badge** after the label — here a plan mark on a tab that needs an upgrade. Screen readers hear \"Pitches, Pro\".",
+        },
+      },
+    },
+    `
+"use client";
+
+import { useState } from "react";
+import { Badge, Tab } from "@thewhatmatters/wmds";
+
+export function KitTabs() {
+  const [view, setView] = useState("today");
+
+  return (
+    <Tab.Group aria-label="Your kit" value={view} onValueChange={setView}>
+      <Tab value="today">Today</Tab>
+      <Tab value="insights">Insights</Tab>
+      <Tab
+        value="pitches"
+        end={
+          <Badge size="sm" emphasis="outline" mono>
+            Pro
+          </Badge>
+        }
+      >
+        Pitches
+      </Tab>
+    </Tab.Group>
+  );
+}
+`,
+  ),
+};
+
+export const EndContentOverflow: Story = {
+  name: "Reference — end content in More",
+  render: () => <PlanTabs width="240px" />,
+  parameters: {
+    docs: {
+      description: {
+        story: "At 240px the badged tab moves into More and keeps its badge there.",
+      },
+    },
+  },
+};

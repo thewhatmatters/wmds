@@ -94,6 +94,11 @@ export interface ButtonProps
    */
   status?: ButtonStatus;
   statusLabels?: Partial<Record<ButtonStatus, string>>;
+  /**
+   * Change it to announce the same status again — a second copy while "Copied" still shows. The polite
+   * status beside the button re-inserts its words for each new key. Leave it out otherwise.
+   */
+  statusKey?: string | number;
   /** When true, error state is non-interactive. Default: clickable for retry. */
   disableOnError?: boolean;
   /** Leading Lucide icon — `import { … } from "lucide-react"`. With `status`, it morphs into the status glyph. */
@@ -268,6 +273,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     type = "button",
     status,
     statusLabels,
+    statusKey,
     disableOnError,
     icon,
     count,
@@ -314,6 +320,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         role={role}
         size={size}
         statusLabels={statusLabels}
+        statusKey={statusKey}
         icon={icon}
         disableOnError={disableOnError}
         disabled={disabled}

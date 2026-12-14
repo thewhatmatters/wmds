@@ -3,7 +3,19 @@ import { cardLayoutShellShapeClasses } from "../../molecules/Card/cardStyles";
 import { pageHeaderAppBandHeightClasses } from "../../molecules/PageHeader/pageHeaderStyles";
 
 /** Page canvas — the sidebar sits directly on `bg-body`. */
-export const appShellRootClasses = "flex h-full min-h-0 w-full bg-body font-sans text-fg";
+export const appShellRootClasses = "flex min-h-0 w-full bg-body font-sans text-fg";
+
+export const appShellHeights = ["fill", "viewport"] as const;
+export type AppShellHeight = (typeof appShellHeights)[number];
+
+/**
+ * `fill` — the parent's height (the parent must have one); `viewport` — the dynamic viewport height, for a
+ * shell that is the whole page. Either way the page scrolls inside the shell, not the document.
+ */
+export const appShellHeightClasses: Record<AppShellHeight, string> = {
+  fill: "h-full",
+  viewport: "h-dvh",
+};
 
 /** Sidebar column from `lg`; below it the same content opens in a start **Sheet**. */
 export const appShellSidebarClasses = "flex h-full min-h-0 w-60 shrink-0 flex-col pt-2 max-lg:!hidden";
@@ -61,3 +73,32 @@ export const appShellAsideInsetClasses =
 
 /** Inset aside header: the title bar's 56px band, title and description centred in it. */
 export const appShellAsideInsetHeaderClasses = cn("box-border !items-center !py-0 border-b border-border", pageHeaderAppBandHeightClasses);
+
+/**
+ * Content rail from `lg`: a full-height column beside the page, `--app-shell-rail-width` wide (at most half
+ * the shell). Sticky with the viewport's height when the document scrolls; the shell's height when the
+ * shell is a fixed-height frame. Scrolls on its own when its content is taller (its children never shrink
+ * to fit, so a card inside keeps its height).
+ */
+export const appShellRailClasses =
+  "sticky top-0 box-border flex h-dvh max-h-full w-[var(--app-shell-rail-width)] max-w-[50%] shrink-0 flex-col self-start overflow-y-auto overscroll-contain max-lg:!hidden [&>*]:shrink-0";
+
+export const appShellRailSurfaceClasses: Record<"body" | "muted", string> = {
+  body: "bg-body",
+  muted: "bg-muted-surface",
+};
+
+/** Below `lg` with a rail strip: one scroller for the strip and the page. */
+export const appShellScrollerClasses = "min-h-0 flex-1 overflow-y-auto";
+
+/** The strip's wrapper adds no box (so a StickyHeader inside sticks to the scroller); gone from `lg`. */
+export const appShellRailStripClasses = "contents lg:!hidden";
+
+/** `main` inside that scroller — the page inset, no scroll of its own. */
+export const appShellMainInScrollerClasses = "px-[var(--grid-margin)] py-6 focus-visible:outline-none";
+
+/** `insetBelowLg={false}`: below `lg` the canvas drops its 8px inset and gap, so the page meets the edges. */
+export const appShellCanvasFlushBelowLgClasses = "max-lg:gap-0 max-lg:p-0";
+
+/** `insetBelowLg={false}`: below `lg` the page is a flat surface — no radius, no shadow. */
+export const appShellSurfaceFlushBelowLgClasses = "max-lg:rounded-none max-lg:shadow-none";

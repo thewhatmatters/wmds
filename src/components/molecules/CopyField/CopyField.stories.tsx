@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "../../atoms/Button/Button";
 import { storyMetaDocsDefaults, withStoryCopySource } from "../../../lib/storyCopySource";
@@ -206,5 +207,47 @@ export function UnlockOnBrand({
         </div>
       </section>
     );
+  },
+};
+
+/** Shows, as text, what the polite status regions say — what a screen reader reads, one line per change. */
+function AnnouncementLog() {
+  const [lines, setLines] = useState<string[]>([]);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = ref.current?.parentElement;
+    if (root == null) return undefined;
+    const observer = new MutationObserver((records) => {
+      const added = records
+        .filter((record) => (record.target as Element).closest?.('[role="status"]') != null)
+        .flatMap((record) => [...record.addedNodes].map((node) => node.textContent?.trim() ?? ""))
+        .filter(Boolean);
+      if (added.length > 0) setLines((previous) => [...previous, ...added].slice(-6));
+    });
+    observer.observe(root, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className="mt-4">
+      <p className="type-supporting m-0">Announced: {lines.length > 0 ? lines.join(" · ") : "nothing yet"}</p>
+    </div>
+  );
+}
+
+export const Announcements: Story = {
+  name: "Reference — what is announced",
+  render: () => (
+    <div>
+      <CopyField label="API key" value={sampleKey} />
+      <AnnouncementLog />
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Copy twice: \"Copied\" is announced each time, politely, from the status beside the button, and the hold restarts. The button's name stays \"Copy key\". When the clipboard is refused or missing (a page served over plain http has no `navigator.clipboard`), nothing says \"Copied\": the value is selected and the hint is announced instead.",
+      },
+    },
   },
 };
