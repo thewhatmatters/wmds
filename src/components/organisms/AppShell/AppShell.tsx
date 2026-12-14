@@ -40,6 +40,7 @@ import {
   appShellToolbarClasses,
   appShellBrandClasses,
   appShellCanvasClasses,
+  appShellCanvasFlushBelowLgClasses,
   appShellMainClasses,
   appShellMainInScrollerClasses,
   appShellRailClasses,
@@ -53,6 +54,7 @@ import {
   appShellSidebarFooterClasses,
   appShellSidebarClasses,
   appShellSurfaceClasses,
+  appShellSurfaceFlushBelowLgClasses,
   appShellToggleDesktopClasses,
   appShellToggleMobileClasses,
   type AppShellHeight,
@@ -186,6 +188,12 @@ export interface AppShellProps {
    * the shell, so a **StickyHeader** in `railStrip` can stick. Set it here, not with a height in `className`.
    */
   height?: AppShellHeight;
+  /**
+   * Below `lg`: `true` (default) keeps the page an inset raised card, 8px from the edges; `false` runs it
+   * edge to edge — no margin, radius or shadow — so the page (and a `railStrip`) meets both sides of a
+   * phone. From `lg` the inset card is the same either way.
+   */
+  insetBelowLg?: boolean;
   /** Page content. **AppShell.Brand**, **Sidebar**, **Header**, and **Aside** children fill their slots instead. */
   children?: ReactNode;
   className?: AppShellLayoutClassName;
@@ -330,6 +338,7 @@ function AppShellRoot({
   onRailOpenChange,
   menuButton = "icon",
   height = "fill",
+  insetBelowLg = true,
   labels: labelsProp,
   children,
   className,
@@ -618,8 +627,11 @@ function AppShellRoot({
         ) : null}
 
         {hasRail && railSide === "start" ? railColumn : null}
-        <div className={appShellCanvasClasses}>
-          <div className={appShellSurfaceClasses}>
+        <div className={cn(appShellCanvasClasses, !insetBelowLg && appShellCanvasFlushBelowLgClasses)}>
+          <div
+            data-app-shell-surface=""
+            className={cn(appShellSurfaceClasses, !insetBelowLg && appShellSurfaceFlushBelowLgClasses)}
+          >
             {title == null ? null : menuButton === "picker" ? (
               // The picker names the page below lg, so the h1 is visible only from lg (screen readers always get it).
               <PageHeader

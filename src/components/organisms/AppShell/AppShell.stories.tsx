@@ -69,6 +69,7 @@ export interface PortalDashboardProps {
   title?: string;
   toolbar?: ReactNode;
   asideFooter?: ReactNode;
+  insetBelowLg?: boolean;
 }
 
 export function PortalDashboard({
@@ -79,6 +80,7 @@ export function PortalDashboard({
   title = "Dashboard",
   toolbar,
   asideFooter,
+  insetBelowLg,
 }: PortalDashboardProps) {
   const [activeId, setActiveId] = useState("dashboard");
   const [asideOpen, setAsideOpen] = useState(defaultAsideOpen);
@@ -93,6 +95,7 @@ export function PortalDashboard({
       asideMode={asideMode}
       toolbar={toolbar}
       asideFooter={asideFooter}
+      insetBelowLg={insetBelowLg}
       menuButton={menuButton}
       labels={menuButton === "label" || menuButton === "picker" ? { menu: "Portal" } : undefined}
       asideTitle="Stir in strength"
@@ -727,6 +730,7 @@ export interface KitRailPageProps {
   name?: string;
   address?: string;
   height?: AppShellHeight;
+  insetBelowLg?: boolean;
 }
 
 const kitTabs = [
@@ -736,13 +740,14 @@ const kitTabs = [
 ];
 
 /** A content rail beside an app page — the rail is the product's subject; the page is the private side. */
-export function KitRailPage({ name = "Maya Chen", address = "https://kit.example/maya", height }: KitRailPageProps) {
+export function KitRailPage({ name = "Maya Chen", address = "https://kit.example/maya", height, insetBelowLg }: KitRailPageProps) {
   const [view, setView] = useState("today");
   const current = kitTabs.find((tab) => tab.value === view) ?? kitTabs[0]!;
 
   return (
     <AppShell
       height={height}
+      insetBelowLg={insetBelowLg}
       labels={{ rail: "Your kit" }}
       rail={
         <div className="flex min-h-full flex-col gap-6 px-6 py-5">
@@ -1050,6 +1055,22 @@ export const KitRailViewport: Story = {
       description: {
         story:
           "`height=\"viewport\"` sizes the shell to the dynamic viewport with no wrapper, so the document never scrolls: the rail and the page each scroll on their own, and below `lg` the strip pins and collapses.",
+      },
+    },
+  },
+};
+
+export const EdgeToEdgeBelowLg: Story = {
+  name: "State — edge to edge below lg (insetBelowLg={false})",
+  render: () => <KitRailPage height="viewport" insetBelowLg={false} />,
+  ...lockedViewportStory("mobile"),
+  parameters: {
+    ...lockedViewportStory("mobile").parameters,
+    docs: {
+      ...lockedViewportStory("mobile").parameters.docs,
+      description: {
+        story:
+          "`insetBelowLg={false}`: below `lg` the page has no 8px margin, radius or shadow, so the strip and the page meet both edges of the phone. From `lg` it is the inset card again. Works with or without a rail.",
       },
     },
   },

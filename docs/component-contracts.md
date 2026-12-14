@@ -58,6 +58,8 @@ signed-in page chrome — a sidebar on `bg-body`, the page as an inset raised su
 
 **Height.** `height="fill"` (default) is the parent's height, so the parent must have one; `height="viewport"` is `100dvh`, for a shell that is the whole page. The page then scrolls inside the shell (in `main`, or in the strip-and-`main` scroller below `lg`) and the document never does — the condition for the strip to stick. Don't set a height through `className`: the root's own height class would compete with it.
 
+**Edge to edge below `lg`.** `insetBelowLg={false}` drops the canvas's 8px padding and gap and the surface's radius and shadow below `lg`, so the page — and a `railStrip` in it — meets both edges of a phone or tablet. It works for any shell, with or without a rail or a sidebar (the sidebar is the **Sheet** there anyway; the aside is the overlay **Panel**). From `lg` the inset raised card is unchanged. Default `true`, so existing shells don't change.
+
 **Without a title.** Omitting `title` drops the title bar (and its `banner`): the page holds its own `h1`. The sidebar toggles live in the title bar, so a shell with a `sidebar` and no `title` needs its own control calling `useAppShell().toggleSidebar` (Ctrl/⌘+B still works).
 
 **Server rendering.** The rail and the strip are both in the server HTML; CSS shows one per breakpoint, so there is no viewport query and no mismatch. The rail **Sheet** renders nothing until it opens.

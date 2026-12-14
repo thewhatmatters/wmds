@@ -96,3 +96,9 @@ export const appShellRailStripClasses = "contents lg:!hidden";
 
 /** `main` inside that scroller — the page inset, no scroll of its own. */
 export const appShellMainInScrollerClasses = "px-[var(--grid-margin)] py-6 focus-visible:outline-none";
+
+/** `insetBelowLg={false}`: below `lg` the canvas drops its 8px inset and gap, so the page meets the edges. */
+export const appShellCanvasFlushBelowLgClasses = "max-lg:gap-0 max-lg:p-0";
+
+/** `insetBelowLg={false}`: below `lg` the page is a flat surface — no radius, no shadow. */
+export const appShellSurfaceFlushBelowLgClasses = "max-lg:rounded-none max-lg:shadow-none";

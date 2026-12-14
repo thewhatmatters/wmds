@@ -206,3 +206,131 @@ export const KitRailViewportDesktop: Story = {
     expect(document.scrollingElement!.scrollHeight).toBeLessThanOrEqual(window.innerHeight);
   },
 };
+
+const edgeViewports = {
+  edge1023: { name: "1023", styles: { width: "1023px", height: "800px" }, type: "tablet" as const },
+  edge1024: { name: "1024", styles: { width: "1024px", height: "800px" }, type: "desktop" as const },
+};
+
+/** The page surface's box and corners, in layout pixels against the document's width. */
+function surfaceBox(root: HTMLElement) {
+  const surface = root.querySelector<HTMLElement>("[data-app-shell-surface]")!;
+  let left = 0;
+  for (let node: HTMLElement | null = surface; node != null; node = node.offsetParent as HTMLElement | null) {
+    left += node.offsetLeft;
+  }
+  const style = getComputedStyle(surface);
+  return {
+    left,
+    right: left + surface.offsetWidth,
+    width: document.documentElement.clientWidth,
+    radius: style.borderTopLeftRadius,
+    shadow: style.boxShadow,
+  };
+}
+
+/** No visible shadow: `none`, or only transparent zero-size layers (what `shadow-none` computes to). */
+function noShadow(shadow: string) {
+  return shadow === "none" || shadow.split(/,(?![^(]*\))/).every((layer) => /rgba\(0, 0, 0, 0\) 0px 0px 0px 0px/.test(layer.trim()));
+}
+
+async function expectEdgeToEdge(root: HTMLElement) {
+  await waitFor(() => {
+    const box = surfaceBox(root);
+    expect(box.left).toBe(0);
+    expect(box.right).toBe(box.width);
+    expect(box.radius).toBe("0px");
+    expect(noShadow(box.shadow)).toBe(true);
+  });
+}
+
+export const EdgeToEdgeRail390: Story = {
+  name: "AppShell — insetBelowLg={false} at 390: the page and the strip meet both edges",
+  globals: { viewport: { value: "mobile", isRotated: false } },
+  render: () => <KitRailPage height="viewport" insetBelowLg={false} />,
+  play: async ({ canvas, canvasElement }) => {
+    await expectEdgeToEdge(canvasElement);
+    const strip = canvas.getByRole("complementary", { name: "Your kit" });
+    expect(strip.offsetWidth).toBe(document.documentElement.clientWidth);
+    const scroller = canvas.getByRole("main").parentElement!;
+    // The strip still pins and collapses in the page's own scroller.
+    await waitFor(() => expect(getComputedStyle(strip).position).toBe("sticky"));
+    scroller.scrollTop = strip.offsetHeight + 200;
+    await waitFor(() => expect(strip).toHaveAttribute("data-state", "collapsed"));
+    expect(document.scrollingElement!.scrollTop).toBe(0);
+  },
+};
+
+export const EdgeToEdgeSidebar390: Story = {
+  name: "AppShell — insetBelowLg={false} without a rail at 390: edge to edge, the Menu sheet still opens",
+  globals: { viewport: { value: "mobile", isRotated: false } },
+  render: () => (
+    <div className="h-[760px]">
+      <PortalDashboard insetBelowLg={false} />
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    await expectEdgeToEdge(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Menu" }));
+    const menu = await within(document.body).findByRole("dialog", { name: "Menu" });
+    await waitFor(() => expect(menu).toBeVisible());
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
+    // The aside opens as the overlay Panel, as before.
+    await userEvent.click(canvas.getByRole("button", { name: "Details" }));
+    const aside = await within(document.body).findByRole("dialog", { name: "Stir in strength" });
+    await waitFor(() => expect(aside).toBeVisible());
+    // Let the panel finish sliding in before the accessibility scan.
+    await new Promise((resolve) => setTimeout(resolve, 800));
+  },
+};
+
+export const EdgeToEdge1023: Story = {
+  name: "AppShell — insetBelowLg={false} at 1023: still edge to edge",
+  globals: { viewport: { value: "edge1023", isRotated: false } },
+  parameters: { viewport: { options: edgeViewports } },
+  render: () => <KitRailPage height="viewport" insetBelowLg={false} />,
+  play: async ({ canvasElement }) => {
+    expect(document.documentElement.clientWidth).toBe(1023);
+    await expectEdgeToEdge(canvasElement);
+  },
+};
+
+export const InsetFrom1024: Story = {
+  name: "AppShell — insetBelowLg={false} at 1024: the inset card, as without it",
+  globals: { viewport: { value: "edge1024", isRotated: false } },
+  parameters: { viewport: { options: edgeViewports } },
+  render: () => <KitRailPage height="viewport" insetBelowLg={false} />,
+  play: async ({ canvasElement }) => {
+    expect(document.documentElement.clientWidth).toBe(1024);
+    const rail = canvasElement.querySelector<HTMLElement>('aside[aria-label="Your kit"]:not([data-state])')!;
+    await waitFor(() => {
+      const box = surfaceBox(canvasElement);
+      // 8px inset from the rail and from the viewport's end; the card radius and shadow are back.
+      expect(box.left).toBe(rail.offsetWidth + 8);
+      expect(box.right).toBe(box.width - 8);
+      expect(box.radius).toBe("16px");
+      expect(noShadow(box.shadow)).toBe(false);
+    });
+  },
+};
+
+export const InsetByDefault390: Story = {
+  name: "AppShell — without insetBelowLg the phone page stays an inset card (unchanged)",
+  globals: { viewport: { value: "mobile", isRotated: false } },
+  render: () => <KitRailPage height="viewport" />,
+  play: async ({ canvasElement }) => {
+    await waitFor(() => {
+      const box = surfaceBox(canvasElement);
+      expect(box.left).toBe(8);
+      expect(box.right).toBe(box.width - 8);
+      expect(box.radius).toBe("16px");
+    });
+  },
+};
+
+export const EdgeToEdgeDark390: Story = {
+  name: "AppShell — insetBelowLg={false}, phone, dark (axe)",
+  globals: { theme: "dark", viewport: { value: "mobile", isRotated: false } },
+  render: () => <KitRailPage height="viewport" insetBelowLg={false} />,
+};
