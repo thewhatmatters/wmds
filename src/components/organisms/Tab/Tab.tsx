@@ -40,6 +40,7 @@ import {
   tabPillTrackClasses,
   tabPillTrackInsetPx,
   tabPillTrackSizeClasses,
+  tabPillTrackStretchMobileLgClasses,
   tabRootClasses,
   tabTrackLayoutClasses,
   type TabLayout,
@@ -232,6 +233,7 @@ function TabGroup({
       pick(ids).map((item) => ({ label: textOf(item.props.children), disabled: item.props.disabled })),
     toMeasureRows: (ids) => toMeasureRows(pick(ids)),
     trackInset: pill ? tabPillTrackInsetPx : 0,
+    intrinsicWidth: true,
   });
   const { menu } = overflow;
 
@@ -326,7 +328,14 @@ function TabGroup({
   return (
     <div {...overflow.rowProps} className={cn(tabRootClasses, className)}>
       {pill ? (
-        <div className={cn(tabPillTrackClasses, tabPillTrackSizeClasses[size], tabTrackLayoutClasses[layout])}>
+        <div
+          className={cn(
+            tabPillTrackClasses,
+            tabPillTrackSizeClasses[size],
+            size === "lg" && layout === "stretch-mobile" && tabPillTrackStretchMobileLgClasses,
+            tabTrackLayoutClasses[layout],
+          )}
+        >
           {row}
         </div>
       ) : (

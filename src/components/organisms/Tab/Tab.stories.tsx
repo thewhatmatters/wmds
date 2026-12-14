@@ -364,3 +364,47 @@ export const PagePillOverflow: Story = {
     },
   },
 };
+
+export const PagePillTopBar: Story = {
+  name: "Reference — pill tabs in a top bar",
+  render: function PagePillTopBarRender() {
+    const [page, setPage] = useState("kit");
+    return (
+      <div className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+        <span className="col-start-1 row-start-1 type-heading-5 text-fg">Kit</span>
+        <div className="col-span-2 row-start-2 min-w-0 lg:col-span-1 lg:col-start-2 lg:row-start-1">
+          <Tab.Group
+            aria-label="Kit pages"
+            value={page}
+            onValueChange={setPage}
+            variant="pill"
+            size="lg"
+            layout="stretch-mobile"
+            className="justify-center"
+          >
+            <Tab value="insights">Insights</Tab>
+            <Tab value="kit">Kit</Tab>
+            <Tab
+              value="pitches"
+              end={
+                <Badge size="sm" emphasis="outline" mono>
+                  Pro
+                </Badge>
+              }
+            >
+              Pitches
+            </Tab>
+          </Tab.Group>
+        </div>
+      </div>
+    );
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "The tabs in the middle `auto` column of a top bar from `lg`, a full-width row under the logo below it. The group's width is never taken from the tabs it is showing, so growing the window from a phone back to a desktop shows all three again.",
+      },
+    },
+  },
+};

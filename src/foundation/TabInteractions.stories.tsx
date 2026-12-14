@@ -371,3 +371,81 @@ export const PillMoreInsideTrack: Story = {
     await waitFor(() => expect(within(tablist).getByRole("tab", { name: "Billing" })).toHaveAttribute("aria-selected", "true"));
   },
 };
+
+/** The tabs in a top bar's middle `auto` column — the column is as wide as the group asks to be. */
+function TopBarTabs({ variant }: { variant: "pill" | "underline" }) {
+  const [value, setValue] = useState("kit");
+  return (
+    <div data-testid="frame" style={{ width: 1440 }}>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center">
+        <span>Logo</span>
+        <div className="min-w-0">
+          <Tab.Group
+            aria-label="Kit pages"
+            value={value}
+            onValueChange={setValue}
+            variant={variant}
+            size="lg"
+            layout="stretch-mobile"
+            className="justify-center"
+          >
+            <Tab value="insights">Insights</Tab>
+            <Tab value="kit">Kit</Tab>
+            <Tab
+              value="pitches"
+              end={
+                <Badge size="sm" emphasis="outline" mono>
+                  Pro
+                </Badge>
+              }
+            >
+              Pitches
+            </Tab>
+          </Tab.Group>
+        </div>
+        <span />
+      </div>
+    </div>
+  );
+}
+
+async function resizeAndCheck(canvas: ReturnType<typeof within>, widths: readonly number[]) {
+  const frame = canvas.getByTestId("frame");
+  const tablist = canvas.getByRole("tablist", { name: "Kit pages" });
+  for (const width of widths) {
+    frame.style.width = `${width}px`;
+    if (width < 300) {
+      // Narrower than the three tabs: More takes the overflow, the only width where it may show.
+      await waitFor(() => expect(canvas.getByRole("button", { name: /more/i })).toBeInTheDocument());
+      continue;
+    }
+    await waitFor(() => {
+      expect(within(tablist).getAllByRole("tab")).toHaveLength(3);
+      expect(canvas.queryByRole("button", { name: /more/i })).toBeNull();
+    });
+    // Moving to another page (a client-side navigation) keeps all three.
+    await userEvent.click(within(tablist).getByRole("tab", { name: width % 2 === 0 ? "Insights" : "Kit" }));
+    await waitFor(() => expect(canvas.queryByRole("button", { name: /more/i })).toBeNull());
+    expect(within(tablist).getAllByRole("tab")).toHaveLength(3);
+  }
+}
+
+const resizeWidths = [1440, 320, 1440, 390, 768, 1024, 1440, 220, 1440, 220, 320, 390, 768, 1024, 1440, 1024, 768, 390, 320] as const;
+
+export const PillTopBarResize: Story = {
+  name: "Tab — pill in an auto column: after folding into More, growing back shows all three (320 → 1440 and back)",
+  render: () => <TopBarTabs variant="pill" />,
+  play: async ({ canvas }) => {
+    await document.fonts.ready;
+    await resizeAndCheck(canvas, resizeWidths);
+  },
+};
+
+export const UnderlineTopBarResize: Story = {
+  name: "Tab — underline in an auto column: after folding into More, growing back shows all three",
+  render: () => <TopBarTabs variant="underline" />,
+  play: async ({ canvas }) => {
+    await document.fonts.ready;
+    await resizeAndCheck(canvas, resizeWidths);
+  },
+};

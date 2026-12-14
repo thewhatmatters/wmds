@@ -117,6 +117,12 @@ export const tabPillTrackSizeClasses: Record<TabSize, string> = {
 };
 
 /**
+ * `layout="stretch-mobile"` at `size="lg"`: below `md` the track is 48px, so each tab is drawn 44px
+ * tall across a phone (the touch-target height, not only its tap area); from `md` the 44px track.
+ */
+export const tabPillTrackStretchMobileLgClasses = "max-md:min-h-12";
+
+/**
  * A pill tab is 24 / 32 / 40px tall inside its track. On a touch screen an invisible layer centred on
  * it brings the tap area to 44px without changing the track (as **SegmentedControl** does).
  */
