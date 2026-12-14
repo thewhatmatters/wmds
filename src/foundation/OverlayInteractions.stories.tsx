@@ -603,3 +603,155 @@ export const DialogWithoutFullOnMobilePhone: Story = {
     expect(getComputedStyle(panel).borderTopLeftRadius).not.toBe("0px");
   },
 };
+
+/** Press where a person would: whatever is drawn at that point gets the mousedown, as in a real click. */
+function pressAt(x: number, y: number) {
+  const target = document.elementFromPoint(x, y);
+  expect(target).not.toBeNull();
+  target!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+}
+
+function ScrimFixture({ fullOnMobile }: { fullOnMobile: boolean }) {
+  const [closes, setCloses] = useState(0);
+  return (
+    <>
+      <p data-testid="closes">{closes}</p>
+      <Dialog
+        open
+        onOpenChange={(next) => {
+          if (!next) setCloses((count) => count + 1);
+        }}
+      >
+        <Dialog.Content
+          fullOnMobile={fullOnMobile}
+          headerLayout={fullOnMobile ? "bar" : undefined}
+          title="Edit profile"
+        >
+          <Input label="Name" />
+        </Dialog.Content>
+      </Dialog>
+    </>
+  );
+}
+
+async function pressesBesidePanelDismiss(canvas: ReturnType<typeof within>) {
+  const dialog = await queryPortal().findByRole("dialog", { name: "Edit profile" });
+  await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"));
+  const panel = queryPortal().getByRole("heading", { name: "Edit profile" }).closest("[data-layout='shell']") as HTMLElement;
+  await waitFor(() => expect(panel.getBoundingClientRect().width).toBeLessThan(window.innerWidth / 2));
+  const box = panel.getBoundingClientRect();
+  const middleY = box.top + box.height / 2;
+  const middleX = box.left + box.width / 2;
+  const points: Array<[string, number, number]> = [
+    ["beside (60px left)", box.left - 60, middleY],
+    ["beside (60px right)", box.right + 60, middleY],
+    ["above", middleX, box.top - 24],
+    ["below", middleX, box.bottom + 24],
+  ];
+  let expected = 0;
+  for (const [, x, y] of points) {
+    pressAt(x, y);
+    expected += 1;
+    await waitFor(() => expect(canvas.getByTestId("closes")).toHaveTextContent(String(expected)));
+  }
+  // A press on the panel itself never dismisses.
+  pressAt(middleX, middleY);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(canvas.getByTestId("closes")).toHaveTextContent(String(expected));
+}
+
+export const DialogScrimBesidePanel: Story = {
+  name: "Dialog — a press beside, above or below the panel reaches the scrim (1440)",
+  globals: { viewport: { value: "desktop", isRotated: false } },
+  render: () => <ScrimFixture fullOnMobile={false} />,
+  play: async ({ canvas }) => pressesBesidePanelDismiss(canvas),
+};
+
+export const DialogFullOnMobileScrimBesidePanel: Story = {
+  name: "Dialog — fullOnMobile + bar header: a press beside, above or below the panel reaches the scrim (1440)",
+  globals: { viewport: { value: "desktop", isRotated: false } },
+  render: () => <ScrimFixture fullOnMobile />,
+  play: async ({ canvas }) => pressesBesidePanelDismiss(canvas),
+};
+
+export const AlertDialogScrimBesidePanel: Story = {
+  name: "AlertDialog — with dismissOnBackdrop, a press beside the panel reaches the scrim (1440)",
+  globals: { viewport: { value: "desktop", isRotated: false } },
+  render: function AlertDialogScrimRender() {
+    const [closes, setCloses] = useState(0);
+    return (
+      <>
+        <p data-testid="closes">{closes}</p>
+        <AlertDialog
+          open
+          onOpenChange={(next) => {
+            if (!next) setCloses((count) => count + 1);
+          }}
+          dismissOnBackdrop
+          title="Discard your changes?"
+          description="Your edits will be lost."
+          confirmLabel="Discard"
+          confirmRole="destructive"
+          onConfirm={() => undefined}
+        />
+      </>
+    );
+  },
+  play: async ({ canvas }) => {
+    const dialog = await queryPortal().findByRole("alertdialog", { name: "Discard your changes?" });
+    await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"));
+    const panel = dialog.querySelector("footer")!.parentElement as HTMLElement;
+    const box = panel.getBoundingClientRect();
+    pressAt(box.left - 60, box.top + box.height / 2);
+    await waitFor(() => expect(canvas.getByTestId("closes")).toHaveTextContent("1"));
+    pressAt(box.left + box.width / 2, box.bottom + 24);
+    await waitFor(() => expect(canvas.getByTestId("closes")).toHaveTextContent("2"));
+  },
+};
+
+function SheetScrimFixture({ side }: { side: "end" | "bottom" }) {
+  const [closes, setCloses] = useState(0);
+  return (
+    <>
+      <p data-testid="closes">{closes}</p>
+      <Sheet
+        open
+        onOpenChange={(next) => {
+          if (!next) setCloses((count) => count + 1);
+        }}
+      >
+        <Sheet.Content side={side} title="Filters">
+          <p>Filter controls go here.</p>
+        </Sheet.Content>
+      </Sheet>
+    </>
+  );
+}
+
+export const SheetScrimBesidePanel: Story = {
+  name: "Sheet — a press on the scrim beside an end sheet dismisses it (1440)",
+  globals: { viewport: { value: "desktop", isRotated: false } },
+  render: () => <SheetScrimFixture side="end" />,
+  play: async ({ canvas }) => {
+    const dialog = await queryPortal().findByRole("dialog", { name: "Filters" });
+    await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"));
+    pressAt(window.innerWidth / 4, window.innerHeight / 2);
+    await waitFor(() => expect(canvas.getByTestId("closes")).toHaveTextContent("1"));
+  },
+};
+
+export const SheetBottomScrimAbovePanel: Story = {
+  name: "Sheet — a press on the scrim above and beside a bottom sheet dismisses it (1440)",
+  globals: { viewport: { value: "desktop", isRotated: false } },
+  render: () => <SheetScrimFixture side="bottom" />,
+  play: async ({ canvas }) => {
+    const dialog = await queryPortal().findByRole("dialog", { name: "Filters" });
+    await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"));
+    const panel = queryPortal().getByRole("heading", { name: "Filters" }).closest("[data-layout]") as HTMLElement | null;
+    const top = panel?.getBoundingClientRect().top ?? window.innerHeight / 2;
+    pressAt(window.innerWidth / 2, top / 2);
+    await waitFor(() => expect(canvas.getByTestId("closes")).toHaveTextContent("1"));
+    pressAt(16, window.innerHeight - 8);
+    await waitFor(() => expect(canvas.getByTestId("closes")).toHaveTextContent("2"));
+  },
+};

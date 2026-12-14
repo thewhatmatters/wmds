@@ -193,7 +193,9 @@ export function DialogPortal({
           <motion.div
             ref={panelRef}
             className={cn(
-              "relative z-[1] flex w-full justify-center",
+              // The boxes around the panel span the window to centre it; they take no presses, so a
+              // press beside, above or below the panel reaches the scrim (dismissOnBackdrop).
+              "pointer-events-none relative z-[1] flex w-full justify-center",
               fill && dialogPanelBoxFullClasses,
               fillOnMobile && dialogPanelBoxFullOnMobileClasses,
             )}
@@ -211,7 +213,7 @@ export function DialogPortal({
           >
             <motion.div
               className={cn(
-                "flex w-full justify-center",
+                "pointer-events-none flex w-full justify-center *:pointer-events-auto",
                 fill && dialogPanelBoxFullClasses,
                 fillOnMobile && dialogPanelBoxFullOnMobileClasses,
               )}

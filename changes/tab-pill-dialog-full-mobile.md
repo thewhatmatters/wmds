@@ -10,6 +10,7 @@ bump: patch
 - **Tab** `variant="pill"` `size="lg"` `layout="stretch-mobile"`: below `md` the tabs are drawn 44px tall (a 48px track); from `md` they stay 40px in the 44px track.
 - **Dropdown.Item** (every WMDS menu: **MoreMenu**, **Select**, **Breadcrumb**, Tab and SiteNav More): rows are 44px tall on a touch screen; a mouse keeps the 36px row.
 - **Dialog.Content** `fullOnMobile`: below `md` the panel fills the window — square corners, header and footer (or the last body row) clear the notch and home indicator, only the body scrolls. From `md` it is the centred panel of its `size`. Default off.
+- **Dialog** and **AlertDialog**: a press on the dimmed area beside the panel now reaches the scrim. The full-width boxes that centre the panel took those presses, so only the 16px margin and the strips above and below dismissed (`dismissOnBackdrop`, or `onOpenChange(false)` on a controlled dialog). Sheet was not affected.
 - **Dialog.Content** `headerLayout` (`"stack"` default, or `"bar"`): `bar` is a toolbar header — 56px below `md`, 64px from `md`, a hairline under it, `headerStart` · title · `headerEnd` on one centred line; `description` moves to the top of the body. `dialogHeaderLayouts` and `DialogHeaderLayout` are exported. Copy **Components/Dialog → Pattern — full screen on phones**.
 
 ### Consumer actions
