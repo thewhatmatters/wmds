@@ -187,6 +187,12 @@ export const compositionShellExceptions: CompositionShellException[] = [
     reason: "OverlayPanelHeader owns the built-in dismiss glyph (IconButton close).",
   },
   {
+    file: "components/organisms/MoreMenu/MoreMenu.tsx",
+    ruleId: "raw-button",
+    reason:
+      "MoreMenu owns the `avatar` trigger — a 40px circle around an Avatar (photo or initials). IconButton sizes are 28 / 36 / 44 / 48px and its icon slot sizes a glyph, not a picture.",
+  },
+  {
     file: "components/organisms/IntakeModal/IntakeModal.tsx",
     ruleId: "lucide-import",
     reason: "IntakeModal owns the built-in dismiss glyph (IconButton close).",

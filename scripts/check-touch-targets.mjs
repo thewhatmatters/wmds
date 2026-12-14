@@ -67,6 +67,10 @@ for (const [engine, type] of [["chromium", chromium], ["webkit", webkit]]) {
       report(`${engine} ${width} Tab pill "${name}" (lg)`, await hitBox(page, page.getByRole("tab", { name })), 0, 44);
     }
 
+    await page.goto(story("components-moremenu--account-menu"), { waitUntil: "networkidle" });
+    // A 40px avatar: the invisible layer brings it to 44px on a touch screen.
+    report(`${engine} ${width} MoreMenu avatar "Account menu"`, await hitBox(page, page.getByRole("button", { name: "Account menu" })));
+
     await page.goto(story("components-dialog--full-on-mobile"), { waitUntil: "networkidle" });
     const editProfile = page.getByRole("dialog", { name: "Edit profile" });
     await editProfile.waitFor();

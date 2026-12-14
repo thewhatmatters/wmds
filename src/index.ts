@@ -847,6 +847,8 @@ export {
 } from "./components/organisms/Confetti/Confetti";
 export {
   MoreMenu,
+  type MoreMenuAvatar,
+  type MoreMenuHeader,
   type MoreMenuItem,
   type MoreMenuLayoutClassName,
   type MoreMenuProps,

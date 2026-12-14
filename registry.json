@@ -1768,6 +1768,23 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-moremenu--account-menu",
+      "type": "registry:block",
+      "title": "MoreMenu — account menu",
+      "description": "Show code for Storybook Components/MoreMenu → Pattern — account menu.",
+      "dependencies": [
+        "@thewhatmatters/wmds",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-moremenu--account-menu.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-moremenu--action-menu",
       "type": "registry:block",
       "title": "MoreMenu — action menu",

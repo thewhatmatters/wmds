@@ -875,6 +875,14 @@
       "source": "src/components/atoms/Meter/Meter.stories.tsx"
     },
     {
+      "id": "components-moremenu--account-menu",
+      "title": "Components/MoreMenu",
+      "name": "Pattern — account menu",
+      "file": "patterns/components-moremenu--account-menu.tsx",
+      "storybook": "?path=/story/components-moremenu--account-menu",
+      "source": "src/components/organisms/MoreMenu/MoreMenu.stories.tsx"
+    },
+    {
       "id": "components-moremenu--action-menu",
       "title": "Components/MoreMenu",
       "name": "Pattern — action menu",

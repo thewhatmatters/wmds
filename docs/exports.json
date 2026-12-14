@@ -689,6 +689,7 @@
         "docs": "?path=/docs/components-moremenu--docs"
       },
       "patterns": [
+        "components-moremenu--account-menu",
         "components-moremenu--action-menu",
         "components-moremenu--in-card-header"
       ]
