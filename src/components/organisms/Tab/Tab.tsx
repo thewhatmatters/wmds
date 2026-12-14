@@ -22,6 +22,7 @@ import { motionTransitionProp } from "../../../lib/motion";
 import {
   tabCountClasses,
   tabEndClasses,
+  tabEndSeparatorClasses,
   tabIndicatorClasses,
   tabItemClasses,
   tabItemContentClasses,
@@ -91,16 +92,16 @@ function endIsSpoken(node: ReactNode): boolean {
 }
 
 /**
- * The end slot. The tab's content names it, so the visible words stay in the name (label in name,
- * WCAG 2.5.3); a visually hidden comma before spoken `end` content reads "Pitches, Pro".
+ * The comma before spoken `end` content. It sits inline at the end of the text before it, at zero
+ * size, so the name reads "Pitches, Pro" — an out-of-flow (`sr-only`) span would make browsers space it
+ * ("Pitches , Pro"). The tab's content names it, so the visible words stay in the name (WCAG 2.5.3).
  */
+function TabEndSeparator({ end }: { end: ReactNode }) {
+  return end != null && endIsSpoken(end) ? <span className={tabEndSeparatorClasses}>,</span> : null;
+}
+
 function TabEnd({ end }: { end: ReactNode }) {
-  return (
-    <>
-      {endIsSpoken(end) ? <span className="sr-only">, </span> : null}
-      <span className={cn(tabItemContentClasses, tabEndClasses)}>{end}</span>
-    </>
-  );
+  return <span className={cn(tabItemContentClasses, tabEndClasses)}>{end}</span>;
 }
 
 function TabItem({ value, children, count, end, disabled, panelId }: TabItemProps) {
@@ -137,10 +138,14 @@ function TabItem({ value, children, count, end, disabled, panelId }: TabItemProp
           aria-hidden
         />
       ) : null}
-      <span className={tabItemContentClasses}>{children}</span>
+      <span className={tabItemContentClasses}>
+        {children}
+        {count == null ? <TabEndSeparator end={end} /> : null}
+      </span>
       {count != null ? (
         <span className={cn(tabItemContentClasses, tabCountClasses)}>
           {count.toLocaleString()}
+          <TabEndSeparator end={end} />
         </span>
       ) : null}
       {end != null ? <TabEnd end={end} /> : null}
@@ -312,7 +317,12 @@ function TabGroup({
                 end={
                   item.props.count != null || item.props.end != null ? (
                     <span className="inline-flex items-center gap-1.5">
-                      {item.props.count?.toLocaleString()}
+                      {item.props.count != null ? (
+                        <span>
+                          {item.props.count.toLocaleString()}
+                          <TabEndSeparator end={item.props.end} />
+                        </span>
+                      ) : null}
                       {item.props.end != null ? <TabEnd end={item.props.end} /> : null}
                     </span>
                   ) : undefined
@@ -320,6 +330,7 @@ function TabGroup({
                 onClick={() => selectOverflowValue(item)}
               >
                 {item.props.children}
+                {item.props.count == null ? <TabEndSeparator end={item.props.end} /> : null}
               </Dropdown.Item>
             </li>
           ))}

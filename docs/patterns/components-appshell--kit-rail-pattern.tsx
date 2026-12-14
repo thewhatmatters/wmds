@@ -24,7 +24,6 @@ const kitTabs = [
   { value: "today", label: "Today" },
   { value: "insights", label: "Insights" },
   { value: "pitches", label: "Pitches", pro: true },
-  { value: "history", label: "History" },
 ];
 
 function SharePopover({ address }: { address: string }) {

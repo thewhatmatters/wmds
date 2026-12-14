@@ -30,4 +30,15 @@ describe("resolveTabOverflow", () => {
       overflowValues: ["security", "general"],
     });
   });
+
+  it("keeps every tab when the unrounded widths fit, however each one rounds", () => {
+    const fractional = [
+      { value: "today", width: 61.6 },
+      { value: "insights", width: 74.5 },
+      { value: "pitches", width: 121.3 },
+    ];
+    // 257.4px of tabs in a 258px row: each rounded up they would be 259 and fold Pitches into More.
+    expect(resolveTabOverflow(fractional, "today", 258, 76.6).overflowValues).toEqual([]);
+    expect(resolveTabOverflow(fractional, "today", 256, 76.6).overflowValues).toEqual(["pitches"]);
+  });
 });

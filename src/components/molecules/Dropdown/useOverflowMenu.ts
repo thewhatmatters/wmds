@@ -51,13 +51,20 @@ export function useOverflowMenu({ ids, activeId, toMenuRows, toMeasureRows }: Ov
     const more = moreMeasureRef.current;
     if (row == null || more == null) return;
 
+    // Every width from the same box model (getBoundingClientRect), unrounded: a scaled ancestor then
+    // scales them all alike, and rounding each item up can't add up to a More that isn't needed.
     const measured = idsKey.split("\u0000").map((id) => ({
       value: id,
-      width: Math.ceil(measureRefs.current.get(id)?.getBoundingClientRect().width ?? 0),
+      width: measureRefs.current.get(id)?.getBoundingClientRect().width ?? 0,
     }));
     if (measured.some((item) => item.width === 0)) return;
 
-    const result = resolveOverflow(measured, activeId, row.clientWidth, Math.ceil(more.getBoundingClientRect().width));
+    const result = resolveOverflow(
+      measured,
+      activeId,
+      row.getBoundingClientRect().width,
+      more.getBoundingClientRect().width,
+    );
     setVisibleIds(result.visibleValues);
     setOverflowIds(result.overflowValues);
     if (result.overflowValues.length === 0) close();

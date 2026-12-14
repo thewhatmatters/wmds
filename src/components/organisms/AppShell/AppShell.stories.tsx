@@ -733,7 +733,6 @@ const kitTabs = [
   { value: "today", label: "Today" },
   { value: "insights", label: "Insights" },
   { value: "pitches", label: "Pitches", pro: true },
-  { value: "history", label: "History" },
 ];
 
 /** A content rail beside an app page — the rail is the product's subject; the page is the private side. */
@@ -867,7 +866,6 @@ const kitTabs = [
   { value: "today", label: "Today" },
   { value: "insights", label: "Insights" },
   { value: "pitches", label: "Pitches", pro: true },
-  { value: "history", label: "History" },
 ];
 
 function SharePopover({ address }: { address: string }) {

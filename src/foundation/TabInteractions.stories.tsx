@@ -95,7 +95,6 @@ function PlanTabs({ width }: { width: string }) {
         <Tab value="pitches" end={<Badge size="sm" emphasis="outline" mono>Pro</Badge>}>
           Pitches
         </Tab>
-        <Tab value="history">History</Tab>
       </Tab.Group>
     </div>
   );
@@ -105,7 +104,7 @@ export const EndContentName: Story = {
   name: "Tab — end content is read after a comma and keeps arrow keys",
   render: () => <PlanTabs width="480px" />,
   play: async ({ canvas }) => {
-    const pitches = canvas.getByRole("tab", { name: /^Pitches\s*,\s*Pro$/ });
+    const pitches = canvas.getByRole("tab", { name: /^Pitches, Pro$/ });
     expect(within(pitches).getByText("Pro")).toBeVisible();
     canvas.getByRole("tab", { name: "Today" }).focus();
     await userEvent.keyboard("{ArrowRight}{ArrowRight}");
@@ -123,10 +122,10 @@ export const EndContentInMore: Story = {
     const tablist = canvas.getByRole("tablist", { name: "Your kit" });
     expect(tablist.scrollWidth).toBeLessThanOrEqual(tablist.parentElement!.clientWidth);
     await userEvent.click(more);
-    const item = await canvas.findByRole("menuitem", { name: /^Pitches\s*,\s*Pro$/ });
+    const item = await canvas.findByRole("menuitem", { name: /^Pitches, Pro$/ });
     await userEvent.click(item);
     await waitFor(() =>
-      expect(canvas.getByRole("tab", { name: /^Pitches\s*,\s*Pro$/ })).toHaveAttribute("aria-selected", "true"),
+      expect(canvas.getByRole("tab", { name: /^Pitches, Pro$/ })).toHaveAttribute("aria-selected", "true"),
     );
   },
 };
@@ -193,11 +192,11 @@ export const EndLabelInName: Story = {
   parameters: labelInName,
   render: () => <EndVariants width="760px" />,
   play: async ({ canvas, canvasElement }) => {
-    // The comma is visually hidden; browsers space it ("Pitches , Pro"), and speech reads a pause.
-    expectLabelInName(canvas.getByRole("tab", { name: /^Pitches\s*,\s*Pro$/ }), "Pitches , Pro");
-    expectLabelInName(canvas.getByRole("tab", { name: /^Insights/ }), "Insights , New");
-    expectLabelInName(canvas.getByRole("tab", { name: /^Members/ }), "Members 8 , Pro");
-    expectLabelInName(canvas.getByRole("tab", { name: /^History/ }), "History , Locked");
+    // The comma is zero-size inline text after the label, so the name is exactly "Pitches, Pro".
+    expectLabelInName(canvas.getByRole("tab", { name: /^Pitches, Pro$/ }), "Pitches, Pro");
+    expectLabelInName(canvas.getByRole("tab", { name: /^Insights/ }), "Insights, New");
+    expectLabelInName(canvas.getByRole("tab", { name: /^Members/ }), "Members 8, Pro");
+    expectLabelInName(canvas.getByRole("tab", { name: /^History/ }), "History, Locked");
     // A decorative end adds nothing — no dangling comma.
     expectLabelInName(canvas.getByRole("tab", { name: /^Drafts/ }), "Drafts");
     await expectNoLabelInNameViolations(canvasElement);
@@ -210,9 +209,9 @@ export const EndLabelInNameInMore: Story = {
   render: () => <EndVariants width="200px" />,
   play: async ({ canvas, canvasElement }) => {
     await userEvent.click(await canvas.findByRole("button", { name: /more/i }));
-    const item = await canvas.findByRole("menuitem", { name: /^Pitches\s*,\s*Pro$/ });
-    expectLabelInName(item, "Pitches , Pro");
-    expectLabelInName(canvas.getByRole("menuitem", { name: /^Members/ }), "Members 8 , Pro");
+    const item = await canvas.findByRole("menuitem", { name: /^Pitches, Pro$/ });
+    expectLabelInName(item, "Pitches, Pro");
+    expectLabelInName(canvas.getByRole("menuitem", { name: /^Members/ }), "Members 8, Pro");
     expectLabelInName(canvas.getByRole("menuitem", { name: /^Drafts/ }), "Drafts");
     await expectNoLabelInNameViolations(canvasElement);
   },
@@ -228,3 +227,51 @@ export const EndLabelInNameDark: Story = {
   },
 };
 
+
+function ThreeTabs({ width, size }: { width: number; size?: "sm" | "md" | "lg" }) {
+  const [value, setValue] = useState("today");
+  return (
+    <div style={{ width }} data-testid="column">
+      <Tab.Group aria-label="Your kit pages" size={size} value={value} onValueChange={setValue}>
+        <Tab value="today">Today</Tab>
+        <Tab value="insights">Insights</Tab>
+        <Tab value="pitches" end={<Badge size="sm" emphasis="outline" mono>Pro</Badge>}>
+          Pitches
+        </Tab>
+      </Tab.Group>
+    </div>
+  );
+}
+
+export const ThreeTabsFitAt272: Story = {
+  name: "Tab — three tabs that fit show without More (272px column)",
+  render: () => <ThreeTabs width={272} />,
+  play: async ({ canvas }) => {
+    const tablist = canvas.getByRole("tablist", { name: "Your kit pages" });
+    // Let the fonts load and the fit settle, then read layout widths (offsetWidth, not the visual box).
+    await document.fonts.ready;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const tabs = within(tablist).queryAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Today", "Insights", expect.stringContaining("Pitches")]);
+    expect(canvas.queryByRole("button", { name: /more/i })).toBeNull();
+    expect(tablist.scrollWidth).toBeLessThanOrEqual(272);
+  },
+};
+
+
+export const ThreeTabsFitAtTheirWidth: Story = {
+  name: "Tab — tabs that fit by a fraction of a pixel still show without More (258px)",
+  render: () => <ThreeTabs width={258} />,
+  play: async ({ canvas }) => {
+    const tablist = canvas.getByRole("tablist", { name: "Your kit pages" });
+    await document.fonts.ready;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    // The three tabs are about 257.4px wide in layout; each rounded up they made 259 and folded Pitches away.
+    const total = within(tablist)
+      .getAllByRole("tab")
+      .reduce((sum, tab) => sum + tab.getBoundingClientRect().width, 0);
+    expect(total).toBeLessThanOrEqual(258);
+    expect(within(tablist).getAllByRole("tab")).toHaveLength(3);
+    expect(canvas.queryByRole("button", { name: /more/i })).toBeNull();
+  },
+};

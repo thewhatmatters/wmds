@@ -24,7 +24,6 @@ export function KitTabs() {
       >
         Pitches
       </Tab>
-      <Tab value="history">History</Tab>
     </Tab.Group>
   );
 }
