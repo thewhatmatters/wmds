@@ -1,4 +1,5 @@
 import { isValidElement, useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { measureDropdownMenuStyle, type DropdownMenuMeasureRow } from "./dropdownMenuPosition";
 import { resolveOverflow } from "./resolveOverflow";
 import { useDropdownMenu, type DropdownMenuRow } from "./useDropdownMenu";
@@ -46,6 +47,8 @@ export function useOverflowMenu({
   const [overflowIds, setOverflowIds] = useState<readonly string[]>([]);
   /** Every item side by side plus the track's inset — the row's intrinsic width (`intrinsicWidth`). */
   const [fullWidth, setFullWidth] = useState<number | null>(null);
+  /** The intrinsic width last written to the row, so a pass can pin the row before it measures it. */
+  const fullWidthRef = useRef<number | null>(null);
 
   const menuRows = toMenuRows(overflowIds);
   const menu = useDropdownMenu({
@@ -77,7 +80,22 @@ export function useOverflowMenu({
     }));
     if (measured.some((item) => item.width === 0)) return;
     const total = measured.reduce((sum, item) => sum + item.width, 0) + trackInset;
-    setFullWidth((current) => (current != null && Math.abs(current - total) < 0.5 ? current : total));
+    const current = fullWidthRef.current;
+    const nextFullWidth = current != null && Math.abs(current - total) < 0.5 ? current : total;
+    fullWidthRef.current = nextFullWidth;
+    setFullWidth(nextFullWidth);
+
+    // A row sized from its content is pinned to the items' last total. When the items change width (a breakpoint
+    // in one big resize: 320 to 1440 px), the row is still pinned to the old total, so measuring it now would fold
+    // items into More for a frame until the new pin lands. Write the new pin first, then measure: the row's width
+    // is then the space the items really have. React writes the same value when it renders.
+    if (intrinsicWidth) {
+      const pin = `${Math.ceil(nextFullWidth)}px`;
+      if (row.style.containIntrinsicInlineSize !== pin) {
+        row.style.contain = "inline-size";
+        row.style.containIntrinsicInlineSize = pin;
+      }
+    }
 
     const result = resolveOverflow(
       measured,
@@ -89,7 +107,7 @@ export function useOverflowMenu({
     setVisibleIds(result.visibleValues);
     setOverflowIds(result.overflowValues);
     if (result.overflowValues.length === 0) close();
-  }, [activeId, close, idsKey, trackInset]);
+  }, [activeId, close, idsKey, intrinsicWidth, trackInset]);
 
   useLayoutEffect(() => {
     recalculate();
@@ -98,7 +116,18 @@ export function useOverflowMenu({
     const observer = new ResizeObserver(recalculate);
     observer.observe(row);
     void document.fonts?.ready.then(recalculate);
-    return () => observer.disconnect();
+    // A window resize is handled before the frame it lands in is drawn: the resize event fires before animation
+    // frames and layout, so the new fit is committed there (flushSync) and the frame never shows the old one —
+    // More still in the row after it grew past it, or tabs missing after it shrank. The observer's own update
+    // renders in a later task, one frame late; it stays for a row that resizes without the window. Committing
+    // inside the observer instead would resize the row it observes ("ResizeObserver loop" errors).
+    const view = row.ownerDocument.defaultView;
+    const onWindowResize = () => flushSync(recalculate);
+    view?.addEventListener("resize", onWindowResize);
+    return () => {
+      observer.disconnect();
+      view?.removeEventListener("resize", onWindowResize);
+    };
   }, [recalculate]);
 
   return {
