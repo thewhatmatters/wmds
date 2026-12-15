@@ -57,21 +57,26 @@ export function Skeleton({
       }}
       aria-hidden
     >
-      {!shouldReduceMotion ? (
-        <motion.span
-          aria-hidden
-          className={skeletonShimmerBandClasses}
-          initial={{ x: "-100%" }}
-          animate={{ x: "200%" }}
-          transition={{
-            duration: readMotionDurationSeconds("slow"),
-            ease: "linear",
-            repeat: Infinity,
-            repeatDelay: skeletonShimmerRepeatDelayS,
-            delay: skeletonDelaySeconds(index),
-          }}
-        />
-      ) : null}
+      {/*
+        The band is in the markup on the server and on every client render, so a server-rendered skeleton hydrates
+        for a reader who prefers reduced motion: `useReducedMotion()` is false on the server and true on that
+        reader's first client render. `motion-reduce:hidden` hides the band before hydration; after it, the band
+        doesn't animate either.
+      */}
+      <motion.span
+        aria-hidden
+        data-skeleton-shimmer=""
+        className={skeletonShimmerBandClasses}
+        initial={{ x: "-100%" }}
+        animate={shouldReduceMotion ? undefined : { x: "200%" }}
+        transition={{
+          duration: readMotionDurationSeconds("slow"),
+          ease: "linear",
+          repeat: Infinity,
+          repeatDelay: skeletonShimmerRepeatDelayS,
+          delay: skeletonDelaySeconds(index),
+        }}
+      />
     </span>
   );
 }

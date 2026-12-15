@@ -19,9 +19,9 @@ export const skeletonRootClasses = "block shrink-0 bg-skeleton wmds-skeleton-hos
 /** Shimmer host — clips the sweeping highlight ([Motion skeleton shimmer](https://motion.dev/examples/react-skeleton-shimmer)). */
 export const skeletonShimmerHostClasses = "relative overflow-hidden";
 
-/** Horizontal highlight band — theme-aware via semantic surface mix. */
+/** Horizontal highlight band — theme-aware via semantic surface mix. Hidden under reduced motion. */
 export const skeletonShimmerBandClasses =
-  "pointer-events-none absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-[color-mix(in_srgb,var(--color-background-surface)_55%,var(--color-skeleton)_45%)] to-transparent";
+  "pointer-events-none absolute inset-y-0 w-1/2 motion-reduce:hidden bg-gradient-to-r from-transparent via-[color-mix(in_srgb,var(--color-background-surface)_55%,var(--color-skeleton)_45%)] to-transparent";
 
 /** Initial delay before shimmer starts (ms) — avoids flash on fast loads. */
 export const skeletonDelayMs = 1000;

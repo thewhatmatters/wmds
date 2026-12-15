@@ -10,15 +10,17 @@ import {
 import type { ButtonStatus } from "./buttonStatusStyles";
 
 function StatusLoader({ size }: { size: ButtonSize }) {
-  const time = useTime();
-  const rotate = useTransform(time, [0, 1000], [0, 360], { clamp: false });
   // Loading states Y6: under reduced motion the glyph stays still; the label carries the words.
+  // The style is the same on the server and the client (rotate 0 at the first frame), so a reduced-motion reader's
+  // hydration matches: the setting only stops the turn.
   const reduce = useReducedMotion();
+  const time = useTime();
+  const rotate = useTransform(time, (ms) => (reduce ? 0 : (ms / 1000) * 360));
 
   return (
     <motion.span
       className="inline-flex shrink-0"
-      style={reduce ? undefined : { rotate }}
+      style={{ rotate }}
       aria-hidden
     >
       <Loader2

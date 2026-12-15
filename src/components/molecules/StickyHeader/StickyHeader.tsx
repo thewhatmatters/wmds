@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -9,7 +10,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { useReducedMotionConfig } from "motion/react";
+import { MotionConfigContext } from "motion/react";
 import { cn } from "../../../lib/cn";
 import { findScrollParent, findStickyHeaderTwin } from "./stickyHeaderFocus";
 import {
@@ -88,8 +89,10 @@ export function StickyHeader({
   const collapsedRef = useRef<HTMLDivElement>(null);
   const lastFocused = useRef<HTMLElement | null>(null);
   const hasExpanded = expanded != null && expanded !== false;
-  // The OS setting or a MotionConfig above: the parts swap at once.
-  const reduce = useReducedMotionConfig() ?? false;
+  // The OS setting (`motion-reduce:transition-none` in the classes) or `MotionConfig reducedMotion="always"` above:
+  // the parts swap at once. Only the config is read in render: it is the same on the server and the client, where
+  // the OS setting is not, so the class list hydrates for a reader who prefers reduced motion.
+  const reduce = useContext(MotionConfigContext).reducedMotion === "always";
   const transition = reduce ? undefined : stickyHeaderPartTransitionClasses;
 
   // Expanded height in layout pixels (offsetHeight), so a scaled ancestor doesn't skew it.
