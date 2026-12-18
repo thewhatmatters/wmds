@@ -1,7 +1,9 @@
 import { useId, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from "react";
-import { Search as SearchIcon } from "lucide-react";
+import { Search as SearchIcon, X } from "lucide-react";
 import { cn } from "../../../lib/cn";
 import { typographyClass } from "../../../lib/typography";
+import { useDelayedLoading } from "../../../lib/useDelayedLoading";
+import { IconButton } from "../../atoms/IconButton/IconButton";
 import { Input, type FieldWidth, type InputMessagePosition, type InputSize, type InputStatus } from "../../atoms/Input/Input";
 import { Dropdown } from "../Dropdown/Dropdown";
 import { measureDropdownMenuStyle } from "../Dropdown/dropdownMenuPosition";
@@ -17,6 +19,8 @@ export type ComboboxLayoutClassName = string;
 export type ComboboxOption = {
   value: string;
   label: string;
+  /** Second line under the label, muted — "Texas, United States" under "Austin". Read after the label. */
+  description?: string;
   /** Leading slot — icon, swatch (**Dropdown.Item** `start`). */
   start?: ReactNode;
   /** Trailing slot — a category or a count (**Dropdown.Item** `end`); the selected row shows a check instead. */
@@ -35,10 +39,59 @@ export interface ComboboxProps {
   /** Controlled text in the field while typing. Default: the component keeps it. */
   inputValue?: string;
   onInputChange?: (text: string) => void;
-  /** Replace the default filter (starts with, then a word starts with, then contains). */
-  filter?: (options: readonly ComboboxOption[], query: string) => readonly ComboboxOption[];
-  /** Said and shown when nothing matches. */
+  /**
+   * Replace the default filter (starts with, then a word starts with, then contains). `false`: the
+   * options are already the results — the app searches (on its server) in `onInputChange` and passes
+   * what came back.
+   */
+  filter?: ((options: readonly ComboboxOption[], query: string) => readonly ComboboxOption[]) | false;
+  /** Said and shown when nothing matches — the app may build it from the text ("No city in Texas matches …"). */
   emptyText?: string;
+  /** A muted second line under `emptyText`: what to try ("Check the spelling, or pick the nearest larger city."). */
+  emptyDescription?: string;
+  /**
+   * The search failed: this line shows in the list in place of results ("Couldn't search cities. Try
+   * again.") and is read out; the field keeps the text. Clear it when the next search starts.
+   */
+  errorText?: string;
+  /**
+   * How many results there are in all when `options` is the first page of them (a server search that
+   * returns 5 of 41). Default: the number of options that match.
+   */
+  totalResults?: number;
+  /** Read out when the results change. Default "41 results, first 5 shown. Keep typing to narrow." */
+  resultsText?: (shown: number, total: number) => string;
+  /** The line under the rows when more match than show. Default "36 more. Keep typing to narrow." */
+  moreText?: (shown: number, total: number) => string;
+  /**
+   * Where an option's `description` sits: `below` the label (default, two lines) or at the row's `end`,
+   * muted ("Springfield · Illinois"), kept on the picked row beside its check.
+   */
+  descriptionPlacement?: "below" | "end";
+  /**
+   * Shown in the open list while fewer than `minQueryLength` characters are typed and there are no
+   * options — "Type a city name". Without it the list stays closed until there is something to show.
+   */
+  emptyQueryText?: string;
+  /** Characters to type before a search runs (the app's rule, so the list can say so). Default 1. */
+  minQueryLength?: number;
+  /**
+   * Results are on the way: a spinner in the field and, past 300ms without results, `loadingText` in
+   * the list (Loading states Y7); results already shown stay until new ones arrive. Set it the moment
+   * the text changes (before any debounce), so "No matches" never flashes.
+   */
+  loading?: boolean;
+  /** Shown in the list and read out while `loading`. Default "Searching…". */
+  loadingText?: string;
+  /**
+   * The field's text for `value` when that option is not in `options` — server results that don't
+   * include the saved pick (an edit form opening on "Austin"). A pick made in the list is remembered.
+   */
+  valueLabel?: string;
+  /** A clear control at the end of the field while it has text: empties the field and the value. */
+  clearable?: boolean;
+  /** The clear control's name. Default "Clear". */
+  clearLabel?: string;
   /** Rows rendered at once; type to narrow the rest. Default 50, so a list of thousands stays quick. */
   maxResults?: number;
   /** Take what was typed as the value when it matches no option (Enter or leaving the field). */
@@ -53,11 +106,30 @@ export interface ComboboxProps {
   message?: string;
   messagePosition?: InputMessagePosition;
   disabled?: boolean;
+  /**
+   * While `disabled`: why, and what unlocks it ("Choose a country first"). Shown as the placeholder and
+   * given to screen readers as the field's description.
+   */
+  disabledReason?: string;
   required?: boolean;
   /** Form name: a hidden input carries the chosen value on submit. */
   name?: string;
   id?: string;
   className?: ComboboxLayoutClassName;
+}
+
+/** The default menu height (Tailwind `max-h-60`), and the least it shrinks to: two rows. */
+const menuMaxHeightPx = 240;
+const menuMinHeightPx = 96;
+
+/**
+ * The list's height: never past the visible viewport's bottom, so on a phone it ends above the
+ * on-screen keyboard and scrolls inside (the visual viewport shrinks when the keyboard opens).
+ */
+function comboboxMenuMaxHeight(top: number): number {
+  const viewport = window.visualViewport;
+  const bottom = viewport != null ? viewport.offsetTop + viewport.height : window.innerHeight;
+  return Math.max(menuMinHeightPx, Math.min(menuMaxHeightPx, Math.floor(bottom - top - 8)));
 }
 
 /**
@@ -74,6 +146,19 @@ export function Combobox({
   onInputChange,
   filter = filterComboboxOptions,
   emptyText = "No matches",
+  emptyDescription,
+  errorText,
+  totalResults,
+  resultsText,
+  moreText,
+  descriptionPlacement = "below",
+  emptyQueryText,
+  minQueryLength = 1,
+  loading = false,
+  loadingText = "Searching…",
+  valueLabel,
+  clearable = false,
+  clearLabel = "Clear",
   maxResults = 50,
   allowCustom = false,
   label,
@@ -86,6 +171,7 @@ export function Combobox({
   message,
   messagePosition,
   disabled = false,
+  disabledReason,
   required,
   name,
   id: idProp,
@@ -98,20 +184,57 @@ export function Combobox({
   const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
   // The typed text while editing; `null` shows the chosen option's label.
   const [draft, setDraft] = useState<string | null>(null);
+  // The last option picked from the list: server results change, the chosen label stays.
+  const [picked, setPicked] = useState<ComboboxOption | null>(null);
 
   if (label == null && ariaLabel == null) {
     console.warn("[WMDS Combobox] Provide `label` or `aria-label`.");
   }
 
   const value = valueProp !== undefined ? valueProp : uncontrolledValue;
-  const selected = options.find((option) => option.value === value);
-  const selectedText = selected?.label ?? (allowCustom ? (value ?? "") : "");
+  const selected =
+    options.find((option) => option.value === value) ?? (picked != null && picked.value === value ? picked : undefined);
+  const selectedText = selected?.label ?? (value != null && value !== "" ? valueLabel : undefined) ?? (allowCustom ? (value ?? "") : "");
   const text = inputValueProp ?? draft ?? selectedText;
   const query = draft ?? "";
 
-  const matches = useMemo(() => filter(options, query), [filter, options, query]);
+  const matches = useMemo(() => (filter === false ? options : filter(options, query)), [filter, options, query]);
   const shown = useMemo(() => matches.slice(0, Math.max(1, maxResults)), [matches, maxResults]);
-  const announcement = comboboxResultsMessage(matches.length, shown.length, emptyText);
+  const total = Math.max(totalResults ?? matches.length, shown.length);
+  const loadingShown = useDelayedLoading(loading, { delay: 300 });
+  // What the open list holds: results, or one line saying why there are none. A quick search shows nothing.
+  const listState: "results" | "loading" | "error" | "prompt" | "empty" | "none" =
+    shown.length > 0
+      ? "results"
+      : loading
+        ? loadingShown
+          ? "loading"
+          : "none"
+        : errorText != null
+          ? "error"
+          : query.trim().length < minQueryLength
+            ? emptyQueryText != null
+              ? "prompt"
+              : "none"
+            : "empty";
+  const listLine =
+    listState === "loading"
+      ? loadingText
+      : listState === "error"
+        ? errorText
+        : listState === "prompt"
+          ? emptyQueryText
+          : listState === "empty"
+            ? emptyText
+            : undefined;
+  const announcement =
+    listState === "results"
+      ? (resultsText ?? ((count, all) => comboboxResultsMessage(all, count, emptyText)))(shown.length, total)
+      : listState === "empty"
+        ? [emptyText, emptyDescription].filter(Boolean).join(". ")
+        : listState === "loading"
+          ? "" // the field's own status says `loadingText`
+          : (listLine ?? "");
 
   function setText(next: string | null) {
     setDraft(next);
@@ -124,6 +247,7 @@ export function Combobox({
   }
 
   function pick(option: ComboboxOption) {
+    setPicked(option);
     commit(option.value);
     setText(null);
     menu.close();
@@ -134,8 +258,12 @@ export function Combobox({
   function settleDraft() {
     if (draft == null) return;
     const typed = draft.trim();
-    const exact = options.find((option) => option.label.toLowerCase() === typed.toLowerCase() && !option.disabled);
-    if (exact != null) commit(exact.value);
+    const exact = options.filter((option) => option.label.toLowerCase() === typed.toLowerCase() && !option.disabled);
+    // Only an exact label that names one option: two "Austin"s leave the choice to the list.
+    if (exact.length === 1) {
+      setPicked(exact[0]);
+      commit(exact[0].value);
+    }
     else if (allowCustom && typed !== "") commit(typed);
     else if (typed === "" && !required) commit("");
     setText(null);
@@ -149,7 +277,9 @@ export function Combobox({
     initialIndex: shown.findIndex((option) => option.value === value),
     measure: () => {
       const anchor = inputRef.current?.parentElement;
-      return anchor == null ? null : measureDropdownMenuStyle(anchor, []);
+      if (anchor == null) return null;
+      const style = measureDropdownMenuStyle(anchor, []);
+      return { ...style, maxHeight: comboboxMenuMaxHeight(Number(style.top)) };
     },
     onChoose: (index) => {
       const option = shown[index];
@@ -176,6 +306,15 @@ export function Combobox({
   }
 
   const activeId = menu.open && menu.activeIndex < shown.length ? menu.triggerProps["aria-activedescendant"] : undefined;
+  const expanded = menu.open && listState !== "none";
+
+  function clear() {
+    setPicked(null);
+    commit("");
+    setText("");
+    menu.close();
+    inputRef.current?.focus();
+  }
 
   return (
     <div
@@ -196,22 +335,41 @@ export function Combobox({
         autoCorrect="off"
         spellCheck={false}
         aria-autocomplete="list"
-        aria-expanded={menu.open}
-        aria-controls={menu.open ? menu.menuProps.id : undefined}
+        aria-expanded={expanded}
+        aria-controls={expanded ? menu.menuProps.id : undefined}
         aria-activedescendant={activeId}
         aria-label={label == null ? ariaLabel : undefined}
-        aria-describedby={statusId}
+        aria-describedby={disabled && disabledReason != null ? `${statusId} ${controlId}-disabled` : statusId}
         aria-required={required || undefined}
         label={label}
         description={description}
-        placeholder={placeholder}
+        placeholder={disabled && disabledReason != null ? disabledReason : placeholder}
         size={size}
         width={width}
         status={status}
         message={message}
         messagePosition={messagePosition}
         disabled={disabled}
+        loading={loading}
+        loadingLabel={loadingText}
         icon={<SearchIcon strokeWidth={2} />}
+        endAction={
+          clearable && !disabled && text !== "" ? (
+            <IconButton
+              inset
+              size={size}
+              role="ghost"
+              icon={<X strokeWidth={2} />}
+              aria-label={clearLabel}
+              // Escape twice clears from the keyboard; the control is for pointers and stays out of the tab order.
+              tabIndex={-1}
+              // A touch screen gets a 44px tap area around the small circle.
+              className="relative pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5 pointer-coarse:after:content-['']"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={clear}
+            />
+          ) : undefined
+        }
         value={text}
         onChange={handleChange}
         onKeyDown={handleKeyDown}
@@ -220,11 +378,16 @@ export function Combobox({
         }}
       />
       {name != null ? <input type="hidden" name={name} value={value ?? ""} /> : null}
+      {disabled && disabledReason != null ? (
+        <span id={`${controlId}-disabled`} className="sr-only">
+          {disabledReason}
+        </span>
+      ) : null}
       {/* Results count for screen readers, polite so typing isn't interrupted. */}
       <span id={statusId} role="status" className="sr-only">
         {menu.open ? announcement : ""}
       </span>
-      {menu.open && menu.menuStyle != null ? (
+      {expanded && menu.menuStyle != null ? (
         <div ref={menu.menuProps.ref} style={menu.menuProps.style} className={dropdownMenuClasses}>
           {shown.length > 0 ? (
             <ul id={menu.menuProps.id} role="listbox" aria-label={label ?? ariaLabel} className={dropdownMenuListClasses}>
@@ -235,6 +398,8 @@ export function Combobox({
                     <Dropdown.Item
                       {...menu.rowProps(index)}
                       role="option"
+                      // One name with a pause: "Springfield, Illinois".
+                      aria-label={option.description != null ? `${option.label}, ${option.description}` : undefined}
                       aria-selected={isSelected}
                       aria-disabled={option.disabled || undefined}
                       selected={isSelected}
@@ -247,20 +412,46 @@ export function Combobox({
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => pick(option)}
                     >
-                      {option.label}
+                      {option.description != null ? (
+                        <span
+                          className={cn(
+                            "flex min-w-0 whitespace-normal break-words",
+                            descriptionPlacement === "end" ? "items-baseline justify-between gap-3" : "flex-col",
+                          )}
+                        >
+                          <span className="min-w-0">{option.label}</span>
+                          <span
+                            className={cn(
+                              typographyClass("caption"),
+                              "text-muted",
+                              descriptionPlacement === "end" && "min-w-0 shrink text-end",
+                            )}
+                          >
+                            {option.description}
+                          </span>
+                        </span>
+                      ) : (
+                        option.label
+                      )}
                     </Dropdown.Item>
                   </li>
                 );
               })}
             </ul>
           ) : (
-            <p id={menu.menuProps.id} className={cn(typographyClass("body"), "m-0 px-3.5 py-2 text-muted")}>
-              {emptyText}
-            </p>
+            <div id={menu.menuProps.id} className="flex flex-col gap-0.5 px-3.5 py-2 pointer-coarse:min-h-11 pointer-coarse:justify-center">
+              <p className={cn(typographyClass("body"), "m-0", listState === "error" ? "text-fg" : "text-muted")}>{listLine}</p>
+              {listState === "empty" && emptyDescription != null ? (
+                <p className={cn(typographyClass("caption"), "m-0 text-muted")}>{emptyDescription}</p>
+              ) : null}
+            </div>
           )}
-          {shown.length < matches.length ? (
-            <p aria-hidden className={cn(typographyClass("caption"), "m-0 px-3.5 py-2 text-muted")}>
-              {`${(matches.length - shown.length).toLocaleString("en-US")} more. Keep typing to narrow.`}
+          {listState === "results" && shown.length < total ? (
+            // Not a row and not focusable; the live region already said it.
+            <p aria-hidden className={cn(typographyClass("caption"), "sticky bottom-0 m-0 bg-surface px-3.5 py-2 text-muted")}>
+              {moreText != null
+                ? moreText(shown.length, total)
+                : `${(total - shown.length).toLocaleString("en-US")} more. Keep typing to narrow.`}
             </p>
           ) : null}
         </div>

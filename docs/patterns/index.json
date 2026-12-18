@@ -483,6 +483,14 @@
       "source": "src/components/molecules/CodeInput/CodeInput.stories.tsx"
     },
     {
+      "id": "components-combobox--server-search",
+      "title": "Components/Combobox",
+      "name": "Pattern — city search",
+      "file": "patterns/components-combobox--server-search.tsx",
+      "storybook": "?path=/story/components-combobox--server-search",
+      "source": "src/components/molecules/Combobox/Combobox.stories.tsx"
+    },
+    {
       "id": "components-connectionlist--connect-pattern",
       "title": "Components/ConnectionList",
       "name": "Pattern — connect an account",

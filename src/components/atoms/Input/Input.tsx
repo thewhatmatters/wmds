@@ -18,6 +18,9 @@ import {
   inputControlStackClasses,
   inputDisabledClasses,
   inputDisabledLabelClasses,
+  inputEndActionAndStatusGapClasses,
+  inputEndActionGapClasses,
+  inputEndActionWrapperClasses,
   inputEndBadgeAndStatusGapClasses,
   inputEndBadgeGapClasses,
   inputEndBadgeWrapperClasses,
@@ -84,6 +87,12 @@ export interface InputProps
    */
   endBadge?: ReactElement;
   /**
+   * Trailing control inside the shell, after the status icon — an **IconButton** `inset` (the
+   * **Combobox** clear). Atoms cannot import IconButton; compose at call site. It is a control, not part
+   * of the field's description. Not with `endBadge`.
+   */
+  endAction?: ReactElement;
+  /**
    * Field width in characters for fixed-length answers (ZIP `5ch`, year `4ch`, phone `10ch`); default
    * `full`. Free-form answers stay full width (Form layout L7). The label and hint keep their own width.
    */
@@ -112,9 +121,12 @@ function assertEndBadge(hasEndBadge: boolean, autoComplete: string | undefined) 
 function assertInputPattern(
   props: Pick<
     InputProps,
-    "status" | "message" | "messagePosition" | "loading" | "inline" | "label" | "description"
+    "status" | "message" | "messagePosition" | "loading" | "inline" | "label" | "description" | "endAction" | "endBadge"
   >,
 ) {
+  if (props.endAction != null && props.endBadge != null) {
+    console.warn("[WMDS Input] `endAction` and `endBadge` don't share the trailing inset — use one.");
+  }
   if (props.message != null && props.status == null) {
     console.warn("[WMDS Input] `message` requires `status`.");
   }
@@ -138,6 +150,12 @@ const inputTrailingRem: Record<string, number> = {
   [inputEndBadgeAndStatusGapClasses.sm]: 6.5,
   [inputEndBadgeAndStatusGapClasses.md]: 7,
   [inputEndBadgeAndStatusGapClasses.lg]: 8,
+  [inputEndActionGapClasses.sm]: 2.25,
+  [inputEndActionGapClasses.md]: 2.75,
+  [inputEndActionGapClasses.lg]: 3,
+  [inputEndActionAndStatusGapClasses.sm]: 3.75,
+  [inputEndActionAndStatusGapClasses.md]: 4.5,
+  [inputEndActionAndStatusGapClasses.lg]: 5,
 };
 
 function inputWidthChrome(size: InputSize, leadingIcon: boolean, trailingPadding: string | false): string {
@@ -151,7 +169,11 @@ function resolveTrailingPadding(
   size: InputSize,
   hasEndBadge: boolean,
   hasStatusAffordance: boolean,
+  hasEndAction = false,
 ): string | false {
+  if (hasEndAction) {
+    return hasStatusAffordance ? inputEndActionAndStatusGapClasses[size] : inputEndActionGapClasses[size];
+  }
   if (hasEndBadge && hasStatusAffordance) {
     return inputEndBadgeAndStatusGapClasses[size];
   }
@@ -180,6 +202,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     loadingLabel = "Checking…",
     icon,
     endBadge,
+    endAction,
     width = "full",
     mono = false,
     inline = false,
@@ -195,14 +218,15 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   const generatedId = useId();
   const controlId = idProp ?? generatedId;
   assertInputA11y({ label, "aria-label": rest["aria-label"], "aria-labelledby": rest["aria-labelledby"] });
-  assertInputPattern({ status, message, messagePosition, loading, inline, label, description });
+  assertInputPattern({ status, message, messagePosition, loading, inline, label, description, endAction, endBadge });
 
   const hasMessage = message != null && message.length > 0 && status != null;
-  const hasEndBadge = endBadge != null;
+  const hasEndAction = endAction != null;
+  const hasEndBadge = endBadge != null && !hasEndAction;
   assertEndBadge(hasEndBadge, rest.autoComplete);
   const showTrailingStatusIcon = !hasMessage && (loading || status != null);
   const showLeadingIcon = icon != null;
-  const trailingPadding = resolveTrailingPadding(size, hasEndBadge, showTrailingStatusIcon);
+  const trailingPadding = resolveTrailingPadding(size, hasEndBadge, showTrailingStatusIcon, hasEndAction);
   // Labels and placeholders F8: the hint sits between the label and the field and stays when a message shows.
   const descriptionId = description != null ? `${controlId}-description` : undefined;
   const messageId = hasMessage ? `${controlId}-message` : undefined;
@@ -277,7 +301,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           {loadingLabel}
         </span>
       ) : null}
-      {hasEndBadge || showTrailingStatusIcon ? (
+      {hasEndBadge || hasEndAction || showTrailingStatusIcon ? (
         <span
           className={cn(
             inputTrailingInsetClasses,
@@ -297,6 +321,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
               {endBadge}
             </span>
           ) : null}
+          {hasEndAction ? <span className={inputEndActionWrapperClasses}>{endAction}</span> : null}
         </span>
       ) : null}
     </>

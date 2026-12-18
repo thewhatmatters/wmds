@@ -253,6 +253,23 @@ export const inputEndBadgeAndStatusGapClasses: Record<InputSize, string> = {
   lg: "pr-32",
 };
 
+/** Right inset when a trailing control (an **IconButton** `inset`: Combobox's clear) sits inside the shell. */
+export const inputEndActionGapClasses: Record<InputSize, string> = {
+  sm: "pr-9",
+  md: "pr-11",
+  lg: "pr-12",
+};
+
+/** Right inset when the trailing control and the status / loading icon both show. */
+export const inputEndActionAndStatusGapClasses: Record<InputSize, string> = {
+  sm: "pr-[3.75rem]",
+  md: "pr-[4.5rem]",
+  lg: "pr-20",
+};
+
+/** The control is pressable inside the trailing inset, which lets presses through to the field. */
+export const inputEndActionWrapperClasses = "pointer-events-auto inline-flex shrink-0";
+
 export const inputTrailingInsetPositionClasses: Record<InputSize, string> = {
   sm: "right-2.5",
   md: "right-3",

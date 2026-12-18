@@ -115,11 +115,17 @@ export function useDropdownMenu({
   useLayoutEffect(() => {
     if (!open) return undefined;
     const reposition = () => setMenuStyle(measureRef.current());
+    // The visual viewport resizes when a phone's on-screen keyboard opens or closes; the window doesn't.
+    const viewport = window.visualViewport;
     window.addEventListener("resize", reposition);
     window.addEventListener("scroll", reposition, true);
+    viewport?.addEventListener("resize", reposition);
+    viewport?.addEventListener("scroll", reposition);
     return () => {
       window.removeEventListener("resize", reposition);
       window.removeEventListener("scroll", reposition, true);
+      viewport?.removeEventListener("resize", reposition);
+      viewport?.removeEventListener("scroll", reposition);
     };
   }, [open]);
 
