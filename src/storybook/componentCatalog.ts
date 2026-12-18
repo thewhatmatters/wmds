@@ -137,6 +137,7 @@ export const componentCatalog: readonly ComponentCatalogEntry[] = [
   // Overlay
   { name: "Dialog", category: "Overlay", title: "Components/Dialog", description: "Modal overlay, and AlertDialog for blocking confirmation." },
   { name: "Dropdown", category: "Overlay", title: "Components/Dropdown", description: "Shared menu panel and three-slot rows used by Select and MoreMenu." },
+  { name: "HoverCard", category: "Overlay", title: "Components/HoverCard", description: "Preview beside a link or cell on hover, focus or click, with a link inside; never on touch." },
   { name: "IntakeModal", category: "Overlay", title: "Components/IntakeModal", description: "Full-screen Start a project shell with step progress and a pinned footer." },
   { name: "Panel", category: "Overlay", title: "Components/Panel", description: "Non-blocking edge rail; the page stays interactive." },
   { name: "Popover", category: "Overlay", title: "Components/Popover", description: "Anchored, non-modal panel of any content beside its trigger; a bottom Sheet on phones when asked." },

@@ -1002,6 +1002,18 @@ export {
   type HeroTileVelocityInput,
 } from "./components/organisms/HeroTileStack/HeroTileStack";
 export {
+  HoverCard,
+  hoverCardCloseDelayMs,
+  hoverCardOpenDelayMs,
+  hoverCardSizes,
+  hoverCardWarmDelayMs,
+  type HoverCardContentProps,
+  type HoverCardLayoutClassName,
+  type HoverCardProps,
+  type HoverCardSize,
+  type HoverCardTriggerProps,
+} from "./components/organisms/HoverCard/HoverCard";
+export {
   IntakeConfirmation,
   intakeConfirmationCopy,
   intakeConfirmationReplyWithin,
