@@ -2489,6 +2489,23 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-stat--metric-tabs",
+      "type": "registry:block",
+      "title": "Stat — metric tabs",
+      "description": "Show code for Storybook Components/Stat → Pattern — metric tabs.",
+      "dependencies": [
+        "@thewhatmatters/wmds",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-stat--metric-tabs.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-stat--ruled-figures",
       "type": "registry:block",
       "title": "Stat — ruled figures",

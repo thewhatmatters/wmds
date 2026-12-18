@@ -1,5 +1,19 @@
 import { useDelayedLoading } from "../../../lib/useDelayedLoading";
-import type { HTMLAttributes, ReactNode } from "react";
+import {
+  Children,
+  createContext,
+  Fragment,
+  isValidElement,
+  useContext,
+  useId,
+  useLayoutEffect,
+  useRef,
+  type CSSProperties,
+  type HTMLAttributes,
+  type KeyboardEvent,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { Badge } from "../../atoms/Badge/Badge";
 import { ButtonIcon } from "../../atoms/Button/ButtonIcon";
 import { Skeleton } from "../../atoms/Skeleton/Skeleton";
@@ -20,6 +34,17 @@ import {
   statShellClasses,
   statShellSizeClasses,
   statShellVariantClasses,
+  statTabActionClasses,
+  statTabActionPadClasses,
+  statTabClasses,
+  statTabLabelRowReserveClasses,
+  statGroupedLabelClasses,
+  statGroupedLabelRowClasses,
+  statGroupedTrailClasses,
+  statTabListClasses,
+  statTabSelectedClasses,
+  statTabSeparatorClasses,
+  statTabUnselectedClasses,
   statLabelEndClasses,
   statLabelRowClasses,
   statLabelStartClasses,
@@ -120,6 +145,13 @@ export interface StatGroupProps extends Omit<HTMLAttributes<HTMLDivElement>, "ch
   "aria-label"?: string;
   /** Desktop column count — mobile stays 2-up. Default `4`. */
   columns?: StatGroupColumns;
+  /**
+   * The selected **Stat.Tab** (its `tabValue`). With **Stat.Tab** children the group holds one
+   * `tablist`, named by `aria-label`; plain **Stat** tiles stay outside it.
+   */
+  value?: string;
+  /** Called with a tab's `tabValue` when it is clicked or reached with the arrow keys, Home or End. */
+  onValueChange?: (value: string) => void;
   className?: StatLayoutClassName;
 }
 
@@ -157,6 +189,129 @@ function StatLoadingContent({ size, index = 0 }: { size: StatSize; index?: numbe
   );
 }
 
+interface StatBodyProps {
+  label: string;
+  value: ReactNode;
+  trend?: StatTrend;
+  context?: ReactNode;
+  detail?: ReactNode;
+  icon?: ReactNode;
+  action?: ReactNode;
+  unavailable?: StatUnavailable;
+  start?: ReactNode;
+  end?: ReactNode;
+  size: StatSize;
+  loading: boolean;
+  /** Tab tiles: commas between the parts of the name, and the room the action takes outside the tab. */
+  tab?: { detailId: string; reserveAction: boolean };
+  /** In a **Stat.Group** row with tabs: top-aligned label row, two-line labels, the overhanging action. */
+  grouped?: boolean;
+}
+
+/** Zero-size comma, so a tab's name reads "Daily reach, 61.4K, +38% vs previous". */
+function StatTabSeparator() {
+  return <span className={statTabSeparatorClasses}>,</span>;
+}
+
+function StatBody({
+  label,
+  value,
+  trend,
+  context,
+  detail,
+  icon,
+  action,
+  unavailable,
+  start,
+  end,
+  size,
+  loading,
+  tab,
+  grouped = false,
+}: StatBodyProps) {
+  const skeletonShown = useDelayedLoading(loading);
+  const trail = end != null || action != null;
+  const sep = tab != null ? <StatTabSeparator /> : null;
+
+  return (
+    <div className={cn(statContentClasses, size === "lg" && statContentLgClasses)}>
+      {loading ? (
+        // Loading states Y7: the skeleton keeps its room at once, and shows after 400ms.
+        <div className={cn("transition-opacity", skeletonShown ? "opacity-100" : "opacity-0")}>
+          <StatLoadingContent size={size} />
+        </div>
+      ) : (
+        <>
+          <div
+            className={cn(
+              grouped ? statGroupedLabelRowClasses : statLabelRowClasses,
+              tab?.reserveAction && statTabLabelRowReserveClasses,
+            )}
+            data-stat-label-row={grouped || undefined}
+          >
+            {icon != null ? (
+              <span className={cn(statIconTileClasses, statIconTileSizeClasses[size])}>
+                <ButtonIcon size={statIconButtonSize[size]}>{icon}</ButtonIcon>
+              </span>
+            ) : null}
+            {start != null ? <div className={statLabelStartClasses}>{start}</div> : null}
+            <span
+              className={cn(
+                size === "lg" ? statLabelLgClasses : cn(statLabelClasses, statLabelTextClasses),
+                grouped && statGroupedLabelClasses,
+              )}
+            >
+              {label}
+              {sep}
+            </span>
+            {trail ? (
+              <div
+                className={
+                  action != null ? (grouped ? statGroupedTrailClasses : statLabelTrailClasses) : statLabelEndClasses
+                }
+              >
+                {end}
+                {action}
+              </div>
+            ) : null}
+          </div>
+          {unavailable != null ? (
+            <>
+              <p className={statUnavailableClasses}>
+                {unavailable.label ?? "Not connected"}
+                {sep}
+              </p>
+              <p className={statContextClasses}>{unavailable.reason}</p>
+            </>
+          ) : (
+            <>
+              <div className={statValueRowClasses}>
+                <span className={statValueSizeClasses[size]}>
+                  {value}
+                  {trend != null || context != null ? sep : null}
+                </span>
+                {trend != null ? <StatTrendBadge trend={trend} /> : null}
+                {trend != null && context != null ? sep : null}
+              </div>
+              {context != null ? <p className={statContextClasses}>{context}</p> : null}
+              {detail != null ? (
+                <p
+                  className={statDetailClasses}
+                  id={tab?.detailId}
+                  // A tab's detail is its description (aria-describedby), not part of its name.
+                  aria-hidden={tab != null ? true : undefined}
+                >
+                  {detail}
+                </p>
+              ) : null}
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 function StatRoot({
   label,
   value,
@@ -175,8 +330,8 @@ function StatRoot({
   "aria-label": ariaLabel,
   ...props
 }: StatProps) {
-  const skeletonShown = useDelayedLoading(loading);
-  const trail = end != null || action != null;
+  // In a row with tabs, a plain tile lines up with them (label row, two-line label, action overhang).
+  const grouped = useContext(StatGroupContext) != null;
 
   return (
     <article
@@ -186,69 +341,301 @@ function StatRoot({
       aria-busy={loading || undefined}
       aria-label={loading ? label : ariaLabel}
     >
-      <div className={cn(statContentClasses, size === "lg" && statContentLgClasses)}>
-        {loading ? (
-          // Loading states Y7: the skeleton keeps its room at once, and shows after 400ms.
-          <div className={cn("transition-opacity", skeletonShown ? "opacity-100" : "opacity-0")}>
-            <StatLoadingContent size={size} />
-          </div>
-        ) : (
-          <>
-            <div className={statLabelRowClasses}>
-              {icon != null ? (
-                <span className={cn(statIconTileClasses, statIconTileSizeClasses[size])}>
-                  <ButtonIcon size={statIconButtonSize[size]}>{icon}</ButtonIcon>
-                </span>
-              ) : null}
-              {start != null ? <div className={statLabelStartClasses}>{start}</div> : null}
-              <span className={size === "lg" ? statLabelLgClasses : cn(statLabelClasses, statLabelTextClasses)}>
-                {label}
-              </span>
-              {trail ? (
-                <div className={action != null ? statLabelTrailClasses : statLabelEndClasses}>
-                  {end}
-                  {action}
-                </div>
-              ) : null}
-            </div>
-            {unavailable != null ? (
-              <>
-                <p className={statUnavailableClasses}>{unavailable.label ?? "Not connected"}</p>
-                <p className={statContextClasses}>{unavailable.reason}</p>
-              </>
-            ) : (
-              <>
-                <div className={statValueRowClasses}>
-                  <span className={statValueSizeClasses[size]}>{value}</span>
-                  {trend != null ? <StatTrendBadge trend={trend} /> : null}
-                </div>
-                {context != null ? <p className={statContextClasses}>{context}</p> : null}
-                {detail != null ? <p className={statDetailClasses}>{detail}</p> : null}
-              </>
-            )}
-          </>
-        )}
-      </div>
+      <StatBody
+        label={label}
+        value={value}
+        trend={trend}
+        context={context}
+        detail={detail}
+        icon={icon}
+        action={action}
+        unavailable={unavailable}
+        start={start}
+        end={end}
+        size={size}
+        loading={loading}
+        grouped={grouped}
+      />
     </article>
   );
+}
+
+/**
+ * A metric tile that is also a tab: it selects the panel under the row (a chart). Render it as a direct
+ * child of **Stat.Group** with `value` / `onValueChange`; every **Stat.Tab** in the group joins one
+ * `tablist`, plain **Stat** tiles stay outside it.
+ */
+export interface StatTabProps
+  extends Omit<StatProps, "aria-label" | "role" | "tabIndex" | "onClick" | "onKeyDown" | "id"> {
+  /** This tab's value, matched against **Stat.Group** `value`. */
+  tabValue: string;
+  /** ID of the panel this tab controls (`aria-controls`). The app renders the panel with `role="tabpanel"`. */
+  panelId?: string;
+  /** ID of the tab element — for the panel's `aria-labelledby`. Generated when omitted. */
+  id?: string;
+  /**
+   * Info button (an **IconButton** `size="sm"`, or a **Tooltip** trigger around one). A button can't sit
+   * inside a tab, so it renders after the tablist as its own Tab stop, placed over the tile's top-end
+   * corner; the label row keeps that corner free.
+   */
+  action?: ReactNode;
+  /** Not interactive inside a tab — put buttons in `action`. */
+  end?: ReactNode;
+  disabled?: boolean;
+}
+
+interface StatGroupContextValue {
+  value: string | undefined;
+  select: (value: string, focus: boolean) => void;
+  onKeyDown: (event: KeyboardEvent<HTMLButtonElement>, value: string) => void;
+  register: (value: string, node: HTMLButtonElement | null) => void;
+}
+
+const StatGroupContext = createContext<StatGroupContextValue | null>(null);
+
+function StatTab({
+  tabValue,
+  panelId,
+  id,
+  label,
+  value,
+  trend,
+  context,
+  detail,
+  icon,
+  action,
+  unavailable,
+  start,
+  end,
+  size = "sm",
+  variant = "tile",
+  loading = false,
+  disabled,
+  className,
+  ...props
+}: StatTabProps) {
+  const group = useContext(StatGroupContext);
+  if (group == null) {
+    throw new Error("[WMDS Stat] Stat.Tab must be a direct child of Stat.Group with value and onValueChange.");
+  }
+  const autoId = useId();
+  const detailId = `${autoId}-detail`;
+  const selected = group.value === tabValue;
+  const describedBy = detail != null && !loading && unavailable == null ? detailId : undefined;
+
+  return (
+    <button
+      {...props}
+      ref={(node) => group.register(tabValue, node)}
+      id={id ?? `${autoId}-tab`}
+      type="button"
+      role="tab"
+      aria-selected={selected}
+      aria-controls={panelId}
+      aria-describedby={describedBy}
+      aria-busy={loading || undefined}
+      aria-label={loading ? label : undefined}
+      tabIndex={selected ? 0 : -1}
+      disabled={disabled}
+      className={cn(
+        statShellClasses,
+        statShellVariantClasses[variant],
+        statShellSizeClasses[variant][size],
+        statTabClasses,
+        selected ? statTabSelectedClasses : statTabUnselectedClasses,
+        className,
+      )}
+      data-variant={variant}
+      data-value={tabValue}
+      data-selected={selected || undefined}
+      onClick={() => group.select(tabValue, false)}
+      onKeyDown={(event) => group.onKeyDown(event, tabValue)}
+    >
+      <StatBody
+        label={label}
+        value={value}
+        trend={trend}
+        context={context}
+        detail={detail}
+        icon={icon}
+        unavailable={unavailable}
+        start={start}
+        end={end}
+        size={size}
+        loading={loading}
+        tab={{ detailId, reserveAction: action != null && !loading }}
+        grouped
+      />
+    </button>
+  );
+}
+
+/** Children in order, with fragments opened — so `<>{tabs}</>` still finds each **Stat.Tab**. */
+function flattenChildren(children: ReactNode): ReactNode[] {
+  return Children.toArray(children).flatMap((child) =>
+    isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment
+      ? flattenChildren(child.props.children)
+      : [child],
+  );
+}
+
+function isStatTab(child: ReactNode): child is ReactElement<StatTabProps> {
+  return isValidElement<StatTabProps>(child) && child.type === StatTab;
+}
+
+/** Where tab `index` sits in a grid of `columns` — 1-based CSS line numbers. */
+function cellOf(index: number, columns: number) {
+  return { column: (index % columns) + 1, row: Math.floor(index / columns) + 1 };
 }
 
 function StatGroup({
   children,
   "aria-label": ariaLabel,
   columns = 4,
+  value,
+  onValueChange,
   className,
+  style,
   ...props
 }: StatGroupProps) {
+  const items = flattenChildren(children);
+  const tabs = items.filter(isStatTab);
+  const rest = items.filter((child) => !isStatTab(child));
+  const tabRefs = useRef(new Map<string, HTMLButtonElement>());
+  const pendingFocus = useRef<string | null>(null);
+  const groupRef = useRef<HTMLDivElement>(null);
+  const hasTabs = tabs.length > 0;
+
+  // Rows with tabs: every label row in a visual row takes the tallest one's height, so a label that wraps
+  // to two lines does not push its value below the neighbour's. Re-measured when the group or a label resizes.
+  useLayoutEffect(() => {
+    const group = groupRef.current;
+    if (!hasTabs || group == null) return;
+    const equalize = () => {
+      const rows = [...group.querySelectorAll<HTMLElement>("[data-stat-label-row]")];
+      for (const row of rows) row.style.minHeight = "";
+      const byTop = new Map<number, HTMLElement[]>();
+      for (const row of rows) {
+        const top = Math.round(row.getBoundingClientRect().top);
+        byTop.set(top, [...(byTop.get(top) ?? []), row]);
+      }
+      for (const line of byTop.values()) {
+        if (line.length < 2) continue;
+        const tallest = Math.max(...line.map((row) => row.getBoundingClientRect().height));
+        for (const row of line) row.style.minHeight = `${tallest}px`;
+      }
+    };
+    equalize();
+    // The group's width, and each label's own size (a web font arriving re-wraps a label).
+    const observer = new ResizeObserver(equalize);
+    observer.observe(group);
+    for (const label of group.querySelectorAll("[data-stat-label-row] > span")) observer.observe(label);
+    return () => observer.disconnect();
+  });
+
+  useLayoutEffect(() => {
+    const pending = pendingFocus.current;
+    if (pending == null) return;
+    pendingFocus.current = null;
+    tabRefs.current.get(pending)?.focus();
+  }, [value]);
+
+  if (tabs.length === 0) {
+    return (
+      <div
+        {...props}
+        style={style}
+        className={cn(statGroupGridClasses(columns), className)}
+        role={ariaLabel != null ? "group" : undefined}
+        aria-label={ariaLabel}
+      >
+        {children}
+      </div>
+    );
+  }
+
+  const select = (next: string, focus: boolean) => {
+    if (focus) pendingFocus.current = next;
+    if (next !== value) onValueChange?.(next);
+    else if (focus) {
+      pendingFocus.current = null;
+      tabRefs.current.get(next)?.focus();
+    }
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, current: string) => {
+    const enabled = tabs.filter((tab) => !tab.props.disabled).map((tab) => tab.props.tabValue);
+    const index = enabled.indexOf(current);
+    let next = index;
+    if (event.key === "ArrowRight") next = (index + 1) % enabled.length;
+    else if (event.key === "ArrowLeft") next = (index - 1 + enabled.length) % enabled.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = enabled.length - 1;
+    else return;
+    event.preventDefault();
+    const nextValue = enabled[next];
+    if (nextValue != null) select(nextValue, true);
+  };
+
+  const context: StatGroupContextValue = {
+    value,
+    select,
+    onKeyDown,
+    register: (tabValue, node) => {
+      if (node == null) tabRefs.current.delete(tabValue);
+      else tabRefs.current.set(tabValue, node);
+    },
+  };
+
+  // Phones are two across; from lg, `columns`. The tablist spans the cells its tabs take (a subgrid,
+  // so the tabs keep the row's tracks) and each info action is placed over its tab's cell.
+  const count = tabs.length;
+  const placement = {
+    "--stat-tabs-span": Math.min(count, 2),
+    "--stat-tabs-rows": Math.ceil(count / 2),
+    "--stat-tabs-span-lg": Math.min(count, columns),
+    "--stat-tabs-rows-lg": Math.ceil(count / columns),
+  } as CSSProperties;
+
   return (
-    <div
-      {...props}
-      className={cn(statGroupGridClasses(columns), className)}
-      role={ariaLabel != null ? "group" : undefined}
-      aria-label={ariaLabel}
-    >
-      {children}
-    </div>
+    <StatGroupContext.Provider value={context}>
+      <div
+        {...props}
+        ref={groupRef}
+        style={style}
+        className={cn(statGroupGridClasses(columns), className)}
+        role={ariaLabel != null ? "group" : undefined}
+        aria-label={ariaLabel}
+      >
+        <div role="tablist" aria-label={ariaLabel} aria-orientation="horizontal" className={statTabListClasses} style={placement}>
+          {tabs}
+        </div>
+        {tabs.map((tab, index) => {
+          if (tab.props.action == null || tab.props.loading) return null;
+          const base = cellOf(index, 2);
+          const lg = cellOf(index, columns);
+          const cell = {
+            "--stat-tab-col": base.column,
+            "--stat-tab-row": base.row,
+            "--stat-tab-col-lg": lg.column,
+            "--stat-tab-row-lg": lg.row,
+          } as CSSProperties;
+          const variant = tab.props.variant ?? "tile";
+          const size = tab.props.size ?? "sm";
+          return (
+            <div
+              key={tab.props.tabValue}
+              className={cn(statTabActionClasses, statTabActionPadClasses[variant][size])}
+              style={cell}
+              data-stat-tab-action={tab.props.tabValue}
+            >
+              {tab.props.action}
+            </div>
+          );
+        })}
+        {rest}
+      </div>
+    </StatGroupContext.Provider>
   );
 }
 
@@ -261,4 +648,5 @@ function StatGroup({
  */
 export const Stat = Object.assign(StatRoot, {
   Group: StatGroup,
+  Tab: StatTab,
 });

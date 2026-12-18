@@ -1,6 +1,7 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
-import { BarChart3, Receipt, Share2, Unplug, Wallet } from "lucide-react";
+import { BarChart3, Info, Receipt, Share2, Unplug, Wallet } from "lucide-react";
 import { Button } from "../../atoms/Button/Button";
 import { IconButton } from "../../atoms/IconButton/IconButton";
 import { PageHeader } from "../PageHeader/PageHeader";
@@ -52,6 +53,7 @@ const meta = {
 | **Loading** | \`loading\` — **Skeleton** label + value (\`lg\` adds the context bar); \`aria-busy\` on the tile |
 | **On a framed surface** | \`variant="plain"\` — the figure alone, no border, fill or padding, when a **Card**, a band or a picture already frames it |
 | **Editorial row** | \`variant="ruled"\` — a hairline above each figure. Copy **Pattern — ruled figures** |
+| **Metric tabs** | **Stat.Tab** in **Stat.Group** \`value\` / \`onValueChange\` — figures that switch the chart under the row. Copy **Pattern — metric tabs** |
 | **Slots** | \`icon\` leading tile, \`action\` (**Button** \`size="sm"\`) trailing, \`start\` / \`end\` beside the label |
 
 Section chrome (**Insights** heading, **Share** action) — **PageHeader** \`variant="page"\`; not part of **Stat**.
@@ -67,12 +69,28 @@ Stat (article)
 
 **Stat.Group** — \`grid-cols-2\` mobile, \`columns\` at lg+ (default 4).
 
+**Stat.Tab** — the same tile as a \`tab\` (\`tabValue\`, \`panelId\`). Every **Stat.Tab** in a group joins one \`tablist\`, named by the group's \`aria-label\` and placed first in the row; plain **Stat** tiles stay outside it.
+
+\`\`\`
+Stat.Group (group)
+├── tablist                 — the Stat.Tab tiles, one Tab stop (roving)
+│   └── Stat.Tab (tab)      — name: label, value, trend, context; detail is the description
+├── info actions            — each Stat.Tab \`action\`, its own stop, over its tile's top-end corner
+└── Stat …                  — plain tiles, not focusable but for their own \`action\`
+\`\`\`
+
+Every tab has a 2px bar inside its bottom edge: the control-border colour at rest (it reads as pickable), the muted ink with the ghost fill on hover and focus, the ink when selected. Plain tiles have none. In a row with tabs, labels stop at two lines with an ellipsis (the whole label stays in the tab's name), every label in a row takes the tallest one's height so the values line up, and each info button overhangs into the tile's padding so a label gives up only 24px (the glyph and an 8px gap). Left / Right move the selection among the tabs only (plain tiles are skipped; it wraps), Home / End go to the ends; selection follows focus. A button can't sit inside a \`tab\`, so a tab's \`action\` renders after the tablist and is placed over the tile's top-end corner; the label row keeps that corner free. Focus order: the tablist, then the tabs' info buttons, then the plain tiles' info buttons, left to right.
+
 \`variant\` picks the frame: \`tile\` (default, bordered tile), \`plain\` (none) or \`ruled\` (hairline above). \`id\`, \`data-*\` and \`aria-*\` pass through to the root of **Stat** and **Stat.Group**, so a page can anchor or animate a figure without a wrapper.
 
 ## Best practices
 
 - **Do** pre-format values in app code (\`12,480\`, \`4.2%\`, \`256K\`) — **Stat** does not locale-format.
-- **Do** use **Stat.Group** \`aria-label\` when the row is a meaningful dashboard region.
+- **Do** use **Stat.Group** \`aria-label\` when the row is a meaningful dashboard region — required with **Stat.Tab** (it names the tablist).
+- **Do** put **Stat.Tab** tiles directly in **Stat.Group** (a fragment is fine), and give the panel \`role="tabpanel"\`, the tab's \`panelId\` as its \`id\` and \`aria-labelledby\` the selected tab's \`id\`.
+- **Do** pass a tab's info button as \`action\` (**IconButton** \`size="sm"\` — 36px, 44px on touch), never in \`end\` or \`start\`, which sit inside the tab.
+- **Do** keep the \`context\` line short and put a date range on its own line in \`detail\` ("+38% vs previous", then "Oct 19 to Nov 16"): at 390px a long context line wraps mid-date.
+- **Don't** make a single figure a tab: one figure with nothing to switch is a plain **Stat**.
 - **Do** use \`trend.direction\` so badge variant matches semantic up/down. \`neutral\` and \`flat\` stay muted.
 - **Do** put comparison copy on \`context\` ("vs $14,850"). \`trend.label\` is only the badge tooltip.
 - **Do** pass a Lucide glyph to \`icon\` and **Button** \`size="sm"\` to \`action\`.
@@ -287,6 +305,177 @@ export const HeroStat: Story = {
       </Stat.Group>
     </div>
   ),
+};
+
+const metricTabsCopySource = `
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { Info } from "lucide-react";
+import { IconButton, Stat } from "@thewhatmatters/wmds";
+
+export type InsightsMetric = "reach" | "followers";
+
+export interface InsightsMetricTabsProps {
+  reachChart: ReactNode;
+  followersChart: ReactNode;
+  onInfo: (metric: string) => void;
+}
+
+export function InsightsMetricTabs({ reachChart, followersChart, onInfo }: InsightsMetricTabsProps) {
+  const [metric, setMetric] = useState<InsightsMetric>("reach");
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Stat.Group
+        aria-label="Insights metrics"
+        columns={4}
+        value={metric}
+        onValueChange={(next) => setMetric(next as InsightsMetric)}
+      >
+        <Stat.Tab
+          tabValue="reach"
+          id="metric-tab-reach"
+          panelId="metric-panel"
+          label="Daily reach"
+          value="61.4K"
+          context="+38% vs previous"
+          detail="Oct 19 to Nov 16"
+          action={
+            <IconButton role="ghost" size="sm" icon={<Info />} aria-label="About daily reach" onClick={() => onInfo("daily-reach")} />
+          }
+        />
+        <Stat.Tab
+          tabValue="followers"
+          id="metric-tab-followers"
+          panelId="metric-panel"
+          label="Followers"
+          value="18,412"
+          context="+612 new"
+          action={
+            <IconButton role="ghost" size="sm" icon={<Info />} aria-label="About followers" onClick={() => onInfo("followers")} />
+          }
+        />
+        <Stat
+          label="Typical reach"
+          value="11.2K"
+          context="+9%"
+          action={
+            <IconButton role="ghost" size="sm" icon={<Info />} aria-label="About typical reach" onClick={() => onInfo("typical-reach")} />
+          }
+        />
+        <Stat
+          label="Engagement rate"
+          value="6.1%"
+          context="−0.4 pts"
+          action={
+            <IconButton role="ghost" size="sm" icon={<Info />} aria-label="About engagement rate" onClick={() => onInfo("engagement-rate")} />
+          }
+        />
+      </Stat.Group>
+      <section id="metric-panel" role="tabpanel" aria-labelledby={metric === "reach" ? "metric-tab-reach" : "metric-tab-followers"}>
+        {metric === "reach" ? reachChart : followersChart}
+      </section>
+    </div>
+  );
+}
+`;
+
+function MetricInfo({ name }: { name: string }) {
+  return <IconButton role="ghost" size="sm" icon={<Info strokeWidth={2} />} aria-label={`About ${name}`} />;
+}
+
+export const MetricTabs: Story = {
+  name: "Pattern — metric tabs",
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "Two **Stat.Tab** tiles switch the panel under the row; the two plain tiles stay figures. One `tablist` holds the tabs (the first Tab stop), then each info button is its own stop. Phones keep two across, tabs on the first row.",
+        },
+      },
+    },
+    metricTabsCopySource,
+  ),
+  render: function MetricTabsRender() {
+    const [metric, setMetric] = useState("reach");
+
+    return (
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+        <Stat.Group aria-label="Insights metrics" columns={4} value={metric} onValueChange={setMetric}>
+          <Stat.Tab
+            tabValue="reach"
+            id="metric-tab-reach"
+            panelId="metric-panel"
+            label="Daily reach"
+            value="61.4K"
+            context="+38% vs previous"
+            detail="Oct 19 to Nov 16"
+            action={<MetricInfo name="daily reach" />}
+          />
+          <Stat.Tab
+            tabValue="followers"
+            id="metric-tab-followers"
+            panelId="metric-panel"
+            label="Followers"
+            value="18,412"
+            context="+612 new"
+            action={<MetricInfo name="followers" />}
+          />
+          <Stat label="Typical reach" value="11.2K" context="+9%" action={<MetricInfo name="typical reach" />} />
+          <Stat label="Engagement rate" value="6.1%" context="−0.4 pts" action={<MetricInfo name="engagement rate" />} />
+        </Stat.Group>
+        <section
+          id="metric-panel"
+          role="tabpanel"
+          aria-labelledby={metric === "reach" ? "metric-tab-reach" : "metric-tab-followers"}
+          className="flex min-h-48 items-center justify-center rounded-[var(--radius-surface-md)] border border-border bg-surface type-body text-muted"
+        >
+          {metric === "reach" ? "Reach per day, last 30 days" : "New followers, last 30 days"}
+        </section>
+      </div>
+    );
+  },
+  play: async ({ canvas }) => {
+    const tablist = canvas.getByRole("tablist", { name: "Insights metrics" });
+    const reach = canvas.getByRole("tab", { name: "Daily reach, 61.4K, +38% vs previous" });
+    await expect(reach).toHaveAttribute("aria-selected", "true");
+    await expect(reach).toHaveAccessibleDescription("Oct 19 to Nov 16");
+    await expect(tablist.querySelectorAll("[role='tab']")).toHaveLength(2);
+    await expect(tablist.querySelector("button:not([role='tab'])")).toBeNull();
+  },
+};
+
+export const MetricTabsLoading: Story = {
+  name: "Reference — metric tabs loading and long text",
+  render: function MetricTabsLoadingRender() {
+    const [metric, setMetric] = useState("reach");
+
+    return (
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
+        <Stat.Group aria-label="Loading insights metrics" columns={4} value={metric} onValueChange={setMetric}>
+          <Stat.Tab tabValue="reach" label="Daily reach" value="" loading />
+          <Stat.Tab tabValue="followers" label="Followers" value="" loading />
+          <Stat label="Typical reach" value="" loading />
+          <Stat label="Engagement rate" value="" loading />
+        </Stat.Group>
+        <Stat.Group aria-label="Insights metrics, long text" columns={4} value={metric} onValueChange={setMetric}>
+          <Stat.Tab
+            tabValue="reach"
+            label="Daily reach across every post and story"
+            value="61.4K"
+            context="+38% vs Oct 19 to Nov 16"
+            detail="Nov 17 to Dec 16"
+            action={<MetricInfo name="daily reach" />}
+          />
+          <Stat.Tab tabValue="followers" label="Followers" value="18,412" trend={{ value: "+3.4%", direction: "up" }} context="+612 new" />
+          <Stat label="Typical reach" value="11.2K" context="+9%" action={<MetricInfo name="typical reach" />} />
+          <Stat label="Engagement rate" value="6.1%" context="−0.4 pts" detail="Of the people reached" />
+        </Stat.Group>
+      </div>
+    );
+  },
 };
 
 export const WithSlots: Story = {

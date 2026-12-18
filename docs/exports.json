@@ -1037,7 +1037,7 @@
       "name": "Stat",
       "tier": "molecule",
       "category": "Data visualization",
-      "summary": "At-a-glance metric with label, value, optional trend, a hero size with a visible vs line, an optional detail line, and a tile, plain or ruled frame.",
+      "summary": "At-a-glance metric with label, value, optional trend, a hero size with a visible vs line, an optional detail line, a tile, plain or ruled frame, and Stat.Tab tiles that switch a panel.",
       "storybook": {
         "title": "Components/Stat",
         "docs": "?path=/docs/components-stat--docs"
@@ -1045,6 +1045,7 @@
       "patterns": [
         "components-stat--hero-stat",
         "components-stat--insights-row",
+        "components-stat--metric-tabs",
         "components-stat--ruled-figures"
       ]
     },
