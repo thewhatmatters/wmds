@@ -81,6 +81,11 @@ export const compositionShellExceptions: CompositionShellException[] = [
     reason: "Chip owns the filter/toggle shell (aria-pressed segment control).",
   },
   {
+    file: "components/molecules/Stat/Stat.tsx",
+    ruleId: "raw-button",
+    reason: "Stat.Tab owns the whole tile as a `role=\"tab\"` element (roving tabindex in Stat.Group's tablist) — not an action Button; its info action stays an IconButton outside the tab.",
+  },
+  {
     file: "components/molecules/CodeInput/CodeInput.tsx",
     ruleId: "lucide-import",
     reason: "CodeInput owns the alert glyph (Lucide CircleAlert in ButtonIcon) that leads its error message.",

@@ -109,6 +109,61 @@ export const statLoadingValueHeights: Record<StatSize, number> = {
 
 export const statLoadingContextHeight = 16;
 
+/**
+ * The tablist in **Stat.Group**: a subgrid over the cells its tabs take (two across on phones,
+ * `columns` from lg), so tab tiles keep the row's tracks and gap beside the plain tiles.
+ */
+export const statTabListClasses = cn(
+  "grid grid-cols-subgrid grid-rows-subgrid",
+  "[grid-column:1/span_var(--stat-tabs-span)] [grid-row:1/span_var(--stat-tabs-rows)]",
+  "lg:[grid-column:1/span_var(--stat-tabs-span-lg)] lg:[grid-row:1/span_var(--stat-tabs-rows-lg)]",
+);
+
+/**
+ * A tab tile. Text aligns to the start like a plain tile; the 2px ink underline is drawn inside the
+ * bottom edge (no layout room, so it never moves the content). Unselected tabs take the ghost hover
+ * fill over their own surface. The focus ring sits outside the tile.
+ */
+export const statTabClasses = cn(
+  "relative h-full w-full cursor-pointer overflow-hidden text-start",
+  "after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-fg after:opacity-0 after:content-['']",
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-body",
+  "disabled:cursor-default disabled:opacity-50",
+);
+
+/** The selected tab: the underline shows. */
+export const statTabSelectedClasses = "after:opacity-100";
+
+/** An unselected tab: the ghost hover fill, laid over the tile's own surface. */
+export const statTabUnselectedClasses = "hover:bg-linear-to-b hover:from-ghost-hover hover:to-ghost-hover";
+
+/** Zero-size comma between the parts of a tab's accessible name. */
+export const statTabSeparatorClasses = "text-[0px] leading-none";
+
+/**
+ * Label row of a tab whose info action sits outside the tab: keep the corner free (an **IconButton**
+ * `size="sm"` — 36px, 44px on touch) and hold the row at its height, as a plain tile's action does.
+ */
+export const statTabLabelRowReserveClasses = "min-h-9 pe-11";
+
+/**
+ * The info action of a tab, after the tablist in the group grid, placed over its tab's cell at the
+ * tile's top-end corner. The wrapper lets presses through; the action takes its own.
+ */
+export const statTabActionClasses = cn(
+  "pointer-events-none relative z-10 self-start justify-self-end *:pointer-events-auto",
+  "[grid-column:var(--stat-tab-col)] [grid-row:var(--stat-tab-row)]",
+  "lg:[grid-column:var(--stat-tab-col-lg)] lg:[grid-row:var(--stat-tab-row-lg)]",
+);
+
+/** Inset of the action from the tile's corner — the tile's own padding, so it lines up with the label row. */
+export const statTabActionPadClasses: Record<StatVariant, Record<StatSize, string>> = {
+  // The tile's 1px border plus its padding.
+  tile: { sm: "pe-[17px] pt-[17px]", md: "pe-[21px] pt-[21px]", lg: "pe-[21px] pt-[21px]" },
+  plain: { sm: "", md: "", lg: "" },
+  ruled: { sm: "pt-[17px]", md: "pt-[21px]", lg: "pt-[21px]" },
+};
+
 export function statGroupGridClasses(columns: StatGroupColumns): string {
   const lgCols: Record<StatGroupColumns, string> = {
     2: "lg:grid-cols-2",

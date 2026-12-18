@@ -217,3 +217,83 @@ describe("Stat hero", () => {
     expect(group?.className).toContain("grid");
   });
 });
+
+describe("Stat.Tab", () => {
+  let root: Root | undefined;
+  let container: HTMLDivElement | undefined;
+
+  afterEach(() => {
+    act(() => {
+      root?.unmount();
+    });
+    container?.remove();
+    root = undefined;
+    container = undefined;
+  });
+
+  function render(node: ReturnType<typeof createElement>) {
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    act(() => {
+      root?.render(node);
+    });
+    return container;
+  }
+
+  it("puts tabs first in one tablist and their actions after it, outside the tabs", () => {
+    const info = createElement("button", { type: "button", "aria-label": "About daily reach" }, "i");
+    const view = render(
+      createElement(Stat.Group, {
+        "aria-label": "Insights metrics",
+        value: "reach",
+        onValueChange: () => {},
+        children: [
+        createElement(Stat, { key: "t", label: "Typical reach", value: "11.2K" }),
+        createElement(Stat.Tab, {
+          key: "r",
+          tabValue: "reach",
+          panelId: "panel",
+          label: "Daily reach",
+          value: "61.4K",
+          context: "+38% vs previous",
+          detail: "Nov 17 to Dec 16",
+          action: info,
+        }),
+        createElement(Stat.Tab, { key: "f", tabValue: "followers", label: "Followers", value: "18,412" }),
+        ],
+      }),
+    );
+    const group = view.querySelector("[role='group']")!;
+    const tablist = group.firstElementChild!;
+    expect(tablist.getAttribute("role")).toBe("tablist");
+    expect(tablist.getAttribute("aria-label")).toBe("Insights metrics");
+    const tabs = tablist.querySelectorAll("[role='tab']");
+    expect(tabs).toHaveLength(2);
+    expect(tablist.querySelector("article")).toBeNull();
+    expect(tablist.querySelector("button:not([role='tab'])")).toBeNull();
+
+    const reach = tabs[0]!;
+    expect(reach.getAttribute("aria-selected")).toBe("true");
+    expect(reach.getAttribute("tabindex")).toBe("0");
+    expect(tabs[1]!.getAttribute("tabindex")).toBe("-1");
+    expect(reach.getAttribute("aria-controls")).toBe("panel");
+    expect(reach.textContent).toBe("Daily reach,61.4K,+38% vs previousNov 17 to Dec 16");
+    const described = reach.getAttribute("aria-describedby")!;
+    expect(view.querySelector(`[id='${described}']`)?.textContent).toBe("Nov 17 to Dec 16");
+
+    // Action after the tablist, plain tile after that.
+    const action = tablist.nextElementSibling!;
+    expect(action.getAttribute("data-stat-tab-action")).toBe("reach");
+    expect(action.querySelector("button")?.getAttribute("aria-label")).toBe("About daily reach");
+    expect(action.nextElementSibling?.tagName).toBe("ARTICLE");
+  });
+
+  it("renders a group without tabs as before", () => {
+    const view = render(
+      createElement(Stat.Group, { "aria-label": "Metrics", children: createElement(Stat, { label: "Reach", value: "1" }) }),
+    );
+    expect(view.querySelector("[role='tablist']")).toBeNull();
+    expect(view.querySelector("[role='group'] > article")).not.toBeNull();
+  });
+});

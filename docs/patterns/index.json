@@ -1227,6 +1227,14 @@
       "source": "src/components/molecules/Stat/Stat.stories.tsx"
     },
     {
+      "id": "components-stat--metric-tabs",
+      "title": "Components/Stat",
+      "name": "Pattern — metric tabs",
+      "file": "patterns/components-stat--metric-tabs.tsx",
+      "storybook": "?path=/story/components-stat--metric-tabs",
+      "source": "src/components/molecules/Stat/Stat.stories.tsx"
+    },
+    {
       "id": "components-stat--ruled-figures",
       "title": "Components/Stat",
       "name": "Pattern — ruled figures",
