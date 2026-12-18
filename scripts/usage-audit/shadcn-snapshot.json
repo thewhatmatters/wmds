@@ -1,0 +1,1047 @@
+{
+  "fetchedAt": "2026-12-17",
+  "source": "https://ui.shadcn.com/docs/components",
+  "components": [
+    {
+      "slug": "accordion",
+      "label": "Accordion",
+      "registry": "/r/styles/base-nova/accordion.json",
+      "parts": [
+        "Accordion",
+        "AccordionContent",
+        "AccordionItem",
+        "AccordionTrigger"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "alert",
+      "label": "Alert",
+      "registry": "/r/styles/base-nova/alert.json",
+      "parts": [
+        "Alert",
+        "AlertAction",
+        "AlertDescription",
+        "AlertTitle"
+      ],
+      "variants": {
+        "variant": [
+          "default",
+          "destructive"
+        ]
+      }
+    },
+    {
+      "slug": "alert-dialog",
+      "label": "Alert Dialog",
+      "registry": "/r/styles/base-nova/alert-dialog.json",
+      "parts": [
+        "AlertDialog",
+        "AlertDialogAction",
+        "AlertDialogCancel",
+        "AlertDialogContent",
+        "AlertDialogDescription",
+        "AlertDialogFooter",
+        "AlertDialogHeader",
+        "AlertDialogMedia",
+        "AlertDialogOverlay",
+        "AlertDialogPortal",
+        "AlertDialogTitle",
+        "AlertDialogTrigger"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "aspect-ratio",
+      "label": "Aspect Ratio",
+      "registry": "/r/styles/base-nova/aspect-ratio.json",
+      "parts": [
+        "AspectRatio"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "attachment",
+      "label": "Attachment",
+      "registry": "/r/styles/base-nova/attachment.json",
+      "parts": [
+        "Attachment",
+        "AttachmentAction",
+        "AttachmentActions",
+        "AttachmentContent",
+        "AttachmentDescription",
+        "AttachmentGroup",
+        "AttachmentMedia",
+        "AttachmentTitle",
+        "AttachmentTrigger"
+      ],
+      "variants": {
+        "orientation": [
+          "horizontal",
+          "vertical"
+        ],
+        "size": [
+          "default",
+          "sm",
+          "xs"
+        ],
+        "variant": [
+          "icon",
+          "image"
+        ]
+      }
+    },
+    {
+      "slug": "avatar",
+      "label": "Avatar",
+      "registry": "/r/styles/base-nova/avatar.json",
+      "parts": [
+        "Avatar",
+        "AvatarBadge",
+        "AvatarFallback",
+        "AvatarGroup",
+        "AvatarGroupCount",
+        "AvatarImage"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "badge",
+      "label": "Badge",
+      "registry": "/r/styles/base-nova/badge.json",
+      "parts": [
+        "Badge"
+      ],
+      "variants": {
+        "variant": [
+          "default",
+          "destructive",
+          "ghost",
+          "link",
+          "outline",
+          "secondary"
+        ]
+      }
+    },
+    {
+      "slug": "breadcrumb",
+      "label": "Breadcrumb",
+      "registry": "/r/styles/base-nova/breadcrumb.json",
+      "parts": [
+        "Breadcrumb",
+        "BreadcrumbEllipsis",
+        "BreadcrumbItem",
+        "BreadcrumbLink",
+        "BreadcrumbList",
+        "BreadcrumbPage",
+        "BreadcrumbSeparator"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "bubble",
+      "label": "Bubble",
+      "registry": "/r/styles/base-nova/bubble.json",
+      "parts": [
+        "Bubble",
+        "BubbleContent",
+        "BubbleGroup",
+        "BubbleReactions"
+      ],
+      "variants": {
+        "align": [
+          "end",
+          "start"
+        ],
+        "side": [
+          "bottom",
+          "top"
+        ],
+        "variant": [
+          "default",
+          "destructive",
+          "ghost",
+          "muted",
+          "outline",
+          "secondary",
+          "tinted"
+        ]
+      }
+    },
+    {
+      "slug": "button",
+      "label": "Button",
+      "registry": "/r/styles/base-nova/button.json",
+      "parts": [
+        "Button"
+      ],
+      "variants": {
+        "size": [
+          "default",
+          "icon",
+          "icon-lg",
+          "icon-sm",
+          "icon-xs",
+          "lg",
+          "sm",
+          "xs"
+        ],
+        "variant": [
+          "default",
+          "destructive",
+          "ghost",
+          "link",
+          "outline",
+          "secondary"
+        ]
+      }
+    },
+    {
+      "slug": "button-group",
+      "label": "Button Group",
+      "registry": "/r/styles/base-nova/button-group.json",
+      "parts": [
+        "ButtonGroup",
+        "ButtonGroupSeparator",
+        "ButtonGroupText"
+      ],
+      "variants": {
+        "orientation": [
+          "horizontal",
+          "vertical"
+        ]
+      }
+    },
+    {
+      "slug": "calendar",
+      "label": "Calendar",
+      "registry": "/r/styles/base-nova/calendar.json",
+      "parts": [
+        "Calendar",
+        "CalendarDayButton"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "card",
+      "label": "Card",
+      "registry": "/r/styles/base-nova/card.json",
+      "parts": [
+        "Card",
+        "CardAction",
+        "CardContent",
+        "CardDescription",
+        "CardFooter",
+        "CardHeader",
+        "CardTitle"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "carousel",
+      "label": "Carousel",
+      "registry": "/r/styles/base-nova/carousel.json",
+      "parts": [
+        "Carousel",
+        "CarouselApi",
+        "CarouselContent",
+        "CarouselItem",
+        "CarouselNext",
+        "CarouselPrevious"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "chart",
+      "label": "Chart",
+      "registry": "/r/styles/base-nova/chart.json",
+      "parts": [
+        "ChartContainer",
+        "ChartLegend",
+        "ChartLegendContent",
+        "ChartStyle",
+        "ChartTooltip",
+        "ChartTooltipContent"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "checkbox",
+      "label": "Checkbox",
+      "registry": "/r/styles/base-nova/checkbox.json",
+      "parts": [
+        "Checkbox"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "code-block",
+      "label": "Code Block",
+      "registry": "/r/styles/base-nova/code-block.json",
+      "parts": [
+        "CodeBlock",
+        "CodeBlockActions",
+        "CodeBlockContent",
+        "CodeBlockCopyButton",
+        "CodeBlockFooter",
+        "CodeBlockHeader",
+        "CodeBlockLine",
+        "CodeBlockTitle"
+      ],
+      "variants": {
+        "variant": [
+          "added",
+          "default",
+          "destructive",
+          "highlighted",
+          "removed"
+        ]
+      }
+    },
+    {
+      "slug": "collapsible",
+      "label": "Collapsible",
+      "registry": "/r/styles/base-nova/collapsible.json",
+      "parts": [
+        "Collapsible",
+        "CollapsibleContent",
+        "CollapsibleTrigger"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "combobox",
+      "label": "Combobox",
+      "registry": "/r/styles/base-nova/combobox.json",
+      "parts": [
+        "Combobox",
+        "ComboboxChip",
+        "ComboboxChips",
+        "ComboboxChipsInput",
+        "ComboboxCollection",
+        "ComboboxContent",
+        "ComboboxEmpty",
+        "ComboboxGroup",
+        "ComboboxInput",
+        "ComboboxItem",
+        "ComboboxLabel",
+        "ComboboxList",
+        "ComboboxSeparator",
+        "ComboboxTrigger",
+        "ComboboxValue"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "command",
+      "label": "Command",
+      "registry": "/r/styles/base-nova/command.json",
+      "parts": [
+        "Command",
+        "CommandDialog",
+        "CommandEmpty",
+        "CommandGroup",
+        "CommandInput",
+        "CommandItem",
+        "CommandList",
+        "CommandSeparator",
+        "CommandShortcut"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "context-menu",
+      "label": "Context Menu",
+      "registry": "/r/styles/base-nova/context-menu.json",
+      "parts": [
+        "ContextMenu",
+        "ContextMenuCheckboxItem",
+        "ContextMenuContent",
+        "ContextMenuGroup",
+        "ContextMenuItem",
+        "ContextMenuLabel",
+        "ContextMenuPortal",
+        "ContextMenuRadioGroup",
+        "ContextMenuRadioItem",
+        "ContextMenuSeparator",
+        "ContextMenuShortcut",
+        "ContextMenuSub",
+        "ContextMenuSubContent",
+        "ContextMenuSubTrigger",
+        "ContextMenuTrigger"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "data-table",
+      "label": "Data Table",
+      "registry": null,
+      "parts": [],
+      "variants": {}
+    },
+    {
+      "slug": "date-picker",
+      "label": "Date Picker",
+      "registry": null,
+      "parts": [],
+      "variants": {}
+    },
+    {
+      "slug": "dialog",
+      "label": "Dialog",
+      "registry": "/r/styles/base-nova/dialog.json",
+      "parts": [
+        "Dialog",
+        "DialogClose",
+        "DialogContent",
+        "DialogDescription",
+        "DialogFooter",
+        "DialogHeader",
+        "DialogOverlay",
+        "DialogPortal",
+        "DialogTitle",
+        "DialogTrigger"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "direction",
+      "label": "Direction",
+      "registry": "/r/styles/base-nova/direction.json",
+      "parts": [
+        "DirectionProvider"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "drawer",
+      "label": "Drawer",
+      "registry": "/r/styles/base-nova/drawer.json",
+      "parts": [
+        "Drawer",
+        "DrawerClose",
+        "DrawerContent",
+        "DrawerDescription",
+        "DrawerFooter",
+        "DrawerHeader",
+        "DrawerOverlay",
+        "DrawerPortal",
+        "DrawerSwipeHandle",
+        "DrawerTitle",
+        "DrawerTrigger"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "dropdown-menu",
+      "label": "Dropdown Menu",
+      "registry": "/r/styles/base-nova/dropdown-menu.json",
+      "parts": [
+        "DropdownMenu",
+        "DropdownMenuCheckboxItem",
+        "DropdownMenuContent",
+        "DropdownMenuGroup",
+        "DropdownMenuItem",
+        "DropdownMenuLabel",
+        "DropdownMenuPortal",
+        "DropdownMenuRadioGroup",
+        "DropdownMenuRadioItem",
+        "DropdownMenuSeparator",
+        "DropdownMenuShortcut",
+        "DropdownMenuSub",
+        "DropdownMenuSubContent",
+        "DropdownMenuSubTrigger",
+        "DropdownMenuTrigger"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "empty",
+      "label": "Empty",
+      "registry": "/r/styles/base-nova/empty.json",
+      "parts": [
+        "Empty",
+        "EmptyContent",
+        "EmptyDescription",
+        "EmptyHeader",
+        "EmptyMedia",
+        "EmptyTitle"
+      ],
+      "variants": {
+        "variant": [
+          "default",
+          "icon"
+        ]
+      }
+    },
+    {
+      "slug": "field",
+      "label": "Field",
+      "registry": "/r/styles/base-nova/field.json",
+      "parts": [
+        "Field",
+        "FieldContent",
+        "FieldDescription",
+        "FieldError",
+        "FieldGroup",
+        "FieldLabel",
+        "FieldLegend",
+        "FieldSeparator",
+        "FieldSet",
+        "FieldTitle"
+      ],
+      "variants": {
+        "orientation": [
+          "horizontal",
+          "responsive",
+          "vertical"
+        ]
+      }
+    },
+    {
+      "slug": "hover-card",
+      "label": "Hover Card",
+      "registry": "/r/styles/base-nova/hover-card.json",
+      "parts": [
+        "HoverCard",
+        "HoverCardContent",
+        "HoverCardTrigger"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "input",
+      "label": "Input",
+      "registry": "/r/styles/base-nova/input.json",
+      "parts": [
+        "Input"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "input-group",
+      "label": "Input Group",
+      "registry": "/r/styles/base-nova/input-group.json",
+      "parts": [
+        "InputGroup",
+        "InputGroupAddon",
+        "InputGroupButton",
+        "InputGroupInput",
+        "InputGroupText",
+        "InputGroupTextarea"
+      ],
+      "variants": {
+        "align": [
+          "block-end",
+          "block-start",
+          "inline-end",
+          "inline-start"
+        ],
+        "size": [
+          "icon-sm",
+          "icon-xs",
+          "sm",
+          "xs"
+        ]
+      }
+    },
+    {
+      "slug": "input-otp",
+      "label": "Input OTP",
+      "registry": "/r/styles/base-nova/input-otp.json",
+      "parts": [
+        "InputOTP",
+        "InputOTPGroup",
+        "InputOTPSeparator",
+        "InputOTPSlot"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "item",
+      "label": "Item",
+      "registry": "/r/styles/base-nova/item.json",
+      "parts": [
+        "Item",
+        "ItemActions",
+        "ItemContent",
+        "ItemDescription",
+        "ItemFooter",
+        "ItemGroup",
+        "ItemHeader",
+        "ItemMedia",
+        "ItemSeparator",
+        "ItemTitle"
+      ],
+      "variants": {
+        "size": [
+          "default",
+          "sm",
+          "xs"
+        ],
+        "variant": [
+          "default",
+          "icon",
+          "image",
+          "muted",
+          "outline"
+        ]
+      }
+    },
+    {
+      "slug": "kbd",
+      "label": "Kbd",
+      "registry": "/r/styles/base-nova/kbd.json",
+      "parts": [
+        "Kbd",
+        "KbdGroup"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "label",
+      "label": "Label",
+      "registry": "/r/styles/base-nova/label.json",
+      "parts": [
+        "Label"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "marker",
+      "label": "Marker",
+      "registry": "/r/styles/base-nova/marker.json",
+      "parts": [
+        "Marker",
+        "MarkerContent",
+        "MarkerIcon"
+      ],
+      "variants": {
+        "variant": [
+          "border",
+          "default",
+          "separator"
+        ]
+      }
+    },
+    {
+      "slug": "menubar",
+      "label": "Menubar",
+      "registry": "/r/styles/base-nova/menubar.json",
+      "parts": [
+        "Menubar",
+        "MenubarCheckboxItem",
+        "MenubarContent",
+        "MenubarGroup",
+        "MenubarItem",
+        "MenubarLabel",
+        "MenubarMenu",
+        "MenubarPortal",
+        "MenubarRadioGroup",
+        "MenubarRadioItem",
+        "MenubarSeparator",
+        "MenubarShortcut",
+        "MenubarSub",
+        "MenubarSubContent",
+        "MenubarSubTrigger",
+        "MenubarTrigger"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "message",
+      "label": "Message",
+      "registry": "/r/styles/base-nova/message.json",
+      "parts": [
+        "Message",
+        "MessageAvatar",
+        "MessageContent",
+        "MessageFooter",
+        "MessageGroup",
+        "MessageHeader"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "message-scroller",
+      "label": "Message Scroller",
+      "registry": "/r/styles/base-nova/message-scroller.json",
+      "parts": [
+        "MessageScroller",
+        "MessageScrollerButton",
+        "MessageScrollerContent",
+        "MessageScrollerItem",
+        "MessageScrollerProvider",
+        "MessageScrollerViewport"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "native-select",
+      "label": "Native Select",
+      "registry": "/r/styles/base-nova/native-select.json",
+      "parts": [
+        "NativeSelect",
+        "NativeSelectOptGroup",
+        "NativeSelectOption"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "navigation-menu",
+      "label": "Navigation Menu",
+      "registry": "/r/styles/base-nova/navigation-menu.json",
+      "parts": [
+        "NavigationMenu",
+        "NavigationMenuContent",
+        "NavigationMenuIndicator",
+        "NavigationMenuItem",
+        "NavigationMenuLink",
+        "NavigationMenuList",
+        "NavigationMenuPositioner",
+        "NavigationMenuTrigger"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "pagination",
+      "label": "Pagination",
+      "registry": "/r/styles/base-nova/pagination.json",
+      "parts": [
+        "Pagination",
+        "PaginationContent",
+        "PaginationEllipsis",
+        "PaginationItem",
+        "PaginationLink",
+        "PaginationNext",
+        "PaginationPrevious"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "popover",
+      "label": "Popover",
+      "registry": "/r/styles/base-nova/popover.json",
+      "parts": [
+        "Popover",
+        "PopoverContent",
+        "PopoverDescription",
+        "PopoverHeader",
+        "PopoverTitle",
+        "PopoverTrigger"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "progress",
+      "label": "Progress",
+      "registry": "/r/styles/base-nova/progress.json",
+      "parts": [
+        "Progress",
+        "ProgressIndicator",
+        "ProgressLabel",
+        "ProgressTrack",
+        "ProgressValue"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "questionnaire",
+      "label": "Questionnaire",
+      "registry": "/r/styles/base-nova/questionnaire.json",
+      "parts": [
+        "Questionnaire",
+        "QuestionnaireActions",
+        "QuestionnaireChoice",
+        "QuestionnaireChoiceDescription",
+        "QuestionnaireChoices",
+        "QuestionnaireDescription",
+        "QuestionnaireError",
+        "QuestionnaireInput",
+        "QuestionnaireItem",
+        "QuestionnaireNext",
+        "QuestionnairePrevious",
+        "QuestionnaireProgress",
+        "QuestionnaireSkip",
+        "QuestionnaireSubmit",
+        "QuestionnaireTitle"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "radio-group",
+      "label": "Radio Group",
+      "registry": "/r/styles/base-nova/radio-group.json",
+      "parts": [
+        "RadioGroup",
+        "RadioGroupItem"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "resizable",
+      "label": "Resizable",
+      "registry": "/r/styles/base-nova/resizable.json",
+      "parts": [
+        "ResizableHandle",
+        "ResizablePanel",
+        "ResizablePanelGroup"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "scroll-area",
+      "label": "Scroll Area",
+      "registry": "/r/styles/base-nova/scroll-area.json",
+      "parts": [
+        "ScrollArea",
+        "ScrollBar"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "select",
+      "label": "Select",
+      "registry": "/r/styles/base-nova/select.json",
+      "parts": [
+        "Select",
+        "SelectContent",
+        "SelectGroup",
+        "SelectItem",
+        "SelectLabel",
+        "SelectScrollDownButton",
+        "SelectScrollUpButton",
+        "SelectSeparator",
+        "SelectTrigger",
+        "SelectValue"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "separator",
+      "label": "Separator",
+      "registry": "/r/styles/base-nova/separator.json",
+      "parts": [
+        "Separator"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "sheet",
+      "label": "Sheet",
+      "registry": "/r/styles/base-nova/sheet.json",
+      "parts": [
+        "Sheet",
+        "SheetClose",
+        "SheetContent",
+        "SheetDescription",
+        "SheetFooter",
+        "SheetHeader",
+        "SheetTitle",
+        "SheetTrigger"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "sidebar",
+      "label": "Sidebar",
+      "registry": "/r/styles/base-nova/sidebar.json",
+      "parts": [
+        "Sidebar",
+        "SidebarContent",
+        "SidebarFooter",
+        "SidebarGroup",
+        "SidebarGroupAction",
+        "SidebarGroupContent",
+        "SidebarGroupLabel",
+        "SidebarHeader",
+        "SidebarInput",
+        "SidebarInset",
+        "SidebarMenu",
+        "SidebarMenuAction",
+        "SidebarMenuBadge",
+        "SidebarMenuButton",
+        "SidebarMenuItem",
+        "SidebarMenuSkeleton",
+        "SidebarMenuSub",
+        "SidebarMenuSubButton",
+        "SidebarMenuSubItem",
+        "SidebarProvider",
+        "SidebarRail",
+        "SidebarSeparator",
+        "SidebarTrigger"
+      ],
+      "variants": {
+        "size": [
+          "default",
+          "lg",
+          "sm"
+        ],
+        "variant": [
+          "default",
+          "outline"
+        ]
+      }
+    },
+    {
+      "slug": "skeleton",
+      "label": "Skeleton",
+      "registry": "/r/styles/base-nova/skeleton.json",
+      "parts": [
+        "Skeleton"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "slider",
+      "label": "Slider",
+      "registry": "/r/styles/base-nova/slider.json",
+      "parts": [
+        "Slider"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "spinner",
+      "label": "Spinner",
+      "registry": "/r/styles/base-nova/spinner.json",
+      "parts": [
+        "Spinner"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "switch",
+      "label": "Switch",
+      "registry": "/r/styles/base-nova/switch.json",
+      "parts": [
+        "Switch"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "table",
+      "label": "Table",
+      "registry": "/r/styles/base-nova/table.json",
+      "parts": [
+        "Table",
+        "TableBody",
+        "TableCaption",
+        "TableCell",
+        "TableFooter",
+        "TableHead",
+        "TableHeader",
+        "TableRow"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "tabs",
+      "label": "Tabs",
+      "registry": "/r/styles/base-nova/tabs.json",
+      "parts": [
+        "Tabs",
+        "TabsContent",
+        "TabsList",
+        "TabsTrigger"
+      ],
+      "variants": {
+        "variant": [
+          "default",
+          "line"
+        ]
+      }
+    },
+    {
+      "slug": "textarea",
+      "label": "Textarea",
+      "registry": "/r/styles/base-nova/textarea.json",
+      "parts": [
+        "Textarea"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "toast",
+      "label": "Toast",
+      "registry": "/r/styles/base-nova/toast.json",
+      "parts": [
+        "Toast",
+        "ToastAction",
+        "ToastClose",
+        "ToastContent",
+        "ToastDescription",
+        "ToastPortal",
+        "ToastProvider",
+        "ToastTitle",
+        "ToastViewport",
+        "Toaster"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "toggle",
+      "label": "Toggle",
+      "registry": "/r/styles/base-nova/toggle.json",
+      "parts": [
+        "Toggle"
+      ],
+      "variants": {
+        "size": [
+          "default",
+          "lg",
+          "sm"
+        ],
+        "variant": [
+          "default",
+          "outline"
+        ]
+      }
+    },
+    {
+      "slug": "toggle-group",
+      "label": "Toggle Group",
+      "registry": "/r/styles/base-nova/toggle-group.json",
+      "parts": [
+        "ToggleGroup",
+        "ToggleGroupItem"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "tooltip",
+      "label": "Tooltip",
+      "registry": "/r/styles/base-nova/tooltip.json",
+      "parts": [
+        "Tooltip",
+        "TooltipContent",
+        "TooltipProvider",
+        "TooltipTrigger"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "trace",
+      "label": "Trace",
+      "registry": "/r/styles/base-nova/trace.json",
+      "parts": [
+        "Trace",
+        "TraceCollapsible",
+        "TraceCollapsibleContent",
+        "TraceCollapsibleTrigger",
+        "TraceDescription",
+        "TraceIcon",
+        "TraceLine",
+        "TraceTitle"
+      ],
+      "variants": {}
+    },
+    {
+      "slug": "typography",
+      "label": "Typography",
+      "registry": null,
+      "parts": [],
+      "variants": {}
+    }
+  ]
+}

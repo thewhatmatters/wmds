@@ -1,0 +1,22 @@
+{
+  "$comment": "Projects the usage audit scans. \"preview\": true marks a project that renders patterns to look at them (a gallery or preview harness): where a pattern appears there is listed, but it is not counted as a copy. Paths may start with ~. A flag --project <path> (repeatable) replaces this list; --no-discover skips the search under discover.roots.",
+  "packageNames": ["@thewhatmatters/wmds", "@whatmatters/wmds"],
+  "patternsRepo": "~/Development/wmds-patterns",
+  "projects": [
+    { "name": "pitchkit", "path": "~/Development/pitchkit" },
+    { "name": "pds", "path": "~/Development/Prive/pds" },
+    { "name": "cami-lp", "path": "~/Development/Prive/cami-lp" },
+    { "name": "tm-app", "path": "~/Development/Prive/tm-app" },
+    { "name": "tm-landing", "path": "~/Development/Prive/tm-landing" },
+    { "name": "whatmatters", "path": "~/Development/whatmatters" },
+    { "name": "wmds-patterns", "path": "~/Development/wmds-patterns", "kind": "patterns" },
+    { "name": "randy-digital-lab", "path": "~/Development/randy-digital-lab" },
+    { "name": "wmds-previews", "path": "~/Development/wmds-previews", "preview": true }
+  ],
+  "discover": {
+    "roots": ["~/Development"],
+    "maxDepth": 4,
+    "skipDirs": ["node_modules", ".git", ".next", "dist", "build", "out", "coverage", ".turbo", ".vercel", "storybook-static"]
+  },
+  "exclude": {}
+}
