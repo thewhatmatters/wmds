@@ -1,5 +1,5 @@
 import { AxisBottom, AxisLeft } from "@visx/axis";
-import { curveMonotoneX } from "@visx/curve";
+import { curveLinear, curveMonotoneX } from "@visx/curve";
 import { localPoint } from "@visx/event";
 import { GridColumns, GridRows } from "@visx/grid";
 import { LinearGradient } from "@visx/gradient";
@@ -13,6 +13,7 @@ import { useTooltip, useTooltipInPortal } from "@visx/tooltip";
 import { motion, useReducedMotion } from "motion/react";
 import {
   useCallback,
+  useEffect,
   useId,
   useLayoutEffect,
   useMemo,
@@ -40,6 +41,7 @@ import {
 import {
   ChartCartesianProvider,
   useChartCartesian,
+  type ChartCartesianCurve,
   type ChartCartesianPoint,
   type ChartCartesianTooltipDatum,
 } from "./chartCartesianContext";
@@ -82,7 +84,15 @@ import {
 
 export type { ChartCartesianAnimate } from "./chartCartesianMotion";
 
-export type { ChartCartesianPoint } from "./chartCartesianContext";
+/** Every `curve` value — `monotone` (default) and `linear`. */
+export const chartCartesianCurves = ["monotone", "linear"] as const satisfies readonly ChartCartesianCurve[];
+
+const cartesianCurveFactories = {
+  monotone: curveMonotoneX,
+  linear: curveLinear,
+} as const;
+
+export type { ChartCartesianCurve, ChartCartesianPoint } from "./chartCartesianContext";
 export type {
   ChartCartesianDefinedSegment,
   ChartCartesianGapBand,
@@ -156,6 +166,11 @@ export interface ChartCartesianProps {
    * Pass the points' own dates (`data.map((point) => point.date)`) to label every point, first and last included.
    */
   xTickValues?: Date[];
+  /**
+   * How every line and area joins its points: `"monotone"` (default — a smooth curve that never overshoots a value)
+   * or `"linear"` (straight segments — small whole-number counts, where a curve would suggest values in between).
+   */
+  curve?: ChartCartesianCurve;
   className?: ChartCartesianLayoutClassName;
   children?: ReactNode;
 }
@@ -183,6 +198,7 @@ function ChartCartesianInner({
   yDomain,
   xTickFormat,
   xTickValues,
+  curve,
   children,
   TooltipInPortal,
 }: ChartCartesianProps & {
@@ -272,10 +288,12 @@ function ChartCartesianInner({
       yTickFormat,
       xTickFormat,
       xTickValues,
+      curve: curve ?? "monotone",
       noDataLabel: noDataResolved.label,
       gapBands,
     }),
     [
+      curve,
       TooltipInPortal,
       animateEnter,
       verticalGrid,
@@ -352,6 +370,7 @@ export function ChartCartesian({
   yDomain,
   xTickFormat,
   xTickValues,
+  curve = "monotone",
   className,
   children,
   "aria-label": ariaLabel = "Time series chart",
@@ -387,6 +406,7 @@ export function ChartCartesian({
               yDomain={yDomain}
               xTickFormat={xTickFormat}
               xTickValues={xTickValues}
+              curve={curve}
               TooltipInPortal={TooltipInPortal}
             >
               {children}
@@ -580,9 +600,10 @@ function ChartCartesianNoDataPills() {
 }
 
 export function ChartCartesianAreaSeries() {
-  const { data, config, seriesKeys, xScale, yScale, xAccessor, yAccessor, variant, animateEnter } =
+  const { data, config, seriesKeys, xScale, yScale, xAccessor, yAccessor, variant, animateEnter, curve } =
     useChartCartesian();
   const areaPreset = chartAreaPresets[variant];
+  const curveFactory = cartesianCurveFactories[curve];
   const chartUid = useId().replace(/:/g, "");
 
   return (
@@ -604,7 +625,7 @@ export function ChartCartesianAreaSeries() {
               strokeWidth={areaPreset.strokeWidth}
               strokeDasharray={chartReferenceDashArray}
               strokeLinecap="butt"
-              curve={curveMonotoneX}
+              curve={curveFactory}
               data-series-variant="reference"
             />
           );
@@ -632,7 +653,7 @@ export function ChartCartesianAreaSeries() {
             .defined(seriesDefined)
             .x((point) => xScale(xAccessor(point)) ?? 0)
             .y((point) => yScale(yAccessor(point, key)) ?? 0)
-            .curve(curveMonotoneX)(data) ?? "";
+            .curve(curveFactory)(data) ?? "";
 
         return (
           <Group key={key}>
@@ -658,7 +679,7 @@ export function ChartCartesianAreaSeries() {
                   yScale={yScale}
                   fill={`url(#${gradientId})`}
                   stroke="transparent"
-                  curve={curveMonotoneX}
+                  curve={curveFactory}
                 />
               </motion.g>
             ) : (
@@ -670,7 +691,7 @@ export function ChartCartesianAreaSeries() {
                 yScale={yScale}
                 fill={`url(#${gradientId})`}
                 stroke="transparent"
-                curve={curveMonotoneX}
+                curve={curveFactory}
               />
             )}
             {animateEnter ? (
@@ -691,7 +712,7 @@ export function ChartCartesianAreaSeries() {
                 y={(point) => yScale(yAccessor(point, key)) ?? 0}
                 stroke={color}
                 strokeWidth={areaPreset.strokeWidth}
-                curve={curveMonotoneX}
+                curve={curveFactory}
               />
             )}
           </Group>
@@ -727,6 +748,13 @@ function nearestPointIndexByPixelX(
   return bestIndex;
 }
 
+/** After a touch, the mouse events a browser emulates for the tap are ignored for this long. */
+const TOUCH_COMPAT_MOUSE_MS = 800;
+
+function isCompatMouse(event: PointerEvent<SVGRectElement>, lastTouch: number): boolean {
+  return event.pointerType === "mouse" && event.timeStamp - lastTouch < TOUCH_COMPAT_MOUSE_MS;
+}
+
 /** Estimated tooltip width for horizontal flip before paint (min-w-[8rem] + labels). */
 const TOOLTIP_FLIP_EST_WIDTH = 176;
 const TOOLTIP_CONTAINER_PAD = 8;
@@ -734,24 +762,22 @@ const TOOLTIP_CONTAINER_PAD = 8;
 const TOOLTIP_ANCHOR_GAP = 4;
 
 
-/** Pixel Y of the topmost series value at a point — tooltip anchors to the line stack. */
+/**
+ * Pixel Y the tooltip anchors to — the topmost plotted value at the point; the middle of the plot on a point with
+ * no plotted value (a gap day whose rows are all `missingLabel` text).
+ */
 function resolveTooltipAnchorY(
   point: ChartCartesianPoint,
   seriesKeys: string[],
   yScale: (value: number) => number,
   yAccessor: (point: ChartCartesianPoint, key: string) => number,
+  innerHeight: number,
 ): number {
   const definedKeys = seriesKeys.filter((key) => isChartCartesianSeriesDefined(point, key, yAccessor));
-  const keys = definedKeys.length > 0 ? definedKeys : seriesKeys;
-  return Math.min(...keys.map((key) => yScale(yAccessor(point, key))));
-}
-
-function pointHasPlottableSeries(
-  point: ChartCartesianPoint,
-  seriesKeys: string[],
-  yAccessor: (point: ChartCartesianPoint, key: string) => number,
-): boolean {
-  return seriesKeys.some((key) => isChartCartesianSeriesDefined(point, key, yAccessor));
+  if (definedKeys.length === 0) {
+    return innerHeight / 2;
+  }
+  return Math.min(...definedKeys.map((key) => yScale(yAccessor(point, key))));
 }
 
 export function ChartCartesianTooltipLayer() {
@@ -775,17 +801,25 @@ export function ChartCartesianTooltipLayer() {
     useTooltip<ChartCartesianTooltipDatum>();
 
   const lastSnapIndexRef = useRef<number | null>(null);
+  const hitRectRef = useRef<SVGRectElement>(null);
+  /** Opened by a touch or a pen — it stays after the finger lifts, until a press outside or a scroll. */
+  const [pinned, setPinned] = useState(false);
+  /** Time of the last touch / pen event — the mouse events a browser fires after a tap are ignored for a moment. */
+  const lastTouchRef = useRef(Number.NEGATIVE_INFINITY);
+
 
   /** Cover y-axis label gutter so the first/last points are reachable at the plot rim. */
   const pointerGutterLeft = margin.left;
   const pointerGutterRight = 12;
 
-  const handlePointerLeave = useCallback(() => {
+  const close = useCallback(() => {
     lastSnapIndexRef.current = null;
+    setPinned(false);
     hideTooltip();
   }, [hideTooltip]);
 
-  const handlePointerMove = useCallback(
+  /** Snap to the point nearest the pointer and open the tooltip there — or close it on a point with no rows. */
+  const showAtPointer = useCallback(
     (event: PointerEvent<SVGRectElement>) => {
       const point = localPoint(event);
       if (point == null) {
@@ -799,20 +833,22 @@ export function ChartCartesianTooltipLayer() {
         return;
       }
 
-      if (!pointHasPlottableSeries(data[index]!, seriesKeys, yAccessor)) {
+      if (lastSnapIndexRef.current === index) {
+        return;
+      }
+
+      const datum = data[index]!;
+      const hasRows =
+        chartCartesianTooltipItems({ point: datum, config, seriesKeys, yAccessor, periodKind }).length > 0;
+      if (!hasRows) {
         lastSnapIndexRef.current = null;
         hideTooltip();
         return;
       }
 
-      if (lastSnapIndexRef.current === index) {
-        return;
-      }
-
       lastSnapIndexRef.current = index;
-      const datum = data[index]!;
       const x = xScale(xAccessor(datum)) ?? 0;
-      const anchorY = resolveTooltipAnchorY(datum, seriesKeys, yScale, yAccessor);
+      const anchorY = resolveTooltipAnchorY(datum, seriesKeys, yScale, yAccessor, innerHeight);
       showTooltip({
         tooltipData: { point: datum, index },
         tooltipLeft: margin.left + x,
@@ -820,10 +856,13 @@ export function ChartCartesianTooltipLayer() {
       });
     },
     [
+      config,
       data,
       hideTooltip,
+      innerHeight,
       margin.left,
       margin.top,
+      periodKind,
       pointerGutterLeft,
       seriesKeys,
       showTooltip,
@@ -833,6 +872,71 @@ export function ChartCartesianTooltipLayer() {
       yScale,
     ],
   );
+
+  const handlePointerMove = useCallback(
+    (event: PointerEvent<SVGRectElement>) => {
+      if (event.pointerType !== "mouse") {
+        lastTouchRef.current = event.timeStamp;
+      } else if (isCompatMouse(event, lastTouchRef.current)) {
+        return;
+      }
+      showAtPointer(event);
+    },
+    [showAtPointer],
+  );
+
+  /** A touch or pen press opens the tooltip at once (no hover comes first) and pins it. */
+  const handlePointerDown = useCallback(
+    (event: PointerEvent<SVGRectElement>) => {
+      if (event.pointerType === "mouse") {
+        return;
+      }
+      lastTouchRef.current = event.timeStamp;
+      // A touch implicitly captures the pointer to the rect; release it so a drag past the plot edge ends cleanly.
+      if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+      setPinned(true);
+      showAtPointer(event);
+    },
+    [showAtPointer],
+  );
+
+  /** A mouse leaving closes; a lifted finger leaves the pinned tooltip in place. */
+  const handlePointerLeave = useCallback(
+    (event: PointerEvent<SVGRectElement>) => {
+      if (event.pointerType !== "mouse") {
+        lastTouchRef.current = event.timeStamp;
+        return;
+      }
+      if (isCompatMouse(event, lastTouchRef.current)) {
+        return;
+      }
+      close();
+    },
+    [close],
+  );
+
+  // A pinned tooltip closes on a press anywhere outside the plot, or when the page (or any scroller) scrolls —
+  // including the vertical pan the plot leaves to the browser (`touch-action: pan-y`).
+  useEffect(() => {
+    if (!pinned) {
+      return;
+    }
+    const onPointerDown = (event: globalThis.PointerEvent) => {
+      if (event.target instanceof Node && hitRectRef.current?.contains(event.target)) {
+        return;
+      }
+      close();
+    };
+    const onScroll = () => close();
+    document.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("scroll", onScroll, { capture: true });
+    };
+  }, [close, pinned]);
 
   const tooltipItems =
     tooltipData != null
@@ -848,7 +952,7 @@ export function ChartCartesianTooltipLayer() {
   const crosshairX = tooltipData != null ? xScale(xAccessor(tooltipData.point)) ?? 0 : null;
   const anchorY =
     tooltipData != null
-      ? resolveTooltipAnchorY(tooltipData.point, seriesKeys, yScale, yAccessor)
+      ? resolveTooltipAnchorY(tooltipData.point, seriesKeys, yScale, yAccessor, innerHeight)
       : null;
 
   /** Stable while snapped to one index — avoids flip thrash at thresholds. */
@@ -896,13 +1000,16 @@ export function ChartCartesianTooltipLayer() {
   return (
     <>
       <rect
+        ref={hitRectRef}
         x={-pointerGutterLeft}
         y={0}
         width={innerWidth + pointerGutterLeft + pointerGutterRight}
         height={innerHeight}
         fill="transparent"
+        onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
+        onPointerCancel={close}
       />
       {tooltipOpen && crosshairX != null ? (
         <line

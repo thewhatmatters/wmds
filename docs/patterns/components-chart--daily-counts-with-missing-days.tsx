@@ -1,0 +1,55 @@
+// @thewhatmatters/wmds@0.6.3 · Pattern — daily counts with missing days
+// Storybook: Components/Chart → Pattern — daily counts with missing days (?path=/story/components-chart--daily-counts-with-missing-days)
+// Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
+
+import {
+  Card,
+  Chart,
+  cardLayoutBodyOccupantInsetXClasses,
+  cardLayoutBodyOccupantPadYClasses,
+  cardLayoutBodyOccupantWellClasses,
+  cardTitleClasses,
+  chartSeriesColor,
+  type ChartCartesianPoint,
+  type ChartSeriesConfig,
+} from "@thewhatmatters/wmds";
+
+/** The last day the source has reported; later days are still pending. */
+const reportedThrough = new Date(2026, 11, 12);
+
+const data: ChartCartesianPoint[] = [3, 5, 2, 4, null, null, 6, 3, 1, 4, 5, 2, null, null].map(
+  (newFollowers, index) => ({ date: new Date(2026, 11, 1 + index), newFollowers }),
+);
+
+const config: ChartSeriesConfig = {
+  newFollowers: {
+    label: "New followers",
+    color: chartSeriesColor(0),
+    missingLabel: (point) => (point.date > reportedThrough ? "Not reported yet" : "No data"),
+  },
+};
+
+export function DailyCounts() {
+  return (
+    <Card variant="outlined" bodyTerminal className="w-full max-w-3xl">
+      <Card.Header start={<h2 className={cardTitleClasses}>New followers per day</h2>} />
+      <Card.Body>
+        <div
+          className={`flex flex-col gap-3 ${cardLayoutBodyOccupantPadYClasses} ${cardLayoutBodyOccupantWellClasses} ${cardLayoutBodyOccupantInsetXClasses}`}
+        >
+          <Chart.Cartesian
+            data={data}
+            config={config}
+            seriesKeys={["newFollowers"]}
+            periodKind="month"
+            curve="linear"
+            noData={{ ranges: [{ start: new Date(2026, 11, 5), end: new Date(2026, 11, 6) }] }}
+            minHeight={240}
+            animate="none"
+            aria-label="New followers per day, Dec 1 to Dec 14. No data for Dec 5 and Dec 6; Dec 13 and Dec 14 are not reported yet."
+          />
+        </div>
+      </Card.Body>
+    </Card>
+  );
+}

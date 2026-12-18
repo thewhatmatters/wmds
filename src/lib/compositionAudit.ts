@@ -223,6 +223,11 @@ export const compositionShellExceptions: CompositionShellException[] = [
     reason: "Chart.Heatmap owns visx-composed SVG cells and categorical labels — ADR-0015.",
   },
   {
+    file: "components/organisms/Chart/ChartReferenceDash.tsx",
+    ruleId: "inline-svg",
+    reason: "The reference series key draws the plotted dash (SVG stroke + dasharray) for Chart.Legend and the Cartesian tooltip — ADR-0015.",
+  },
+  {
     file: "components/organisms/Chart/ChartUnitGrid.tsx",
     ruleId: "inline-svg",
     reason: "Chart.UnitGrid owns visx-composed SVG unit marks — ADR-0015.",

@@ -607,6 +607,30 @@ export const chartSeriesVariants = ["default", "reference"] as const;
 
 export type ChartSeriesVariant = (typeof chartSeriesVariants)[number];
 
+/** A Cartesian point as `missingLabel` sees it — the same shape as `ChartCartesianPoint`. */
+export type ChartSeriesMissingLabelPoint = {
+  date: Date;
+  [seriesKey: string]: Date | number | null | undefined;
+};
+
+/**
+ * Tooltip text for a missing value: one string for every missing point, or a function of the point and the series
+ * key returning the text, or `null` / `undefined` for no row at that point.
+ */
+export type ChartSeriesMissingLabel =
+  | string
+  | ((point: ChartSeriesMissingLabelPoint, key: string) => string | null | undefined);
+
+/** The tooltip text for a missing value at `point`, or `null` when the row drops. */
+export function chartResolveMissingLabel(
+  missingLabel: ChartSeriesMissingLabel | undefined,
+  point: ChartSeriesMissingLabelPoint,
+  key: string,
+): string | null {
+  const label = typeof missingLabel === "function" ? missingLabel(point, key) : missingLabel;
+  return label == null || label === "" ? null : label;
+}
+
 /** One series entry — shared by tooltip, legend, and Area marks. */
 export type ChartSeriesConfigEntry = {
   label: string;
@@ -620,9 +644,10 @@ export type ChartSeriesConfigEntry = {
   dateKey?: string;
   /**
    * Tooltip text in place of a missing (`null`) value, such as "Not reported yet". Without it a missing value drops
-   * the row. Cartesian only.
+   * the row. A function decides per point — "Not reported yet" on a pending day, "No data" on a real gap — and
+   * returns `null` / `undefined` to drop the row at that point. Cartesian only.
    */
-  missingLabel?: string;
+  missingLabel?: ChartSeriesMissingLabel;
   /** Tabular legend — mono value, already formatted ("1,569"). */
   value?: string;
   /** Tabular legend — whole percent ("46%"). */

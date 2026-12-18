@@ -458,6 +458,7 @@ export {
   ChartCartesianGrid,
   ChartCartesianNoData,
   ChartCartesianTooltipLayer,
+  chartCartesianCurves,
   chartCartesianDefinedSegments,
   chartCartesianGapBands,
   chartCartesianGapRuns,
@@ -470,6 +471,7 @@ export {
   resolveChartCartesianYDomain,
 } from "./ChartCartesian";
 export type {
+  ChartCartesianCurve,
   ChartCartesianDefinedSegment,
   ChartCartesianGapBand,
   ChartCartesianGapMode,

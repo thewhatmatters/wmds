@@ -7,11 +7,11 @@ import {
   type ChartSeriesConfigEntry,
 } from "../../../lib/chartTheme";
 import { cn } from "../../../lib/cn";
+import { ChartReferenceDash } from "./ChartReferenceDash";
 import {
   chartLegendClasses,
   chartLegendItemClasses,
   chartLegendLabelClasses,
-  chartLegendReferenceSwatchClasses,
   chartLegendSwatchClasses,
   chartLegendTabularClasses,
   chartLegendTabularDeltaClasses,
@@ -48,12 +48,7 @@ function deltaClass(delta: ChartSeriesConfigDelta | undefined): string {
 function ChartLegendSwatch({ entry }: { entry: ChartSeriesConfigEntry }) {
   if (isChartReferenceSeries(entry)) {
     return (
-      <span
-        className={chartLegendReferenceSwatchClasses}
-        style={{ color: chartSeriesDisplayColor(entry) }}
-        data-series-variant="reference"
-        aria-hidden
-      />
+      <ChartReferenceDash color={chartSeriesDisplayColor(entry)} data-series-variant="reference" />
     );
   }
 

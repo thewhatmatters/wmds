@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type HTMLAttributes } from "react";
 import type { ChartTooltipIndicator, ChartTooltipItem } from "../../../lib/chartTheme";
 import { cn } from "../../../lib/cn";
+import { ChartReferenceDash } from "./ChartReferenceDash";
 import {
   chartTooltipIndicatorClasses,
   chartTooltipIndicatorSlotClasses,
@@ -11,7 +12,6 @@ import {
   chartTooltipLabelClasses,
   chartTooltipListClasses,
   chartTooltipNameClasses,
-  chartTooltipReferenceIndicatorClasses,
   chartTooltipPanelClasses,
   chartTooltipRowBodyClasses,
   chartTooltipMissingValueClasses,
@@ -34,7 +34,7 @@ export interface ChartTooltipContentProps extends HTMLAttributes<HTMLDivElement>
 
 /**
  * Tooltip panel rows — shadcn Chart parity on WMDS tokens (ADR-0015).
- * Series name left; tabular mono value right (`justify-between`).
+ * Series name left; sans value right in tabular figures (`justify-between`).
  */
 export function ChartTooltipContent({
   label,
@@ -73,11 +73,7 @@ export function ChartTooltipContent({
         {items.map((item) => {
           const itemIndicator = item.indicator ?? indicator;
           const mark = hideIndicator ? null : item.indicator === "dashed" ? (
-            <span
-              className={chartTooltipReferenceIndicatorClasses}
-              style={{ color: item.color }}
-              aria-hidden
-            />
+            <ChartReferenceDash color={item.color} />
           ) : (
             <span
               className={chartTooltipIndicatorClasses(itemIndicator)}

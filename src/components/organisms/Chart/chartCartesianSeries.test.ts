@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   chartReferenceSeriesEntry,
+  chartResolveMissingLabel,
   chartSeriesConfigFromKeys,
   chartSeriesDisplayColor,
   chartTooltipItemsFromConfig,
@@ -110,6 +111,43 @@ describe("chartCartesianTooltipItems", () => {
         (item) => item.key,
       ),
     ).toEqual(["previous"]);
+  });
+
+  it("takes missingLabel as a function of the point: its text per day, or no row for null", () => {
+    const reportedThrough = new Date(2026, 10, 20);
+    const byDay: ChartSeriesConfig = {
+      reach: {
+        ...config.reach!,
+        missingLabel: (point, key) => {
+          expect(key).toBe("reach");
+          if (point.skip === 1) return null;
+          return point.date > reportedThrough ? "Not reported yet" : "No data";
+        },
+      },
+    };
+    const rows = (point: ChartCartesianPoint) =>
+      chartCartesianTooltipItems({ point, config: byDay, seriesKeys: ["reach"], yAccessor });
+
+    expect(rows({ date: new Date(2026, 10, 19), reach: null })).toMatchObject([
+      { key: "reach", value: "No data", missing: true },
+    ]);
+    expect(rows({ date: new Date(2026, 10, 21), reach: null })).toMatchObject([
+      { key: "reach", value: "Not reported yet", missing: true },
+    ]);
+    expect(rows({ date: new Date(2026, 10, 19), reach: null, skip: 1 })).toEqual([]);
+    // A defined value never asks for a label.
+    expect(rows({ date: new Date(2026, 10, 21), reach: 12 })).toMatchObject([{ value: "12" }]);
+    expect(rows({ date: new Date(2026, 10, 21), reach: 12 })[0]!.missing).toBeUndefined();
+  });
+
+  it("resolves a missing label from a string, a function, or nothing", () => {
+    const point = { date, reach: null };
+    expect(chartResolveMissingLabel("Pending", point, "reach")).toBe("Pending");
+    expect(chartResolveMissingLabel(() => "No data", point, "reach")).toBe("No data");
+    expect(chartResolveMissingLabel(() => undefined, point, "reach")).toBeNull();
+    expect(chartResolveMissingLabel(() => null, point, "reach")).toBeNull();
+    expect(chartResolveMissingLabel("", point, "reach")).toBeNull();
+    expect(chartResolveMissingLabel(undefined, point, "reach")).toBeNull();
   });
 
   it("matches chartTooltipItemsFromConfig for charts without the new fields", () => {

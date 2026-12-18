@@ -1,5 +1,6 @@
 import {
   chartFormatTooltipLabel,
+  chartResolveMissingLabel,
   chartFormatTooltipValue,
   chartSeriesDisplayColor,
   isChartReferenceSeries,
@@ -45,8 +46,8 @@ export function chartCartesianSeriesDate(
 }
 
 /**
- * Tooltip rows at one point. A defined value shows formatted; a missing value shows the entry's `missingLabel`
- * (row marked `missing`) or drops the row without one. A `dateKey` adds the series' own date as `detail`.
+ * Tooltip rows at one point. A defined value shows formatted; a missing value shows the entry's `missingLabel` —
+ * the string, or what the function returns for this point (row marked `missing`) — or drops the row without one. A `dateKey` adds the series' own date as `detail`.
  * Reference rows come last, with the dashed mark and the muted colour.
  */
 export function chartCartesianTooltipItems({
@@ -71,7 +72,8 @@ export function chartCartesianTooltipItems({
     }
 
     const defined = isChartCartesianSeriesDefined(point, key, yAccessor);
-    if (!defined && entry.missingLabel == null) {
+    const missingLabel = defined ? null : chartResolveMissingLabel(entry.missingLabel, point, key);
+    if (!defined && missingLabel == null) {
       continue;
     }
 
@@ -82,7 +84,7 @@ export function chartCartesianTooltipItems({
       key,
       label: entry.label,
       color: chartSeriesDisplayColor(entry),
-      value: defined ? chartFormatTooltipValue(yAccessor(point, key)) : entry.missingLabel!,
+      value: defined ? chartFormatTooltipValue(yAccessor(point, key)) : missingLabel!,
       ...(reference ? { indicator: "dashed" as const } : {}),
       ...(date != null ? { detail: chartFormatTooltipLabel(date, periodKind) } : {}),
       ...(defined ? {} : { missing: true }),
@@ -108,3 +110,4 @@ export function chartTooltipClampShift(start: number, width: number, min: number
   }
   return 0;
 }
+

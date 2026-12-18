@@ -8,6 +8,9 @@ import type {
 } from "../../../lib/chartTheme";
 import type { ChartCartesianGapBand } from "./chartCartesianGaps";
 
+/** How lines join their points — `monotone` (default, smooth without overshoot) or `linear` (straight segments). */
+export type ChartCartesianCurve = "monotone" | "linear";
+
 export type ChartCartesianPoint = {
   date: Date;
   [seriesKey: string]: Date | number | null | undefined;
@@ -38,6 +41,8 @@ export type ChartCartesianContextValue = {
   animateEnter: boolean;
   /** Horizontal grid always; vertical dashed columns at x-axis ticks when true. */
   verticalGrid: boolean;
+  /** How lines and areas join their points. */
+  curve: ChartCartesianCurve;
   /** Y-axis tick formatter — defaults to chartFormatAxisValue. */
   yTickFormat?: (value: number) => string;
   /** X-axis tick formatter — defaults to chartFormatAxisDateLabel. */
