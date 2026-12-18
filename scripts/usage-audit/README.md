@@ -66,9 +66,9 @@ wmds-patterns' patterns are read from the same commit as its project row, so the
 - per file and export: `imports` (import specifiers), `jsx` (elements, `<Card.Header>` included), `refs` (other references to the binding); per part, the JSX elements;
 - deprecated props passed on a WMDS element.
 
-A component counts once per file however many of its exports the file uses. **Last touched** is the latest commit date (`git log -1`) of a file that uses it, per project; `null` for a file git has never committed.
+A name counts only when that file imports it from the package (directly or through a hub): a local or third-party component of the same name, a comment or a string doesn't. A component counts once per file however many of its exports the file uses. **Last touched** is the latest commit date (`git log -1`) of a file that uses it, per project; `null` for a file git has never committed.
 
-**Patterns.** One per `patterns/<type>/<variant>/` in wmds-patterns, named by its `<Name>.tsx`. A project outside wmds-patterns uses a pattern when a file carries the Copy code header (`WMDS pattern: <type>/<variant>`), defines a function, const or class with the pattern's name, or renders it as JSX. The patterns' own WMDS components come from scanning wmds-patterns.
+**Patterns.** One per `patterns/<type>/<variant>/` in wmds-patterns, named by its `<Name>.tsx`. A project marked `"preview": true` in `config.json` (a gallery or preview harness, such as wmds-previews) renders patterns to look at them: where a pattern appears there is listed (`previews` in its usage row, "preview only" on the page) but isn't a copy. Any other project outside wmds-patterns uses a pattern when a file carries the Copy code header (`WMDS pattern: <type>/<variant>`), defines a function, const or class with the pattern's name, or renders it as JSX. The patterns' own WMDS components come from scanning wmds-patterns.
 
 **Flags** (each has a stable `id`, which `proposals.json` keys on):
 
@@ -81,6 +81,8 @@ A component counts once per file however many of its exports the file uses. **La
 | `used-once` | `used-once:<kind>:<name>` | Exactly one file across all projects. |
 
 **shadcn.** The list is read from `https://ui.shadcn.com/docs/components` at run time; parts (exported names) and variants (`cva` `variants`) from each component's public registry item (`/r/styles/base-nova/<slug>.json`, then `new-york-v4`). If the list can't be fetched the snapshot is used and the JSON says so. Every WMDS name the section cites must resolve to a component row, a declared part (`DropdownMenu` → `Dropdown.Menu`) or another export of a component's module (`AlertDialog` → Dialog, `ChipFilterGroup` → Chip); the report links each to its row, and the audit stops with an error on a name that resolves to none (a stale alias). Match: `yes` (a WMDS component or export with the same name), `different name` (same word in other casing, or an alias in `shadcn-aliases.json`), `partial` (an alias marked partial), `missing`. Parts are compared after stripping the component's own name (`CardHeader` ↔ `Card.Header`); variants compare each `cva` key with a WMDS prop of the same name or, failing that, the WMDS string-literal prop sharing the most values (`variant` ↔ `role` on Button).
+
+**Versions.** What a project resolves WMDS to comes from the lockfile of the nearest folder with a package.json that depends on WMDS (a repo can hold several apps with their own pins; they are listed as `wmdsPackages`). A git pin is labelled by its commit and the releases around it (`git 7515025b: after 0.5.0, released in 0.6.0`), because the lockfile carries the package.json `version` at that commit, which only moves at a release; a `file:` tarball names the file. **Version check** (`versionChecks`, and a section on the page): a component counted as used where that WMDS doesn't have it yet — for a git pin, its folder isn't in the pinned commit; otherwise its first release (`addedIn`) is newer than the resolved version. A note for a human: a false match or a pre-release build.
 
 ### What it doesn't see
 
@@ -100,13 +102,14 @@ Arrays are sorted (by name, id, slug or file) and object keys are written in a f
   generatedAt: ISO time, UTC,
   wmds: { package, version, root, branch, commit },
   projects: [{
-    name, path, kind: "app" | "patterns", source: "config" | "discovered", scanned,
+    name, path, kind: "app" | "patterns", preview, source: "config" | "discovered", scanned,
     scannedFrom: { mode: "remote" | "on-disk", ref, commit, commitDate, reason,
                    local: { branch, commit, behind, ahead } | null } | null,
     git: { branch | null, detached, defaultBranch, onDefaultBranch, commit, commitDate, modifiedFiles,
            } | null,                                    // the local checkout
     wmdsDependency: { name, range } | null,      // from package.json
-    wmdsInstalled: { version, from } | null,     // from package-lock.json or node_modules
+    wmdsInstalled: { version, from, commit, afterRelease?, firstRelease?, label } | null,  // lockfile or node_modules
+    wmdsPackages: [{ dir, installed }],          // apps inside the project with their own WMDS pin
     filesScanned, filesUsingWmds,
     reexportHubs: [{ file, names: string[] | "*" }],
     subpathImports: string[],                    // "/styles.css" etc. imported from JS
@@ -124,9 +127,11 @@ Arrays are sorted (by name, id, slug or file) and object keys are written in a f
   usage: [{                                       // one row per item, sorted by kind:name
     kind: "component" | "export" | "part" | "utility" | "pattern", name, component?,
     projects: { <project>: { files, imports, jsx, refs, lastTouched, fileList[] } },
+    previews?: { <preview project>: file[] },     // patterns only: shown, not copied
     totals: { projects, files, imports, jsx, refs }
   }],
   flags: [{ id, type, kind, items[], detail, score?, signals? }],
+  versionChecks: string[],                        // used where the resolved WMDS predates it
   heuristics: { nearDuplicate: { …thresholds }, notes[] },
   shadcn: {
     source: "live" | "snapshot", fetchedAt, url, snapshotDate,

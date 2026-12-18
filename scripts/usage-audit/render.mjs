@@ -147,7 +147,10 @@ export function renderHtml(data, { proposals = {}, tokensCss = "" } = {}) {
       meta?.components?.join(", ") || "—",
       { html: String(u.totals.projects), sort: u.totals.projects },
       { html: String(u.totals.files), sort: u.totals.files },
-      Object.entries(u.projects).map(([p, e]) => `${p} (${e.fileList.join(", ")})`).join("; ") || "—",
+      [
+        ...Object.entries(u.projects).map(([p, e]) => `${p} (${e.fileList.join(", ")})`),
+        ...Object.entries(u.previews ?? {}).map(([p, files]) => `preview only: ${p} (${files.join(", ")})`),
+      ].join("; ") || "—",
       { html: day(latest(u)), sort: latest(u) ?? "" },
     ];
   });
@@ -206,7 +209,7 @@ export function renderHtml(data, { proposals = {}, tokensCss = "" } = {}) {
     p.kind,
     scannedCell(p),
     localCell(p),
-    p.wmdsDependency ? `${p.wmdsDependency.name} ${p.wmdsDependency.range}${p.wmdsInstalled ? ` (resolves to ${p.wmdsInstalled.version})` : ""}` : "—",
+    `${p.wmdsDependency ? `${p.wmdsDependency.name} ${p.wmdsDependency.range}${p.wmdsInstalled ? ` (resolves to ${p.wmdsInstalled.label ?? p.wmdsInstalled.version})` : ""}` : "—"}${(p.wmdsPackages ?? []).length ? `. Apps inside with their own pin: ${p.wmdsPackages.map((x) => `${x.dir} ${x.installed?.label ?? "?"}`).join(", ")}` : ""}`,
     { html: String(p.filesScanned), sort: p.filesScanned },
     { html: String(p.filesUsingWmds), sort: p.filesUsingWmds },
     p.reexportHubs.length ? p.reexportHubs.map((h) => h.file).join(", ") : "—",
@@ -326,7 +329,7 @@ ${table({ id: "components-table", caption: "Component use by project", columns: 
 ${table({ id: "parts-table", caption: "Compound part use", columns: [{ label: "Part" }, { label: "Component" }, { label: "Files", numeric: true }, { label: "JSX", numeric: true }, { label: "Projects" }], rows: partRows })}
 
 <h2 id="patterns">Patterns</h2>
-<p>wmds-patterns patterns and the projects that copied one (Copy code header, a function named like the pattern, or JSX of it). The patterns repo itself is not counted as a use.</p>
+<p>wmds-patterns patterns and the projects that copied one (Copy code header, a function named like the pattern, or JSX of it). The patterns repo itself and preview projects (<code>"preview": true</code> in the config) don't count as a copy; a preview is listed as "preview only".</p>
 ${table({ id: "patterns-table", caption: "Pattern use", columns: [{ label: "Pattern" }, { label: "Status" }, { label: "WMDS components it uses" }, { label: "Projects", numeric: true }, { label: "Files", numeric: true }, { label: "Where" }, { label: "Last touched" }], rows: patternRows })}
 
 <h2 id="utilities">Utilities</h2>
@@ -344,6 +347,8 @@ ${table({ id: "shadcn-table", caption: "shadcn/ui components and their WMDS coun
 <h2 id="projects">Projects scanned</h2>
 <p>Each git project is read at its origin default branch after a fetch, not as it happens to be checked out; the local checkout column says how far it is from what was read.${onDisk.length ? ` <strong>Read on disk instead: ${onDisk.map((p) => `${esc(p.name)} (${esc(p.scannedFrom.reason)})`).join(", ")}.</strong>` : ""}</p>
 ${table({ id: "projects-table", caption: "Projects, the ref and commit read", filter: false, columns: [{ label: "Project" }, { label: "Kind" }, { label: "Read from" }, { label: "Local checkout" }, { label: "WMDS dependency" }, { label: "Files scanned", numeric: true }, { label: "Files using WMDS", numeric: true }, { label: "Re-export hubs" }], rows: projectRows })}
+<h3>Version check</h3>
+${(data.versionChecks ?? []).length ? `<p>Components counted as used in a project whose WMDS doesn't have them yet. A human should look: the import may be a false match, or the version label stale.</p><ul class="plain">${data.versionChecks.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : "<p>Every component counted as used exists in the WMDS that project resolves to (for a git pin, in the pinned commit).</p>"}
 ${data.notes.length ? `<ul class="plain">${data.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
 
 <h2 id="method">Method and limits</h2>

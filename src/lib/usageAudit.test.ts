@@ -61,6 +61,14 @@ interface SourceModule {
   resolveRemoteDefault: (repo: string) => { ref: string; commit: string; via: string } | null;
   prepareSource: (root: string, options?: { onDisk?: boolean; fetch?: boolean }) => Source;
 }
+interface VersionsModule {
+  pinnedCommit: (...specs: (string | null)[]) => string | null;
+  compareVersions: (a: string, b: string) => number;
+  versionMismatches: (input: unknown) => string[];
+}
+interface RollUpModule {
+  rollUp: (input: unknown) => { kind: string; name: string; totals: { files: number }; previews?: Record<string, string[]> }[];
+}
 interface RenderModule {
   renderHtml: (data: unknown, options?: { proposals?: Record<string, { proposal: string; reason: string }>; tokensCss?: string }) => string;
 }
@@ -94,6 +102,14 @@ write({
     `export const Hero = () => <Intro className={cn("a")} lead="Old prop" />;`,
   ].join("\n"),
   "lib/toast.ts": `export async function boot() {\n  const { Toaster } = await import("@thewhatmatters/wmds");\n  return Toaster;\n}\n`,
+  "app/local.tsx": [
+    `import { Popover } from "./ui/popover";`,
+    `import { StickyHeader } from "@acme/ui";`,
+    `// <Card> from WMDS would go here; "Popover" in a string does not count.`,
+    `export const Local = () => <Popover label="Card" />;`,
+    `export const Other = () => <StickyHeader />;`,
+  ].join("\n"),
+  "app/ui/popover.tsx": `export function Popover(props: { label: string }) { return <div>{props.label}</div>; }\n`,
   "sections/HeroSplit.tsx": `// WMDS pattern: hero/split (wmds-patterns)\nexport function HeroSplit() { return null; }\n`,
   "node_modules/pkg/index.tsx": `import { Card } from "@thewhatmatters/wmds";\nexport const X = <Card />;\n`,
   "other-worktree/.git": "gitdir: /elsewhere\n",
@@ -108,6 +124,11 @@ describe("usage audit scanner", async () => {
     patternNames: [{ id: "hero/split", name: "HeroSplit" }],
   });
   const file = (name: string) => result.usage.find((u) => u.file === name);
+
+  it("counts a name only when the file imports it from WMDS: a same-named local or third-party component is not WMDS", () => {
+    expect(file("app/local.tsx")).toBeUndefined();
+    expect(file("app/ui/popover.tsx")).toBeUndefined();
+  });
 
   it("skips node_modules and nested checkouts", () => {
     expect(result.usage.map((u) => u.file)).toEqual(["app/hero.tsx", "app/page.tsx", "components/wmds.ts", "lib/toast.ts"]);
@@ -257,6 +278,47 @@ describe("usage audit source: remote default branch, else on disk", async () => 
     git(app, "remote", "set-url", "origin", path.join(base, "gone"));
     expect(prepareSource(app)).toMatchObject({ mode: "on-disk", reason: "git fetch failed (offline or no access)" });
     expect(prepareSource(origin, { onDisk: true })).toMatchObject({ mode: "on-disk", reason: "--on-disk" });
+  });
+});
+
+describe("usage audit version check and previews", async () => {
+  const { pinnedCommit, compareVersions, versionMismatches } = await load<VersionsModule>("lib/versions.mjs");
+  const { rollUp } = await load<RollUpModule>("lib/analyze.mjs");
+
+  it("reads the commit of a git pin and compares release versions", () => {
+    expect(pinnedCommit("git+ssh://git@github.com/thewhatmatters/wmds.git#7515025b0beb9537d0a0f91b1d5dac6f732234e0")).toBe("7515025b0beb9537d0a0f91b1d5dac6f732234e0");
+    expect(pinnedCommit("https://registry.npmjs.org/@thewhatmatters/wmds/-/wmds-0.6.0.tgz", "0.6.0")).toBeNull();
+    expect(compareVersions("0.4.55", "0.4.9")).toBeGreaterThan(0);
+    expect(compareVersions("0.6.0", "0.6.0")).toBe(0);
+  });
+
+  it("notes a component used where the resolved WMDS predates it, for a human", () => {
+    const inventory = { components: [{ name: "Popover", tier: "organism", addedIn: "0.6.0" }, { name: "Card", tier: "molecule", addedIn: null }] };
+    const usage = [
+      { kind: "component", name: "Popover", projects: { app: { fileList: ["share.tsx"] } } },
+      { kind: "component", name: "Card", projects: { app: { fileList: ["card.tsx"] } } },
+    ];
+    const projects = [{ name: "app", packageFor: () => ({ dir: ".", installed: { version: "0.5.0", commit: null, label: "0.5.0" } }) }];
+    expect(versionMismatches({ projects, inventory, usage, wmdsRoot: scripts })).toEqual([
+      "app: Popover is counted as used in share.tsx, but the project resolves WMDS 0.5.0 and Popover first shipped in 0.6.0. Check the import or the version.",
+    ]);
+  });
+
+  it("lists a pattern shown in a preview project without counting it as a copy", () => {
+    const scan = (patternFiles: unknown) => ({ usage: [], patternFiles });
+    const hit = { patterns: [{ id: "hero/split", copy: true, jsx: 1 }] };
+    const usage = rollUp({
+      inventory: { components: [], utilities: [], exportIndex: {} },
+      patterns: [{ id: "hero/split" }],
+      projects: [
+        { name: "previews", kind: "app", preview: true, scan: scan([{ file: "a.jsx", ...hit }]) },
+        { name: "site", kind: "app", preview: false, scan: scan([{ file: "hero.tsx", ...hit }]) },
+      ],
+    });
+    const item = usage.find((u) => u.kind === "pattern");
+    expect(item?.totals.files).toBe(1);
+    expect(Object.keys((item as unknown as { projects: object }).projects)).toEqual(["site"]);
+    expect(item?.previews).toEqual({ previews: ["a.jsx"] });
   });
 });
 

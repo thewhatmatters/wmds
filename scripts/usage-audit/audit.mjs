@@ -20,6 +20,7 @@ import { readInventory } from "./lib/inventory.mjs";
 import { readPatterns } from "./lib/patterns.mjs";
 import { scanProject } from "./lib/scan.mjs";
 import { lastTouchedAt, prepareSource } from "./lib/source.mjs";
+import { packageResolver, versionMismatches } from "./lib/versions.mjs";
 import { fetchShadcn } from "./lib/shadcn.mjs";
 import { centralDay } from "./lib/time.mjs";
 
@@ -113,7 +114,7 @@ function depsMention(pkgFile, packageNames) {
       const info = existsSync(root) ? gitInfo(root) : { isRepo: false };
       if (info.isRepo) known.add(info.commonDir);
       known.add(root);
-      projects.push({ name: p.name, root, kind: p.kind ?? (patternsRepo && root === patternsRepo ? "patterns" : "app"), source: "config", info, exists: existsSync(root) });
+      projects.push({ name: p.name, root, kind: p.kind ?? (patternsRepo && root === patternsRepo ? "patterns" : "app"), preview: Boolean(p.preview), source: "config", info, exists: existsSync(root) });
     }
     if (args.discover && !args.projects.length) {
       for (const root of discover(config, known)) {
@@ -149,6 +150,8 @@ function depsMention(pkgFile, packageNames) {
       }
       process.stderr.write(`scan ${project.name}…\n`);
       const from = project.from;
+      project.packageFor = packageResolver(from.dir, config.packageNames, wmdsRoot);
+      project.installed = project.packageFor(".").installed;
       project.scan = scanProject(from.dir, {
         packageNames: config.packageNames,
         exclude: config.exclude?.[project.name] ?? [],
@@ -174,6 +177,8 @@ function depsMention(pkgFile, packageNames) {
 
     const usage = rollUp({ inventory, patterns, projects });
     const flags = computeFlags({ inventory, usage, projects });
+    const versionChecks = versionMismatches({ projects, inventory, usage, wmdsRoot });
+    for (const project of projects) if (project.packageFor) for (const u of project.scan.usage) project.packageFor(u.file);
 
     // shadcn: live, else the snapshot.
     const snapshotFile = path.join(here, "shadcn-snapshot.json");
@@ -222,6 +227,7 @@ function depsMention(pkgFile, packageNames) {
         name: p.name,
         path: tilde(p.root),
         kind: p.kind,
+        preview: p.preview ?? false,
         source: p.source,
         scanned: Boolean(p.scan),
         scannedFrom: p.from
@@ -231,7 +237,9 @@ function depsMention(pkgFile, packageNames) {
           ? { branch: p.info.branch, detached: p.info.detached, defaultBranch: p.info.defaultBranch, onDefaultBranch: p.info.branch !== null && p.info.branch === p.info.defaultBranch, commit: p.info.commit, commitDate: p.info.commitDate ? new Date(p.info.commitDate).toISOString() : null, modifiedFiles: p.info.modifiedFiles }
           : null,
         wmdsDependency: p.from ? dependencyOf(p.from.dir, config.packageNames) : null,
-        wmdsInstalled: p.from ? installedVersion(p.from.dir, config.packageNames) : null,
+        wmdsInstalled: p.installed ?? null,
+        // Folders inside the project with their own package.json that depends on WMDS, and what each resolves.
+        wmdsPackages: p.packageFor ? p.packageFor.packages().map((x) => ({ dir: x.dir, installed: x.installed })) : [],
         filesScanned: p.scan?.filesScanned ?? 0,
         filesUsingWmds: p.scan?.usage.filter((u) => Object.keys(u.names).length).length ?? 0,
         reexportHubs: p.scan?.usage.filter((u) => u.hub).map((u) => ({ file: u.file, names: u.hub })) ?? [],
@@ -251,6 +259,7 @@ function depsMention(pkgFile, packageNames) {
       patterns: patterns.map((p) => ({ ...p, components: patternUses.get(p.id) ?? [] })),
       usage,
       flags,
+      versionChecks,
       heuristics: {
         nearDuplicate: nearDuplicateRules,
         notes: [
@@ -276,26 +285,6 @@ function depsMention(pkgFile, packageNames) {
   } finally {
     for (const t of temps) t.cleanup();
   }
-}
-
-/** The WMDS version the project's lockfile (or node_modules) resolves to; read-only. */
-function installedVersion(root, packageNames) {
-  for (const name of packageNames) {
-    try {
-      const lock = JSON.parse(readFileSync(path.join(root, "package-lock.json"), "utf8"));
-      const entry = lock.packages?.[`node_modules/${name}`];
-      if (entry?.version) return { version: entry.version, from: "package-lock.json" };
-    } catch {
-      // no lockfile
-    }
-    try {
-      const pkg = JSON.parse(readFileSync(path.join(root, "node_modules", name, "package.json"), "utf8"));
-      return { version: pkg.version, from: "node_modules" };
-    } catch {
-      // not installed
-    }
-  }
-  return null;
 }
 
 function dependencyOf(root, packageNames) {

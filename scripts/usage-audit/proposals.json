@@ -217,6 +217,10 @@
       "proposal": "keep",
       "reason": "Patterns are starting points copied through the gallery; a copy without the header or the name can't be seen. Keep."
     },
+    "unused:pattern:products/turntable": {
+      "proposal": "keep",
+      "reason": "Approved 2026-12-17; so far only its own preview in wmds-previews renders it, which isn't a copy."
+    },
     "unused:pattern:resources/filtered-grid": {
       "proposal": "keep",
       "reason": "Patterns are starting points copied through the gallery; a copy without the header or the name can't be seen. Keep."
@@ -336,10 +340,6 @@
     "used-once:pattern:logos/marquee": {
       "proposal": "keep",
       "reason": "Copied into whatmatters; a logo strip appears once per site."
-    },
-    "used-once:pattern:products/turntable": {
-      "proposal": "keep",
-      "reason": "Approved 2026-12-17; the one use is its own preview harness in wmds-previews, not a site."
     }
   }
 }

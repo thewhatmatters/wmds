@@ -156,7 +156,16 @@ export function rollUp({ inventory, patterns, projects }) {
     if (project.kind === "patterns") continue; // a pattern's own repo is its source, not a use
     for (const pf of project.scan.patternFiles) {
       const date = dates[pf.file] ?? null;
-      for (const hit of pf.patterns) touch(items.get(`pattern:${hit.id}`), project.name, pf.file, { imports: hit.copy ? 1 : 0, jsx: hit.jsx }, date);
+      for (const hit of pf.patterns) {
+        const item = items.get(`pattern:${hit.id}`);
+        // A preview or gallery project renders patterns to look at them: listed, not a copy.
+        if (project.preview) {
+          item.previews ??= {};
+          item.previews[project.name] = [...new Set([...(item.previews[project.name] ?? []), pf.file])].sort(byName);
+        } else {
+          touch(item, project.name, pf.file, { imports: hit.copy ? 1 : 0, jsx: hit.jsx }, date);
+        }
+      }
     }
   }
 
@@ -172,7 +181,8 @@ export function rollUp({ inventory, patterns, projects }) {
       jsx += rest.jsx;
       refs += rest.refs;
     }
-    return { ...item, projects: projectsOut, totals: { projects: names.length, files, imports, jsx, refs } };
+    const previews = item.previews ? Object.fromEntries(Object.entries(item.previews).sort(([a], [b]) => a.localeCompare(b))) : undefined;
+    return { ...item, projects: projectsOut, ...(previews ? { previews } : {}), totals: { projects: names.length, files, imports, jsx, refs } };
   };
   return [...items.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, v]) => finish(v));
 }
@@ -190,7 +200,9 @@ export function computeFlags({ inventory, usage, projects }) {
         c?.composedBy?.length ? `Built into ${c.composedBy.join(", ")}.` : "",
         c?.addedIn ? `Added in ${c.addedIn}.` : "",
       ].filter(Boolean).join(" ");
-      flags.push({ id: `unused:${item.kind}:${item.name}`, type: "unused", kind: item.kind, items: [item.name], detail: `No file in any scanned project imports it.${extra ? ` ${extra}` : ""}` });
+      const seen = item.previews ? ` Shown only in previews: ${Object.entries(item.previews).map(([p, f]) => `${p} ${f.join(", ")}`).join("; ")}.` : "";
+      const none = item.kind === "pattern" ? "No project has copied it." : "No file in any scanned project imports it.";
+      flags.push({ id: `unused:${item.kind}:${item.name}`, type: "unused", kind: item.kind, items: [item.name], detail: `${none}${seen}${extra ? ` ${extra}` : ""}` });
     } else if (item.kind === "component" && appFiles === 0) {
       flags.push({ id: `unused-in-apps:component:${item.name}`, type: "unused-in-apps", kind: item.kind, items: [item.name], detail: `Used only in wmds-patterns (${item.totals.files} file${item.totals.files === 1 ? "" : "s"}), in no app.` });
     } else if (item.totals.files === 1) {
