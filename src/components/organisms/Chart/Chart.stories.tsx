@@ -48,6 +48,7 @@ import {
   type ChartCardBodyState,
 } from "./chartCardBodyStateStory";
 import { CompareToPreviousPeriodDemo } from "./chartReferenceSeriesStory";
+import { DailyCountsDemo, dailyCountsData } from "./chartDailyCountsStory";
 
 const kpiMetaClasses = `${typographyClass("caption")} text-muted`;
 
@@ -1667,5 +1668,109 @@ export function CompareToPreviousPeriod() {
   );
 }
 `,
+  ),
+};
+
+export const DailyCountsWithMissingDays: Story = {
+  name: "Pattern — daily counts with missing days",
+  globals: lockedViewportGlobals("desktop"),
+  render: () => <DailyCountsDemo />,
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "Small whole-number counts per day. `curve=\"linear\"` draws straight segments between the days, so the line never suggests a value between two counts (the default `monotone` curve suits large, smooth series). `missingLabel` is a function of the point here: a missing day after the last reported day reads \"Not reported yet\", an earlier one \"No data\" — the series keeps its row in the tooltip on every missing day. Return `null` to drop the row instead. `noData.ranges` hatches only the real outage, not the pending days. Tap or drag along the plot on a phone to read a day; tap outside or scroll to close it.",
+        },
+      },
+    },
+    `
+import {
+  Card,
+  Chart,
+  cardLayoutBodyOccupantInsetXClasses,
+  cardLayoutBodyOccupantPadYClasses,
+  cardLayoutBodyOccupantWellClasses,
+  cardTitleClasses,
+  chartSeriesColor,
+  type ChartCartesianPoint,
+  type ChartSeriesConfig,
+} from "@thewhatmatters/wmds";
+
+/** The last day the source has reported; later days are still pending. */
+const reportedThrough = new Date(2026, 11, 12);
+
+const data: ChartCartesianPoint[] = [3, 5, 2, 4, null, null, 6, 3, 1, 4, 5, 2, null, null].map(
+  (newFollowers, index) => ({ date: new Date(2026, 11, 1 + index), newFollowers }),
+);
+
+const config: ChartSeriesConfig = {
+  newFollowers: {
+    label: "New followers",
+    color: chartSeriesColor(0),
+    missingLabel: (point) => (point.date > reportedThrough ? "Not reported yet" : "No data"),
+  },
+};
+
+export function DailyCounts() {
+  return (
+    <Card variant="outlined" bodyTerminal className="w-full max-w-3xl">
+      <Card.Header start={<h2 className={cardTitleClasses}>New followers per day</h2>} />
+      <Card.Body>
+        <div
+          className={\`flex flex-col gap-3 \${cardLayoutBodyOccupantPadYClasses} \${cardLayoutBodyOccupantWellClasses} \${cardLayoutBodyOccupantInsetXClasses}\`}
+        >
+          <Chart.Cartesian
+            data={data}
+            config={config}
+            seriesKeys={["newFollowers"]}
+            periodKind="month"
+            curve="linear"
+            noData={{ ranges: [{ start: new Date(2026, 11, 5), end: new Date(2026, 11, 6) }] }}
+            minHeight={240}
+            animate="none"
+            aria-label="New followers per day, Dec 1 to Dec 14. No data for Dec 5 and Dec 6; Dec 13 and Dec 14 are not reported yet."
+          />
+        </div>
+      </Card.Body>
+    </Card>
+  );
+}
+`,
+  ),
+};
+
+const curveCompareConfig = chartSeriesConfigFromTone("newFollowers", "New followers", "primary");
+
+export const CartesianCurveReference: Story = {
+  name: "Reference — curve",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "The same counts with each `curve`. **`monotone`** (default) — a smooth line that never overshoots a value; for large, continuous series. **`linear`** — straight segments between points; for small whole-number counts, where a curve between 2 and 5 reads as values that never happened. Chart-level: every line, area and reference line in the chart uses it.",
+      },
+    },
+  },
+  render: () => (
+    <div className="grid w-full max-w-4xl gap-6 md:grid-cols-2">
+      {(["monotone", "linear"] as const).map((curve) => (
+        <figure key={curve} className="m-0 flex flex-col gap-2">
+          <figcaption className={`${typographyClass("caption")} text-muted`}>
+            <code>curve=&quot;{curve}&quot;</code>
+          </figcaption>
+          <Chart.Cartesian
+            data={dailyCountsData.map((point) => ({ ...point, newFollowers: point.newFollowers ?? 0 }))}
+            config={curveCompareConfig}
+            seriesKeys={["newFollowers"]}
+            periodKind="month"
+            curve={curve}
+            minHeight={200}
+            animate="none"
+            aria-label={`New followers per day, drawn with the ${curve} curve`}
+          />
+        </figure>
+      ))}
+    </div>
   ),
 };

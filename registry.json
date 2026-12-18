@@ -732,6 +732,22 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-chart--daily-counts-with-missing-days",
+      "type": "registry:block",
+      "title": "Chart — daily counts with missing days",
+      "description": "Show code for Storybook Components/Chart → Pattern — daily counts with missing days.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-chart--daily-counts-with-missing-days.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-chart--occupancy-history-in-card",
       "type": "registry:block",
       "title": "Chart — occupancy history in Card",

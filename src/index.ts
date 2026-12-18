@@ -767,6 +767,7 @@ export {
   ChartRankedBars,
   ChartTooltipContent,
   ChartUnitGrid,
+  chartCartesianCurves,
   chartCartesianDefinedSegments,
   chartCartesianGapBands,
   chartCartesianGapRuns,
@@ -1052,6 +1053,7 @@ export {
 } from "./components/organisms/Toast/Toast";
 export type {
   ChartCartesianAnimate,
+  ChartCartesianCurve,
   ChartCartesianDefinedSegment,
   ChartCartesianGapBand,
   ChartCartesianGapMode,
@@ -1085,6 +1087,7 @@ export {
   chartNormalizePeriodData,
   chartPeriodKindFromValue,
   chartReferenceDashArray,
+  chartResolveMissingLabel,
   chartReferenceSeriesEntry,
   chartSeriesColor,
   chartSeriesConfigFromKeys,
@@ -1100,6 +1103,8 @@ export {
   type ChartSeriesConfig,
   type ChartSeriesConfigDelta,
   type ChartSeriesConfigEntry,
+  type ChartSeriesMissingLabel,
+  type ChartSeriesMissingLabelPoint,
   type ChartSeriesVariant,
   type ChartTooltipIndicator,
   type ChartTooltipItem,

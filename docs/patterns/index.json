@@ -363,6 +363,14 @@
       "source": "src/components/organisms/Chart/Chart.stories.tsx"
     },
     {
+      "id": "components-chart--daily-counts-with-missing-days",
+      "title": "Components/Chart",
+      "name": "Pattern — daily counts with missing days",
+      "file": "patterns/components-chart--daily-counts-with-missing-days.tsx",
+      "storybook": "?path=/story/components-chart--daily-counts-with-missing-days",
+      "source": "src/components/organisms/Chart/Chart.stories.tsx"
+    },
+    {
       "id": "components-chart--occupancy-history-in-card",
       "title": "Components/Chart",
       "name": "Pattern — occupancy history in Card",

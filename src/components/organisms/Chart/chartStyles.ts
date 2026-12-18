@@ -151,14 +151,10 @@ export const chartTooltipIndicatorDotClasses = "size-2 shrink-0 rounded-full";
 export const chartTooltipIndicatorLineClasses = "h-3 w-0.5 shrink-0 rounded-full";
 
 /**
- * Reference series key — the plotted dash (`chartReferenceDashArray` "4 3": 4px on, 3px off) at the line's 1.5px
- * weight, in `currentColor` (set `color` to the series colour).
+ * Reference series key box (**ChartReferenceDash**) — an 11 × 4px SVG holding the plotted dash
+ * (`chartReferenceDashArray` "4 3") at the line's 1.5px weight; the even box height keeps it centred on whole pixels.
  */
-const chartReferenceDashClasses =
-  "h-[1.5px] shrink-0 bg-[repeating-linear-gradient(to_right,currentColor_0_4px,transparent_4px_7px)]";
-
-/** A row's own dashed mark (`item.indicator: "dashed"`, a reference series) — two dashes, the same swatch as the legend. */
-export const chartTooltipReferenceIndicatorClasses = `${chartReferenceDashClasses} w-[11px]`;
+export const chartTooltipReferenceIndicatorClasses = "block h-1 w-[11px] shrink-0";
 
 /** Indicator column when a tooltip lists a reference row — dots and the dash start at one x, labels line up. */
 export const chartTooltipIndicatorSlotClasses = "flex w-[11px] shrink-0 items-center";
@@ -173,8 +169,9 @@ export const chartTooltipIndicatorDashedClasses =
 
 export const chartTooltipNameClasses = `${typographyClass("caption")} min-w-0 text-muted whitespace-nowrap`;
 
+/** A row's value — the sans face with tabular figures, like the axis labels (a mono comma reads wide beside them). */
 export const chartTooltipValueClasses =
-  "shrink-0 text-right font-mono text-xs tabular-nums leading-none text-fg whitespace-nowrap";
+  "shrink-0 text-right font-sans text-xs tabular-nums leading-none text-fg whitespace-nowrap";
 
 /** A series' own date after its name (`dateKey`) — inherits the name's caption step and muted colour. */
 export const chartTooltipDetailClasses = "tabular-nums";
@@ -185,8 +182,12 @@ export const chartTooltipNameStackedClasses = "flex flex-col";
 /** A missing value's `missingLabel` ("Not reported yet") — text, not a figure. */
 export const chartTooltipMissingValueClasses = `${typographyClass("caption")} shrink-0 text-right text-muted whitespace-nowrap`;
 
-/** Cartesian host — ParentSize needs explicit height (not min-height alone). */
-export const chartCartesianHostClasses = "relative w-full min-w-0";
+/**
+ * Cartesian host — ParentSize needs explicit height (not min-height alone). `touch-action` sits here because browsers
+ * ignore it on SVG shapes: a vertical swipe over the chart still scrolls the page and pinch still zooms, while a
+ * sideways drag stays with the plot and moves the tooltip.
+ */
+export const chartCartesianHostClasses = "relative w-full min-w-0 [touch-action:pan-y_pinch-zoom]";
 
 /** HTML overlay for centered no-data pills — hatch lives in the SVG. */
 export const chartCartesianNoDataOverlayClasses =

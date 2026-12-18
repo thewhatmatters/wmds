@@ -133,6 +133,7 @@ export const packageManifest = {
     { name: "chartPeriodKindFromValue", path: "./lib/chartTheme", reexport: "chartPeriodKindFromValue" },
     { name: "chartReferenceDashArray", path: "./lib/chartTheme", reexport: "chartReferenceDashArray" },
     { name: "chartReferenceSeriesEntry", path: "./lib/chartTheme", reexport: "chartReferenceSeriesEntry" },
+    { name: "chartResolveMissingLabel", path: "./lib/chartTheme", reexport: "chartResolveMissingLabel" },
     { name: "chartSeriesColor", path: "./lib/chartTheme", reexport: "chartSeriesColor" },
     { name: "chartSeriesConfigFromKeys", path: "./lib/chartTheme", reexport: "chartSeriesConfigFromKeys" },
     { name: "chartSeriesConfigFromTone", path: "./lib/chartTheme", reexport: "chartSeriesConfigFromTone" },
