@@ -28,12 +28,27 @@ const manyFonts: ComboboxOption[] = Array.from({ length: 1800 }, (_, index) => (
   label: `Family ${String(index).padStart(4, "0")}`,
 }));
 
-function FontPicker({ options = fonts }: { options?: ComboboxOption[] }) {
-  const [family, setFamily] = useState("Inter");
+function FontPicker({
+  options = fonts,
+  initial = "Inter",
+  pickExactMatchOnBlur,
+}: {
+  options?: ComboboxOption[];
+  initial?: string;
+  pickExactMatchOnBlur?: boolean;
+}) {
+  const [family, setFamily] = useState(initial);
   const [weight, setWeight] = useState("400");
   return (
     <div className="flex w-80 flex-col gap-4">
-      <Combobox label="Headings font" options={options} value={family} onValueChange={setFamily} emptyText="No fonts match" />
+      <Combobox
+        label="Headings font"
+        options={options}
+        value={family}
+        onValueChange={setFamily}
+        emptyText="No fonts match"
+        pickExactMatchOnBlur={pickExactMatchOnBlur}
+      />
       <Select
         label="Weight"
         options={["400", "600", "700"].map((value) => ({ value, label: value }))}
@@ -428,5 +443,88 @@ export const PointerMovesActive: Story = {
     moveAt(options()[6], 40, 48);
     await waitFor(() => expect(activeRows()).toEqual([options()[6]]));
     await userEvent.keyboard("{Escape}");
+  },
+};
+
+export const BlurPicksExactByDefault: Story = {
+  name: "by default, leaving with an exact label picks it",
+  render: () => <FontPicker />,
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole("combobox", { name: "Headings font" });
+    await userEvent.click(field);
+    await userEvent.clear(field);
+    await userEvent.type(field, "roboto");
+    await userEvent.tab();
+    expect(field).toHaveValue("Roboto");
+    expect(canvas.getByTestId("picked")).toHaveTextContent("Roboto 400");
+  },
+};
+
+export const BlurNeverPicks: Story = {
+  name: "pickExactMatchOnBlur={false}: leaving puts the last pick back; Enter and a click still pick",
+  render: () => <FontPicker pickExactMatchOnBlur={false} />,
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole("combobox", { name: "Headings font" });
+    // An exact label, then Tab: nothing is picked and the earlier pick comes back.
+    await userEvent.click(field);
+    await userEvent.clear(field);
+    await userEvent.type(field, "Roboto");
+    await userEvent.tab();
+    expect(field).toHaveValue("Inter");
+    expect(canvas.getByTestId("picked")).toHaveTextContent("Inter 400");
+
+    // Enter picks.
+    await userEvent.click(field);
+    await userEvent.clear(field);
+    await userEvent.type(field, "Roboto");
+    await userEvent.keyboard("{Enter}");
+    expect(field).toHaveValue("Roboto");
+    expect(canvas.getByTestId("picked")).toHaveTextContent("Roboto 400");
+
+    // A later exact label and Tab: the pick made with Enter comes back.
+    await userEvent.clear(field);
+    await userEvent.type(field, "Lato");
+    await userEvent.tab();
+    expect(field).toHaveValue("Roboto");
+    expect(canvas.getByTestId("picked")).toHaveTextContent("Roboto 400");
+
+    // A click picks.
+    await userEvent.click(field);
+    await userEvent.clear(field);
+    await userEvent.type(field, "Lato");
+    await userEvent.click(within(document.body).getByRole("option", { name: "Lato" }));
+    expect(field).toHaveValue("Lato");
+    expect(canvas.getByTestId("picked")).toHaveTextContent("Lato 400");
+  },
+};
+
+export const BlurNeverPicksFromEmpty: Story = {
+  name: "pickExactMatchOnBlur={false} with no pick yet: leaving empties the field",
+  render: () => <FontPicker initial="" pickExactMatchOnBlur={false} />,
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole("combobox", { name: "Headings font" });
+    await userEvent.click(field);
+    await userEvent.type(field, "Roboto");
+    await userEvent.tab();
+    expect(field).toHaveValue("");
+    expect(canvas.getByTestId("picked")).toHaveTextContent(/^400$/);
+  },
+};
+
+export const DefaultEnterAndClickPick: Story = {
+  name: "by default, Enter and a click pick too",
+  render: () => <FontPicker />,
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole("combobox", { name: "Headings font" });
+    await userEvent.click(field);
+    await userEvent.clear(field);
+    await userEvent.type(field, "Roboto");
+    await userEvent.keyboard("{Enter}");
+    expect(canvas.getByTestId("picked")).toHaveTextContent("Roboto 400");
+    await userEvent.click(field);
+    await userEvent.clear(field);
+    await userEvent.type(field, "Lato");
+    await userEvent.click(within(document.body).getByRole("option", { name: "Lato" }));
+    expect(canvas.getByTestId("picked")).toHaveTextContent("Lato 400");
   },
 };

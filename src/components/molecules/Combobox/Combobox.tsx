@@ -106,6 +106,14 @@ export interface ComboboxProps {
   maxResults?: number;
   /** Take what was typed as the value when it matches no option (Enter or leaving the field). */
   allowCustom?: boolean;
+  /**
+   * Leaving the field with typed text that equals exactly one option's label (case ignored) picks that
+   * option. Default `true`. `false`: leaving never picks — the last pick comes back (or the field
+   * empties when there was none), and only Enter or a click picks. Use `false` with server results
+   * (`filter={false}`): whether exactly one row matches depends on which rows the search returned, so a
+   * pick on leaving is a guess the person never saw. With `allowCustom` this prop has no effect.
+   */
+  pickExactMatchOnBlur?: boolean;
   label?: string;
   "aria-label"?: string;
   description?: string;
@@ -196,6 +204,7 @@ export function Combobox({
   clearLabel = "Clear",
   maxResults = 50,
   allowCustom = false,
+  pickExactMatchOnBlur = true,
   label,
   "aria-label": ariaLabel,
   description,
@@ -290,13 +299,17 @@ export function Combobox({
     inputRef.current?.focus();
   }
 
-  /** Leaving or confirming without a pick: keep custom text, else go back to the chosen label. */
-  function settleDraft() {
+  /**
+   * Leaving (`blur`) or Enter with no row to pick (`enter`) without a pick: an exact label, else custom
+   * text, else back to the chosen label.
+   */
+  function settleDraft(via: "blur" | "enter") {
     if (draft == null) return;
     const typed = draft.trim();
     const exact = options.filter((option) => option.label.toLowerCase() === typed.toLowerCase() && !option.disabled);
+    const exactPicks = via === "enter" || pickExactMatchOnBlur || allowCustom;
     // Only an exact label that names one option: two "Austin"s leave the choice to the list.
-    if (exact.length === 1) {
+    if (exactPicks && exact.length === 1) {
       setPicked(exact[0]);
       commit(exact[0].value);
     }
@@ -362,7 +375,7 @@ export function Combobox({
       setText("");
     } else if (event.key === "Enter" && (!menu.open || shown.length === 0)) {
       if (draft != null) event.preventDefault();
-      settleDraft();
+      settleDraft("enter");
       menu.close();
     }
   }
@@ -385,7 +398,7 @@ export function Combobox({
       onBlur={(event) => {
         menu.rootProps.onBlur(event);
         const next = event.relatedTarget as Node | null;
-        if (next == null || !event.currentTarget.contains(next)) settleDraft();
+        if (next == null || !event.currentTarget.contains(next)) settleDraft("blur");
       }}
       className={cn("relative min-w-0", className)}
     >
