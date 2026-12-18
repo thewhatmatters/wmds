@@ -1610,7 +1610,7 @@ export const CompareToPreviousPeriod: Story = {
       docs: {
         description: {
           story:
-            "This period against the last one. The previous period is a **reference** series (`chartReferenceSeriesEntry` — `variant: \"reference\"`): a dashed line in the muted text colour, no fill, under the main line; the legend and tooltip show the dash, so it reads without colour. `dateKey` gives each point the previous period's own date for the tooltip; `missingLabel` shows text (\"Not reported yet\") in place of a missing value. Pass `null` for a missing day: the line breaks there. Here reach misses three days and stops early while the previous period runs the full width. Name both lines and the gaps in `aria-label`.",
+            "This period against the last one. The previous period is a **reference** series (`chartReferenceSeriesEntry` — `variant: \"reference\"`): a dashed line in the subtler placeholder text colour, no fill, under the main line; the legend and tooltip show the dash, so it reads without colour. `dateKey` gives each point the previous period's own date for the tooltip; `missingLabel` shows text (\"Not reported yet\") in place of a missing value. Pass `null` for a missing day: the line breaks there. Here reach misses three days and stops early while the previous period runs the full width. Name both lines and the gaps in `aria-label`.",
         },
       },
     },

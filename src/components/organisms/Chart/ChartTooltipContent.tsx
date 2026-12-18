@@ -1,8 +1,12 @@
-import type { HTMLAttributes } from "react";
+import { useLayoutEffect, useRef, useState, type HTMLAttributes } from "react";
 import type { ChartTooltipIndicator, ChartTooltipItem } from "../../../lib/chartTheme";
 import { cn } from "../../../lib/cn";
 import {
   chartTooltipIndicatorClasses,
+  chartTooltipIndicatorSlotClasses,
+  chartTooltipIndicatorSlotStackedClasses,
+  chartTooltipRowStackedClasses,
+  chartTooltipNameStackedClasses,
   chartTooltipDetailClasses,
   chartTooltipLabelClasses,
   chartTooltipListClasses,
@@ -41,38 +45,69 @@ export function ChartTooltipContent({
   className,
   ...props
 }: ChartTooltipContentProps) {
+  const listRef = useRef<HTMLUListElement>(null);
+  const hasDetail = items.some((item) => item.detail != null);
+  const detailKey = hasDetail ? items.map((item) => `${item.key}:${item.label}:${item.detail ?? ""}`).join("|") : "";
+  /** Rows whose date dropped under the label because it did not fit beside it (panel capped by `maxWidth`). */
+  const [stacked, setStacked] = useState<{ key: string; stacked: boolean }>({ key: "", stacked: false });
+  const isStacked = hasDetail && stacked.key === detailKey && stacked.stacked;
+  const hasDashedRow = !hideIndicator && items.some((item) => item.indicator === "dashed");
+
+  useLayoutEffect(() => {
+    if (!hasDetail || stacked.key === detailKey) {
+      return;
+    }
+    const names = listRef.current?.querySelectorAll<HTMLElement>("[data-tooltip-name]") ?? [];
+    const overflows = [...names].some((name) => name.scrollWidth > name.clientWidth + 1);
+    // Measured once per set of rows, before paint: inline first, stacked only when a row overflows.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setStacked({ key: detailKey, stacked: overflows });
+  }, [detailKey, hasDetail, stacked.key]);
+
   return (
     <div {...props} className={cn(chartTooltipPanelClasses, className)}>
       {label != null && !hideLabel ? (
         <p className={chartTooltipLabelClasses}>{label}</p>
       ) : null}
-      <ul className={cn(chartTooltipListClasses, "m-0 list-none p-0")}>
+      <ul ref={listRef} className={cn(chartTooltipListClasses, "m-0 list-none p-0")}>
         {items.map((item) => {
           const itemIndicator = item.indicator ?? indicator;
+          const mark = hideIndicator ? null : item.indicator === "dashed" ? (
+            <span
+              className={chartTooltipReferenceIndicatorClasses}
+              style={{ color: item.color }}
+              aria-hidden
+            />
+          ) : (
+            <span
+              className={chartTooltipIndicatorClasses(itemIndicator)}
+              style={
+                itemIndicator === "dashed"
+                  ? { borderColor: item.color }
+                  : { backgroundColor: item.color }
+              }
+              aria-hidden
+            />
+          );
           return (
-            <li key={item.key} className={chartTooltipRowClasses}>
-              {!hideIndicator && item.indicator === "dashed" ? (
-                <span
-                  className={chartTooltipReferenceIndicatorClasses}
-                  style={{ color: item.color }}
-                  aria-hidden
-                />
-              ) : !hideIndicator ? (
-                <span
-                  className={chartTooltipIndicatorClasses(itemIndicator)}
-                  style={
-                    itemIndicator === "dashed"
-                      ? { borderColor: item.color }
-                      : { backgroundColor: item.color }
-                  }
-                  aria-hidden
-                />
-              ) : null}
+            <li key={item.key} className={cn(chartTooltipRowClasses, isStacked && chartTooltipRowStackedClasses)}>
+              {hasDashedRow && mark != null ? (
+                <span className={cn(chartTooltipIndicatorSlotClasses, isStacked && chartTooltipIndicatorSlotStackedClasses)}>
+                  {mark}
+                </span>
+              ) : (
+                mark
+              )}
               <span className={chartTooltipRowBodyClasses}>
-                <span className={chartTooltipNameClasses}>
+                <span
+                  className={cn(chartTooltipNameClasses, isStacked && item.detail != null && chartTooltipNameStackedClasses)}
+                  data-tooltip-name=""
+                >
                   {item.label}
                   {item.detail != null ? (
-                    <span className={chartTooltipDetailClasses}> · {item.detail}</span>
+                    <span className={chartTooltipDetailClasses}>
+                      {isStacked ? item.detail : ` · ${item.detail}`}
+                    </span>
                   ) : null}
                 </span>
                 <span className={item.missing ? chartTooltipMissingValueClasses : chartTooltipValueClasses}>

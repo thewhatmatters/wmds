@@ -14,6 +14,7 @@ import {
   chartCartesianSeriesDate,
   chartCartesianTooltipItems,
   chartCartesianTooltipOrder,
+  chartTooltipClampShift,
 } from "./chartCartesianSeries";
 
 const yAccessor = (point: ChartCartesianPoint, key: string): number => {
@@ -32,7 +33,7 @@ const config: ChartSeriesConfig = {
 describe("reference series entry", () => {
   it("draws in the muted text colour whatever its color says", () => {
     expect(config.previous!.color).toBe(chartUiTokens.reference);
-    expect(chartSeriesDisplayColor({ ...config.previous!, color: "red" })).toBe("var(--color-text-secondary)");
+    expect(chartSeriesDisplayColor({ ...config.previous!, color: "red" })).toBe("var(--color-text-placeholder)");
     expect(chartSeriesDisplayColor(config.reach)).toBe(config.reach!.color);
     expect(chartSeriesDisplayColor(undefined)).toBe(chartUiTokens.axis);
   });
@@ -82,7 +83,7 @@ describe("chartCartesianTooltipItems", () => {
     expect(items[1]).toMatchObject({
       key: "previous",
       label: "Previous 30 days",
-      color: "var(--color-text-secondary)",
+      color: "var(--color-text-placeholder)",
       value: "900",
       indicator: "dashed",
     });
@@ -120,5 +121,20 @@ describe("chartCartesianTooltipItems", () => {
     expect(chartCartesianTooltipItems({ point, config: plain, seriesKeys: ["a", "b"], yAccessor })).toEqual(
       chartTooltipItemsFromConfig(plain, { a: 1234.5 }, ["a"]),
     );
+  });
+});
+
+describe("chartTooltipClampShift", () => {
+  it("leaves a panel that fits where it is", () => {
+    expect(chartTooltipClampShift(40, 120, 0, 300)).toBe(0);
+  });
+
+  it("pulls a panel back from either edge", () => {
+    expect(chartTooltipClampShift(250, 120, 0, 300)).toBe(-70);
+    expect(chartTooltipClampShift(-30, 120, 0, 300)).toBe(30);
+  });
+
+  it("aligns a panel wider than the range to its start", () => {
+    expect(chartTooltipClampShift(100, 320, 0, 300)).toBe(-100);
   });
 });

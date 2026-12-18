@@ -14,8 +14,10 @@ import { motion, useReducedMotion } from "motion/react";
 import {
   useCallback,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
+  useState,
   type PointerEvent,
   type ReactNode,
 } from "react";
@@ -50,7 +52,11 @@ import {
   resolveChartCartesianNoData,
   type ChartCartesianNoDataProp,
 } from "./chartCartesianGaps";
-import { chartCartesianDrawOrder, chartCartesianTooltipItems } from "./chartCartesianSeries";
+import {
+  chartCartesianDrawOrder,
+  chartCartesianTooltipItems,
+  chartTooltipClampShift,
+} from "./chartCartesianSeries";
 import { ChartTooltipContent } from "./ChartTooltipContent";
 import {
   chartCartesianHostClasses,
@@ -724,6 +730,9 @@ function nearestPointIndexByPixelX(
 /** Estimated tooltip width for horizontal flip before paint (min-w-[8rem] + labels). */
 const TOOLTIP_FLIP_EST_WIDTH = 176;
 const TOOLTIP_CONTAINER_PAD = 8;
+/** Gap between the crosshair and the panel — the anchor classes' 4px (`translate-x-1` / `calc(100% + 4px)`). */
+const TOOLTIP_ANCHOR_GAP = 4;
+
 
 /** Pixel Y of the topmost series value at a point — tooltip anchors to the line stack. */
 function resolveTooltipAnchorY(
@@ -862,6 +871,28 @@ export function ChartCartesianTooltipLayer() {
     return chartTooltipAnchorAboveRightClasses;
   }, [anchorY, crosshairX, margin.left, width]);
 
+  /**
+   * Keep the panel (capped at the plot width) inside the chart: after the flip, shift it by the measured overflow.
+   * A tooltip that already fits gets no shift, so charts whose tooltips fit draw as before.
+   */
+  const tooltipPanelRef = useRef<HTMLDivElement>(null);
+  const [tooltipShift, setTooltipShift] = useState(0);
+  const tooltipIndex = tooltipData?.index ?? null;
+  useLayoutEffect(() => {
+    const panel = tooltipPanelRef.current;
+    if (panel == null || crosshairX == null) {
+      setTooltipShift(0);
+      return;
+    }
+    const panelWidth = panel.offsetWidth;
+    const anchor = margin.left + crosshairX;
+    const opensLeft =
+      tooltipPlacement === chartTooltipAnchorAboveLeftClasses ||
+      tooltipPlacement === chartTooltipAnchorBelowLeftClasses;
+    const start = opensLeft ? anchor - TOOLTIP_ANCHOR_GAP - panelWidth : anchor + TOOLTIP_ANCHOR_GAP;
+    setTooltipShift(chartTooltipClampShift(start, panelWidth, 0, width));
+  }, [crosshairX, margin.left, tooltipIndex, tooltipItems.length, tooltipPlacement, width]);
+
   return (
     <>
       <rect
@@ -913,10 +944,13 @@ export function ChartCartesianTooltipLayer() {
           style={{ pointerEvents: "none" }}
         >
           <div className={cn(tooltipPlacement, chartTooltipPortalClasses)}>
-            <ChartTooltipContent
-              label={chartFormatTooltipLabel(xAccessor(tooltipData.point), periodKind)}
-              items={tooltipItems}
-            />
+            <div ref={tooltipPanelRef} style={tooltipShift !== 0 ? { transform: `translateX(${tooltipShift}px)` } : undefined}>
+              <ChartTooltipContent
+                label={chartFormatTooltipLabel(xAccessor(tooltipData.point), periodKind)}
+                items={tooltipItems}
+                style={{ maxWidth: innerWidth }}
+              />
+            </div>
           </div>
         </TooltipInPortal>
       ) : null}

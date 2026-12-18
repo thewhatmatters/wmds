@@ -157,8 +157,16 @@ export const chartTooltipIndicatorLineClasses = "h-3 w-0.5 shrink-0 rounded-full
 const chartReferenceDashClasses =
   "h-[1.5px] shrink-0 bg-[repeating-linear-gradient(to_right,currentColor_0_4px,transparent_4px_7px)]";
 
-/** A row's own dashed mark (`item.indicator: "dashed"`, a reference series) — the line the chart draws. */
-export const chartTooltipReferenceIndicatorClasses = `${chartReferenceDashClasses} w-3`;
+/** A row's own dashed mark (`item.indicator: "dashed"`, a reference series) — two dashes, the same swatch as the legend. */
+export const chartTooltipReferenceIndicatorClasses = `${chartReferenceDashClasses} w-[11px]`;
+
+/** Indicator column when a tooltip lists a reference row — dots and the dash start at one x, labels line up. */
+export const chartTooltipIndicatorSlotClasses = "flex w-[11px] shrink-0 items-center";
+
+/** Stacked rows (date under the label) — the row tops align and the mark sits on the label's 20px line. */
+export const chartTooltipRowStackedClasses = "items-start";
+
+export const chartTooltipIndicatorSlotStackedClasses = "h-5";
 
 export const chartTooltipIndicatorDashedClasses =
   "h-3 w-0 shrink-0 border-l-2 border-dashed bg-transparent";
@@ -170,6 +178,9 @@ export const chartTooltipValueClasses =
 
 /** A series' own date after its name (`dateKey`) — inherits the name's caption step and muted colour. */
 export const chartTooltipDetailClasses = "tabular-nums";
+
+/** Name cell when a row's date does not fit beside its label — the date drops to its own line. */
+export const chartTooltipNameStackedClasses = "flex flex-col";
 
 /** A missing value's `missingLabel` ("Not reported yet") — text, not a figure. */
 export const chartTooltipMissingValueClasses = `${typographyClass("caption")} shrink-0 text-right text-muted whitespace-nowrap`;
@@ -212,7 +223,7 @@ export const chartLegendItemClasses = "flex items-center gap-2";
 export const chartLegendSwatchClasses = "size-2 shrink-0 rounded-full";
 
 /** Reference series legend mark — a short dashed line, the dash the chart draws. */
-export const chartLegendReferenceSwatchClasses = `${chartReferenceDashClasses} w-4`;
+export const chartLegendReferenceSwatchClasses = chartTooltipReferenceIndicatorClasses;
 
 export const chartLegendLabelClasses = `${typographyClass("caption")} text-muted`;
 
