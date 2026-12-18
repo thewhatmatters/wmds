@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.6.3 · Variant — glass
+// @thewhatmatters/wmds@0.6.4 · Variant — glass
 // Storybook: Components/SiteNav → Variant — glass (?path=/story/components-sitenav--glass)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

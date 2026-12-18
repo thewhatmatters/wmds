@@ -7,6 +7,40 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.6.4
+
+**Chart.Cartesian: a missing label per point, touch, a `curve` option, and a tooltip that reads like the axis.**
+
+- **Chart.Cartesian** `missingLabel` (on a series config entry) also takes a function of the point and the series key: return the text for that day ("Not reported yet" after the last reported day, "No data" on a real gap), or `null` / `undefined` for no row. The string form works as before. A day where nothing is plotted now opens the tooltip with those rows (it used to show nothing); a day with no row at all still shows nothing. New: `chartResolveMissingLabel`, types `ChartSeriesMissingLabel`, `ChartSeriesMissingLabelPoint`.
+- **Touch:** a tap on the plot opens the tooltip at the nearest point and keeps it after the finger lifts; a sideways drag moves it; a vertical swipe still scrolls the page (the chart's `svg` gets `touch-action: pan-y pinch-zoom` while it has a tooltip, so pinch zoom keeps working); a tap outside, a scroll, or the browser taking the gesture closes it. Mouse hover is unchanged. Inside a horizontal scroller (a **Carousel**), a sideways swipe that starts on a chart now moves its tooltip instead of the row.
+- New `curve` prop: `"monotone"` (default, unchanged look) or `"linear"` (straight segments — small whole-number counts). Chart-level: lines, areas and reference lines. New: `chartCartesianCurves`, type `ChartCartesianCurve`.
+- **Default look change — every Cartesian tooltip:** values are set in the sans face with tabular figures (was mono), so "1,589" no longer shows a wide mono comma beside the sans axis labels. The reference series' dashed key is now one crisp SVG dash in both the legend and the tooltip; on a phone the tooltip's copy used to blur into a heavier smear than the legend's. Same size, colour and placement otherwise.
+- New Show code: **Components/Chart → Pattern — daily counts with missing days**. New reference: **Reference — curve**.
+
+**HoverCard: a preview beside a link or a table cell.**
+
+- **HoverCard** (new, organism): **HoverCard**, **HoverCard.Trigger** and **HoverCard.Content**, on Base UI's PreviewCard (already a dependency). The content sits on **Popover**'s surface, radius and shadow, with `side` / `align` / `sideOffset` as on **Popover** and `size` `sm` (18rem, default) / `md` / `lg`.
+- Opens after 300ms on mouse hover and on keyboard focus, 150ms while another card is open or just closed; at once on a mouse click or Enter / Space (`openOnClick`, default on). Stays open while the pointer is over the card, so its link can be pressed. Escape closes it (focus goes back to the trigger when it was in the card), as do leaving, a press outside, and focus leaving both.
+- Non-modal: Tab from the trigger enters the open card, Shift+Tab from its first stop goes back, Tab past its last stop moves on and closes it. The trigger has `aria-expanded` and `aria-controls`; the card is a `dialog` named by `aria-label`.
+- Never opens from a tap: on a touch screen the trigger's own `onClick` runs, so an app opens a **Sheet** with the same content there. Reduced motion: no fade or scale.
+
+**Stat: tiles that are tabs (`Stat.Tab`).**
+
+- **Stat.Tab** (new, on **Stat**): a metric tile that selects the panel under the row. It takes the **Stat** props plus `tabValue`, `panelId` (`aria-controls`) and `id`. In a **Stat.Group** with `value` and `onValueChange`, every **Stat.Tab** joins one `tablist`, named by the group's `aria-label` and placed first in the row (on phones, the first row); plain **Stat** tiles in the same row stay outside it and are not focusable except through their own `action`.
+- The tab's name is its label, value, trend and context ("Daily reach, 61.4K, +38% vs previous"); `detail` is its description. Left / Right move among the tabs only, skipping plain tiles and disabled tabs, Home / End go to the ends; selection follows focus.
+- Every tab has a 2px bar inside the tile's bottom edge, which takes no room, so two-line context and detail don't move it: `border-control` at rest (3.36:1 on the light surface, 4.5:1 on the dark one, so an unselected tab reads as pickable), the muted ink with the ghost hover fill on hover and focus, the ink when selected. Plain tiles have none. Focus ring outside the tile.
+- In a row with tabs, labels stop at two lines with an ellipsis (the whole label stays in the tab's name), every label in a visual row takes the tallest one's height so the values line up, and info buttons overhang into the tile's padding so a label gives up only 24px (the glyph and an 8px gap). Rows without tabs are unchanged.
+- A button can't sit inside a tab, so a tab's `action` (the info **IconButton** `size="sm"`, 44px on touch) renders after the tablist as its own Tab stop, placed over the tile's top-end corner where a plain tile's action sits; the tab's label row keeps that corner free.
+- **Stat.Group** without **Stat.Tab** children renders as before.
+
+### Consumer actions
+
+- None. To label missing days by reason, pass a function as `missingLabel` (**Pattern — daily counts with missing days**); for small counts add `curve="linear"`. Check any chart inside a horizontal scroller on a phone.
+- None. For a table's Top post preview, paste **Components/HoverCard → Pattern — top post preview**.
+- **PitchKit:** move the info tooltip (Engagement rate formula) from `end` to `action` on its **Stat** tiles. On a **Stat.Tab**, `end` sits inside the tab, so a button there is invalid; `action` renders outside the tab, in the tile's top-end corner, and plain tiles in the same row put their `action` in the same place. A plain **Stat** outside a row with tabs keeps working with the button in `end`.
+- Keep `context` short and put a date range on its own line in `detail`: at 390px a long context line wraps mid-date.
+- To switch a chart from the figures above it, paste **Components/Stat → Pattern — metric tabs**.
+
 ## 0.6.3
 
 **Chart: a reference series — a dashed comparison line such as the previous period.**
