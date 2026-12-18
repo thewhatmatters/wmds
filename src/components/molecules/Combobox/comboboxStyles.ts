@@ -1,0 +1,14 @@
+import type { InputSize } from "../../atoms/Input/inputShellStyles";
+
+/**
+ * The clear control's touch layer (`pointer: coarse`): the small circle stays as drawn (20 / 24 / 28px)
+ * and an invisible `::after` makes the tap area 44 × 44px. It runs to the field's end edge and stops
+ * at the end of the text box (the field's trailing padding), so a tap on the text never clears it.
+ * `md` fills the field's height exactly; `lg` sits inside its 48px; `sm` (a 32px field, a 36px end
+ * padding) can only reach 44px by passing the field: 6px above and below, 8px past its end.
+ */
+export const comboboxClearTapAreaClasses: Record<InputSize, string> = {
+  sm: "relative pointer-coarse:after:absolute pointer-coarse:after:-inset-y-3 pointer-coarse:after:-left-1.5 pointer-coarse:after:-right-4.5 pointer-coarse:after:content-['']",
+  md: "relative pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:-left-2 pointer-coarse:after:-right-3 pointer-coarse:after:content-['']",
+  lg: "relative pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2 pointer-coarse:after:-left-0.5 pointer-coarse:after:-right-3.5 pointer-coarse:after:content-['']",
+};
