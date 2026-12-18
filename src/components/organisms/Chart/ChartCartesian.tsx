@@ -27,8 +27,10 @@ import {
   chartFormatAxisDateLabel,
   chartFormatAxisValue,
   chartFormatTooltipLabel,
-  chartTooltipItemsFromConfig,
+  chartReferenceDashArray,
+  chartSeriesDisplayColor,
   chartUiTokens,
+  isChartReferenceSeries,
   type ChartPeriodKind,
   type ChartSeriesConfig,
   type ChartVariant,
@@ -48,6 +50,7 @@ import {
   resolveChartCartesianNoData,
   type ChartCartesianNoDataProp,
 } from "./chartCartesianGaps";
+import { chartCartesianDrawOrder, chartCartesianTooltipItems } from "./chartCartesianSeries";
 import { ChartTooltipContent } from "./ChartTooltipContent";
 import {
   chartCartesianHostClasses,
@@ -95,6 +98,13 @@ export {
   resolveChartCartesianNoData,
 } from "./chartCartesianGaps";
 
+export {
+  chartCartesianDrawOrder,
+  chartCartesianSeriesDate,
+  chartCartesianTooltipItems,
+  chartCartesianTooltipOrder,
+} from "./chartCartesianSeries";
+
 export type { ChartCartesianYDomain } from "./chartCartesianDomain";
 export { resolveChartCartesianYDomain } from "./chartCartesianDomain";
 
@@ -104,7 +114,10 @@ export type ChartCartesianLayoutClassName = string;
 export interface ChartCartesianProps {
   data: ChartCartesianPoint[];
   config: ChartSeriesConfig;
-  /** Subset and z-order — defaults to Object.keys(config). */
+  /**
+   * Subset and z-order — defaults to Object.keys(config). A `variant: "reference"` series (dashed, muted, no fill)
+   * always draws under the others and lists after them in the tooltip.
+   */
   seriesKeys?: string[];
   variant?: ChartVariant;
   /** Minimum host height — ParentSize fills width. */
@@ -568,11 +581,46 @@ export function ChartCartesianAreaSeries() {
 
   return (
     <>
-      {seriesKeys.map((key) => {
-        const color = config[key]?.color ?? chartUiTokens.axis;
+      {chartCartesianDrawOrder(seriesKeys, config).map((key) => {
+        const entry = config[key];
+        const color = entry?.color ?? chartUiTokens.axis;
         const gradientId = `wmds-area-${chartUid}-${key.replace(/[^a-z0-9]/gi, "")}`;
         const seriesDefined = (point: ChartCartesianPoint) =>
           isChartCartesianSeriesDefined(point, key, yAccessor);
+        if (isChartReferenceSeries(entry)) {
+          const referenceLine = (
+            <LinePath
+              data={data}
+              defined={seriesDefined}
+              x={(point) => xScale(xAccessor(point)) ?? 0}
+              y={(point) => yScale(yAccessor(point, key)) ?? 0}
+              stroke={chartSeriesDisplayColor(entry)}
+              strokeWidth={areaPreset.strokeWidth}
+              strokeDasharray={chartReferenceDashArray}
+              strokeLinecap="butt"
+              curve={curveMonotoneX}
+              data-series-variant="reference"
+            />
+          );
+
+          // A dashed stroke can't use the path-draw enter (it animates the dash array) — fade it in instead.
+          return (
+            <Group key={key}>
+              {animateEnter ? (
+                <motion.g
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={chartCartesianAreaEnterTransition}
+                >
+                  {referenceLine}
+                </motion.g>
+              ) : (
+                referenceLine
+              )}
+            </Group>
+          );
+        }
+
         const linePath =
           line<ChartCartesianPoint>()
             .defined(seriesDefined)
@@ -779,17 +827,13 @@ export function ChartCartesianTooltipLayer() {
 
   const tooltipItems =
     tooltipData != null
-      ? chartTooltipItemsFromConfig(
+      ? chartCartesianTooltipItems({
+          point: tooltipData.point,
           config,
-          Object.fromEntries(
-            seriesKeys
-              .filter((key) => isChartCartesianSeriesDefined(tooltipData.point, key, yAccessor))
-              .map((key) => [key, yAccessor(tooltipData.point, key)]),
-          ),
-          seriesKeys.filter((key) =>
-            isChartCartesianSeriesDefined(tooltipData.point, key, yAccessor),
-          ),
-        )
+          seriesKeys,
+          yAccessor,
+          periodKind,
+        })
       : [];
 
   const crosshairX = tooltipData != null ? xScale(xAccessor(tooltipData.point)) ?? 0 : null;
@@ -842,7 +886,7 @@ export function ChartCartesianTooltipLayer() {
         ? seriesKeys
             .filter((key) => isChartCartesianSeriesDefined(tooltipData.point, key, yAccessor))
             .map((key) => {
-              const color = config[key]?.color ?? chartUiTokens.axis;
+              const color = chartSeriesDisplayColor(config[key]);
               const y = yScale(yAccessor(tooltipData.point, key));
               return (
                 <circle

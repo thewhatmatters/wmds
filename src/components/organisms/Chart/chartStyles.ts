@@ -150,6 +150,16 @@ export const chartTooltipIndicatorDotClasses = "size-2 shrink-0 rounded-full";
 
 export const chartTooltipIndicatorLineClasses = "h-3 w-0.5 shrink-0 rounded-full";
 
+/**
+ * Reference series key — the plotted dash (`chartReferenceDashArray` "4 3": 4px on, 3px off) at the line's 1.5px
+ * weight, in `currentColor` (set `color` to the series colour).
+ */
+const chartReferenceDashClasses =
+  "h-[1.5px] shrink-0 bg-[repeating-linear-gradient(to_right,currentColor_0_4px,transparent_4px_7px)]";
+
+/** A row's own dashed mark (`item.indicator: "dashed"`, a reference series) — the line the chart draws. */
+export const chartTooltipReferenceIndicatorClasses = `${chartReferenceDashClasses} w-3`;
+
 export const chartTooltipIndicatorDashedClasses =
   "h-3 w-0 shrink-0 border-l-2 border-dashed bg-transparent";
 
@@ -157,6 +167,12 @@ export const chartTooltipNameClasses = `${typographyClass("caption")} min-w-0 te
 
 export const chartTooltipValueClasses =
   "shrink-0 text-right font-mono text-xs tabular-nums leading-none text-fg whitespace-nowrap";
+
+/** A series' own date after its name (`dateKey`) — inherits the name's caption step and muted colour. */
+export const chartTooltipDetailClasses = "tabular-nums";
+
+/** A missing value's `missingLabel` ("Not reported yet") — text, not a figure. */
+export const chartTooltipMissingValueClasses = `${typographyClass("caption")} shrink-0 text-right text-muted whitespace-nowrap`;
 
 /** Cartesian host — ParentSize needs explicit height (not min-height alone). */
 export const chartCartesianHostClasses = "relative w-full min-w-0";
@@ -194,6 +210,9 @@ export const chartLegendClasses = "flex flex-wrap items-center gap-x-4 gap-y-2";
 export const chartLegendItemClasses = "flex items-center gap-2";
 
 export const chartLegendSwatchClasses = "size-2 shrink-0 rounded-full";
+
+/** Reference series legend mark — a short dashed line, the dash the chart draws. */
+export const chartLegendReferenceSwatchClasses = `${chartReferenceDashClasses} w-4`;
 
 export const chartLegendLabelClasses = `${typographyClass("caption")} text-muted`;
 

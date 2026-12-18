@@ -1,10 +1,17 @@
 import type { HTMLAttributes } from "react";
-import type { ChartSeriesConfig, ChartSeriesConfigDelta } from "../../../lib/chartTheme";
+import {
+  chartSeriesDisplayColor,
+  isChartReferenceSeries,
+  type ChartSeriesConfig,
+  type ChartSeriesConfigDelta,
+  type ChartSeriesConfigEntry,
+} from "../../../lib/chartTheme";
 import { cn } from "../../../lib/cn";
 import {
   chartLegendClasses,
   chartLegendItemClasses,
   chartLegendLabelClasses,
+  chartLegendReferenceSwatchClasses,
   chartLegendSwatchClasses,
   chartLegendTabularClasses,
   chartLegendTabularDeltaClasses,
@@ -37,6 +44,24 @@ function deltaClass(delta: ChartSeriesConfigDelta | undefined): string {
   return chartLegendTabularDeltaClasses[delta?.direction ?? "flat"];
 }
 
+/** Swatch — a dot, or for a reference series the dash it draws (so the key reads without colour). */
+function ChartLegendSwatch({ entry }: { entry: ChartSeriesConfigEntry }) {
+  if (isChartReferenceSeries(entry)) {
+    return (
+      <span
+        className={chartLegendReferenceSwatchClasses}
+        style={{ color: chartSeriesDisplayColor(entry) }}
+        data-series-variant="reference"
+        aria-hidden
+      />
+    );
+  }
+
+  return (
+    <span className={chartLegendSwatchClasses} style={{ backgroundColor: entry.color }} aria-hidden />
+  );
+}
+
 /** Series key row — same config as **Chart.Tooltip.Content** (ADR-0015). */
 export function ChartLegend({
   config,
@@ -63,11 +88,7 @@ export function ChartLegend({
         if (tabular) {
           return (
             <div key={key} className={chartLegendTabularItemClasses} role="listitem">
-              <span
-                className={chartLegendSwatchClasses}
-                style={{ backgroundColor: entry.color }}
-                aria-hidden
-              />
+              <ChartLegendSwatch entry={entry} />
               <span className={chartLegendTabularLabelClasses}>{entry.label}</span>
               <span className={chartLegendTabularValueClasses}>{entry.value}</span>
               <span className={chartLegendTabularPercentClasses}>{entry.percent}</span>
@@ -78,11 +99,7 @@ export function ChartLegend({
 
         return (
           <div key={key} className={chartLegendItemClasses} role="listitem">
-            <span
-              className={chartLegendSwatchClasses}
-              style={{ backgroundColor: entry.color }}
-              aria-hidden
-            />
+            <ChartLegendSwatch entry={entry} />
             <span className={chartLegendLabelClasses}>{entry.label}</span>
           </div>
         );

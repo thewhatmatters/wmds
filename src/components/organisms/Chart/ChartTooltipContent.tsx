@@ -3,11 +3,14 @@ import type { ChartTooltipIndicator, ChartTooltipItem } from "../../../lib/chart
 import { cn } from "../../../lib/cn";
 import {
   chartTooltipIndicatorClasses,
+  chartTooltipDetailClasses,
   chartTooltipLabelClasses,
   chartTooltipListClasses,
   chartTooltipNameClasses,
+  chartTooltipReferenceIndicatorClasses,
   chartTooltipPanelClasses,
   chartTooltipRowBodyClasses,
+  chartTooltipMissingValueClasses,
   chartTooltipRowClasses,
   chartTooltipValueClasses,
 } from "./chartStyles";
@@ -44,25 +47,41 @@ export function ChartTooltipContent({
         <p className={chartTooltipLabelClasses}>{label}</p>
       ) : null}
       <ul className={cn(chartTooltipListClasses, "m-0 list-none p-0")}>
-        {items.map((item) => (
-          <li key={item.key} className={chartTooltipRowClasses}>
-            {!hideIndicator ? (
-              <span
-                className={chartTooltipIndicatorClasses(indicator)}
-                style={
-                  indicator === "dashed"
-                    ? { borderColor: item.color }
-                    : { backgroundColor: item.color }
-                }
-                aria-hidden
-              />
-            ) : null}
-            <span className={chartTooltipRowBodyClasses}>
-              <span className={chartTooltipNameClasses}>{item.label}</span>
-              <span className={chartTooltipValueClasses}>{item.value}</span>
-            </span>
-          </li>
-        ))}
+        {items.map((item) => {
+          const itemIndicator = item.indicator ?? indicator;
+          return (
+            <li key={item.key} className={chartTooltipRowClasses}>
+              {!hideIndicator && item.indicator === "dashed" ? (
+                <span
+                  className={chartTooltipReferenceIndicatorClasses}
+                  style={{ color: item.color }}
+                  aria-hidden
+                />
+              ) : !hideIndicator ? (
+                <span
+                  className={chartTooltipIndicatorClasses(itemIndicator)}
+                  style={
+                    itemIndicator === "dashed"
+                      ? { borderColor: item.color }
+                      : { backgroundColor: item.color }
+                  }
+                  aria-hidden
+                />
+              ) : null}
+              <span className={chartTooltipRowBodyClasses}>
+                <span className={chartTooltipNameClasses}>
+                  {item.label}
+                  {item.detail != null ? (
+                    <span className={chartTooltipDetailClasses}> · {item.detail}</span>
+                  ) : null}
+                </span>
+                <span className={item.missing ? chartTooltipMissingValueClasses : chartTooltipValueClasses}>
+                  {item.value}
+                </span>
+              </span>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

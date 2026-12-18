@@ -47,6 +47,7 @@ import {
   initialChartCardBodyState,
   type ChartCardBodyState,
 } from "./chartCardBodyStateStory";
+import { CompareToPreviousPeriodDemo } from "./chartReferenceSeriesStory";
 
 const kpiMetaClasses = `${typographyClass("caption")} text-muted`;
 
@@ -1594,6 +1595,75 @@ export function RevenueByLine() {
         </Card>
       </section>
     </div>
+  );
+}
+`,
+  ),
+};
+
+export const CompareToPreviousPeriod: Story = {
+  name: "Pattern — compare to previous period",
+  globals: lockedViewportGlobals("desktop"),
+  render: () => <CompareToPreviousPeriodDemo />,
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "This period against the last one. The previous period is a **reference** series (`chartReferenceSeriesEntry` — `variant: \"reference\"`): a dashed line in the muted text colour, no fill, under the main line; the legend and tooltip show the dash, so it reads without colour. `dateKey` gives each point the previous period's own date for the tooltip; `missingLabel` shows text (\"Not reported yet\") in place of a missing value. Pass `null` for a missing day: the line breaks there. Here reach misses three days and stops early while the previous period runs the full width. Name both lines and the gaps in `aria-label`.",
+        },
+      },
+    },
+    `
+import {
+  Card,
+  Chart,
+  cardLayoutBodyOccupantInsetXClasses,
+  cardLayoutBodyOccupantPadYClasses,
+  cardLayoutBodyOccupantWellClasses,
+  cardTitleClasses,
+  chartReferenceSeriesEntry,
+  chartSeriesColor,
+  type ChartCartesianPoint,
+  type ChartSeriesConfig,
+} from "@thewhatmatters/wmds";
+
+const config: ChartSeriesConfig = {
+  reach: { label: "Daily reach", color: chartSeriesColor(0), missingLabel: "Not reported yet" },
+  previous: chartReferenceSeriesEntry("Previous 30 days", { dateKey: "previousDate" }),
+};
+
+const data: ChartCartesianPoint[] = Array.from({ length: 30 }, (_, index) => {
+  const missing = (index >= 9 && index <= 11) || index > 23;
+  return {
+    date: new Date(2026, 10, 18 + index),
+    previousDate: new Date(2026, 9, 19 + index),
+    reach: missing ? null : Math.round(1240 + Math.sin(index / 3) * 260 + index * 18),
+    previous: Math.round(1080 + Math.cos(index / 4) * 180 + index * 6),
+  };
+});
+
+export function CompareToPreviousPeriod() {
+  return (
+    <Card variant="outlined" bodyTerminal className="w-full max-w-3xl">
+      <Card.Header start={<h2 className={cardTitleClasses}>Reach over 30 days</h2>} />
+      <Card.Body>
+        <div
+          className={\`flex flex-col gap-3 \${cardLayoutBodyOccupantPadYClasses} \${cardLayoutBodyOccupantWellClasses} \${cardLayoutBodyOccupantInsetXClasses}\`}
+        >
+          <Chart.Cartesian
+            data={data}
+            config={config}
+            seriesKeys={["reach", "previous"]}
+            periodKind="month"
+            minHeight={240}
+            animate="none"
+            aria-label="Daily reach over the last 30 days, with the previous 30 days as a dashed reference line. Reach is missing for Nov 27 to Nov 29 and not reported yet after Dec 11."
+          />
+          <Chart.Legend config={config} keys={["reach", "previous"]} />
+        </div>
+      </Card.Body>
+    </Card>
   );
 }
 `,
