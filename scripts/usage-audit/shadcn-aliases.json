@@ -1,0 +1,29 @@
+{
+  "$comment": "Judgement, not detection: which WMDS component does the job of a shadcn/ui component whose name WMDS doesn't share. `partial: true` means the WMDS piece covers part of the job. A slug with only a `note` has no WMDS counterpart. Written 2026-12-17; edit when WMDS adds or renames a component.",
+  "aliases": {
+    "alert": { "wmds": ["Notice"], "note": "Inline callout in tones; shadcn calls it Alert." },
+    "aspect-ratio": { "wmds": ["Media"], "partial": true, "note": "Media has a ratio prop for pictures; no generic ratio box." },
+    "bubble": { "wmds": ["ChatDock"], "partial": true, "note": "Message bubbles are drawn inside ChatDock, not exported." },
+    "button-group": { "note": "No grouped-buttons component; SegmentedControl covers a single choice only." },
+    "collapsible": { "wmds": ["Accordion"], "partial": true, "note": "Accordion is the only expand/collapse; no single-region Collapsible." },
+    "data-table": { "wmds": ["Table"], "partial": true, "note": "Table is semantic markup; no sorting, filtering or paging built in." },
+    "drawer": { "wmds": ["Sheet"], "note": "Sheet side=\"bottom\" is the drawer." },
+    "dropdown-menu": { "wmds": ["Dropdown", "MoreMenu"], "note": "Dropdown is the panel; MoreMenu is the action menu with its trigger." },
+    "empty": { "wmds": ["EmptyState"] },
+    "input-group": { "wmds": ["Search"], "partial": true, "note": "Search is a pill with an inset action; Input takes an icon and an end badge." },
+    "input-otp": { "wmds": ["CodeInput"] },
+    "label": { "wmds": ["Field"], "partial": true, "note": "Field is label plus layout; there is no bare Label export." },
+    "message": { "wmds": ["ChatDock", "ChatQa"], "partial": true, "note": "Chat messages are inside ChatDock; ChatQa is question-and-answer rows." },
+    "message-scroller": { "wmds": ["ChatDock"], "partial": true, "note": "ChatDock scrolls its own thread." },
+    "navigation-menu": { "wmds": ["SiteNav"], "note": "SiteNav is the site header with mega menus (Base UI NavigationMenu)." },
+    "questionnaire": { "wmds": ["IntakeModal"], "partial": true, "note": "IntakeModal is the multi-step Start a project flow; ChatDock.Gate is the in-chat form." },
+    "scroll-area": { "note": "Not a component: the scroll-fade-y / scroll-fade-x utilities hint at overflow on the native scroller." },
+    "sidebar": { "wmds": ["AppShell", "NavList"], "note": "AppShell is the sidebar frame; NavList is the sidebar's navigation." },
+    "spinner": { "note": "No standalone spinner; Button status=\"loading\" and Chart.Loading draw their own." },
+    "tabs": { "wmds": ["Tab"], "note": "Singular name; Tab.Group holds the tabs." },
+    "toast": { "wmds": ["Toast"], "note": "Toaster plus toast.add()." },
+    "toggle": { "wmds": ["IconButton"], "partial": true, "note": "IconButton pressed is an icon toggle; no text toggle." },
+    "toggle-group": { "wmds": ["SegmentedControl", "ChipFilterGroup"], "note": "SegmentedControl for one choice, ChipFilterGroup for several." },
+    "typography": { "wmds": ["Prose"], "partial": true, "note": "Prose sets plain HTML; type roles are typographyClass() utilities." }
+  }
+}
