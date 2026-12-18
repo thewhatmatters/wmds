@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Combobox, type ComboboxOption } from "../components/molecules/Combobox/Combobox";
 import { Select } from "../components/molecules/Select/Select";
@@ -141,5 +141,145 @@ export const LongList: Story = {
     await waitFor(() => expect(within(list).getAllByRole("option").map((option) => option.textContent)).toEqual(["Family 1799"]));
     await userEvent.keyboard("{Enter}");
     expect(field).toHaveValue("Family 1799");
+  },
+};
+
+const cities: ComboboxOption[] = [
+  ["4671654", "Austin", "Texas"],
+  ["5024719", "Austin", "Minnesota"],
+  ["4250542", "Springfield", "Illinois"],
+  ["4409896", "Springfield", "Missouri"],
+  ["4951788", "Springfield", "Massachusetts"],
+  ["5392171", "San Jose", "California"],
+  ["5391811", "San Diego", "California"],
+  ["5391959", "San Francisco", "California"],
+  ["5392900", "Santa Ana", "California"],
+  ["5393052", "Santa Clara", "California"],
+  ["5393015", "Santa Barbara", "California"],
+].map(([value, label, description]) => ({ value, label, description }));
+
+/** A server search with a fixed wait; "zzz" fails, so the failed line can be checked. */
+function ServerCityPicker({ wait = 500 }: { wait?: number }) {
+  const [city, setCity] = useState("4671654");
+  const [result, setResult] = useState<{ options: ComboboxOption[]; total: number }>({ options: [], total: 0 });
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  return (
+    <div className="flex w-80 flex-col gap-4">
+      <Combobox
+        label="City"
+        options={result.options}
+        totalResults={result.total}
+        filter={false}
+        minQueryLength={2}
+        descriptionPlacement="end"
+        loading={loading}
+        errorText={failed ? "Couldn’t search cities. Try again." : undefined}
+        emptyText="No city matches"
+        emptyDescription="Check the spelling, or pick the nearest larger city."
+        moreText={(shown, total) => `Showing ${shown} of ${total}. Keep typing to narrow it down.`}
+        resultsText={(shown, total) => `${shown} cities, ${total} in all`}
+        clearable
+        clearLabel="Clear city"
+        value={city}
+        valueLabel="Austin"
+        onValueChange={setCity}
+        onInputChange={(text) => {
+          window.clearTimeout(timer.current);
+          setFailed(false);
+          const query = text.trim().toLowerCase();
+          if (query.length < 2) {
+            setResult({ options: [], total: 0 });
+            setLoading(false);
+            return;
+          }
+          setLoading(true);
+          timer.current = window.setTimeout(() => {
+            setLoading(false);
+            if (query === "zzz") {
+              setFailed(true);
+              setResult({ options: [], total: 0 });
+              return;
+            }
+            const found = cities.filter((option) => option.label.toLowerCase().startsWith(query));
+            setResult({ options: found.slice(0, 5), total: found.length });
+          }, wait);
+        }}
+      />
+      <Combobox label="Region" options={[]} disabled disabledReason="Choose a country first" placeholder="Search regions" />
+      <p data-testid="city">{city}</p>
+    </div>
+  );
+}
+
+export const ServerSearch: Story = {
+  name: "server results: Searching… after 300ms, a first page with a total, two-part names, clear",
+  render: () => <ServerCityPicker />,
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole("combobox", { name: "City" });
+    // The saved pick shows by `valueLabel` before any search has run.
+    expect(field).toHaveValue("Austin");
+
+    await userEvent.click(field);
+    await userEvent.clear(field);
+    await userEvent.type(field, "sa");
+    expect(field).toHaveAttribute("aria-busy", "true");
+    // Nothing for the first 300ms, then one line.
+    expect(within(document.body).queryByText("Searching…", { selector: "p" })).toBeNull();
+    await waitFor(() => expect(within(document.body).getByText("Searching…", { selector: "p" })).toBeVisible());
+
+    const list = await waitFor(() => within(document.body).getByRole("listbox", { name: "City" }), { timeout: 2000 });
+    expect(within(list).getAllByRole("option")).toHaveLength(5);
+    // The description is part of the option's name, after the label.
+    expect(within(list).getByRole("option", { name: "San Jose, California" })).toBeVisible();
+    expect(within(document.body).getByText("Showing 5 of 6. Keep typing to narrow it down.")).toBeVisible();
+    await waitFor(() => expect(canvas.getAllByRole("status").some((node) => node.textContent === "5 cities, 6 in all")).toBe(true));
+
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    expect(field).toHaveValue("San Diego");
+    expect(canvas.getByTestId("city")).toHaveTextContent("5391811");
+
+    // The clear control empties the field and the value; focus stays in the field.
+    await userEvent.click(canvas.getByRole("button", { name: "Clear city" }));
+    expect(field).toHaveValue("");
+    expect(field).toHaveFocus();
+    expect(canvas.getByTestId("city")).toHaveTextContent(/^$/);
+    expect(canvas.queryByRole("button", { name: "Clear city" })).toBeNull();
+  },
+};
+
+export const ServerSearchStates: Story = {
+  name: "server results: no match with a second line, a failed search, ambiguous text isn't a pick",
+  render: () => <ServerCityPicker wait={50} />,
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole("combobox", { name: "City" });
+    await userEvent.click(field);
+    await userEvent.clear(field);
+    await userEvent.type(field, "qq");
+    await waitFor(() => expect(within(document.body).getByText("No city matches", { selector: "p" })).toBeVisible());
+    expect(within(document.body).getByText("Check the spelling, or pick the nearest larger city.")).toBeVisible();
+    await waitFor(() =>
+      expect(canvas.getAllByRole("status").some((node) => node.textContent?.startsWith("No city matches. Check the spelling"))).toBe(true),
+    );
+
+    await userEvent.clear(field);
+    await userEvent.type(field, "zzz");
+    await waitFor(() => expect(within(document.body).getByText("Couldn’t search cities. Try again.", { selector: "p" })).toBeVisible());
+    expect(field).toHaveValue("zzz");
+
+    // "Springfield" names three options: leaving keeps the last pick rather than guessing.
+    await userEvent.clear(field);
+    await userEvent.type(field, "Springfield");
+    await waitFor(() => expect(within(document.body).getAllByRole("option")).toHaveLength(3));
+    await userEvent.tab();
+    expect(field).toHaveValue("Austin");
+    expect(canvas.getByTestId("city")).toHaveTextContent("4671654");
+
+    // A disabled field says why: the placeholder, and its description.
+    const region = canvas.getByRole("combobox", { name: "Region" });
+    expect(region).toBeDisabled();
+    expect(region).toHaveAttribute("placeholder", "Choose a country first");
+    expect(region).toHaveAccessibleDescription(/^\s*Choose a country first\s*$/);
   },
 };

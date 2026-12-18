@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { withStoryCopySource } from "../../../lib/storyCopySource";
 import { Combobox, type ComboboxOption } from "./Combobox";
 
 const fontOptions: ComboboxOption[] = [
@@ -68,10 +69,26 @@ A **searchable select**: the **Input** pill with a search icon over a **Dropdown
 | **Long lists** | \`maxResults\` (default 50) rows render; the rest are a keystroke away |
 | **Free text** | \`allowCustom\` keeps typed text that matches no option |
 | **Forms** | \`name\` (hidden input), \`required\`, \`status\` + \`message\` as on **Input** |
+| **Server search** | \`filter={false}\` + \`onInputChange\` (the app fetches) + \`loading\`; \`emptyQueryText\` / \`minQueryLength\` before a search; \`valueLabel\` for a saved pick |
+| **Two-line rows** | \`options[].description\` — a muted second line ("Texas, United States"), or at the row's end with \`descriptionPlacement="end"\` |
+| **List lines** | \`loadingText\` (after 300ms), \`errorText\` (search failed), \`emptyText\` + \`emptyDescription\` (no match), \`emptyQueryText\` (before typing); \`totalResults\` + \`moreText\` / \`resultsText\` for "Showing 5 of 41" |
+| **Disabled** | \`disabled\` + \`disabledReason\` ("Choose a country first": the placeholder and the description) |
+| **Clear** | \`clearable\` — a clear control at the end of the field while it has text |
+
+## Anatomy
+
+The field is the **Input** pill (search glyph, optional spinner while \`loading\`, optional clear **IconButton** \`inset\`). The list is the **Dropdown** panel with **Dropdown.Item** rows (44px on a touch screen), or one muted line instead of rows: \`loadingText\` while results are on the way, \`emptyQueryText\` before enough is typed, \`emptyText\` when nothing matches.
+
+## Best practices
+
+- A long fixed list (about 250 countries) can stay on **Select**, which has type-ahead; reach for **Combobox** when people would rather type than scroll, and always for results from a server.
+- Server search: set \`loading\` the moment the text changes, before any debounce, so "No matches" never flashes between keystrokes.
+- Keep \`label\` short and the picked text in the field (\`label\` of the option); put what tells two alike apart (the state of a city) in \`description\`.
+- Leaving the field with text that wasn't picked puts the last pick back (unless \`allowCustom\`); typing a label that names exactly one option picks it.
 
 ## Keyboard
 
-↓ / ↑ open the list and move; Enter picks; Escape closes, a second Escape clears; Tab leaves. Focus stays in the field the whole time, and a polite live region says how many results there are.
+↓ / ↑ open the list and move; Enter picks; Escape closes, a second Escape clears; Tab leaves. Focus stays in the field the whole time, and a polite live region says how many results there are. Home and End move the caret in the text (the field is editable). The clear control is for pointers and stays out of the tab order: Escape twice clears from the keyboard.
         `,
       },
     },
@@ -108,4 +125,336 @@ export const Validation: Story = {
       (label) => ({ value: label, label }),
     ),
   },
+};
+
+
+const cityRows: ComboboxOption[] = [
+  { value: "4671654", label: "Austin", description: "Texas, United States" },
+  { value: "5024719", label: "Austin", description: "Minnesota, United States" },
+  { value: "4250542", label: "Springfield", description: "Illinois, United States" },
+  { value: "4409896", label: "Springfield", description: "Missouri, United States" },
+  { value: "2643743", label: "London", description: "England, United Kingdom" },
+  { value: "6058560", label: "London", description: "Ontario, Canada" },
+];
+
+export const TwoLineRows: Story = {
+  name: "Rows with a description",
+  args: {
+    label: "City",
+    placeholder: "Search cities",
+    emptyText: "No cities match",
+    clearable: true,
+    options: cityRows,
+  },
+  render: function TwoLineRowsRender(args) {
+    const [below, setBelow] = useState("");
+    const [end, setEnd] = useState("4250542");
+    return (
+      <div className="grid w-80 max-w-full gap-6">
+        <Combobox {...args} value={below} onValueChange={setBelow} />
+        <Combobox {...args} label="City (description at the end)" descriptionPlacement="end" value={end} onValueChange={setEnd} />
+      </div>
+    );
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`description` tells two alike apart. Below the label by default; `descriptionPlacement=\"end\"` puts it at the row's end, muted, and keeps it on the picked row beside the check. Screen readers hear \"Springfield, Illinois, United States\".",
+      },
+    },
+  },
+};
+
+export const States: Story = {
+  name: "Reference — list states",
+  render: function StatesRender() {
+    return (
+      <div className="grid w-80 max-w-full gap-6">
+        <Combobox label="Before typing" options={[]} filter={false} emptyQueryText="Type a city name" placeholder="Search cities" />
+        <Combobox label="Searching" options={[]} filter={false} loading placeholder="Search cities" />
+        <Combobox
+          label="Search failed"
+          options={[]}
+          filter={false}
+          minQueryLength={0}
+          errorText="Couldn’t search cities. Try again."
+          placeholder="Search cities"
+        />
+        <Combobox
+          label="No match"
+          options={[]}
+          filter={false}
+          minQueryLength={0}
+          emptyText="No city in Texas matches"
+          emptyDescription="Check the spelling, or pick the nearest larger city."
+          placeholder="Search cities"
+        />
+        <Combobox label="Clearable" options={fontOptions} defaultValue="Inter" clearable />
+        <Combobox label="City" options={[]} disabled disabledReason="Choose a country first" placeholder="Search cities" />
+      </div>
+    );
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Click a field to open its list: the prompt before typing, \"Searching…\" once a search has taken 300ms, a failed search, and no match with a second line. A clear control shows while the field has text, never on a disabled field; a disabled field says why in its placeholder and its description.",
+      },
+    },
+  },
+};
+
+type City = { id: string; name: string; region: string };
+
+/** A stand-in for the app's server: some GeoNames cities, answered after a short wait. */
+const cityFixture: City[] = [
+  ["4671654", "Austin", "Texas"],
+  ["5024719", "Austin", "Minnesota"],
+  ["4180439", "Atlanta", "Georgia"],
+  ["4347778", "Baltimore", "Maryland"],
+  ["4930956", "Boston", "Massachusetts"],
+  ["4887398", "Chicago", "Illinois"],
+  ["4684888", "Dallas", "Texas"],
+  ["5419384", "Denver", "Colorado"],
+  ["4699066", "Houston", "Texas"],
+  ["5368361", "Los Angeles", "California"],
+  ["4164138", "Miami", "Florida"],
+  ["5128581", "New York City", "New York"],
+  ["5746545", "Portland", "Oregon"],
+  ["4975802", "Portland", "Maine"],
+  ["4726206", "San Antonio", "Texas"],
+  ["5391959", "San Francisco", "California"],
+  ["5392171", "San Jose", "California"],
+  ["5391811", "San Diego", "California"],
+  ["5392900", "Santa Ana", "California"],
+  ["5393052", "Santa Clara", "California"],
+  ["5393015", "Santa Barbara", "California"],
+  ["5809844", "Seattle", "Washington"],
+  ["4250542", "Springfield", "Illinois"],
+  ["4409896", "Springfield", "Missouri"],
+  ["4951788", "Springfield", "Massachusetts"],
+].map(([id, name, region]) => ({ id, name, region }));
+
+async function searchCitiesFixture(query: string, signal: AbortSignal): Promise<CitySearchResult> {
+  await new Promise((resolve) => window.setTimeout(resolve, 500));
+  if (signal.aborted) throw new DOMException("Aborted", "AbortError");
+  const needle = query.toLowerCase();
+  const found = cityFixture.filter((city) => city.name.toLowerCase().startsWith(needle));
+  return {
+    total: found.length,
+    options: found.slice(0, 5).map((city) => ({ value: city.id, label: city.name, description: city.region })),
+  };
+}
+
+type CitySearchResult = {
+  /** The first page of cities, each `{ value: id, label: name, description: state }`. */
+  options: ComboboxOption[];
+  /** How many cities match in all. */
+  total: number;
+};
+
+interface CityFieldProps {
+  /** The app's server search: cities whose name starts with the text. Reject when it fails. */
+  searchCities: (query: string, signal: AbortSignal) => Promise<CitySearchResult>;
+  /** The chosen city's id. */
+  value: string;
+  /** The saved city's name, shown before any search has run. */
+  valueLabel?: string;
+  onValueChange: (value: string) => void;
+}
+
+function CityField({ searchCities, value, valueLabel, onValueChange }: CityFieldProps) {
+  const [query, setQuery] = useState("");
+  const [result, setResult] = useState<CitySearchResult>({ options: [], total: 0 });
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const pending = useRef<{ timer?: number; controller?: AbortController }>({});
+
+  useEffect(() => {
+    const current = pending.current;
+    return () => {
+      window.clearTimeout(current.timer);
+      current.controller?.abort();
+    };
+  }, []);
+
+  function handleInputChange(text: string) {
+    const current = pending.current;
+    window.clearTimeout(current.timer);
+    current.controller?.abort();
+    setFailed(false);
+    const trimmed = text.trim();
+    setQuery(trimmed);
+    if (trimmed.length < 2) {
+      setResult({ options: [], total: 0 });
+      setLoading(false);
+      return;
+    }
+    // Loading from the first keystroke, so the list never says "No city matches" while a search waits.
+    setLoading(true);
+    const controller = new AbortController();
+    current.controller = controller;
+    current.timer = window.setTimeout(() => {
+      searchCities(trimmed, controller.signal).then(
+        (next) => {
+          if (controller.signal.aborted) return;
+          setResult(next);
+          setLoading(false);
+        },
+        () => {
+          if (controller.signal.aborted) return;
+          setResult({ options: [], total: 0 });
+          setLoading(false);
+          setFailed(true);
+        },
+      );
+    }, 200);
+  }
+
+  return (
+    <Combobox
+      label="City"
+      size="lg"
+      placeholder="Search cities"
+      name="city"
+      options={result.options}
+      totalResults={result.total}
+      filter={false}
+      minQueryLength={2}
+      descriptionPlacement="end"
+      loading={loading}
+      errorText={failed ? "Couldn’t search cities. Try again." : undefined}
+      emptyText={`No city matches “${query}”`}
+      emptyDescription="Check the spelling, or pick the nearest larger city."
+      resultsText={(shown, total) => (shown < total ? `${shown} cities, ${total} in all` : `${total} ${total === 1 ? "city" : "cities"}`)}
+      moreText={(shown, total) => `Showing ${shown} of ${total}. Keep typing to narrow it down.`}
+      clearable
+      clearLabel="Clear city"
+      value={value}
+      valueLabel={valueLabel}
+      onValueChange={onValueChange}
+      onInputChange={handleInputChange}
+    />
+  );
+}
+
+export const ServerSearch: Story = {
+  name: "Pattern — city search",
+  render: function ServerSearchRender() {
+    const [city, setCity] = useState("");
+    return (
+      <div className="w-[22rem] max-w-full">
+        <CityField searchCities={searchCitiesFixture} value={city} onValueChange={setCity} />
+      </div>
+    );
+  },
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "Results come from the app's server. `filter={false}` shows the options as given; `onInputChange` starts a search after 2 letters, 200ms after the last keystroke, cancelling the one before. `loading` is set from the first keystroke: the results already shown stay, and \"Searching…\" shows only once a search takes 300ms, so neither \"No city matches\" nor an empty list flashes between keystrokes. A failed search says so in the list and keeps the text. The server sends the first 5 with the total (`totalResults`). Each row has the state at its end, so two Springfields can be told apart. Pass `valueLabel` with a saved city so the field shows its name before any search. The server here is a stand-in: try \"spr\", \"san\" or \"aus\".",
+        },
+      },
+    },
+    `
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Combobox, type ComboboxOption } from "@thewhatmatters/wmds";
+
+export type CitySearchResult = {
+  /** The first page of cities, each \`{ value: id, label: name, description: state }\`. */
+  options: ComboboxOption[];
+  /** How many cities match in all. */
+  total: number;
+};
+
+export interface CityFieldProps {
+  /** The app's server search: cities whose name starts with the text. Reject when it fails. */
+  searchCities: (query: string, signal: AbortSignal) => Promise<CitySearchResult>;
+  /** The chosen city's id. */
+  value: string;
+  /** The saved city's name, shown before any search has run. */
+  valueLabel?: string;
+  onValueChange: (value: string) => void;
+}
+
+export function CityField({ searchCities, value, valueLabel, onValueChange }: CityFieldProps) {
+  const [query, setQuery] = useState("");
+  const [result, setResult] = useState<CitySearchResult>({ options: [], total: 0 });
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const pending = useRef<{ timer?: number; controller?: AbortController }>({});
+
+  useEffect(() => {
+    const current = pending.current;
+    return () => {
+      window.clearTimeout(current.timer);
+      current.controller?.abort();
+    };
+  }, []);
+
+  function handleInputChange(text: string) {
+    const current = pending.current;
+    window.clearTimeout(current.timer);
+    current.controller?.abort();
+    setFailed(false);
+    const trimmed = text.trim();
+    setQuery(trimmed);
+    if (trimmed.length < 2) {
+      setResult({ options: [], total: 0 });
+      setLoading(false);
+      return;
+    }
+    // Loading from the first keystroke, so the list never says "No city matches" while a search waits.
+    setLoading(true);
+    const controller = new AbortController();
+    current.controller = controller;
+    current.timer = window.setTimeout(() => {
+      searchCities(trimmed, controller.signal).then(
+        (next) => {
+          if (controller.signal.aborted) return;
+          setResult(next);
+          setLoading(false);
+        },
+        () => {
+          if (controller.signal.aborted) return;
+          setResult({ options: [], total: 0 });
+          setLoading(false);
+          setFailed(true);
+        },
+      );
+    }, 200);
+  }
+
+  return (
+    <Combobox
+      label="City"
+      size="lg"
+      placeholder="Search cities"
+      name="city"
+      options={result.options}
+      totalResults={result.total}
+      filter={false}
+      minQueryLength={2}
+      descriptionPlacement="end"
+      loading={loading}
+      errorText={failed ? "Couldn’t search cities. Try again." : undefined}
+      emptyText={\`No city matches “\${query}”\`}
+      emptyDescription="Check the spelling, or pick the nearest larger city."
+      resultsText={(shown, total) => (shown < total ? \`\${shown} cities, \${total} in all\` : \`\${total} \${total === 1 ? "city" : "cities"}\`)}
+      moreText={(shown, total) => \`Showing \${shown} of \${total}. Keep typing to narrow it down.\`}
+      clearable
+      clearLabel="Clear city"
+      value={value}
+      valueLabel={valueLabel}
+      onValueChange={onValueChange}
+      onInputChange={handleInputChange}
+    />
+  );
+}
+`,
+  ),
 };

@@ -292,12 +292,14 @@
       "name": "Combobox",
       "tier": "molecule",
       "category": "Form controls",
-      "summary": "Searchable select: a field that narrows a long listbox as you type.",
+      "summary": "Searchable select: a field that narrows a long listbox, or searches the app's server, as you type.",
       "storybook": {
         "title": "Components/Combobox",
         "docs": "?path=/docs/components-combobox--docs"
       },
-      "patterns": []
+      "patterns": [
+        "components-combobox--server-search"
+      ]
     },
     {
       "name": "Confetti",

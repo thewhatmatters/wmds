@@ -68,7 +68,7 @@ export const compositionShellExceptions: CompositionShellException[] = [
   {
     file: "components/molecules/Combobox/Combobox.tsx",
     ruleId: "lucide-import",
-    reason: "Combobox owns the leading search glyph that tells a searchable select from a Select (Input `icon`).",
+    reason: "Combobox owns the leading search glyph that tells a searchable select from a Select (Input `icon`), and the X it passes to its clear IconButton inset.",
   },
   {
     file: "components/molecules/Chip/Chip.tsx",
