@@ -149,7 +149,7 @@ export const statTabUnselectedClasses = cn(
 export const statTabSeparatorClasses = "text-[0px] leading-none";
 
 /**
- * Rows with tabs. The label row aligns to the top and a label stops at two lines with an ellipsis (the
+ * Rows with tabs, and **Stat.Group** `aligned` rows. The label row aligns to the top and a label stops at two lines with an ellipsis (the
  * whole label stays in the text, so in the tab's name). The info action — an **IconButton** `size="sm"`,
  * a 16px glyph in a 36px circle, 44px on touch — overhangs into the tile's padding: its glyph's end edge
  * lines up with the text's end edge and its centre with the label's first line, so the label gives up

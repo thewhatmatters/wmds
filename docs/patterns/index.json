@@ -1211,6 +1211,14 @@
       "source": "src/components/atoms/SkipLink/SkipLink.stories.tsx"
     },
     {
+      "id": "components-stat--aligned-row",
+      "title": "Components/Stat",
+      "name": "Pattern — aligned row without tabs",
+      "file": "patterns/components-stat--aligned-row.tsx",
+      "storybook": "?path=/story/components-stat--aligned-row",
+      "source": "src/components/molecules/Stat/Stat.stories.tsx"
+    },
+    {
       "id": "components-stat--hero-stat",
       "title": "Components/Stat",
       "name": "Pattern — hero stat",
