@@ -172,3 +172,46 @@ export const ValuesLineUp: Story = {
     await expect(canvas.getByRole("tab", { name: /Daily reach across every post, story and reel you shared/ })).toBeInTheDocument();
   },
 };
+
+/** The tab skeleton holds a loaded tab's three lines (label, value, the line under it), so nothing below moves. */
+export const LoadingKeepsHeight: Story = {
+  render: function LoadingKeepsHeightRender() {
+    const [metric, setMetric] = useState("reach");
+
+    return (
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+        {(["sm", "md", "lg"] as const).map((size) => (
+          <div key={size} className="grid grid-cols-2 gap-4">
+            <Stat.Group aria-label={`Loading ${size}`} columns={2} value={metric} onValueChange={setMetric}>
+              <Stat.Tab tabValue="reach" size={size} label="Daily reach" value="" loading data-loading-tab={size} />
+              <Stat.Tab tabValue="followers" size={size} label="Followers" value="" loading />
+            </Stat.Group>
+            <Stat.Group aria-label={`Loaded ${size}`} columns={2} value={metric} onValueChange={setMetric}>
+              <Stat.Tab
+                tabValue="reach"
+                size={size}
+                label="Daily reach"
+                value="61.4K"
+                trend={{ value: "+38%", direction: "up" }}
+                detail="Nov 17 to Dec 16"
+                data-loaded-tab={size}
+              />
+              <Stat.Tab tabValue="followers" size={size} label="Followers" value="18,412" detail="+612 new" />
+            </Stat.Group>
+          </div>
+        ))}
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    for (const size of ["sm", "md", "lg"]) {
+      const loading = canvasElement.querySelector(`[data-loading-tab="${size}"]`);
+      const loaded = canvasElement.querySelector(`[data-loaded-tab="${size}"]`);
+      await expect(loading).not.toBeNull();
+      await expect(loaded).not.toBeNull();
+      await waitFor(() => {
+        expect(loading?.getBoundingClientRect().height).toBe(loaded?.getBoundingClientRect().height);
+      });
+    }
+  },
+};

@@ -109,6 +109,9 @@ export const statLoadingValueHeights: Record<StatSize, number> = {
 
 export const statLoadingContextHeight = 16;
 
+/** A loading bar inside the line box its text takes once loaded (tab tiles), so the tile keeps its height. */
+export const statLoadingLineClasses = "flex min-h-[1lh] items-center";
+
 /**
  * The tablist in **Stat.Group**: a subgrid over the cells its tabs take (two across on phones,
  * `columns` from lg), so tab tiles keep the row's tracks and gap beside the plain tiles.

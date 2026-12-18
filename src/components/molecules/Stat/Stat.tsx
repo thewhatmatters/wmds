@@ -29,6 +29,7 @@ import {
   statLabelClasses,
   statLabelLgClasses,
   statLoadingContextHeight,
+  statLoadingLineClasses,
   statLoadingLabelHeights,
   statLoadingValueHeights,
   statShellClasses,
@@ -167,24 +168,41 @@ function StatTrendBadge({ trend }: { trend: StatTrend }) {
   );
 }
 
-function StatLoadingContent({ size, index = 0 }: { size: StatSize; index?: number }) {
+function StatLoadingContent({
+  size,
+  index = 0,
+  lines = false,
+}: {
+  size: StatSize;
+  index?: number;
+  /** Tab tiles: each bar sits in the line box its text takes once loaded, plus the line under the figure. */
+  lines?: boolean;
+}) {
+  const label = (
+    <Skeleton width="45%" height={statLoadingLabelHeights[size]} radius="inner" index={index} />
+  );
+  const value = (
+    <Skeleton width="70%" height={statLoadingValueHeights[size]} radius="inner" index={index + 1} />
+  );
+  const third = <Skeleton width="40%" height={statLoadingContextHeight} radius="inner" index={index + 2} />;
+
+  if (lines) {
+    return (
+      <>
+        <div className={cn(size === "lg" ? statLabelLgClasses : statLabelClasses, statLoadingLineClasses)}>
+          {label}
+        </div>
+        <div className={cn(statValueSizeClasses[size], statLoadingLineClasses)}>{value}</div>
+        <div className={cn(statDetailClasses, statLoadingLineClasses)}>{third}</div>
+      </>
+    );
+  }
+
   return (
     <>
-      <Skeleton
-        width="45%"
-        height={statLoadingLabelHeights[size]}
-        radius="inner"
-        index={index}
-      />
-      <Skeleton
-        width="70%"
-        height={statLoadingValueHeights[size]}
-        radius="inner"
-        index={index + 1}
-      />
-      {size === "lg" ? (
-        <Skeleton width="40%" height={statLoadingContextHeight} radius="inner" index={index + 2} />
-      ) : null}
+      {label}
+      {value}
+      {size === "lg" ? third : null}
     </>
   );
 }
@@ -237,8 +255,14 @@ function StatBody({
     <div className={cn(statContentClasses, size === "lg" && statContentLgClasses)}>
       {loading ? (
         // Loading states Y7: the skeleton keeps its room at once, and shows after 400ms.
-        <div className={cn("transition-opacity", skeletonShown ? "opacity-100" : "opacity-0")}>
-          <StatLoadingContent size={size} />
+        <div
+          className={cn(
+            "transition-opacity",
+            tab != null && cn(statContentClasses, size === "lg" && statContentLgClasses),
+            skeletonShown ? "opacity-100" : "opacity-0",
+          )}
+        >
+          <StatLoadingContent size={size} lines={tab != null} />
         </div>
       ) : (
         <>
