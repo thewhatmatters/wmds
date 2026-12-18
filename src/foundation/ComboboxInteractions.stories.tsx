@@ -353,6 +353,100 @@ export const ArrowDuringSearch: Story = {
   },
 };
 
+export const EnterWhileLoading: Story = {
+  name: "server results: Enter while the search runs picks nothing and keeps the typed text",
+  render: () => <ServerCityPicker wait={800} />,
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole("combobox", { name: "City" });
+    await userEvent.click(field);
+    await userEvent.clear(field);
+    // No rows yet: the first search is still running.
+    await userEvent.type(field, "york");
+    expect(field).toHaveAttribute("aria-busy", "true");
+    expect(within(document.body).queryByRole("option")).toBeNull();
+    await userEvent.keyboard("{Enter}");
+    expect(field).toHaveValue("york");
+    expect(field).toHaveFocus();
+    expect(canvas.getByTestId("city")).toHaveTextContent("4671654");
+    // The search ends; the text is still there to keep editing.
+    await waitFor(() => expect(within(document.body).getByText("No city matches", { selector: "p" })).toBeVisible(), {
+      timeout: 3000,
+    });
+    expect(field).toHaveValue("york");
+
+    // Again over the rows of the search before: Enter during the next search picks nothing either.
+    await userEvent.clear(field);
+    await userEvent.type(field, "spring");
+    const list = await waitFor(() => within(document.body).getByRole("listbox", { name: "City" }), { timeout: 3000 });
+    await waitFor(() => expect(list).not.toHaveAttribute("aria-busy"));
+    await userEvent.type(field, "f");
+    expect(list).toHaveAttribute("aria-busy", "true");
+    await userEvent.keyboard("{Enter}");
+    expect(field).toHaveValue("springf");
+    expect(canvas.getByTestId("city")).toHaveTextContent("4671654");
+  },
+};
+
+/** The one row drawn with the active fill — it must be the row Enter picks (`aria-activedescendant`). */
+async function expectFilledRowIsActive(field: HTMLElement, label: string) {
+  const list = within(document.body).getByRole("listbox");
+  const rows = within(list).getAllByRole("option");
+  const filled = rows.filter((row) => row.hasAttribute("data-active"));
+  expect(filled).toHaveLength(1);
+  expect(filled[0]).toHaveAccessibleName(label);
+  expect(field).toHaveAttribute("aria-activedescendant", filled[0].id);
+  // Drawn, not only marked: the fill (it fades in on the fast tier) differs from a resting row's.
+  const rest = rows.find((row) => !row.hasAttribute("data-active"));
+  if (rest != null) {
+    await waitFor(() => expect(getComputedStyle(filled[0]).backgroundColor).not.toBe(getComputedStyle(rest).backgroundColor));
+  }
+}
+
+export const EnterPicksTheFilledRow: Story = {
+  name: "the row Enter picks is the filled row: after typing, when results arrive, and when they change",
+  render: () => (
+    <div className="flex flex-col gap-8">
+      <FontPicker />
+      <ServerCityPicker wait={400} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    // A local filter: every keystroke narrows, and the first result is filled.
+    const font = canvas.getByRole("combobox", { name: "Headings font" });
+    await userEvent.click(font);
+    await userEvent.clear(font);
+    await userEvent.type(font, "o");
+    await waitFor(() => expectFilledRowIsActive(font, "Open Sans"));
+    await userEvent.type(font, "b");
+    // "ob" is inside "Roboto" and "Roboto Mono" only; the fill moves to the new first row.
+    await waitFor(() => expectFilledRowIsActive(font, "Roboto"));
+    await userEvent.keyboard("{Enter}");
+    expect(font).toHaveValue("Roboto");
+
+    // Server results: none filled while the search runs, the first row filled once they arrive.
+    const city = canvas.getByRole("combobox", { name: "City" });
+    await userEvent.click(city);
+    await userEvent.clear(city);
+    await userEvent.type(city, "sa");
+    const list = await waitFor(() => within(document.body).getByRole("listbox", { name: "City" }), { timeout: 3000 });
+    await waitFor(() => expect(list).not.toHaveAttribute("aria-busy"));
+    await expectFilledRowIsActive(city, "San Jose, California");
+
+    // The results change while typing: during the search nothing is filled, then the new first row is.
+    await userEvent.type(city, "nta");
+    expect(within(list).getAllByRole("option").filter((row) => row.hasAttribute("data-active"))).toHaveLength(0);
+    expect(city).not.toHaveAttribute("aria-activedescendant");
+    await waitFor(() => expect(list).not.toHaveAttribute("aria-busy"), { timeout: 3000 });
+    await expectFilledRowIsActive(city, "Santa Ana, California");
+    // ↓ moves the fill and the pick together.
+    await userEvent.keyboard("{ArrowDown}");
+    await expectFilledRowIsActive(city, "Santa Clara, California");
+    await userEvent.keyboard("{Enter}");
+    expect(city).toHaveValue("Santa Clara");
+    expect(canvas.getByTestId("city")).toHaveTextContent("5393052");
+  },
+};
+
 function FieldAt({ place }: { place: "top" | "bottom" }) {
   return (
     <div className={place === "bottom" ? "flex h-[calc(100vh-2rem)] w-80 flex-col justify-end" : "w-80"}>

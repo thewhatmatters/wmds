@@ -90,7 +90,7 @@ The field is the **Input** pill (search glyph, optional spinner while \`loading\
 
 ## Keyboard
 
-↓ / ↑ open the list and move; Enter picks the active row; Escape closes, a second Escape clears; Tab leaves. Focus stays in the field the whole time, and a polite live region says how many results there are. Home and End move the caret in the text (the field is editable). With server results (\`filter={false}\`) a keystroke leaves no row active — the rows on screen belong to the text before — until the new results arrive (the first row is active again) or ↓ / ↑ choose one; ↓ / ↑ during a search choose a row on purpose, and it stays chosen if the new results still hold it. Enter with no active row picks nothing. While \`loading\`, the list carries \`aria-busy\`. The list opens below the field, or above it when it doesn't fit below and there is more room above. The clear control is for pointers and stays out of the tab order: Escape twice clears from the keyboard.
+↓ / ↑ open the list and move; Enter picks the active row; Escape closes, a second Escape clears; Tab leaves. Focus stays in the field the whole time, and a polite live region says how many results there are. Home and End move the caret in the text (the field is editable). With server results (\`filter={false}\`) a keystroke leaves no row active — the rows on screen belong to the text before — until the new results arrive (the first row is active again) or ↓ / ↑ choose one; ↓ / ↑ during a search choose a row on purpose, and it stays chosen if the new results still hold it. Enter with no active row picks nothing. While \`loading\`, the list carries \`aria-busy\` and Enter picks nothing, even a row chosen with ↓ / ↑: the typed text stays, so typing can go on. The row Enter picks is always the filled row. The list opens below the field, or above it when it doesn't fit below and there is more room above. The clear control is for pointers and stays out of the tab order: Escape twice clears from the keyboard. On a touch screen its tap area is 44 × 44px around the small circle; it stops where the text ends, so a tap on the text never clears it (at \`size="sm"\` it passes the 32px field by 6px above and below and 8px at its end).
         `,
       },
     },
@@ -481,7 +481,7 @@ export const SlowSearch: Story = {
     docs: {
       description: {
         story:
-          "The city search pattern with a server that takes 2.5s. Type \"spr\", wait, press ↓, then type \"i\": the rows stay while the next search runs (the list is `aria-busy`), no row is active, and Enter picks nothing until the results arrive or you press ↓ again.",
+          "The city search pattern with a server that takes 2.5s. Type \"spr\", wait, press ↓, then type \"i\": the rows stay while the next search runs (the list is `aria-busy`), no row is active, and Enter picks nothing until the results arrive (press it while the search runs: the text stays).",
       },
     },
   },

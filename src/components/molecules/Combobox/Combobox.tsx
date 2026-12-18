@@ -20,6 +20,7 @@ import { measureDropdownMenuStyle } from "../Dropdown/dropdownMenuPosition";
 import { dropdownMenuClasses, dropdownMenuListClasses, dropdownMenuOffsetPx } from "../Dropdown/dropdownStyles";
 import { stepEnabled, useDropdownMenu } from "../Dropdown/useDropdownMenu";
 import { comboboxResultsMessage, filterComboboxOptions } from "./comboboxFilter";
+import { comboboxClearTapAreaClasses } from "./comboboxStyles";
 
 export { filterComboboxOptions } from "./comboboxFilter";
 
@@ -88,7 +89,8 @@ export interface ComboboxProps {
   /**
    * Results are on the way: a spinner in the field and, past 300ms without results, `loadingText` in
    * the list (Loading states Y7); results already shown stay until new ones arrive. Set it the moment
-   * the text changes (before any debounce), so "No matches" never flashes.
+   * the text changes (before any debounce), so "No matches" never flashes. Enter picks nothing while
+   * it is set and the typed text stays.
    */
   loading?: boolean;
   /** Shown in the list and read out while `loading`. Default "Searching…". */
@@ -373,6 +375,9 @@ export function Combobox({
       // APG: a second Escape clears the field.
       event.preventDefault();
       setText("");
+    } else if (event.key === "Enter" && loading && draft != null) {
+      // Results are on the way: Enter picks nothing and the typed text stays, so typing can go on.
+      event.preventDefault();
     } else if (event.key === "Enter" && (!menu.open || shown.length === 0)) {
       if (draft != null) event.preventDefault();
       settleDraft("enter");
@@ -395,6 +400,10 @@ export function Combobox({
   return (
     <div
       {...menu.rootProps}
+      onKeyDown={(event) => {
+        // The field's own handler ran first: a key it took (Enter during a search) isn't the menu's.
+        if (!event.defaultPrevented) menu.rootProps.onKeyDown(event);
+      }}
       onBlur={(event) => {
         menu.rootProps.onBlur(event);
         const next = event.relatedTarget as Node | null;
@@ -439,8 +448,8 @@ export function Combobox({
               aria-label={clearLabel}
               // Escape twice clears from the keyboard; the control is for pointers and stays out of the tab order.
               tabIndex={-1}
-              // A touch screen gets a 44px tap area around the small circle.
-              className="relative pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5 pointer-coarse:after:content-['']"
+              // A touch screen gets a 44px tap area around the small circle, clear of the text.
+              className={comboboxClearTapAreaClasses[size]}
               onMouseDown={(event) => event.preventDefault()}
               onClick={clear}
             />
