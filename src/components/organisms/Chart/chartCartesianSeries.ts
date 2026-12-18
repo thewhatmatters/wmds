@@ -3,6 +3,7 @@ import {
   chartResolveMissingLabel,
   chartFormatTooltipValue,
   chartSeriesDisplayColor,
+  isChartBarSeries,
   isChartReferenceSeries,
   type ChartPeriodKind,
   type ChartSeriesConfig,
@@ -86,6 +87,7 @@ export function chartCartesianTooltipItems({
       color: chartSeriesDisplayColor(entry),
       value: defined ? chartFormatTooltipValue(yAccessor(point, key)) : missingLabel!,
       ...(reference ? { indicator: "dashed" as const } : {}),
+      ...(isChartBarSeries(entry) ? { indicator: "square" as const } : {}),
       ...(date != null ? { detail: chartFormatTooltipLabel(date, periodKind) } : {}),
       ...(defined ? {} : { missing: true }),
     });

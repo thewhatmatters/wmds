@@ -19,6 +19,8 @@ import {
   useMemo,
   useRef,
   useState,
+  type FocusEvent,
+  type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
 } from "react";
@@ -30,14 +32,23 @@ import {
   chartFormatAxisDateLabel,
   chartFormatAxisValue,
   chartFormatTooltipLabel,
+  chartBarPendingDashArray,
   chartReferenceDashArray,
   chartSeriesDisplayColor,
   chartUiTokens,
+  isChartBarSeries,
   isChartReferenceSeries,
   type ChartPeriodKind,
   type ChartSeriesConfig,
   type ChartVariant,
 } from "../../../lib/chartTheme";
+import {
+  chartCartesianBarDomain,
+  chartCartesianBarKeys,
+  chartCartesianBarSlotWidth,
+  chartCartesianBarWidth,
+  type ChartCartesianBarTone,
+} from "./chartCartesianBars";
 import {
   ChartCartesianProvider,
   useChartCartesian,
@@ -66,12 +77,15 @@ import {
   chartCartesianNoDataPillSlotClasses,
   chartCartesianSvgClasses,
   chartCartesianAxisTickLabelClasses,
+  chartCartesianBarSlotClasses,
   chartTooltipActiveDotClasses,
   chartTooltipAnchorAboveLeftClasses,
   chartTooltipAnchorAboveRightClasses,
   chartTooltipAnchorBelowLeftClasses,
   chartTooltipAnchorBelowRightClasses,
   chartTooltipCrosshairLineClasses,
+  chartTooltipAnchorClasses,
+  chartTooltipPlacementWidthClasses,
   chartTooltipPortalClasses,
 } from "./chartStyles";
 import {
@@ -120,6 +134,9 @@ export {
   chartCartesianTooltipItems,
   chartCartesianTooltipOrder,
 } from "./chartCartesianSeries";
+
+export type { ChartCartesianBarTone } from "./chartCartesianBars";
+export { chartCartesianBarTones } from "./chartCartesianBars";
 
 export type { ChartCartesianYDomain } from "./chartCartesianDomain";
 export { resolveChartCartesianYDomain } from "./chartCartesianDomain";
@@ -171,6 +188,16 @@ export interface ChartCartesianProps {
    * or `"linear"` (straight segments — small whole-number counts, where a curve would suggest values in between).
    */
   curve?: ChartCartesianCurve;
+  /**
+   * Bar series (`variant: "bar"`) — how each bar draws: `"default"` (the bar grey), `"emphasis"` (ink — the best
+   * day) or `"pending"` (a dashed outline — a day or week still coming in). Default: every bar `"default"`.
+   */
+  barTone?: (point: ChartCartesianPoint, key: string) => ChartCartesianBarTone;
+  /**
+   * Bar charts — each bar's accessible name ("Aug 24, 6,400 reached, 2 posts"). Default: the date, then each
+   * tooltip row's label and value. Everything a pin or a callout shows about the day belongs in it.
+   */
+  pointLabel?: (point: ChartCartesianPoint) => string;
   className?: ChartCartesianLayoutClassName;
   children?: ReactNode;
 }
@@ -199,6 +226,8 @@ function ChartCartesianInner({
   xTickFormat,
   xTickValues,
   curve,
+  barTone,
+  pointLabel,
   children,
   TooltipInPortal,
 }: ChartCartesianProps & {
@@ -213,22 +242,27 @@ function ChartCartesianInner({
   const innerWidth = Math.max(0, width - margin.left - margin.right);
   const innerHeight = Math.max(0, height - margin.top - margin.bottom);
   const noDataResolved = resolveChartCartesianNoData(noData);
+  const barKeys = chartCartesianBarKeys(keys, config);
+  const hasBars = barKeys.length > 0;
+  // A missing bar is blank, never hatched: bar series leave the automatic gap runs (noData.ranges still hatch).
   const gapKeys = resolveChartCartesianGapKeys({
     mode: noDataResolved.mode,
     seriesKeys: keys,
     configKeys: Object.keys(config),
-  });
+  }).filter((key) => !isChartBarSeries(config[key]));
+  const barSlotWidth = hasBars ? chartCartesianBarSlotWidth(innerWidth, data.length) : 0;
 
   const xScale = useMemo(
     () =>
       scaleTime<number>({
-        domain:
-          data.length > 0
+        domain: hasBars
+          ? chartCartesianBarDomain(data, xAccessor!)
+          : data.length > 0
             ? [xAccessor!(data[0]!), xAccessor!(data[data.length - 1]!)]
             : [new Date(), new Date()],
         range: [0, innerWidth],
       }),
-    [data, innerWidth, xAccessor],
+    [data, hasBars, innerWidth, xAccessor],
   );
 
   const yScale = useMemo(
@@ -243,7 +277,7 @@ function ChartCartesianInner({
 
   const gapBands = useMemo(
     () =>
-      noDataResolved.enabled
+      noDataResolved.enabled && (gapKeys.length > 0 || noDataResolved.ranges != null)
         ? chartCartesianGapBands({
             data,
             keys: gapKeys,
@@ -252,11 +286,22 @@ function ChartCartesianInner({
             innerWidth,
             yAccessor: yAccessor!,
             ranges: noDataResolved.ranges,
-          })
+          }).map((band) =>
+            // On a bar chart a range covers whole slots: half a slot out from its first and last day.
+            hasBars && noDataResolved.ranges != null
+              ? (() => {
+                  const x = Math.max(0, band.x - barSlotWidth / 2);
+                  const right = Math.min(innerWidth, band.x + band.width + barSlotWidth / 2);
+                  return { ...band, x, width: Math.max(0, right - x) };
+                })()
+              : band,
+          )
         : [],
     [
+      barSlotWidth,
       data,
       gapKeys,
+      hasBars,
       innerWidth,
       noDataResolved.enabled,
       noDataResolved.ranges,
@@ -291,8 +336,18 @@ function ChartCartesianInner({
       curve: curve ?? "monotone",
       noDataLabel: noDataResolved.label,
       gapBands,
+      hasBars,
+      barKeys,
+      barSlotWidth,
+      barTone,
+      pointLabel,
     }),
     [
+      barKeys,
+      barSlotWidth,
+      barTone,
+      hasBars,
+      pointLabel,
       curve,
       TooltipInPortal,
       animateEnter,
@@ -329,7 +384,8 @@ function ChartCartesianInner({
         width={width}
         height={height}
         className={chartCartesianSvgClasses}
-        role="img"
+        // A bar chart is a group of labelled bars, each reachable from the keyboard; other charts stay one picture.
+        role={hasBars ? "group" : "img"}
         aria-label={ariaLabel}
         variants={chartCartesianEnterVariants}
         initial={animateEnter ? "hidden" : false}
@@ -341,6 +397,7 @@ function ChartCartesianInner({
             <>
               <ChartCartesianGrid />
               <ChartCartesianNoData />
+              <ChartCartesianBarSeries />
               <ChartCartesianAreaSeries />
               <ChartCartesianAxisLeft />
               <ChartCartesianAxisBottom />
@@ -371,6 +428,8 @@ export function ChartCartesian({
   xTickFormat,
   xTickValues,
   curve = "monotone",
+  barTone,
+  pointLabel,
   className,
   children,
   "aria-label": ariaLabel = "Time series chart",
@@ -407,6 +466,8 @@ export function ChartCartesian({
               xTickFormat={xTickFormat}
               xTickValues={xTickValues}
               curve={curve}
+              barTone={barTone}
+              pointLabel={pointLabel}
               TooltipInPortal={TooltipInPortal}
             >
               {children}
@@ -433,7 +494,8 @@ const cartesianGridColumnProps = {
 };
 
 export function ChartCartesianGrid() {
-  const { yScale, innerWidth, innerHeight, verticalGrid, xScale, xTickValues } = useChartCartesian();
+  const { data, xAccessor, yScale, innerWidth, innerHeight, verticalGrid, xScale, xTickValues, hasBars } =
+    useChartCartesian();
 
   return (
     <>
@@ -443,7 +505,7 @@ export function ChartCartesianGrid() {
           scale={xScale}
           height={innerHeight}
           numTicks={CARTESIAN_X_TICK_COUNT}
-          tickValues={xTickValues}
+          tickValues={xTickValues ?? (hasBars ? barChartXTickValues(data, xAccessor, innerWidth) : undefined)}
           {...cartesianGridColumnProps}
         />
       ) : null}
@@ -451,15 +513,40 @@ export function ChartCartesianGrid() {
   );
 }
 
+/**
+ * Bar charts' default x ticks: the points' own dates at an even stride counted back from the last point (the latest
+ * day is always labelled) — 64px between labels at least, so a phone's 30 days don't crowd.
+ */
+function barChartXTickValues(
+  data: ChartCartesianPoint[],
+  xAccessor: (point: ChartCartesianPoint) => Date,
+  innerWidth: number,
+): Date[] {
+  const slotWidth = innerWidth / Math.max(1, data.length);
+  // 64px between labels at least, and six labels at most.
+  const stride = Math.max(
+    1,
+    Math.ceil(64 / Math.max(1, slotWidth)),
+    Math.ceil((data.length - 1) / (CARTESIAN_X_TICK_COUNT - 1)),
+  );
+  const indices: number[] = [];
+  for (let index = data.length - 1; index >= 0; index -= stride) {
+    indices.unshift(index);
+  }
+  return indices.map((index) => xAccessor(data[index]!));
+}
+
 export function ChartCartesianAxisBottom() {
-  const { xScale, innerHeight, periodKind, xTickFormat, xTickValues } = useChartCartesian();
+  const { data, xScale, xAccessor, innerHeight, innerWidth, periodKind, xTickFormat, xTickValues, hasBars } =
+    useChartCartesian();
+  const tickValues = xTickValues ?? (hasBars ? barChartXTickValues(data, xAccessor, innerWidth) : undefined);
 
   return (
     <AxisBottom
       top={innerHeight}
       scale={xScale}
       numTicks={CARTESIAN_X_TICK_COUNT}
-      tickValues={xTickValues}
+      tickValues={tickValues}
       stroke={chartUiTokens.axis}
       tickStroke={chartUiTokens.axis}
       hideTicks
@@ -471,8 +558,16 @@ export function ChartCartesianAxisBottom() {
       tickLabelProps={(_value, index, ticks) => ({
         fill: chartUiTokens.tooltipMuted,
         fontSize: 11,
-        textAnchor:
-          index === 0 ? "start" : index === ticks.length - 1 ? "end" : "middle",
+        // Bar charts: labels centre on their day; the last (the latest day, at the plot's end) ends on it.
+        textAnchor: hasBars
+          ? index === ticks.length - 1
+            ? "end"
+            : "middle"
+          : index === 0
+            ? "start"
+            : index === ticks.length - 1
+              ? "end"
+              : "middle",
         dy: 4,
         className: chartCartesianAxisTickLabelClasses,
       })}
@@ -599,8 +694,88 @@ function ChartCartesianNoDataPills() {
   );
 }
 
+/** Bar fill and outline for one tone. */
+function barToneStyle(tone: ChartCartesianBarTone): {
+  fill: string;
+  stroke?: string;
+  strokeDasharray?: string;
+} {
+  if (tone === "emphasis") {
+    return { fill: chartUiTokens.barEmphasis };
+  }
+  if (tone === "pending") {
+    return { fill: chartUiTokens.barPendingFill, stroke: chartUiTokens.bar, strokeDasharray: chartBarPendingDashArray };
+  }
+  return { fill: chartUiTokens.bar };
+}
+
+/** Pending outline width — inset by half so the dashes stay inside the bar's box. */
+const BAR_PENDING_STROKE = 1.5;
+
+/**
+ * Bars for every `variant: "bar"` series — one per point, centred on its date, side by side when several bar series
+ * share a slot. A missing value draws nothing (blank, never zero). Decorative: each bar's name lives on its keyboard
+ * slot in **Chart.Cartesian.Tooltip**.
+ */
+export function ChartCartesianBarSeries() {
+  const { data, barKeys, barSlotWidth, barTone, xScale, yScale, xAccessor, yAccessor, innerHeight, animateEnter } =
+    useChartCartesian();
+
+  if (barKeys.length === 0 || barSlotWidth <= 0) {
+    return null;
+  }
+
+  const barWidth = chartCartesianBarWidth(barSlotWidth, barKeys.length);
+  const groupWidth = barWidth * barKeys.length;
+  const baseline = Math.min(innerHeight, Math.max(0, yScale(0) ?? innerHeight));
+
+  return (
+    <g aria-hidden data-chart-bars="">
+      {data.map((point, index) => {
+        const center = xScale(xAccessor(point)) ?? 0;
+        return barKeys.map((key, keyIndex) => {
+          if (!isChartCartesianSeriesDefined(point, key, yAccessor)) {
+            return null;
+          }
+          const valueY = yScale(yAccessor(point, key)) ?? baseline;
+          const top = Math.min(valueY, baseline);
+          const height = Math.abs(baseline - valueY);
+          const x = center - groupWidth / 2 + keyIndex * barWidth;
+          const tone = barTone?.(point, key) ?? "default";
+          const style = barToneStyle(tone);
+          const inset = style.stroke != null ? BAR_PENDING_STROKE / 2 : 0;
+          const rectProps = {
+            x: x + inset,
+            y: top + inset,
+            width: Math.max(0, barWidth - inset * 2),
+            height: Math.max(0, height - inset * 2),
+            fill: style.fill,
+            stroke: style.stroke,
+            strokeWidth: style.stroke != null ? BAR_PENDING_STROKE : undefined,
+            strokeDasharray: style.strokeDasharray,
+            "data-bar-tone": tone,
+            "data-bar-index": index,
+          };
+          return animateEnter ? (
+            <motion.rect
+              key={`${key}-${index}`}
+              {...rectProps}
+              style={{ transformBox: "fill-box", transformOrigin: "bottom" }}
+              initial={{ scaleY: 0 }}
+              animate={{ scaleY: 1 }}
+              transition={chartCartesianAreaEnterTransition}
+            />
+          ) : (
+            <rect key={`${key}-${index}`} {...rectProps} />
+          );
+        });
+      })}
+    </g>
+  );
+}
+
 export function ChartCartesianAreaSeries() {
-  const { data, config, seriesKeys, xScale, yScale, xAccessor, yAccessor, variant, animateEnter, curve } =
+  const { data, config, seriesKeys, xScale, yScale, xAccessor, yAccessor, variant, animateEnter, curve, hasBars } =
     useChartCartesian();
   const areaPreset = chartAreaPresets[variant];
   const curveFactory = cartesianCurveFactories[curve];
@@ -608,26 +783,33 @@ export function ChartCartesianAreaSeries() {
 
   return (
     <>
-      {chartCartesianDrawOrder(seriesKeys, config).map((key) => {
+      {chartCartesianDrawOrder(seriesKeys, config).filter((key) => !isChartBarSeries(config[key])).map((key) => {
         const entry = config[key];
         const color = entry?.color ?? chartUiTokens.axis;
         const gradientId = `wmds-area-${chartUid}-${key.replace(/[^a-z0-9]/gi, "")}`;
         const seriesDefined = (point: ChartCartesianPoint) =>
           isChartCartesianSeriesDefined(point, key, yAccessor);
         if (isChartReferenceSeries(entry)) {
-          const referenceLine = (
+          const referencePath = (casing: boolean) => (
             <LinePath
               data={data}
               defined={seriesDefined}
               x={(point) => xScale(xAccessor(point)) ?? 0}
               y={(point) => yScale(yAccessor(point, key)) ?? 0}
-              stroke={chartSeriesDisplayColor(entry)}
-              strokeWidth={areaPreset.strokeWidth}
-              strokeDasharray={chartReferenceDashArray}
+              stroke={casing ? chartUiTokens.referenceCasing : chartSeriesDisplayColor(entry)}
+              strokeWidth={casing ? areaPreset.strokeWidth + 2 : areaPreset.strokeWidth}
+              strokeDasharray={casing ? undefined : chartReferenceDashArray}
               strokeLinecap="butt"
               curve={curveFactory}
-              data-series-variant="reference"
+              {...(casing ? { "data-reference-casing": "" } : { "data-series-variant": "reference" })}
             />
+          );
+          // Over bars, a casing in the surface colour under the dashes keeps them readable where they cross a bar.
+          const referenceLine = (
+            <>
+              {hasBars ? referencePath(true) : null}
+              {referencePath(false)}
+            </>
           );
 
           // A dashed stroke can't use the path-draw enter (it animates the dash array) — fade it in instead.
@@ -795,6 +977,10 @@ export function ChartCartesianTooltipLayer() {
     yAccessor,
     periodKind,
     TooltipInPortal,
+    hasBars,
+    barSlotWidth,
+    pointLabel,
+    noDataLabel,
   } = useChartCartesian();
 
   const { tooltipOpen, tooltipLeft, tooltipTop, tooltipData, showTooltip, hideTooltip } =
@@ -818,6 +1004,110 @@ export function ChartCartesianTooltipLayer() {
     hideTooltip();
   }, [hideTooltip]);
 
+  /** Open the tooltip on the point at `index` — or close it on a point with no rows. */
+  const showAtIndex = useCallback(
+    (index: number) => {
+      const datum = data[index];
+      if (datum == null) {
+        return;
+      }
+      const hasRows =
+        chartCartesianTooltipItems({ point: datum, config, seriesKeys, yAccessor, periodKind }).length > 0;
+      if (!hasRows) {
+        lastSnapIndexRef.current = null;
+        hideTooltip();
+        return;
+      }
+      lastSnapIndexRef.current = index;
+      const x = xScale(xAccessor(datum)) ?? 0;
+      const anchorY = resolveTooltipAnchorY(datum, seriesKeys, yScale, yAccessor, innerHeight);
+      showTooltip({
+        tooltipData: { point: datum, index },
+        tooltipLeft: margin.left + x,
+        tooltipTop: margin.top + anchorY,
+      });
+    },
+    [
+      config,
+      data,
+      hideTooltip,
+      innerHeight,
+      margin.left,
+      margin.top,
+      periodKind,
+      seriesKeys,
+      showTooltip,
+      xAccessor,
+      xScale,
+      yAccessor,
+      yScale,
+    ],
+  );
+
+  /** Bar charts: the slot that holds the tab stop (roving), and the slot elements arrows move focus between. */
+  const [focusIndex, setFocusIndex] = useState(0);
+  const slotRefs = useRef<(SVGRectElement | null)[]>([]);
+  const activeFocusIndex = Math.min(focusIndex, Math.max(0, data.length - 1));
+
+  const slotLabel = useCallback(
+    (point: ChartCartesianPoint) => {
+      if (pointLabel != null) {
+        return pointLabel(point);
+      }
+      const date = chartFormatTooltipLabel(xAccessor(point), periodKind);
+      const rows = chartCartesianTooltipItems({ point, config, seriesKeys, yAccessor, periodKind });
+      return rows.length > 0
+        ? [date, ...rows.map((row) => `${row.label} ${row.value}`)].join(", ")
+        : `${date}, ${noDataLabel}`;
+    },
+    [config, noDataLabel, periodKind, pointLabel, seriesKeys, xAccessor, yAccessor],
+  );
+
+  const handleSlotKeyDown = useCallback(
+    (event: KeyboardEvent<SVGRectElement>, index: number) => {
+      if (event.key === "Escape") {
+        // Closes the tooltip; focus stays on the bar.
+        if (lastSnapIndexRef.current != null) {
+          event.preventDefault();
+          event.stopPropagation();
+          close();
+        }
+        return;
+      }
+      const last = data.length - 1;
+      const next =
+        event.key === "ArrowRight"
+          ? Math.min(last, index + 1)
+          : event.key === "ArrowLeft"
+            ? Math.max(0, index - 1)
+            : event.key === "Home"
+              ? 0
+              : event.key === "End"
+                ? last
+                : null;
+      if (next == null) {
+        return;
+      }
+      event.preventDefault();
+      setFocusIndex(next);
+      slotRefs.current[next]?.focus();
+    },
+    [close, data.length],
+  );
+
+  const handleSlotBlur = useCallback(
+    (event: FocusEvent<SVGRectElement>) => {
+      const next = event.relatedTarget;
+      if (next instanceof Element && slotRefs.current.includes(next as SVGRectElement)) {
+        return;
+      }
+      if (!pinned) {
+        close();
+      }
+    },
+    [close, pinned],
+  );
+
   /** Snap to the point nearest the pointer and open the tooltip there — or close it on a point with no rows. */
   const showAtPointer = useCallback(
     (event: PointerEvent<SVGRectElement>) => {
@@ -837,40 +1127,9 @@ export function ChartCartesianTooltipLayer() {
         return;
       }
 
-      const datum = data[index]!;
-      const hasRows =
-        chartCartesianTooltipItems({ point: datum, config, seriesKeys, yAccessor, periodKind }).length > 0;
-      if (!hasRows) {
-        lastSnapIndexRef.current = null;
-        hideTooltip();
-        return;
-      }
-
-      lastSnapIndexRef.current = index;
-      const x = xScale(xAccessor(datum)) ?? 0;
-      const anchorY = resolveTooltipAnchorY(datum, seriesKeys, yScale, yAccessor, innerHeight);
-      showTooltip({
-        tooltipData: { point: datum, index },
-        tooltipLeft: margin.left + x,
-        tooltipTop: margin.top + anchorY,
-      });
+      showAtIndex(index);
     },
-    [
-      config,
-      data,
-      hideTooltip,
-      innerHeight,
-      margin.left,
-      margin.top,
-      periodKind,
-      pointerGutterLeft,
-      seriesKeys,
-      showTooltip,
-      xAccessor,
-      yAccessor,
-      xScale,
-      yScale,
-    ],
+    [data, pointerGutterLeft, showAtIndex, xAccessor, xScale],
   );
 
   const handlePointerMove = useCallback(
@@ -1011,7 +1270,41 @@ export function ChartCartesianTooltipLayer() {
         onPointerLeave={handlePointerLeave}
         onPointerCancel={close}
       />
-      {tooltipOpen && crosshairX != null ? (
+      {hasBars ? (
+        <g data-chart-bar-slots="">
+          {data.map((point, index) => {
+            const center = xScale(xAccessor(point)) ?? 0;
+            return (
+              <rect
+                key={index}
+                ref={(element) => {
+                  slotRefs.current[index] = element;
+                }}
+                x={center - barSlotWidth / 2 + 1}
+                y={1}
+                width={Math.max(0, barSlotWidth - 2)}
+                height={Math.max(0, innerHeight - 2)}
+                rx={2}
+                fill="transparent"
+                strokeWidth={2}
+                pointerEvents="none"
+                className={chartCartesianBarSlotClasses}
+                role="img"
+                aria-label={slotLabel(point)}
+                tabIndex={index === activeFocusIndex ? 0 : -1}
+                onFocus={() => {
+                  setFocusIndex(index);
+                  showAtIndex(index);
+                }}
+                onBlur={handleSlotBlur}
+                onKeyDown={(event) => handleSlotKeyDown(event, index)}
+                data-bar-slot={index}
+              />
+            );
+          })}
+        </g>
+      ) : null}
+      {tooltipOpen && crosshairX != null && !hasBars ? (
         <line
           x1={crosshairX}
           x2={crosshairX}
@@ -1022,7 +1315,10 @@ export function ChartCartesianTooltipLayer() {
       ) : null}
       {tooltipOpen && crosshairX != null && tooltipData != null
         ? seriesKeys
-            .filter((key) => isChartCartesianSeriesDefined(tooltipData.point, key, yAccessor))
+            .filter(
+              (key) =>
+                !isChartBarSeries(config[key]) && isChartCartesianSeriesDefined(tooltipData.point, key, yAccessor),
+            )
             .map((key) => {
               const color = chartSeriesDisplayColor(config[key]);
               const y = yScale(yAccessor(tooltipData.point, key));
@@ -1047,10 +1343,12 @@ export function ChartCartesianTooltipLayer() {
           top={tooltipTop}
           offsetLeft={0}
           offsetTop={0}
-          className={chartTooltipPortalClasses}
+          // Zero-width anchor (`w-0`): the panel is placed by its own translate, so the wrapper's untranslated box
+          // must not widen the page — a phone scrolled sideways while a last-day tooltip was open.
+          className={cn(chartTooltipPortalClasses, chartTooltipAnchorClasses)}
           style={{ pointerEvents: "none" }}
         >
-          <div className={cn(tooltipPlacement, chartTooltipPortalClasses)}>
+          <div className={cn(tooltipPlacement, chartTooltipPortalClasses, chartTooltipPlacementWidthClasses)}>
             <div ref={tooltipPanelRef} style={tooltipShift !== 0 ? { transform: `translateX(${tooltipShift}px)` } : undefined}>
               <ChartTooltipContent
                 label={chartFormatTooltipLabel(xAccessor(tooltipData.point), periodKind)}
@@ -1070,4 +1368,5 @@ ChartCartesian.AxisBottom = ChartCartesianAxisBottom;
 ChartCartesian.AxisLeft = ChartCartesianAxisLeft;
 ChartCartesian.NoData = ChartCartesianNoData;
 ChartCartesian.Area = ChartCartesianAreaSeries;
+ChartCartesian.Bars = ChartCartesianBarSeries;
 ChartCartesian.Tooltip = ChartCartesianTooltipLayer;

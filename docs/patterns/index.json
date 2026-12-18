@@ -363,6 +363,14 @@
       "source": "src/components/organisms/Chart/Chart.stories.tsx"
     },
     {
+      "id": "components-chart--daily-bars",
+      "title": "Components/Chart",
+      "name": "Pattern — daily bars",
+      "file": "patterns/components-chart--daily-bars.tsx",
+      "storybook": "?path=/story/components-chart--daily-bars",
+      "source": "src/components/organisms/Chart/Chart.stories.tsx"
+    },
+    {
       "id": "components-chart--daily-counts-with-missing-days",
       "title": "Components/Chart",
       "name": "Pattern — daily counts with missing days",

@@ -6,6 +6,7 @@ import type {
   ChartSeriesConfig,
   ChartVariant,
 } from "../../../lib/chartTheme";
+import type { ChartCartesianBarTone } from "./chartCartesianBars";
 import type { ChartCartesianGapBand } from "./chartCartesianGaps";
 
 /** How lines join their points — `monotone` (default, smooth without overshoot) or `linear` (straight segments). */
@@ -52,6 +53,16 @@ export type ChartCartesianContextValue = {
   /** In-series hatch + pill — empty when `noData={false}` or no gaps. */
   noDataLabel: string;
   gapBands: ChartCartesianGapBand[];
+  /** True when any plotted series is `variant: "bar"` — the x scale then pads half a slot at each end. */
+  hasBars: boolean;
+  /** The `variant: "bar"` keys among `seriesKeys`, in order. */
+  barKeys: string[];
+  /** One point's share of the plot width in px on a bar chart (0 without bars) — pins switch picture / dot on it. */
+  barSlotWidth: number;
+  /** How each bar draws — default every bar `"default"`. */
+  barTone?: (point: ChartCartesianPoint, key: string) => ChartCartesianBarTone;
+  /** Each bar's accessible name. */
+  pointLabel?: (point: ChartCartesianPoint) => string;
 };
 
 const ChartCartesianContext = createContext<ChartCartesianContextValue | null>(null);
