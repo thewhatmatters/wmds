@@ -1,10 +1,6 @@
 {
   "$comment": "Keep / merge / deprecate per flagged item: a judgement, not detection. Keyed by the flag id in the audit JSON. The render step shows a flag with no entry here as \"not reviewed\". A proposal changes nothing in WMDS: apps depend on the names. First written 2026-12-17.",
   "proposals": {
-    "deprecated-used:HeroIntro.lead": {
-      "proposal": "keep",
-      "reason": "Keep the old prop working; whatmatters (on 0.4.9) passes it once and should switch to firstLine when it upgrades."
-    },
     "near-duplicate:Card+SelectableCard": {
       "proposal": "keep",
       "reason": "Different jobs: SelectableCard is a checkable grid item, Card is the surface."
@@ -51,7 +47,7 @@
     },
     "near-duplicate:HeroIntro+HeroTileStack": {
       "proposal": "keep",
-      "reason": "The heading and the image fan of the same hero; used together."
+      "reason": "The heading and the image fan of one hero, meant to be used together; neither is used now (see their unused flags)."
     },
     "near-duplicate:Input+TextArea": {
       "proposal": "keep",
@@ -69,57 +65,33 @@
       "proposal": "keep",
       "reason": "A continuous bar vs numbered steps; StepProgress drives IntakeModal."
     },
-    "unused-in-apps:component:Field": {
-      "proposal": "keep",
-      "reason": "Built into IntakeForm; the label wrapper every form field needs."
-    },
-    "unused-in-apps:component:InlinePill": {
-      "proposal": "keep",
-      "reason": "Built into TextSequence; the statement/inline-pills pattern shows it."
-    },
-    "unused-in-apps:component:Search": {
-      "proposal": "keep",
-      "reason": "The signup/inline-field pattern uses it; client sites with a one-field signup will."
-    },
-    "unused-in-apps:component:Table": {
-      "proposal": "keep",
-      "reason": "The base for every data table; PitchKit and dashboards will need it."
-    },
     "unused:component:AppShell": {
       "proposal": "keep",
-      "reason": "The signed-in app frame; built after the apps' pinned versions and meant for PitchKit-style apps."
+      "reason": "The signed-in app frame. PitchKit's docs describe its owner shell on AppShell, but its code builds its own frame; keep, and ask PitchKit why before next month."
     },
     "unused:component:CheckboxGroup": {
       "proposal": "keep",
       "reason": "Built into FilterPanel, which whatmatters uses."
     },
-    "unused:component:CodeInput": {
-      "proposal": "keep",
-      "reason": "Sign-in code flow; built for an app login that hasn't shipped yet."
-    },
     "unused:component:Combobox": {
       "proposal": "keep",
-      "reason": "Long-list select; new in 0.4.41, after the pins of whatmatters (0.4.9)."
-    },
-    "unused:component:ConnectionList": {
-      "proposal": "keep",
-      "reason": "Connect-an-account list for PitchKit's settings; not adopted yet."
-    },
-    "unused:component:CopyField": {
-      "proposal": "keep",
-      "reason": "Copy key on the unlock page; not adopted yet."
-    },
-    "unused:component:EmptyState": {
-      "proposal": "keep",
-      "reason": "Built into CalEmbed, IndexList, LogView, TaskRows and TileGrid."
-    },
-    "unused:component:ErrorSummary": {
-      "proposal": "keep",
-      "reason": "Built into IntakeForm; the accessible form-error pattern every form should reach for."
+      "reason": "Long-list select, new in 0.4.41; PitchKit's open PR #121 adopts it for locations."
     },
     "unused:component:FloatingActionButton": {
       "proposal": "deprecate",
       "reason": "Nobody imports it, nothing in WMDS builds on it, and MoreMenu covers action menus. Mark deprecated in the docs (keep the export)."
+    },
+    "unused:component:FooterReveal": {
+      "proposal": "keep",
+      "reason": "whatmatters, its only user, swapped it for the footer/wordmark pattern on 2026-11-07. Keep for client sites that want the reveal; revisit if still unused next month."
+    },
+    "unused:component:HeroIntro": {
+      "proposal": "keep",
+      "reason": "The plain hero h1; whatmatters' new hero builds its own heading. Keep: it's the simplest correct page heading. Revisit with HeroTileStack."
+    },
+    "unused:component:HeroTileStack": {
+      "proposal": "deprecate",
+      "reason": "whatmatters, its only user, replaced it with the hero/phone-center pattern on 2026-11-07, and no pattern uses it. Deprecate in the docs, keep the export."
     },
     "unused:component:IntakeConfirmation": {
       "proposal": "keep",
@@ -137,21 +109,9 @@
       "proposal": "keep",
       "reason": "Local-business sites (visit us); new in 0.4.55, no client site on it yet."
     },
-    "unused:component:Media": {
-      "proposal": "keep",
-      "reason": "New in 0.4.55; the framed picture client sites need."
-    },
-    "unused:component:Meter": {
-      "proposal": "keep",
-      "reason": "New in 0.4.51; table-cell measures in apps."
-    },
     "unused:component:NavList": {
       "proposal": "keep",
       "reason": "Built into AppShell."
-    },
-    "unused:component:Notice": {
-      "proposal": "keep",
-      "reason": "New in 0.4.42; the inline callout apps need for sync and account errors."
     },
     "unused:component:Panel": {
       "proposal": "keep",
@@ -161,14 +121,6 @@
       "proposal": "deprecate",
       "reason": "Only exists for IntakeModal's steps; Chip's single-select group does the same (see the merge proposal)."
     },
-    "unused:component:Popover": {
-      "proposal": "keep",
-      "reason": "New in 0.6.0; no app has upgraded yet."
-    },
-    "unused:component:Progress": {
-      "proposal": "keep",
-      "reason": "Long waits and uploads; no app does uploads yet."
-    },
     "unused:component:PromptBar": {
       "proposal": "keep",
       "reason": "Built into ChatDock and CopyField."
@@ -177,21 +129,9 @@
       "proposal": "keep",
       "reason": "Single-choice form control; the standard one to keep."
     },
-    "unused:component:ResendButton": {
-      "proposal": "keep",
-      "reason": "Pairs with CodeInput for the sign-in code flow."
-    },
     "unused:component:SelectableCard": {
       "proposal": "deprecate",
       "reason": "Only exists for IntakeModal's steps, which nobody uses; goes with IntakeModal."
-    },
-    "unused:component:Sheet": {
-      "proposal": "keep",
-      "reason": "Built into AppShell, FilterPanel, Panel and Popover."
-    },
-    "unused:component:SkipLink": {
-      "proposal": "keep",
-      "reason": "Built into AppShell; every page without AppShell should have one."
     },
     "unused:component:StepProgress": {
       "proposal": "keep",
@@ -203,7 +143,7 @@
     },
     "unused:component:StickyHeader": {
       "proposal": "keep",
-      "reason": "New in 0.6.0; no app has upgraded yet."
+      "reason": "New in 0.6.0 (PitchKit's pin includes it); no app uses it yet. Too new to judge."
     },
     "unused:component:TaskRows": {
       "proposal": "keep",
@@ -213,6 +153,10 @@
       "proposal": "keep",
       "reason": "New in 0.4.55; client sites with reviews."
     },
+    "unused:component:TextSequence": {
+      "proposal": "keep",
+      "reason": "Built into ScrollHorizontal, which whatmatters uses on its homepage."
+    },
     "unused:pattern:about/year-tabs": {
       "proposal": "keep",
       "reason": "Patterns are starting points copied through the gallery; a copy without the header or the name can't be seen. Keep."
@@ -221,23 +165,19 @@
       "proposal": "keep",
       "reason": "Patterns are starting points copied through the gallery; a copy without the header or the name can't be seen. Keep."
     },
-    "unused:pattern:contact/sketch-page": {
-      "proposal": "keep",
-      "reason": "Patterns are starting points copied through the gallery; a copy without the header or the name can't be seen. Keep."
-    },
     "unused:pattern:faq/grouped-index": {
       "proposal": "keep",
       "reason": "Patterns are starting points copied through the gallery; a copy without the header or the name can't be seen. Keep."
+    },
+    "unused:pattern:features/live-stage": {
+      "proposal": "keep",
+      "reason": "Approved and merged 2026-12-17; no project has had time to copy it."
     },
     "unused:pattern:footer/landscape": {
       "proposal": "keep",
       "reason": "Patterns are starting points copied through the gallery; a copy without the header or the name can't be seen. Keep."
     },
     "unused:pattern:footer/over-image": {
-      "proposal": "keep",
-      "reason": "Patterns are starting points copied through the gallery; a copy without the header or the name can't be seen. Keep."
-    },
-    "unused:pattern:footer/wordmark": {
       "proposal": "keep",
       "reason": "Patterns are starting points copied through the gallery; a copy without the header or the name can't be seen. Keep."
     },
@@ -257,10 +197,6 @@
       "proposal": "keep",
       "reason": "Patterns are starting points copied through the gallery; a copy without the header or the name can't be seen. Keep."
     },
-    "unused:pattern:hero/stage": {
-      "proposal": "keep",
-      "reason": "Patterns are starting points copied through the gallery; a copy without the header or the name can't be seen. Keep."
-    },
     "unused:pattern:journal/hover-index": {
       "proposal": "keep",
       "reason": "Patterns are starting points copied through the gallery; a copy without the header or the name can't be seen. Keep."
@@ -269,19 +205,11 @@
       "proposal": "keep",
       "reason": "Patterns are starting points copied through the gallery; a copy without the header or the name can't be seen. Keep."
     },
-    "unused:pattern:logos/marquee": {
-      "proposal": "keep",
-      "reason": "Patterns are starting points copied through the gallery; a copy without the header or the name can't be seen. Keep."
-    },
     "unused:pattern:notfound/particles": {
       "proposal": "keep",
       "reason": "Patterns are starting points copied through the gallery; a copy without the header or the name can't be seen. Keep."
     },
     "unused:pattern:preloader/phrase": {
-      "proposal": "keep",
-      "reason": "Patterns are starting points copied through the gallery; a copy without the header or the name can't be seen. Keep."
-    },
-    "unused:pattern:pricing/ruled-table": {
       "proposal": "keep",
       "reason": "Patterns are starting points copied through the gallery; a copy without the header or the name can't be seen. Keep."
     },
@@ -349,6 +277,14 @@
       "proposal": "keep",
       "reason": "The booking step of Start a project; one place by design."
     },
+    "used-once:component:ConnectionList": {
+      "proposal": "keep",
+      "reason": "PitchKit's Connect Instagram dialog; one place by design."
+    },
+    "used-once:component:CopyField": {
+      "proposal": "keep",
+      "reason": "PitchKit's Share kit; one place by design."
+    },
     "used-once:component:DisplayControls": {
       "proposal": "keep",
       "reason": "The theme switch; one per site by design."
@@ -357,25 +293,37 @@
       "proposal": "keep",
       "reason": "Built into Select, MoreMenu, Combobox, Breadcrumb, SiteNav and Tab; direct use is rare by design."
     },
-    "used-once:component:HeroIntro": {
+    "used-once:component:EmptyState": {
       "proposal": "keep",
-      "reason": "One hero per site."
+      "reason": "Built into IndexList, TileGrid, LogView and TaskRows as well; direct use is rare by design."
     },
-    "used-once:component:HeroTileStack": {
+    "used-once:component:ErrorSummary": {
       "proposal": "keep",
-      "reason": "One hero per site."
+      "reason": "whatmatters' contact form; built into IntakeForm too. Every form with a submit should use it."
     },
-    "used-once:component:PriceList": {
+    "used-once:component:Meter": {
       "proposal": "keep",
-      "reason": "New in 0.4.53; PitchKit's rate card."
+      "reason": "New in 0.4.51; PitchKit's insights briefing. Expected to grow with tables."
     },
-    "used-once:component:Prose": {
+    "used-once:component:Popover": {
       "proposal": "keep",
-      "reason": "The one post body template."
+      "reason": "New in 0.6.0; PitchKit's Share kit. Too new to judge."
+    },
+    "used-once:component:Progress": {
+      "proposal": "keep",
+      "reason": "PitchKit's kit page; long waits are rare in the apps."
     },
     "used-once:component:Radio": {
       "proposal": "keep",
       "reason": "Built into RadioGroup."
+    },
+    "used-once:component:ResendButton": {
+      "proposal": "keep",
+      "reason": "Paired with the sign-in code; one sign-in screen per app."
+    },
+    "used-once:component:RiveHand": {
+      "proposal": "keep",
+      "reason": "The homepage nav hand; one per site by design."
     },
     "used-once:component:ScrollHorizontal": {
       "proposal": "keep",
@@ -385,13 +333,13 @@
       "proposal": "keep",
       "reason": "The standard select; few forms in the apps yet."
     },
-    "used-once:component:TextSequence": {
+    "used-once:pattern:logos/marquee": {
       "proposal": "keep",
-      "reason": "The homepage headline reveal."
+      "reason": "Copied into whatmatters; a logo strip appears once per site."
     },
-    "used-once:component:Tooltip": {
+    "used-once:pattern:products/turntable": {
       "proposal": "keep",
-      "reason": "Used in PitchKit and built into AppShell."
+      "reason": "Approved 2026-12-17; the one use is its own preview harness in wmds-previews, not a site."
     }
   }
 }

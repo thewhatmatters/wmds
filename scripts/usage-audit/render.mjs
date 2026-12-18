@@ -184,19 +184,34 @@ export function renderHtml(data, { proposals = {}, tokensCss = "" } = {}) {
     ];
   });
 
+  const scannedCell = (p) => {
+    const f = p.scannedFrom;
+    if (!f) return { html: "not scanned", sort: "" };
+    if (f.mode === "remote") {
+      return { html: `<code>${esc(f.ref)}</code> at <code>${esc(f.commit.slice(0, 10))}</code><br><span class="sub">${esc(day(f.commitDate))}</span>`, sort: f.ref };
+    }
+    return { html: `<strong>on disk</strong><br><span class="sub">${esc(f.reason)}</span>`, sort: "on disk" };
+  };
+  const localCell = (p) => {
+    const l = p.scannedFrom?.local;
+    if (l) {
+      const drift = l.behind || l.ahead ? `${l.behind} behind, ${l.ahead} ahead` : "in step";
+      return { html: `${esc(l.branch ?? "detached HEAD")} at <code>${esc(l.commit.slice(0, 7))}</code><br><span class="sub">${esc(drift)}</span>`, sort: l.behind };
+    }
+    if (p.git?.commit) return { html: `${esc(p.git.branch ?? "detached HEAD")} at <code>${esc(p.git.commit.slice(0, 7))}</code>`, sort: -1 };
+    return { html: "—", sort: -1 };
+  };
   const projectRows = data.projects.map((p) => [
     { html: `${esc(p.name)}<br><span class="sub">${esc(p.path)}</span>`, sort: p.name },
     p.kind,
-    p.git ? (p.git.branch ?? `detached (default ${p.git.defaultBranch ?? "?"})`) : "not a git repo",
-    { html: p.git?.commit ? `<code>${esc(p.git.commit.slice(0, 10))}</code><br><span class="sub">${esc(day(p.git.commitDate))}</span>` : "—", sort: p.git?.commit ?? "" },
-    p.git ? (p.git.onDefaultBranch ? "yes" : "no") : "—",
-    { html: p.git?.behindRemoteDefault == null ? "—" : String(p.git.behindRemoteDefault), sort: p.git?.behindRemoteDefault ?? -1 },
-    { html: String(p.git?.modifiedFiles ?? 0), sort: p.git?.modifiedFiles ?? 0 },
+    scannedCell(p),
+    localCell(p),
     p.wmdsDependency ? `${p.wmdsDependency.name} ${p.wmdsDependency.range}${p.wmdsInstalled ? ` (resolves to ${p.wmdsInstalled.version})` : ""}` : "—",
     { html: String(p.filesScanned), sort: p.filesScanned },
     { html: String(p.filesUsingWmds), sort: p.filesUsingWmds },
     p.reexportHubs.length ? p.reexportHubs.map((h) => h.file).join(", ") : "—",
   ]);
+  const onDisk = data.projects.filter((p) => p.scannedFrom?.mode === "on-disk");
 
   const usedCount = components.filter((u) => u.totals.files > 0).length;
   const appNames = new Set(data.projects.filter((p) => p.kind === "app").map((p) => p.name));
@@ -282,7 +297,7 @@ tbody tr:target { outline: 2px solid var(--color-focus-ring); outline-offset: -2
 <main class="page">
 <h1>WMDS usage audit</h1>
 <p class="refreshed">Last refreshed ${esc(refreshed)} · updated monthly</p>
-<p class="lede">Where ${esc(data.wmds.package)} ${esc(data.wmds.version)} (commit <code>${esc((data.wmds.commit ?? "").slice(0, 10))}</code>) and the wmds-patterns patterns are used across ${plural(scanned, "local project")}. A report only: nothing here renames, removes or deprecates anything. Flags come from the script; keep / merge / deprecate is a judgement kept in <code>scripts/usage-audit/proposals.json</code>.</p>
+<p class="lede">Where ${esc(data.wmds.package)} ${esc(data.wmds.version)} (commit <code>${esc((data.wmds.commit ?? "").slice(0, 10))}</code>) and the wmds-patterns patterns are used across ${plural(scanned, "local project")}, ${onDisk.length === scanned ? "each read as it is on disk" : `each read at its origin default branch${onDisk.length ? ` (${onDisk.map((p) => esc(p.name)).join(", ")} read on disk: see Projects)` : ""}`}. A report only: nothing here renames, removes or deprecates anything. Flags come from the script; keep / merge / deprecate is a judgement kept in <code>scripts/usage-audit/proposals.json</code>.</p>
 <nav aria-label="Sections"><ul>
 <li><a href="#flagged">Flagged</a></li><li><a href="#components">Components</a></li><li><a href="#parts">Parts</a></li><li><a href="#patterns">Patterns</a></li><li><a href="#utilities">Utilities</a></li><li><a href="#shadcn">shadcn</a></li><li><a href="#projects">Projects</a></li><li><a href="#method">Method</a></li>
 </ul></nav>
@@ -327,7 +342,8 @@ ${table({ id: "shadcn-table", caption: "shadcn/ui components and their WMDS coun
 <ul class="plain">${shadcn.wmdsOnly.map((w) => `<li><code>${esc(w.name)}</code> <span class="note">(${esc(w.category ?? "")}) ${esc(w.summary)}</span></li>`).join("")}</ul>` : "<p>No shadcn data: the fetch failed and there is no snapshot.</p>"}
 
 <h2 id="projects">Projects scanned</h2>
-${table({ id: "projects-table", caption: "Projects, the branch and commit scanned", filter: false, columns: [{ label: "Project" }, { label: "Kind" }, { label: "Branch" }, { label: "Commit" }, { label: "On default branch" }, { label: "Behind origin", numeric: true }, { label: "Modified files", numeric: true }, { label: "WMDS dependency" }, { label: "Files scanned", numeric: true }, { label: "Files using WMDS", numeric: true }, { label: "Re-export hubs" }], rows: projectRows })}
+<p>Each git project is read at its origin default branch after a fetch, not as it happens to be checked out; the local checkout column says how far it is from what was read.${onDisk.length ? ` <strong>Read on disk instead: ${onDisk.map((p) => `${esc(p.name)} (${esc(p.scannedFrom.reason)})`).join(", ")}.</strong>` : ""}</p>
+${table({ id: "projects-table", caption: "Projects, the ref and commit read", filter: false, columns: [{ label: "Project" }, { label: "Kind" }, { label: "Read from" }, { label: "Local checkout" }, { label: "WMDS dependency" }, { label: "Files scanned", numeric: true }, { label: "Files using WMDS", numeric: true }, { label: "Re-export hubs" }], rows: projectRows })}
 ${data.notes.length ? `<ul class="plain">${data.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
 
 <h2 id="method">Method and limits</h2>

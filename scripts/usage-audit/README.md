@@ -15,7 +15,7 @@ From the root of a WMDS checkout on `main`:
 node scripts/usage-audit/audit.mjs --out ~/.orca/bots/lead-engineer/files/wmds-audit/wmds-usage.json && node scripts/usage-audit/render.mjs --in ~/.orca/bots/lead-engineer/files/wmds-audit/wmds-usage.json --out ~/.orca/bots/lead-engineer/files/wmds-audit/wmds-usage.html
 ```
 
-The scan reads each checkout as it is on disk and never fetches or pulls. Each project's commits behind `origin/<default branch>` (as of its last fetch) are in the JSON and in the notes; pull the checkouts first if the audit should reflect what's merged.
+Nothing needs pulling first: each git project is fetched and read at its origin default branch, whatever is checked out. It needs the network and git access to each repo; a project whose fetch fails is read on disk instead, and the page says so.
 
 Then read the **Flagged** table for `not reviewed` rows and add a proposal for each to `proposals.json` (a PR, like any change here). Generated output is not committed.
 
@@ -29,9 +29,9 @@ Then read the **Flagged** table for `not reviewed` rows and add a proposal for e
 | `proposals.json` | Keep / merge / deprecate per flag id, with a one-line reason. A judgement, written by hand; a flag missing here renders as `not reviewed`. |
 | `shadcn-aliases.json` | Which WMDS component does a shadcn/ui component's job under another name. A judgement. |
 | `shadcn-snapshot.json` | The shadcn/ui list, parts and variants as last fetched; used when the network is off. Dated. |
-| `lib/` | `inventory` (WMDS exports via the TypeScript checker), `scan` (one project, TypeScript parser only), `analyze` (roll-up, flags, shadcn compare), `patterns`, `git`, `shadcn`, `time`. |
+| `lib/` | `inventory` (WMDS exports via the TypeScript checker), `source` (fetch + read origin's default branch, or on disk), `scan` (one project, TypeScript parser only), `analyze` (roll-up, flags, shadcn compare), `patterns`, `git`, `shadcn`, `time`. |
 
-Tests: `src/lib/usageAudit.test.ts` (scanner on a tiny fixture, the Central-time formatting across both daylight-saving switches, render determinism and no network references). They run with `npm run test:unit`.
+Tests: `src/lib/usageAudit.test.ts` (scanner on a tiny fixture, reading origin's default branch from throwaway git repos and each fallback, the Central-time formatting across both daylight-saving switches, render determinism and no network references). They run with `npm run test:unit`.
 
 ## Flags
 
@@ -41,7 +41,8 @@ Tests: `src/lib/usageAudit.test.ts` (scanner on a tiny fixture, the Central-time
 | `--config <file>` | Another config (default `config.json` here). |
 | `--project <path>` | Scan only this project (repeatable); replaces the config list and turns discovery off. |
 | `--no-discover` | Don't look under `discover.roots` for more projects. |
-| `--offline` | Don't fetch shadcn; use the snapshot. |
+| `--on-disk` | Read every project as its folder is on disk, with no fetch. |
+| `--offline` | Don't fetch shadcn; use the snapshot. (Git fetches still run; a failed one falls back to on disk.) |
 | `--update-shadcn-snapshot` | After a live fetch, rewrite `shadcn-snapshot.json`. |
 
 `render.mjs` takes `--in <file.json> --out <file.html> [--proposals <file>]`. The same JSON always renders the same bytes.
@@ -50,7 +51,12 @@ Tests: `src/lib/usageAudit.test.ts` (scanner on a tiny fixture, the Central-time
 
 **WMDS inventory.** Every export of `src/index.ts`, resolved with the TypeScript checker to the folder it comes from (`src/components/<tier>/<Name>/`): that folder is the component. Component names and tiers come from `src/package.manifest.ts`, category and summary from `docs/exports.json`. Compound parts are read from `Object.assign(Root, { Header, … })` and object literals (`Dropdown = { Menu, Item }`), nested ones dotted (`Chart.Cartesian.Area`). Props are those declared in WMDS source (inherited HTML attributes are left out), with string-literal values. `@deprecated` JSDoc on an export or a prop (one level into an object prop, `labels.close`) marks it deprecated. `addedIn` is the oldest CHANGELOG entry that says `**Name** (new)`; `composedBy` lists the components whose source imports it.
 
-**Projects.** The config list, plus any folder under `discover.roots` (to `maxDepth`) whose `package.json` depends on one of `packageNames`. A project is a git checkout; worktrees and clones that share a git directory with one already listed are skipped, and so is the WMDS repo itself. Each checkout is scanned as it is on disk; the JSON records the branch (or detached), commit, default branch and the number of modified tracked files.
+**Projects.** The config list, plus any folder under `discover.roots` (to `maxDepth`) whose `package.json` depends on one of `packageNames`. A project is a git checkout; worktrees and clones that share a git directory with one already listed are skipped, and so is the WMDS repo itself. Discovery looks at the folders on disk; what is read is decided per project (`lib/source.mjs`):
+
+- **Remote (default).** `git fetch --no-tags origin` (remote-tracking refs only), then the commit of `origin/HEAD`, else `origin/main`, else `origin/master`, is extracted with `git archive` into a temp folder that the run deletes at the end. No pull, checkout, reset or `remote set-head`; the working tree, index and local branches are untouched. The WMDS dependency and resolved version come from that commit's `package.json` and `package-lock.json`; last-touched dates from `git log` at that commit. The JSON records the ref and commit read and how far the local checkout is behind or ahead of it (`scannedFrom`), and a note says the same.
+- **On disk.** With `--on-disk`, or automatically, with the reason in `scannedFrom.reason`, a note and a bold line on the page, when the folder isn't a git repo (wmds-previews), has no `origin`, the fetch fails (offline, no access), no default branch resolves, or the archive can't be read. The run still finishes.
+
+wmds-patterns' patterns are read from the same commit as its project row, so the pattern count is what's merged on its origin default branch.
 
 **Scan.** Source files (`.ts .tsx .js .jsx .mjs .cjs .mts .cts`), skipping `node_modules`, build output (`.next`, `dist`, `build`, `out`, …) and any nested folder with its own `.git` (a worktree or submodule). Parsed with the TypeScript parser, no type checker. Counted:
 
@@ -81,7 +87,7 @@ A component counts once per file however many of its exports the file uses. **La
 - `require()`, imports whose path is built at run time, MDX, and CSS-only use (`@import "@thewhatmatters/wmds/theme.css"`).
 - A component reaching a file through props, context or a local wrapper that renames it (the wrapper's own file is counted, its callers aren't).
 - A pasted pattern whose header was removed and whose component was renamed.
-- Projects that aren't on this Mac, and branches other than the one checked out.
+- Projects that aren't on this Mac, and branches other than the origin default (open PRs, local work).
 - Jobs that overlap without sharing props, words or a category (Meter and Progress, Notice and Toast): near-duplicates are candidates from a heuristic, not a full list.
 
 ## JSON schema (`schemaVersion: 1`)
@@ -95,8 +101,10 @@ Arrays are sorted (by name, id, slug or file) and object keys are written in a f
   wmds: { package, version, root, branch, commit },
   projects: [{
     name, path, kind: "app" | "patterns", source: "config" | "discovered", scanned,
+    scannedFrom: { mode: "remote" | "on-disk", ref, commit, commitDate, reason,
+                   local: { branch, commit, behind, ahead } | null } | null,
     git: { branch | null, detached, defaultBranch, onDefaultBranch, commit, commitDate, modifiedFiles,
-           remoteDefaultCommit, behindRemoteDefault, aheadOfRemoteDefault } | null,   // against origin as last fetched
+           } | null,                                    // the local checkout
     wmdsDependency: { name, range } | null,      // from package.json
     wmdsInstalled: { version, from } | null,     // from package-lock.json or node_modules
     filesScanned, filesUsingWmds,

@@ -1,4 +1,5 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -46,6 +47,19 @@ interface AnalyzeModule {
   resolveWmdsName: (inventory: unknown, name: string) => WmdsRef;
   compareShadcn: (input: { inventory: unknown; shadcn: unknown; aliases: Record<string, unknown> }) => { rows: { slug: string; wmdsRefs: WmdsRef[] }[] };
   unresolvedWmdsRefs: (compare: unknown) => string[];
+}
+interface Source {
+  mode: "remote" | "on-disk";
+  dir: string;
+  ref: string | null;
+  commit: string | null;
+  reason: string | null;
+  local: { branch: string | null; commit: string; behind: number; ahead: number } | null;
+  cleanup: () => void;
+}
+interface SourceModule {
+  resolveRemoteDefault: (repo: string) => { ref: string; commit: string; via: string } | null;
+  prepareSource: (root: string, options?: { onDisk?: boolean; fetch?: boolean }) => Source;
 }
 interface RenderModule {
   renderHtml: (data: unknown, options?: { proposals?: Record<string, { proposal: string; reason: string }>; tokensCss?: string }) => string;
@@ -179,6 +193,70 @@ describe("usage audit shadcn section on this repo", async () => {
   it("cites only names that are a WMDS component or a part of one (snapshot + aliases)", () => {
     const compare = compareShadcn({ inventory: readInventory(path.resolve(scripts, "../..")), shadcn: json("shadcn-snapshot.json"), aliases: json("shadcn-aliases.json").aliases });
     expect(unresolvedWmdsRefs(compare)).toEqual([]);
+  });
+});
+
+describe("usage audit source: remote default branch, else on disk", async () => {
+  const { resolveRemoteDefault, prepareSource } = await load<SourceModule>("lib/source.mjs");
+  const base = mkdtempSync(path.join(tmpdir(), "usage-audit-git-"));
+  afterAll(() => rmSync(base, { recursive: true, force: true }));
+  const env = { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.com", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.com" };
+  const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { env, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  const commit = (cwd: string, file: string, text: string) => {
+    writeFileSync(path.join(cwd, file), text);
+    git(cwd, "add", file);
+    git(cwd, "commit", "-q", "-m", file);
+  };
+
+  // origin: a repo with main; app: a clone that then falls behind and edits its working tree.
+  const origin = path.join(base, "origin");
+  mkdirSync(origin);
+  git(origin, "init", "-q", "-b", "main");
+  commit(origin, "page.tsx", "v1");
+  git(base, "clone", "-q", origin, "app");
+  const app = path.join(base, "app");
+  commit(origin, "page.tsx", "v2 merged");
+  writeFileSync(path.join(app, "page.tsx"), "local edit");
+
+  it("fetches and reads origin/HEAD's commit without touching the checkout", () => {
+    const localHead = git(app, "rev-parse", "HEAD");
+    const source = prepareSource(app);
+    try {
+      expect([source.mode, source.reason]).toEqual(["remote", null]);
+      expect(source.ref).toBe("origin/main");
+      expect(source.commit).toBe(git(origin, "rev-parse", "HEAD"));
+      expect(readFileSync(path.join(source.dir, "page.tsx"), "utf8")).toBe("v2 merged");
+      expect(source.local).toMatchObject({ branch: "main", commit: localHead, behind: 1, ahead: 0 });
+    } finally {
+      source.cleanup();
+    }
+    expect(existsSync(source.dir)).toBe(false);
+    expect(git(app, "rev-parse", "HEAD")).toBe(localHead);
+    expect(readFileSync(path.join(app, "page.tsx"), "utf8")).toBe("local edit");
+  });
+
+  it("falls back from origin/HEAD to origin/main, then origin/master", () => {
+    git(app, "symbolic-ref", "--delete", "refs/remotes/origin/HEAD");
+    expect(resolveRemoteDefault(app)).toMatchObject({ ref: "origin/main", via: "fallback" });
+    git(app, "update-ref", "refs/remotes/origin/master", "refs/remotes/origin/main");
+    git(app, "update-ref", "-d", "refs/remotes/origin/main");
+    expect(resolveRemoteDefault(app)).toMatchObject({ ref: "origin/master", via: "fallback" });
+    git(app, "update-ref", "-d", "refs/remotes/origin/master");
+    expect(resolveRemoteDefault(app)).toBeNull();
+    expect(prepareSource(app, { fetch: false })).toMatchObject({ mode: "on-disk", dir: app, reason: "no origin/HEAD, origin/main or origin/master" });
+  });
+
+  it("reads the folder on disk when it isn't a repo, has no origin, the fetch fails, or --on-disk", () => {
+    const plain = path.join(base, "plain");
+    mkdirSync(plain);
+    expect(prepareSource(plain)).toMatchObject({ mode: "on-disk", dir: plain, reason: "not a git repository" });
+    const lonely = path.join(base, "lonely");
+    mkdirSync(lonely);
+    git(lonely, "init", "-q", "-b", "main");
+    expect(prepareSource(lonely)).toMatchObject({ mode: "on-disk", reason: "no remote named origin" });
+    git(app, "remote", "set-url", "origin", path.join(base, "gone"));
+    expect(prepareSource(app)).toMatchObject({ mode: "on-disk", reason: "git fetch failed (offline or no access)" });
+    expect(prepareSource(origin, { onDisk: true })).toMatchObject({ mode: "on-disk", reason: "--on-disk" });
   });
 });
 
