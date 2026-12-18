@@ -50,7 +50,7 @@ const meta = {
 | **Hero KPI** | \`size="md"\` — larger type before a chart in **Card.Body** |
 | **Hero stat** | \`size="lg"\` — \`type-display-3\` tabular figure, \`context\` ("vs $14,850"), \`icon\`, \`action\` |
 | **Not connected** | \`unavailable={{ reason }}\` — muted "Not connected" replaces the figure; \`trend\` stays hidden |
-| **Loading** | \`loading\` — **Skeleton** label + value (\`lg\` adds the context bar); \`aria-busy\` on the tile |
+| **Loading** | \`loading\` — **Skeleton** label + value (\`lg\` adds the context bar); a **Stat.Tab** holds three lines (label, value, the line under it) at a loaded tab's height, so a chart below does not move; \`aria-busy\` on the tile |
 | **On a framed surface** | \`variant="plain"\` — the figure alone, no border, fill or padding, when a **Card**, a band or a picture already frames it |
 | **Editorial row** | \`variant="ruled"\` — a hairline above each figure. Copy **Pattern — ruled figures** |
 | **Metric tabs** | **Stat.Tab** in **Stat.Group** \`value\` / \`onValueChange\` — figures that switch the chart under the row. Copy **Pattern — metric tabs** |
