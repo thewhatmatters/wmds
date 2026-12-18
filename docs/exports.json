@@ -1043,6 +1043,7 @@
         "docs": "?path=/docs/components-stat--docs"
       },
       "patterns": [
+        "components-stat--aligned-row",
         "components-stat--hero-stat",
         "components-stat--insights-row",
         "components-stat--metric-tabs",
