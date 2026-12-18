@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.6.3 · Pattern — private buyout
+// @thewhatmatters/wmds@0.6.4 · Pattern — private buyout
 // Storybook: Components/Notice → Pattern — private buyout (?path=/story/components-notice--private-buyout)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
