@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.6.2 · Pattern — pill group
+// @thewhatmatters/wmds@0.6.3 · Pattern — pill group
 // Storybook: Components/PillGroup → Pattern — pill group (?path=/story/components-pillgroup--pill-group-pattern)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
