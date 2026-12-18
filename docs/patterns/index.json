@@ -763,6 +763,14 @@
       "source": "src/components/organisms/HeroTileStack/HeroTileStack.galleryIntro.stories.tsx"
     },
     {
+      "id": "components-hovercard--top-post-preview",
+      "title": "Components/HoverCard",
+      "name": "Pattern — top post preview",
+      "file": "patterns/components-hovercard--top-post-preview.tsx",
+      "storybook": "?path=/story/components-hovercard--top-post-preview",
+      "source": "src/components/organisms/HoverCard/HoverCard.stories.tsx"
+    },
+    {
       "id": "components-indexlist--post-index",
       "title": "Components/IndexList",
       "name": "Pattern — post index",

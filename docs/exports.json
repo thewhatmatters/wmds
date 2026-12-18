@@ -514,6 +514,19 @@
       ]
     },
     {
+      "name": "HoverCard",
+      "tier": "organism",
+      "category": "Overlay",
+      "summary": "Preview beside a link or cell on hover, focus or click, with a link inside; never on touch.",
+      "storybook": {
+        "title": "Components/HoverCard",
+        "docs": "?path=/docs/components-hovercard--docs"
+      },
+      "patterns": [
+        "components-hovercard--top-post-preview"
+      ]
+    },
+    {
       "name": "IconButton",
       "tier": "atom",
       "category": "Action",
