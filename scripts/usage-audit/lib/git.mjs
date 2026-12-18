@@ -26,6 +26,10 @@ export function gitInfo(root) {
     commit: git(root, ["rev-parse", "HEAD"]),
     commitDate: git(root, ["log", "-1", "--format=%cI"]),
     modifiedFiles: status ? status.split("\n").length : 0,
+    // Against the remote ref as last fetched: the audit never fetches.
+    remoteDefaultCommit: defaultBranch ? git(root, ["rev-parse", `refs/remotes/origin/${defaultBranch}`]) : null,
+    behindRemoteDefault: defaultBranch ? Number(git(root, ["rev-list", "--count", `HEAD..refs/remotes/origin/${defaultBranch}`]) ?? 0) : null,
+    aheadOfRemoteDefault: defaultBranch ? Number(git(root, ["rev-list", "--count", `refs/remotes/origin/${defaultBranch}..HEAD`]) ?? 0) : null,
   };
 }
 

@@ -40,7 +40,7 @@ export function themeTokens(colorsCss) {
 const day = (iso) => (iso ? iso.slice(0, 10) : "—");
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-function table({ id, caption, columns, rows, filter = true, sortable = true }) {
+function table({ id, caption, columns, rows, rowIds = [], filter = true, sortable = true }) {
   const head = columns
     .map((c, i) => {
       const label = esc(c.label);
@@ -51,7 +51,7 @@ function table({ id, caption, columns, rows, filter = true, sortable = true }) {
     })
     .join("");
   const body = rows
-    .map((r) => `<tr>${r.map((cell, i) => {
+    .map((r, rowIndex) => `<tr${rowIds[rowIndex] ? ` id="${esc(rowIds[rowIndex])}"` : ""}>${r.map((cell, i) => {
       const c = columns[i];
       const sortKey = typeof cell === "object" && cell !== null ? cell.sort : cell;
       const html = typeof cell === "object" && cell !== null ? cell.html : esc(cell);
@@ -72,6 +72,19 @@ function projectCell(entry) {
     html: `<span class="n">${entry.files}</span> ${entry.files === 1 ? "file" : "files"}<br><span class="sub nowrap">${entry.jsx} JSX · ${day(entry.lastTouched)}</span>`,
     sort: entry.files,
   };
+}
+
+const componentLink = (name) => `<a href="#component-${esc(name)}">${esc(name)}</a>`;
+
+/** A WMDS name in the shadcn table, linked to its row in the Components table. */
+function wmdsRefHtml(ref) {
+  if (ref.relation === "component") return `<a href="#component-${esc(ref.name)}"><code>${esc(ref.name)}</code></a>`;
+  if (ref.relation === "part") {
+    const how = ref.part === ref.name ? "" : ` (<code>${esc(ref.part)}</code>)`;
+    return `<code>${esc(ref.name)}</code> <span class="sub">part of ${componentLink(ref.component)}${how}</span>`;
+  }
+  if (ref.relation === "export") return `<code>${esc(ref.name)}</code> <span class="sub">part of ${componentLink(ref.component)} (exported from its module)</span>`;
+  return `<code>${esc(ref.name)}</code> <span class="sub">not in the inventory</span>`;
 }
 
 const proposalBadge = (p) => `<span class="badge ${esc(p.replace(/ /g, "-"))}">${esc(p)}</span>`;
@@ -163,7 +176,7 @@ export function renderHtml(data, { proposals = {}, tokensCss = "" } = {}) {
     return [
       { html: `<code>${esc(r.shadcnName)}</code><br><span class="sub">${esc(r.slug)}</span>`, sort: r.slug },
       { html: `<span class="badge match-${esc(r.match.replace(/ /g, "-"))}">${esc(r.match)}</span>`, sort: r.match },
-      { html: r.wmds.length ? r.wmds.map((w) => `<code>${esc(w)}</code>`).join(", ") : "—", sort: r.wmds.join(" ") },
+      { html: (r.wmdsRefs ?? []).length ? r.wmdsRefs.map(wmdsRefHtml).join("<br>") : "—", sort: r.wmds.join(" ") },
       r.grouping ? `${r.grouping.wmdsTitle ?? "—"}${r.grouping.note ? `. ${r.grouping.note}` : ""}` : "—",
       partsText,
       variantsText,
@@ -177,6 +190,7 @@ export function renderHtml(data, { proposals = {}, tokensCss = "" } = {}) {
     p.git ? (p.git.branch ?? `detached (default ${p.git.defaultBranch ?? "?"})`) : "not a git repo",
     { html: p.git?.commit ? `<code>${esc(p.git.commit.slice(0, 10))}</code><br><span class="sub">${esc(day(p.git.commitDate))}</span>` : "—", sort: p.git?.commit ?? "" },
     p.git ? (p.git.onDefaultBranch ? "yes" : "no") : "—",
+    { html: p.git?.behindRemoteDefault == null ? "—" : String(p.git.behindRemoteDefault), sort: p.git?.behindRemoteDefault ?? -1 },
     { html: String(p.git?.modifiedFiles ?? 0), sort: p.git?.modifiedFiles ?? 0 },
     p.wmdsDependency ? `${p.wmdsDependency.name} ${p.wmdsDependency.range}${p.wmdsInstalled ? ` (resolves to ${p.wmdsInstalled.version})` : ""}` : "—",
     { html: String(p.filesScanned), sort: p.filesScanned },
@@ -261,6 +275,7 @@ summary { cursor: pointer; min-height: 44px; display: flex; align-items: center;
 ul.plain { padding-left: 20px; max-width: 46rem; }
 ul.plain li { margin: 4px 0; }
 tr[hidden] { display: none; }
+tbody tr:target { outline: 2px solid var(--color-focus-ring); outline-offset: -2px; }
 </style>
 </head>
 <body>
@@ -289,7 +304,7 @@ ${table({ id: "flags", caption: "Flagged items with the proposal for each", colu
 
 <h2 id="components">Components</h2>
 <p>Every component the package exports (from <code>src/package.manifest.ts</code> and <code>src/index.ts</code>). A file counts once per component however many of its exports it imports. Per project: files, then JSX elements and the latest commit date of a file using it.</p>
-${table({ id: "components-table", caption: "Component use by project", columns: [{ label: "Component" }, { label: "Tier" }, { label: "Category" }, { label: "Projects", numeric: true }, { label: "Files", numeric: true }, { label: "Imports", numeric: true }, { label: "JSX", numeric: true }, { label: "Last touched" }, ...projectColumns], rows: componentRows })}
+${table({ id: "components-table", caption: "Component use by project", columns: [{ label: "Component" }, { label: "Tier" }, { label: "Category" }, { label: "Projects", numeric: true }, { label: "Files", numeric: true }, { label: "Imports", numeric: true }, { label: "JSX", numeric: true }, { label: "Last touched" }, ...projectColumns], rows: componentRows, rowIds: components.map((u) => `component-${u.name}`) })}
 
 <h2 id="parts">Compound parts</h2>
 <p>Parts reached as <code>Card.Header</code>, counted where they are rendered as JSX.</p>
@@ -312,7 +327,7 @@ ${table({ id: "shadcn-table", caption: "shadcn/ui components and their WMDS coun
 <ul class="plain">${shadcn.wmdsOnly.map((w) => `<li><code>${esc(w.name)}</code> <span class="note">(${esc(w.category ?? "")}) ${esc(w.summary)}</span></li>`).join("")}</ul>` : "<p>No shadcn data: the fetch failed and there is no snapshot.</p>"}
 
 <h2 id="projects">Projects scanned</h2>
-${table({ id: "projects-table", caption: "Projects, the branch and commit scanned", filter: false, columns: [{ label: "Project" }, { label: "Kind" }, { label: "Branch" }, { label: "Commit" }, { label: "On default branch" }, { label: "Modified files", numeric: true }, { label: "WMDS dependency" }, { label: "Files scanned", numeric: true }, { label: "Files using WMDS", numeric: true }, { label: "Re-export hubs" }], rows: projectRows })}
+${table({ id: "projects-table", caption: "Projects, the branch and commit scanned", filter: false, columns: [{ label: "Project" }, { label: "Kind" }, { label: "Branch" }, { label: "Commit" }, { label: "On default branch" }, { label: "Behind origin", numeric: true }, { label: "Modified files", numeric: true }, { label: "WMDS dependency" }, { label: "Files scanned", numeric: true }, { label: "Files using WMDS", numeric: true }, { label: "Re-export hubs" }], rows: projectRows })}
 ${data.notes.length ? `<ul class="plain">${data.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
 
 <h2 id="method">Method and limits</h2>

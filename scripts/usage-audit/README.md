@@ -15,6 +15,8 @@ From the root of a WMDS checkout on `main`:
 node scripts/usage-audit/audit.mjs --out ~/.orca/bots/lead-engineer/files/wmds-audit/wmds-usage.json && node scripts/usage-audit/render.mjs --in ~/.orca/bots/lead-engineer/files/wmds-audit/wmds-usage.json --out ~/.orca/bots/lead-engineer/files/wmds-audit/wmds-usage.html
 ```
 
+The scan reads each checkout as it is on disk and never fetches or pulls. Each project's commits behind `origin/<default branch>` (as of its last fetch) are in the JSON and in the notes; pull the checkouts first if the audit should reflect what's merged.
+
 Then read the **Flagged** table for `not reviewed` rows and add a proposal for each to `proposals.json` (a PR, like any change here). Generated output is not committed.
 
 ## Files
@@ -72,7 +74,7 @@ A component counts once per file however many of its exports the file uses. **La
 | `unused-in-apps` | `unused-in-apps:component:<Name>` | Used only in wmds-patterns. |
 | `used-once` | `used-once:<kind>:<name>` | Exactly one file across all projects. |
 
-**shadcn.** The list is read from `https://ui.shadcn.com/docs/components` at run time; parts (exported names) and variants (`cva` `variants`) from each component's public registry item (`/r/styles/base-nova/<slug>.json`, then `new-york-v4`). If the list can't be fetched the snapshot is used and the JSON says so. Match: `yes` (a WMDS component or export with the same name), `different name` (same word in other casing, or an alias in `shadcn-aliases.json`), `partial` (an alias marked partial), `missing`. Parts are compared after stripping the component's own name (`CardHeader` ↔ `Card.Header`); variants compare each `cva` key with a WMDS prop of the same name or, failing that, the WMDS string-literal prop sharing the most values (`variant` ↔ `role` on Button).
+**shadcn.** The list is read from `https://ui.shadcn.com/docs/components` at run time; parts (exported names) and variants (`cva` `variants`) from each component's public registry item (`/r/styles/base-nova/<slug>.json`, then `new-york-v4`). If the list can't be fetched the snapshot is used and the JSON says so. Every WMDS name the section cites must resolve to a component row, a declared part (`DropdownMenu` → `Dropdown.Menu`) or another export of a component's module (`AlertDialog` → Dialog, `ChipFilterGroup` → Chip); the report links each to its row, and the audit stops with an error on a name that resolves to none (a stale alias). Match: `yes` (a WMDS component or export with the same name), `different name` (same word in other casing, or an alias in `shadcn-aliases.json`), `partial` (an alias marked partial), `missing`. Parts are compared after stripping the component's own name (`CardHeader` ↔ `Card.Header`); variants compare each `cva` key with a WMDS prop of the same name or, failing that, the WMDS string-literal prop sharing the most values (`variant` ↔ `role` on Button).
 
 ### What it doesn't see
 
@@ -93,7 +95,8 @@ Arrays are sorted (by name, id, slug or file) and object keys are written in a f
   wmds: { package, version, root, branch, commit },
   projects: [{
     name, path, kind: "app" | "patterns", source: "config" | "discovered", scanned,
-    git: { branch | null, detached, defaultBranch, onDefaultBranch, commit, commitDate, modifiedFiles } | null,
+    git: { branch | null, detached, defaultBranch, onDefaultBranch, commit, commitDate, modifiedFiles,
+           remoteDefaultCommit, behindRemoteDefault, aheadOfRemoteDefault } | null,   // against origin as last fetched
     wmdsDependency: { name, range } | null,      // from package.json
     wmdsInstalled: { version, from } | null,     // from package-lock.json or node_modules
     filesScanned, filesUsingWmds,
@@ -120,6 +123,7 @@ Arrays are sorted (by name, id, slug or file) and object keys are written in a f
   shadcn: {
     source: "live" | "snapshot", fetchedAt, url, snapshotDate,
     rows: [{ slug, label, shadcnName, match, wmds[], note,
+             wmdsRefs: [{ name, component, relation: "component" | "part" | "export", part }],
              grouping: { wmdsTitle, sameName, note } | null,
              parts: { shadcn[], wmds[], same[], shadcnOnly[], wmdsOnly[] } | null,
              variants: [{ shadcnKey, wmdsProp, sameName, shared[], shadcnOnly[], wmdsOnly[] }] | null }],

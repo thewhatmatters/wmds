@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { compareShadcn, computeFlags, nearDuplicateRules, rollUp } from "./lib/analyze.mjs";
+import { compareShadcn, computeFlags, nearDuplicateRules, rollUp, unresolvedWmdsRefs } from "./lib/analyze.mjs";
 import { gitInfo, lastTouched } from "./lib/git.mjs";
 import { readInventory } from "./lib/inventory.mjs";
 import { readPatterns } from "./lib/patterns.mjs";
@@ -139,6 +139,10 @@ async function main() {
     const touched = project.info.isRepo ? lastTouched(project.root, files) : {};
     project.lastTouched = Object.fromEntries(Object.entries(touched).map(([f, d]) => [f, d ? new Date(d).toISOString() : null]));
     if (!project.scan.usage.length) notes.push(`${project.name}: no file imports WMDS.`);
+    const g = project.info;
+    if (g.isRepo && g.behindRemoteDefault) {
+      notes.push(`${project.name}: the checkout scanned (${g.branch ?? "detached"} at ${g.commit.slice(0, 7)}) is ${g.behindRemoteDefault} commit${g.behindRemoteDefault === 1 ? "" : "s"} behind origin/${g.defaultBranch} (${g.remoteDefaultCommit.slice(0, 7)}) as of its last fetch; pull it to audit what's merged.`);
+    }
   }
 
   const usage = rollUp({ inventory, patterns, projects });
@@ -158,6 +162,10 @@ async function main() {
   if (shadcn && shadcnSource === "live" && args.updateSnapshot) writeFileSync(snapshotFile, `${JSON.stringify(shadcn, null, 2)}\n`);
   const aliases = JSON.parse(readFileSync(path.join(here, "shadcn-aliases.json"), "utf8")).aliases;
   const shadcnCompare = shadcn ? compareShadcn({ inventory, shadcn, aliases }) : null;
+  const unresolved = unresolvedWmdsRefs(shadcnCompare);
+  if (unresolved.length) {
+    throw new Error(`The shadcn section cites WMDS names that are neither a component nor a part of one: ${unresolved.join(", ")}. Fix shadcn-aliases.json.`);
+  }
 
   const patternUses = new Map(); // pattern id → WMDS components its file uses
   const patternsProject = projects.find((p) => p.kind === "patterns" && p.scan);
@@ -188,7 +196,7 @@ async function main() {
       source: p.source,
       scanned: Boolean(p.scan),
       git: p.info.isRepo
-        ? { branch: p.info.branch, detached: p.info.detached, defaultBranch: p.info.defaultBranch, onDefaultBranch: p.info.branch !== null && p.info.branch === p.info.defaultBranch, commit: p.info.commit, commitDate: p.info.commitDate ? new Date(p.info.commitDate).toISOString() : null, modifiedFiles: p.info.modifiedFiles }
+        ? { branch: p.info.branch, detached: p.info.detached, defaultBranch: p.info.defaultBranch, onDefaultBranch: p.info.branch !== null && p.info.branch === p.info.defaultBranch, commit: p.info.commit, commitDate: p.info.commitDate ? new Date(p.info.commitDate).toISOString() : null, modifiedFiles: p.info.modifiedFiles, remoteDefaultCommit: p.info.remoteDefaultCommit, behindRemoteDefault: p.info.behindRemoteDefault, aheadOfRemoteDefault: p.info.aheadOfRemoteDefault }
         : null,
       wmdsDependency: p.exists ? dependencyOf(p.root, config.packageNames) : null,
       wmdsInstalled: p.exists ? installedVersion(p.root, config.packageNames) : null,

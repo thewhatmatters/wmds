@@ -238,6 +238,31 @@ export function computeFlags({ inventory, usage, projects }) {
   return flags.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type) || a.id.localeCompare(b.id));
 }
 
+/**
+ * What a WMDS name the report cites is: a component row of the inventory, a compound part of one
+ * (`Dropdown.Menu`, also exported flat as `DropdownMenu`), or another export of a component's module
+ * (`AlertDialog` from Dialog, `ChipFilterGroup` from Chip). `relation: "unresolved"` is a bug in the
+ * report (a stale alias or a name WMDS no longer exports): `unresolvedWmdsRefs` lists them.
+ */
+export function resolveWmdsName(inventory, name) {
+  if (inventory.components.some((c) => c.name === name)) return { name, component: name, relation: "component", part: null };
+  for (const c of inventory.components) {
+    if (c.parts.includes(name)) return { name, component: c.name, relation: "part", part: name };
+    const flat = c.parts.find((p) => p.replace(/\./g, "") === name);
+    if (flat) return { name, component: c.name, relation: "part", part: flat };
+  }
+  for (const c of inventory.components) {
+    if (c.exports.some((e) => e.name === name && e.kind === "component")) return { name, component: c.name, relation: "export", part: null };
+  }
+  return { name, component: null, relation: "unresolved", part: null };
+}
+
+/** Every WMDS name the shadcn section cites that resolves to no inventory row or declared part. */
+export function unresolvedWmdsRefs(compare) {
+  if (!compare) return [];
+  return compare.rows.flatMap((r) => r.wmdsRefs.filter((ref) => ref.relation === "unresolved").map((ref) => `${r.slug} → ${ref.name}`));
+}
+
 const pascal = (slug) => slug.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join("");
 
 /** WMDS vs shadcn on name, Storybook grouping, variant naming and part naming. */
@@ -325,7 +350,8 @@ export function compareShadcn({ inventory, shadcn, aliases }) {
         return { shadcnKey: key, wmdsProp: null, sameName: false, shared: [], shadcnOnly: values, wmdsOnly: [] };
       });
     }
-    return { slug: s.slug, label: s.label, shadcnName: want, match, wmds, note, grouping, parts, variants };
+    const wmdsRefs = wmds.map((w) => resolveWmdsName(inventory, w));
+    return { slug: s.slug, label: s.label, shadcnName: want, match, wmds, wmdsRefs, note, grouping, parts, variants };
   });
   const wmdsOnly = inventory.components.filter((c) => !matchedWmds.has(c.name)).map((c) => ({ name: c.name, category: c.category, summary: c.summary }));
   return { rows, wmdsOnly };

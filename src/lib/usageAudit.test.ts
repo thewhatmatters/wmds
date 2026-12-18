@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -35,6 +35,17 @@ interface ScanModule {
 interface TimeModule {
   formatCentral: (iso: string) => string;
   centralDay: (iso: string) => string;
+}
+interface WmdsRef {
+  name: string;
+  component: string | null;
+  relation: "component" | "part" | "export" | "unresolved";
+  part: string | null;
+}
+interface AnalyzeModule {
+  resolveWmdsName: (inventory: unknown, name: string) => WmdsRef;
+  compareShadcn: (input: { inventory: unknown; shadcn: unknown; aliases: Record<string, unknown> }) => { rows: { slug: string; wmdsRefs: WmdsRef[] }[] };
+  unresolvedWmdsRefs: (compare: unknown) => string[];
 }
 interface RenderModule {
   renderHtml: (data: unknown, options?: { proposals?: Record<string, { proposal: string; reason: string }>; tokensCss?: string }) => string;
@@ -115,6 +126,59 @@ describe("usage audit scanner", async () => {
 
   it("finds a copied pattern by its Copy code header", () => {
     expect(result.patternFiles).toEqual([{ file: "sections/HeroSplit.tsx", patterns: [{ id: "hero/split", copy: true, jsx: 0 }] }]);
+  });
+});
+
+describe("usage audit shadcn names", async () => {
+  const { resolveWmdsName, compareShadcn, unresolvedWmdsRefs } = await load<AnalyzeModule>("lib/analyze.mjs");
+  const component = (name: string, exports: string[], parts: string[] = []) => ({
+    name,
+    category: null,
+    summary: "",
+    storybookTitle: `Components/${name}`,
+    exports: exports.map((e) => ({ name: e, kind: "component", deprecated: false })),
+    parts,
+    props: [],
+  });
+  const inventory = {
+    planned: [],
+    components: [
+      component("Dialog", ["AlertDialog", "Dialog"], ["Dialog.Content"]),
+      component("Dropdown", ["Dropdown", "DropdownItem", "DropdownMenu"], ["Dropdown.Item", "Dropdown.Menu"]),
+      component("Chip", ["Chip", "ChipFilterGroup"]),
+      component("SegmentedControl", ["SegmentedControl"]),
+    ],
+  };
+
+  it("resolves an export or a part to the component row it belongs to", () => {
+    expect(resolveWmdsName(inventory, "Dialog")).toEqual({ name: "Dialog", component: "Dialog", relation: "component", part: null });
+    expect(resolveWmdsName(inventory, "DropdownMenu")).toEqual({ name: "DropdownMenu", component: "Dropdown", relation: "part", part: "Dropdown.Menu" });
+    expect(resolveWmdsName(inventory, "AlertDialog")).toEqual({ name: "AlertDialog", component: "Dialog", relation: "export", part: null });
+    expect(resolveWmdsName(inventory, "ChipFilterGroup").component).toBe("Chip");
+  });
+
+  it("reports every cited name that is neither a component nor a part of one", () => {
+    const shadcn = {
+      components: ["alert-dialog", "dropdown-menu", "toggle-group", "tabs"].map((slug) => ({ slug, label: slug, parts: [], variants: {} })),
+    };
+    const aliases = {
+      "toggle-group": { wmds: ["SegmentedControl", "ChipFilterGroup"] },
+      tabs: { wmds: ["Tabz"] },
+    };
+    const compare = compareShadcn({ inventory, shadcn, aliases });
+    expect(compare.rows.find((r) => r.slug === "alert-dialog")?.wmdsRefs[0].component).toBe("Dialog");
+    expect(unresolvedWmdsRefs(compare)).toEqual(["tabs → Tabz"]);
+  });
+});
+
+describe("usage audit shadcn section on this repo", async () => {
+  const { compareShadcn, unresolvedWmdsRefs } = await load<AnalyzeModule>("lib/analyze.mjs");
+  const { readInventory } = await load<{ readInventory: (root: string) => unknown }>("lib/inventory.mjs");
+  const json = (file: string) => JSON.parse(readFileSync(path.join(scripts, file), "utf8"));
+
+  it("cites only names that are a WMDS component or a part of one (snapshot + aliases)", () => {
+    const compare = compareShadcn({ inventory: readInventory(path.resolve(scripts, "../..")), shadcn: json("shadcn-snapshot.json"), aliases: json("shadcn-aliases.json").aliases });
+    expect(unresolvedWmdsRefs(compare)).toEqual([]);
   });
 });
 
