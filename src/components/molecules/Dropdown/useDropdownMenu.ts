@@ -259,11 +259,19 @@ export function useDropdownMenu({
       case "ArrowDown":
       case "ArrowUp":
         event.preventDefault();
-        setActiveIndex((current) => stepEnabled(rows, current, key === "ArrowDown" ? 1 : -1));
+        // From no active row (-1, the text changed since the results came), ↓ goes to the first row and ↑ to the last.
+        setActiveIndex((current) =>
+          current < 0
+            ? key === "ArrowDown"
+              ? stepEnabled(rows, -1, 1)
+              : stepEnabled(rows, rows.length, -1)
+            : stepEnabled(rows, current, key === "ArrowDown" ? 1 : -1),
+        );
         return;
       case "Enter":
         event.preventDefault();
-        if (rows.length > 0 && !rows[activeIndex]?.disabled) onChoose?.(activeIndex);
+        // No active row (-1): Enter picks nothing.
+        if (rows.length > 0 && activeIndex >= 0 && !rows[activeIndex]?.disabled) onChoose?.(activeIndex);
         return;
       default:
     }
@@ -280,6 +288,12 @@ export function useDropdownMenu({
     openMenu,
     close,
     toggle,
+    /** Set the active row; -1 is none (no `aria-activedescendant`, Enter picks nothing). */
+    setActiveIndex,
+    /** Measure the menu's position again — after its content changed size. */
+    reposition: () => {
+      if (open) setMenuStyle(measureRef.current());
+    },
     rootProps: {
       ref: (node: HTMLElement | null) => {
         rootRef.current = node;
@@ -290,7 +304,7 @@ export function useDropdownMenu({
     triggerProps: {
       "aria-expanded": open,
       "aria-controls": open ? menuId : undefined,
-      "aria-activedescendant": focus === "trigger" && open ? rowId(activeIndex) : undefined,
+      "aria-activedescendant": focus === "trigger" && open && activeIndex >= 0 ? rowId(activeIndex) : undefined,
     },
     menuProps: {
       id: menuId,

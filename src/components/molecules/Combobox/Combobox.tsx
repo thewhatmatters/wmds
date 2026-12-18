@@ -1,4 +1,14 @@
-import { useId, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ChangeEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { Search as SearchIcon, X } from "lucide-react";
 import { cn } from "../../../lib/cn";
 import { typographyClass } from "../../../lib/typography";
@@ -7,8 +17,8 @@ import { IconButton } from "../../atoms/IconButton/IconButton";
 import { Input, type FieldWidth, type InputMessagePosition, type InputSize, type InputStatus } from "../../atoms/Input/Input";
 import { Dropdown } from "../Dropdown/Dropdown";
 import { measureDropdownMenuStyle } from "../Dropdown/dropdownMenuPosition";
-import { dropdownMenuClasses, dropdownMenuListClasses } from "../Dropdown/dropdownStyles";
-import { useDropdownMenu } from "../Dropdown/useDropdownMenu";
+import { dropdownMenuClasses, dropdownMenuListClasses, dropdownMenuOffsetPx } from "../Dropdown/dropdownStyles";
+import { stepEnabled, useDropdownMenu } from "../Dropdown/useDropdownMenu";
 import { comboboxResultsMessage, filterComboboxOptions } from "./comboboxFilter";
 
 export { filterComboboxOptions } from "./comboboxFilter";
@@ -122,14 +132,39 @@ export interface ComboboxProps {
 const menuMaxHeightPx = 240;
 const menuMinHeightPx = 96;
 
+/** Space kept between the list and the edge of the visible viewport. */
+const menuViewportMarginPx = 8;
+
 /**
- * The list's height: never past the visible viewport's bottom, so on a phone it ends above the
- * on-screen keyboard and scrolls inside (the visual viewport shrinks when the keyboard opens).
+ * Where the list goes and how tall it may be. Below the field by default; above it when the list
+ * doesn't fit below and there is more room above (a field near the bottom of a dialog). Never past
+ * the visible viewport, so on a phone it ends above the on-screen keyboard and scrolls inside (the
+ * visual viewport shrinks when the keyboard opens). `contentHeight` is the list's natural height,
+ * once it has rendered.
  */
-function comboboxMenuMaxHeight(top: number): number {
+export function comboboxMenuPlacement(
+  anchor: { top: number; bottom: number },
+  viewport: { top: number; bottom: number; layoutHeight: number },
+  contentHeight: number | null,
+): CSSProperties {
+  const below = viewport.bottom - anchor.bottom - dropdownMenuOffsetPx - menuViewportMarginPx;
+  const above = anchor.top - viewport.top - dropdownMenuOffsetPx - menuViewportMarginPx;
+  const wanted = Math.min(menuMaxHeightPx, contentHeight ?? menuMaxHeightPx);
+  const clamp = (room: number) => Math.max(menuMinHeightPx, Math.min(menuMaxHeightPx, Math.floor(room)));
+  if (below < wanted && above > below) {
+    // Anchored by its bottom edge just above the field, so a short list sits against the field.
+    return { top: "auto", bottom: viewport.layoutHeight - anchor.top + dropdownMenuOffsetPx, maxHeight: clamp(above) };
+  }
+  return { maxHeight: clamp(below) };
+}
+
+function readViewport() {
   const viewport = window.visualViewport;
-  const bottom = viewport != null ? viewport.offsetTop + viewport.height : window.innerHeight;
-  return Math.max(menuMinHeightPx, Math.min(menuMaxHeightPx, Math.floor(bottom - top - 8)));
+  return {
+    top: viewport?.offsetTop ?? 0,
+    bottom: viewport != null ? viewport.offsetTop + viewport.height : window.innerHeight,
+    layoutHeight: window.innerHeight,
+  };
 }
 
 /**
@@ -181,6 +216,7 @@ export function Combobox({
   const controlId = idProp ?? generatedId;
   const statusId = `${controlId}-results`;
   const inputRef = useRef<HTMLInputElement>(null);
+  const menuNode = useRef<HTMLDivElement | null>(null);
   const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
   // The typed text while editing; `null` shows the chosen option's label.
   const [draft, setDraft] = useState<string | null>(null);
@@ -279,7 +315,9 @@ export function Combobox({
       const anchor = inputRef.current?.parentElement;
       if (anchor == null) return null;
       const style = measureDropdownMenuStyle(anchor, []);
-      return { ...style, maxHeight: comboboxMenuMaxHeight(Number(style.top)) };
+      // The border (1px a side) is outside scrollHeight.
+      const content = menuNode.current != null ? menuNode.current.scrollHeight + 2 : null;
+      return { ...style, ...comboboxMenuPlacement(anchor.getBoundingClientRect(), readViewport(), content) };
     },
     onChoose: (index) => {
       const option = shown[index];
@@ -287,10 +325,34 @@ export function Combobox({
     },
   });
 
+  // Server search: the rows on screen belong to the text before this keystroke, so no row is active
+  // (no aria-activedescendant, Enter picks nothing) until the results change or ↓ / ↑ choose one.
+  const resultsKey = `${loading ? 1 : 0}|${shown.map((option) => option.value).join("\u0000")}`;
+  const [seenResults, setSeenResults] = useState({ key: resultsKey, rows: shown });
+  if (seenResults.key !== resultsKey) {
+    setSeenResults({ key: resultsKey, rows: shown });
+    if (filter === false && !loading) {
+      const chosen = menu.activeIndex >= 0 ? seenResults.rows[menu.activeIndex]?.value : undefined;
+      // New results: a row chosen with ↓ / ↑ during the search stays chosen only if it is still there;
+      // with no row chosen, the first row is active again, as with a local filter.
+      menu.setActiveIndex(
+        chosen != null ? shown.findIndex((option) => option.value === chosen) : stepEnabled(shown, -1, 1),
+      );
+    }
+  }
+
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     setText(event.target.value);
-    menu.openMenu("first");
+    menu.openMenu(filter === false ? -1 : "first");
   }
+
+  // Place the list again once its rows are drawn: its height decides above or below.
+  const menuOpen = menu.open;
+  const reposition = menu.reposition;
+  useLayoutEffect(() => {
+    if (menuOpen) reposition();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-measure when the content changes, not on every render
+  }, [menuOpen, listState, shown.length, total, menu.menuStyle != null]);
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.nativeEvent.isComposing) return;
@@ -305,7 +367,8 @@ export function Combobox({
     }
   }
 
-  const activeId = menu.open && menu.activeIndex < shown.length ? menu.triggerProps["aria-activedescendant"] : undefined;
+  const activeId =
+    menu.open && menu.activeIndex >= 0 && menu.activeIndex < shown.length ? menu.triggerProps["aria-activedescendant"] : undefined;
   const expanded = menu.open && listState !== "none";
 
   function clear() {
@@ -388,9 +451,24 @@ export function Combobox({
         {menu.open ? announcement : ""}
       </span>
       {expanded && menu.menuStyle != null ? (
-        <div ref={menu.menuProps.ref} style={menu.menuProps.style} className={dropdownMenuClasses}>
+        <div
+          ref={(node) => {
+            menu.menuProps.ref(node);
+            menuNode.current = node;
+          }}
+          style={menu.menuProps.style}
+          data-side={menu.menuStyle.bottom != null ? "top" : "bottom"}
+          className={dropdownMenuClasses}
+        >
           {shown.length > 0 ? (
-            <ul id={menu.menuProps.id} role="listbox" aria-label={label ?? ariaLabel} className={dropdownMenuListClasses}>
+            <ul
+              id={menu.menuProps.id}
+              role="listbox"
+              aria-label={label ?? ariaLabel}
+              // Results are on the way: the rows shown are from the text before.
+              aria-busy={loading || undefined}
+              className={dropdownMenuListClasses}
+            >
               {shown.map((option, index) => {
                 const isSelected = option.value === value;
                 return (
@@ -439,7 +517,10 @@ export function Combobox({
               })}
             </ul>
           ) : (
-            <div id={menu.menuProps.id} className="flex flex-col gap-0.5 px-3.5 py-2 pointer-coarse:min-h-11 pointer-coarse:justify-center">
+            <div
+              id={menu.menuProps.id}
+              aria-busy={loading || undefined}
+              className="flex flex-col gap-0.5 px-3.5 py-2 pointer-coarse:min-h-11 pointer-coarse:justify-center">
               <p className={cn(typographyClass("body"), "m-0", listState === "error" ? "text-fg" : "text-muted")}>{listLine}</p>
               {listState === "empty" && emptyDescription != null ? (
                 <p className={cn(typographyClass("caption"), "m-0 text-muted")}>{emptyDescription}</p>

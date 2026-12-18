@@ -88,7 +88,7 @@ The field is the **Input** pill (search glyph, optional spinner while \`loading\
 
 ## Keyboard
 
-↓ / ↑ open the list and move; Enter picks; Escape closes, a second Escape clears; Tab leaves. Focus stays in the field the whole time, and a polite live region says how many results there are. Home and End move the caret in the text (the field is editable). The clear control is for pointers and stays out of the tab order: Escape twice clears from the keyboard.
+↓ / ↑ open the list and move; Enter picks the active row; Escape closes, a second Escape clears; Tab leaves. Focus stays in the field the whole time, and a polite live region says how many results there are. Home and End move the caret in the text (the field is editable). With server results (\`filter={false}\`) a keystroke leaves no row active — the rows on screen belong to the text before — until the new results arrive (the first row is active again) or ↓ / ↑ choose one; ↓ / ↑ during a search choose a row on purpose, and it stays chosen if the new results still hold it. Enter with no active row picks nothing. While \`loading\`, the list carries \`aria-busy\`. The list opens below the field, or above it when it doesn't fit below and there is more room above. The clear control is for pointers and stays out of the tab order: Escape twice clears from the keyboard.
         `,
       },
     },
@@ -236,8 +236,8 @@ const cityFixture: City[] = [
   ["4951788", "Springfield", "Massachusetts"],
 ].map(([id, name, region]) => ({ id, name, region }));
 
-async function searchCitiesFixture(query: string, signal: AbortSignal): Promise<CitySearchResult> {
-  await new Promise((resolve) => window.setTimeout(resolve, 500));
+async function searchCitiesFixture(query: string, signal: AbortSignal, wait = 500): Promise<CitySearchResult> {
+  await new Promise((resolve) => window.setTimeout(resolve, wait));
   if (signal.aborted) throw new DOMException("Aborted", "AbortError");
   const needle = query.toLowerCase();
   const found = cityFixture.filter((city) => city.name.toLowerCase().startsWith(needle));
@@ -457,4 +457,48 @@ export function CityField({ searchCities, value, valueLabel, onValueChange }: Ci
 }
 `,
   ),
+};
+
+export const SlowSearch: Story = {
+  name: "Slow search",
+  render: function SlowSearchRender() {
+    const [city, setCity] = useState("");
+    return (
+      <div className="w-[22rem] max-w-full">
+        <CityField
+          searchCities={(query, signal) => searchCitiesFixture(query, signal, 2500)}
+          value={city}
+          onValueChange={setCity}
+        />
+      </div>
+    );
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "The city search pattern with a server that takes 2.5s. Type \"spr\", wait, press ↓, then type \"i\": the rows stay while the next search runs (the list is `aria-busy`), no row is active, and Enter picks nothing until the results arrive or you press ↓ again.",
+      },
+    },
+  },
+};
+
+export const OpensUpward: Story = {
+  name: "Reference — near the bottom",
+  render: function OpensUpwardRender() {
+    const [city, setCity] = useState("");
+    return (
+      <div className="flex h-[calc(100dvh-4rem)] w-[22rem] max-w-full flex-col justify-end">
+        <CityField searchCities={searchCitiesFixture} value={city} onValueChange={setCity} />
+      </div>
+    );
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "A field at the bottom of the screen (the last field of a dialog): when the list doesn't fit below and there is more room above, it opens above the field, held against it. Type \"san\".",
+      },
+    },
+  },
 };
