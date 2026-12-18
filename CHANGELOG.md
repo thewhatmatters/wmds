@@ -7,6 +7,18 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.6.2
+
+**Combobox: Enter during a search keeps the text, and a clear tap area that stays off the text.**
+
+- **Combobox**: Enter while `loading` picks nothing and now keeps the typed text — before, it put the last pick back or emptied the field ("york" became ""). It also no longer picks a row chosen with ↓ / ↑ while the search runs; press Enter once the results arrive.
+- **Combobox**: the `clearable` control's touch tap area (`pointer: coarse`) is 44 × 44px at every `size` (it was 40px at `sm` and 48px at `lg`) and stops where the text ends, so a tap on the end of the text no longer clears the field. The circle and the field's layout are unchanged; at `size="sm"` the area passes the 32px field by 6px above and below and 8px at its end.
+- The row Enter picks is the filled (active) row — after typing, when results arrive, and when they change; now covered by an interaction test.
+
+### Consumer actions
+
+- None.
+
 ## 0.6.1
 
 **Combobox: no stale pick during a server search, a busy list, a list that opens upward, one active row under the pointer, and `pickExactMatchOnBlur`.**
