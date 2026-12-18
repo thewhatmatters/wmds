@@ -7,6 +7,183 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.6.0
+
+**AlertDialog: 44px Cancel and confirm buttons.**
+
+- **AlertDialog** `buttonSize` (`"md"` default, or `"sm"`): Cancel and confirm are now **Button** `size="md"`, 44px tall — the touch-target minimum (ADR-0003). They were `sm` (36px), under 44px on every screen. `buttonSize="sm"` keeps the 36px buttons for a dense desktop-only tool. `alertDialogButtonSizes` and `AlertDialogButtonSize` are exported.
+
+**AlertDialog: a bottom sheet on phones.**
+
+- **AlertDialog** `placement` (`"center"` default, or `"sheet-on-mobile"`): below `md` (768px) the confirm sits on the bottom edge — full width, square at the bottom, its footer clear of the home indicator, at most 85% of the window — and from `md` it is the centred panel. Focus, Escape and scrim rules don't change. `alertDialogPlacements` and `AlertDialogPlacement` are exported. Copy **Components/Dialog → Pattern — alert dialog (sheet on phones)**.
+
+**AppShell: `insetBelowLg` — the page edge to edge on phones.**
+
+- **AppShell** takes `insetBelowLg` (default `true`). With `false`, below `lg` (1024px) the page loses its 8px margin, its radius and its shadow, so the page and a `railStrip` meet both edges of the screen. From `lg` the inset card is the same as before. It works with or without a rail or a sidebar; the phone **Sheet** menu and the aside **Panel** behave as before.
+- New **Components/AppShell → State — edge to edge below lg**.
+
+**AppShell: a wide content rail, and no title bar when there's no title.**
+
+- **AppShell** takes `rail`: a content rail beside the page from `lg` — an `aside` named `labels.rail` (default "Overview"), `railWidth` wide (default `27.5rem`, never more than half the shell), full height and sticky, scrolling on its own when taller. `railSurface` `body` (default) / `muted`; `railSide` `start` (default — the skip link jumps past it) / `end`.
+- Below `lg`, `railBelowLg` picks what it becomes: `strip` (default) shows `railStrip` above the page, in the page's own scroller so a **StickyHeader** in it sticks; `sheet` opens the rail in a **Sheet** (`railOpen` / `defaultRailOpen` / `onRailOpenChange`, or `useAppShell().railOpen` / `setRailOpen`); `hidden` shows neither.
+- `height`: `fill` (default — the parent's height, as before) or `viewport` (`100dvh`, a shell that is the whole page). Set the shell's height with it, not with a height class in `className` (the root's own class would win, the document would scroll, and a strip would never stick).
+- `title` is now optional. Without it the shell renders no title bar; the page holds its own `h1`.
+- New **Components/AppShell → Pattern — kit rail** (rail, collapsing strip, a **Tab** with a Pro **Badge**, and a share **Popover**). The full contract is in **docs/component-contracts.md → AppShell — content rail**.
+
+**Button: a status button says nothing when it mounts.**
+
+- **Button** (`status`): the button is no longer a live region (`aria-live="polite"` on the button read its idle label — "Sign in" — whenever it mounted or swapped in). A visually hidden `role="status"` beside the button now carries the announcement: empty while `idle`, the `loading`, `success` and `error` labels as they arrive. The button's name, focus and look are unchanged. **CopyField** announces "Copied" the same way.
+
+**Carousel: opt-in Previous and Next buttons.**
+
+- **Carousel** `controls` (default off): two **IconButton**s, "Previous" and "Next" (outline, 44px targets, Lucide chevrons that turn round in a right-to-left row), at the end of a row under the items; the scrubber and the counter sit beside them in that row. Each press moves one item (no glide under reduced motion). Previous is `aria-disabled` on the first item and Next on the last, and focus stays on the button. They hide, keeping their space, while every item fits; with `loop` they never stop. `labels.previous` / `labels.next` word them. Without `controls` nothing changes. Copy **Components/Carousel → Pattern — slides with controls**.
+
+**Carousel: Previous and Next work in a Dialog that scales in.**
+
+- **Carousel** measured its items in screen pixels, so a row first measured while a parent was scaled (a **Dialog** panel scales in from 0.96) kept snap points a few percent short. On the second item, Previous stepped to that short point and scroll snapping pulled the row back, so it never reached the first item and the counter stayed on "2 of 3". The row now measures in layout pixels: snap points, the controls' `aria-disabled`, the counter, `onIndexChange`, `loop`, a mouse drag and the follow cursor stay right inside any scaled parent.
+
+**CodeInput: a one-time code field.**
+
+- **CodeInput** (new molecule): the code from a sign-in email or text message. One real `<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*">` sits over 4–8 drawn cells (`length`, default 6), so phone keyboards show digits, iOS and Android offer the code from the message, and paste, password managers and screen readers see one text field. `groups` (`[3, 3]`) splits the cells with a decorative divider. Non-digits are stripped ("123 456", "123-456"); `maxLength` (up to 8) keeps a longer paste whole while the cells show the first `length`. `onChange(value)` on every edit, `onComplete(value)` on the edit that leaves a new complete code. Focus selects the code so retyping replaces it; Backspace and the arrow keys work as in any field. `status="error"` + `message` draws the error edge and ground, sets `aria-invalid` and links the message (`role="alert"`) with `aria-describedby`. `readOnly` is the verifying state (digits muted, focus kept); `disabled` dims it. `size` `md` (48×56 cells), `lg` (58×64) or `auto` (default: `md` on phones, `lg` from `md` (768px)). Labelled by **Field**. Paste **Components/CodeInput → Pattern — sign-in code**.
+- Theme: a `code-caret` utility (blinking caret, steady under reduced motion) in `motion.css`.
+
+**CodeInput: usable before and without JavaScript.**
+
+- **CodeInput:** the cells can only draw digits once React runs, so before this a form without JavaScript (or a page not hydrated yet) took typing into an invisible input. Now the server HTML carries the real input as a **plain field** in the cells' box — the page's surface, the control border, 26px digits, a caret and a focus ring; the error edge and ground with `status="error"`; muted digits when `readOnly`. With scripting off it is always the plain field and posts like any text input (`name` inside a `form`). Before hydration, an untouched empty field shows the empty cells, as after hydration, so nothing changes on hydrate; focus or a value turns it into the plain field. On hydration the cells take over in the same box with no layout shift, keeping digits typed or autofilled before then (stripped, with one `onChange` / `onComplete`) and focus. See **Components/CodeInput → Without JavaScript** and **Reference — before hydration**.
+- **Theme:** a new partial, `codeInput.css` (the `code-input-row` utility), imported by `theme.css` and built into `styles.css`.
+
+**Combobox: server search, list lines, a clear control and rows with a description.**
+
+- **Combobox** searches on the app's server: `filter={false}` shows `options` as given while the app fetches in `onInputChange`; `loading` puts a spinner in the field and, once a search takes 300ms with nothing to show, "Searching…" (`loadingText`) in the list; results already shown stay until new ones arrive.
+- New list lines: `errorText` (a failed search; the field keeps the text), `emptyDescription` (a second line under `emptyText`), `emptyQueryText` with `minQueryLength` (before enough is typed; without it the list stays closed). `totalResults` with `moreText` and `resultsText` word "Showing 5 of 41" and its announcement when the server sends a first page.
+- `options[].description`: a muted second line ("Texas, United States"), or at the row's end with `descriptionPlacement="end"` ("Springfield · Illinois", kept on the picked row). The option is named "Springfield, Illinois".
+- `clearable` (+ `clearLabel`): a clear **IconButton** at the end of the field while it has text — empties the field and the value, keeps focus in the field, 44px tap area on touch screens, out of the tab order (Escape twice clears from the keyboard).
+- `valueLabel`: the field's text for a saved `value` that isn't in `options`; a pick from the list is remembered when the results change.
+- `disabledReason`: while `disabled`, the placeholder and the field's description ("Choose a country first").
+- Typed text that equals one option's label picks it on leaving; text that names several (two "Austin"s) no longer picks the first — the last pick comes back.
+- The list never runs below the visible viewport: on a phone it ends above the on-screen keyboard and scrolls inside. Every dropdown menu now follows the visual viewport as the keyboard opens and closes.
+- **Input** `endAction`: a trailing control inside the shell, after the status icon (the Combobox clear). Not with `endBadge`.
+
+**ConnectionList: services an account can connect.**
+
+- **ConnectionList** (new molecule): a soft bordered `ul` (surface radius, hairline, page ground) with one **ConnectionList.Item** per service — an icon tile (48px, 40px on phones; surface fill, hairline, 12px corner, decorative), the `name` (16px semibold), a `description` under it (under the whole row on phones) and an action at the end. `status` `idle` / `pending` / `connected` / `error`. With no `action` the item draws a **Button**: Connect (primary, named "Connect {name}", `onConnect`) → Connecting… (`status="loading"`, focus kept) → a "Connected" **Badge** and Disconnect (outline, `onDisconnect`). `status="error"` with `error`: the error replaces the note in the error colour with `role="alert"`, the box's hairline turns to the error colour, and the action is described by it. `action` takes your own control, or a function that receives `aria-describedby` (a form's submit **Button**). Words in `labels`. On phones the action wraps under the name when the two don't fit on one line. Paste **Components/ConnectionList → Pattern — connect an account**.
+
+**CopyField: every copy is announced, and the button keeps its name.**
+
+- **CopyField:** "Copied" is announced politely from the button's status once per copy — a second copy while "Copied" still shows is announced again and restarts the 2s hold (before, it was silent and the hold ran from the first copy). The button's accessible name stays `copyLabel` ("Copy key") while its label shows "Copied" (before, it changed to "Copied"). A refused copy, or a page without the Clipboard API (plain http), never shows "Copied": the value is selected, `execCommand('copy')` is tried, and the hint ("Press Cmd/Ctrl+C to copy.") is shown and announced, again on each attempt.
+- **Button:** `statusKey` — change it to announce the same `status` again from the polite status beside the button.
+- New **Components/CopyField → Reference — what is announced**.
+
+**Dialog.Outside: 44px link and button targets.**
+
+- **Dialog.Outside:** each direct child — a **TextLink** or a button — is now a 44px-tall hit area at every width (`inline-flex`, `min-h-11`, centred), with the type size unchanged (12px caption). They were 20px tall. The pill takes its height from those targets, so it lost its own vertical padding; it is 44px tall instead of 36px.
+
+**Dialog.Outside: links outside the panel, inside the dialog.**
+
+- **Dialog.Outside** (new): a child of **Dialog** beside **Dialog.Content** for links that belong to the page — Privacy, Support, Delete your data — under a dialog that can't be closed. It renders in the dialog's portal after the panel, so it is inside the dialog (`aria-modal`) and its focus trap (Tab: the panel, then these, then back), but outside the panel's box: a pill pinned 20px over the bottom of the window (or its safe area), centred on the scrim. The pill's ground is the page's text colour and its ink the page colour, so links inside (**TextLink**) and their focus ring read on the scrim in light and dark (white on the 50% scrim alone is under 4.5:1). `as="nav"` with `aria-label` for a set of links. While it shows, the overlay keeps the panel clear of it. Copy **Components/Dialog → Pattern — links outside the panel**.
+- **Dialog:** the element with `role="dialog"` now fades and an inner box carries the scale and rise, so a fixed layer inside the dialog places itself against the window. Nothing changes on screen.
+
+**Paper, Studio and Report kit themes; Dialog height cap; kit themes on a wrapper; Geist Serif; Chart.Cartesian axis options; Chip wraps at phone width; one Tailwind build.**
+
+- **Themes** (new): `data-theme="studio"` (deep ink page, filled cards with no stroke and a 20px corner, amber actions, marks and field; a dark theme that takes every dark value it doesn't set), `data-theme="report"` (flat white page, square surfaces ruled by a hairline instead of a shadow, ink actions, one red accent on `--color-brand` and the first chart colour, Geist Mono display at regular weight), and `data-theme="paper"` (soft's warm paper, Geist Serif display at regular weight, and a dark card — `Card tone="inverse"`, `Band tone="inverse"` — in the warm ink `#2a241c` instead of the WhatMatters navy), beside `light`, `soft` and `dark`. `soft` itself is unchanged. Same token names, so every component re-skins. See **Foundations → Themes** and CONSUMING.md → Kit themes. The Storybook Theme toolbar now lists soft, paper, studio and report.
+- **Kit themes on a wrapper:** `paper`, `studio` and `report` set on any element (not only `<html>`) now work out the mixed roles again from their own values. Before, a studio `Card tone="field"` under a themed wrapper painted the light slate primary, and report hovers stepped from the slate. A kit theme owns its palette: brand-kit knobs on `:root` don't reach inside it.
+- **Geist Serif** ships in `dist/files` like Geist and Geist Mono (one weight, 400; `LICENSE-geist-serif.txt` beside it) and is now the default `--font-serif`.
+- **Chart.Cartesian:** `yDomain` (`"zero"` default, `"data"` to fit a level that never nears 0 such as followers, or `[min, max]`), `xTickFormat` (`(date) => string`, e.g. months as "Jul"), and `xTickValues` (explicit tick dates; pass the points' dates to label every point, last included). `resolveChartCartesianYDomain` and `ChartCartesianYDomain` are exported.
+- **Dialog / AlertDialog:** the height cap now resolves. It was `min(85vh, 100%)` of a box with no set height, which is no cap, so a tall dialog ran past the window and pushed its footer (Save) off screen. It is now 85% of the visible window (`dvh`), and never more than the window less the overlay's margin: the header and footer stay on screen and the body scrolls, on phones and desktop. While the body overflows it takes the keyboard focus (`tabIndex={0}`, inset focus ring) so it can be scrolled without a mouse.
+- **Chip:** a long label wraps inside the pill instead of pushing its row sideways. The chip is capped at its container's width, its height is the cluster height as a minimum (one line is unchanged), and a removable chip's label wraps instead of truncating.
+- **Styles:** CONSUMING.md → Wire up styles now says to pick one entry: `theme.css` after `@import "tailwindcss"` in an app with its own Tailwind, `styles.css` only in an app without. Both at once put two utilities layers on the page, and WMDS responsive classes (`md:flex`) lose to the app's base ones (`hidden`). `wmds-check` has a new error, `styles-with-tailwind`, for this.
+
+**MoreMenu: an account menu — avatar trigger, a name and handle header, link rows.**
+
+- **MoreMenu** `avatar` (`{ name, src? }`): the trigger is the person's **Avatar** (photo or initials) in a 40px circle, a 44px tap area on touch screens, named by `aria-label` ("Account menu"). Without it the kebab stays. `MoreMenuAvatar` is exported.
+- **MoreMenu** `header` (`{ title, description? }`): the name and handle above the rows under a hairline — not a row and never focused, read as the menu's description; each line truncates, and the menu grows to 288px at most for it. `MoreMenuHeader` is exported.
+- **MoreMenu** items take `href` (the row is a link), `newTab` (new tab, `rel="noopener noreferrer"`, spoken "(opens in a new tab)") and `render` (the app's router link). Choosing a link closes the menu and leaves focus to the navigation; `onAction` still runs. Copy **Components/MoreMenu → Pattern — account menu**.
+
+**Popover: an anchored panel of any content.**
+
+- **Popover** (new), on Base UI Popover (already a dependency through **Tooltip**): **Popover** (`open` / `defaultOpen` / `onOpenChange`), **Popover.Trigger** (`render={<Button />}` — gets `aria-haspopup="dialog"` and `aria-expanded`), **Popover.Content** (`title` names the dialog, or `aria-label`; `description`; `side` `bottom` and `align` `start` by default, flipping and shifting to stay 16px inside the viewport; `size` `sm` / `md` / `lg` — 18 / 22 / 28rem, never wider than the viewport less 32px; a close **IconButton**, `showClose`, on by default).
+- Non-modal: focus moves in on open and back to the trigger on close; Escape, a press outside, and Close dismiss it.
+- `phone="sheet"` presents the same trigger and content as a bottom **Sheet** below `sm` (640px) — scrim, focus trap, the same title.
+- New **Components/Popover → Pattern — share popover**.
+
+- Known axe finding in WebKit: the two pairs of focus guards Base UI puts around the popup are `role="button"` with no name on Apple's WebKit (intentional upstream, for VoiceOver), so axe reports `aria-command-name` there; Chromium passes. Keyboard paths (Tab and Shift+Tab out, Escape, focus return) work in Chromium and WebKit. SiteNav's mega menu (Base UI NavigationMenu) has the same finding.
+
+**ResendButton: the resend line under a one-time code.**
+
+- **ResendButton** (new molecule): counts down — "Resend code in 0:58" (Lucide Clock, muted, tabular figures) — then becomes a ghost **Button** "Resend code" (44px). `seconds` (default 60) is the wait at mount, after each resend, and when `restartKey` changes. `onResend` may return a promise: the button shows "Sending…" (`status="loading"`, focus kept) until it settles; on success the wait starts again, on failure the button stays for a retry. `pending` controls the sending state instead. `lockedUntil` (a `Date`, or `true` when the end is unknown) replaces the row with "Resend available at 4:05 PM" / "Resend available in about an hour" until that time (`formatTime` writes the time). The countdown is not a live region; "You can resend the code now." is announced once when the wait ends. When the wait restarts under a focused button, focus moves to the wait line. All words are in `labels`. Also exports `formatCountdown` and `resendButtonDefaultLabels`. Paste **Components/ResendButton → Pattern — resend code**.
+- **Button** (`status`): two status buttons on one page no longer share one layout id for their glyph. They did, so one of them (a Resend code beside a Sign in, a list of copy buttons) could lose its icon.
+
+**Sheet.Outside: links outside the panel, inside the sheet.**
+
+- **Sheet.Outside** (new): a child of **Sheet** beside **Sheet.Content** for links that belong to the page — Privacy, Support, Delete your data — under a sheet that can't be closed. The same idea as **Dialog.Outside**. It renders in the sheet's portal after the panel, so it is inside the dialog (`aria-modal`) and its focus trap (Tab: the panel, then these, then back), but outside the panel's box: a pill on the scrim 12px above a bottom sheet, or under a side sheet's panel above the window's bottom (or its safe area). The pill's ground is the page's text colour (`--color-text-primary`) and its ink the page colour, so links inside (**TextLink**) and their focus ring read on the scrim in light and dark; each link or button in it is a 44px-tall hit area at the caption size. `as="nav"` with `aria-label` for a set of links. A press on the pill does not dismiss the sheet; the scrim around it still does. Copy **Components/Sheet → Pattern — links outside the sheet**.
+- **Sheet:** the element with `role="dialog"` (and the `id` from **Sheet.Content**) is now a column that holds the sliding panel; the panel inside it slides. A side sheet's width moves to that column. Nothing changes on screen, but a test or style that reached the panel as the `role="dialog"` element should now look at its first child.
+
+**Skeleton hydrates for a reader who prefers reduced motion.**
+
+- **Skeleton**: the shimmer band is in the markup on the server and the client, hidden with CSS (`motion-reduce:hidden`) and not animated under reduced motion. Before, the band was left out on the client only, so a server-rendered Skeleton failed hydration for that reader (React error 418 and a client re-render in production, "Hydration failed" in development). Reduced-motion readers still see no shimmer.
+- **Button** `status="loading"`: the spinning glyph keeps the same style on the server and the client and holds still under reduced motion, so it no longer logs an attribute mismatch on hydration.
+- **StickyHeader**: the crossfade classes no longer depend on the reader's setting in render (the classes already stop the transition under `prefers-reduced-motion`; `MotionConfig reducedMotion="always"` still drops them), so the class list hydrates under `MotionConfig reducedMotion="user"`.
+
+**StickyHeader: a header that collapses to a pinned row on scroll.**
+
+- **StickyHeader** (new): `expanded` content that scrolls away and a `collapsed` row (60px, `collapsedHeight`) that stays pinned at the top. `collapseAt` (px; default and most: the expanded height less the row), `state` / `onStateChange` (a controlled `collapsed` at the top of the page shows the row alone — a view where the full header doesn't apply), `scrollContainer` (default: the nearest scrolling ancestor, else the page), `surface` (`surface` / `body`), `as` (`div` / `header` / `section` / `aside`) with `aria-label`.
+- The header is one box whose height never changes (sticky with a negative top), so the content below never moves when it collapses, and an IntersectionObserver sentinel picks the state — no jump or flicker at the threshold, right inside a scaled frame. The hidden part is `inert` and `aria-hidden`. Focus on a control in the part going away moves to its twin in the other part (the same `data-sticky-key`, else the same name). The parts crossfade on the fast motion tier; under reduced motion they swap at once.
+- New **Components/StickyHeader → Pattern — collapsing profile strip**.
+
+**Tab: `end` content after the label.**
+
+- **Tab** takes `end` — a small mark after the label (and `count`), such as a **Badge** `size="sm"` "Pro" on a tab that needs an upgrade. It shows in the tab, moves with the tab into **More**, and counts toward the overflow fit. The tab's content is its accessible name (no `aria-label`), so the visible words — a mono, uppercased "PRO" included — stay in the name (WCAG 2.5.3, label in name); a visually hidden comma before spoken `end` content reads "Pitches, Pro" ("Members 8, Pro" with a count), in the tab and in the More menu. An `end` marked `aria-hidden` adds no comma.
+- New **Components/Tab → Pattern — tab with a plan badge**.
+
+**Tab: no More when the tabs fit, 44px tap area on phones, "Pitches, Pro".**
+
+- **Tab:** the fit compares unrounded widths from one box model (each tab was rounded up and the row read in another unit), with half a pixel of slack. Three tabs of 257.4px in a 258px row used to fold the last one into More; now all show. Inside a scaled ancestor the fit is right too. Shared with **SiteNav**'s overflow.
+- **Tab:** on a touch screen (`pointer: coarse`) `sm` and `md` tabs, and More, get an invisible layer that makes the tap area 44px tall (`md`: drawn 36px, tap 44px), the way **IconButton** does. Widths and the drawn height don't change. `lg` stays 44px everywhere.
+- **Tab `end`:** the comma before spoken `end` content is zero-size inline text after the label (or the count), so the name is exactly "Pitches, Pro" ("Members 8, Pro"), not "Pitches , Pro", in the tab and in More.
+- The kit samples show three tabs (Today, Insights, Pitches with the Pro badge): **Components/Tab → Pattern — tab with a plan badge** and **Components/AppShell → Pattern — kit rail** — re-copy them if you pasted the four-tab version.
+
+**Tab and SiteNav: no More for a frame after one big resize.**
+
+- **Tab**: a resize in one step from a phone width to a desktop width (320 to 1440) no longer shows the tabs folded into More for a moment before they all come back. The row was still pinned to the tabs' total from the phone breakpoint when the first pass measured it; the pass now writes the new total first and then measures the space the tabs really have.
+- **Tab**, **SiteNav**: on a window resize the new fit is committed before that frame is drawn, so a row that grows past its folded items shows them at once instead of drawing the old fit (More) for a frame first.
+
+**Tab: a pill look. Dialog: full screen on phones and a toolbar header.**
+
+- **Tab.Group** `variant` (`"underline"` default, or `"pill"`): the tabs sit in a rounded track (the **SegmentedControl** well) and the selected tab is a raised pill that slides to the next one; under reduced motion it moves without sliding. Still a `tablist` with arrow keys; `count`, `end`, the fit and More all work (More sits inside the track). The track is the `size` height (`lg` 44px); on a touch screen `sm` and `md` tabs get a 44px tap area. `tabVariants` and `TabVariant` are exported.
+- **Tab.Group** `layout` (`"hug"` default, `"stretch"`, or `"stretch-mobile"`): `stretch` fills the container and shares it equally between the tabs (a long label keeps its width); `stretch-mobile` does that below `md` and hugs from `md`. `tabLayouts` and `TabLayout` are exported. Copy **Components/Tab → Pattern — page tabs as a pill**.
+- **Tab**: under reduced motion the underline also moves without sliding.
+- **Tab** fit: a group whose width comes from its content (a top bar's `auto` grid column, a shrink-wrapped flex item) now asks for the width of every tab, not only the ones showing. Before, once a narrow window folded a tab into More, growing the window back never brought it out (only More, or one tab and More, at 1440 after 320). Both variants; **SiteNav** was not affected.
+- **Tab** `variant="pill"` `size="lg"` `layout="stretch-mobile"`: below `md` the tabs are drawn 44px tall (a 48px track); from `md` they stay 40px in the 44px track.
+- **Dropdown.Item** (every WMDS menu: **MoreMenu**, **Select**, **Breadcrumb**, Tab and SiteNav More): rows are 44px tall on a touch screen; a mouse keeps the 36px row.
+- **Dialog.Content** `fullOnMobile`: below `md` the panel fills the window — square corners, header and footer (or the last body row) clear the notch and home indicator, only the body scrolls. From `md` it is the centred panel of its `size`. Default off.
+- **Dialog** and **AlertDialog**: a press on the dimmed area beside the panel now reaches the scrim. The full-width boxes that centre the panel took those presses, so only the 16px margin and the strips above and below dismissed (`dismissOnBackdrop`, or `onOpenChange(false)` on a controlled dialog). Sheet was not affected.
+- **Dialog.Content** `headerLayout` (`"stack"` default, or `"bar"`): `bar` is a toolbar header — 56px below `md`, 64px from `md`, a hairline under it, `headerStart` · title · `headerEnd` on one centred line; `description` moves to the top of the body. `dialogHeaderLayouts` and `DialogHeaderLayout` are exported. Copy **Components/Dialog → Pattern — full screen on phones**.
+
+**Toaster: the notification stack sits in a region landmark.**
+
+- **Toaster:** the portal now renders `<section aria-label="Notifications">` around its `<ol>`, so axe's `region` rule no longer fails on every page that mounts a Toaster. `aria-label` names the section (the list itself is unnamed), and `data-position` and `className` move to the section. Nothing moves on screen.
+- **Toaster:** the `status` / `alert` live role moved from the `li` onto the toast's content inside it (a list item can't take a live role: axe `aria-allowed-role`, `list`), and toasts stacked behind the newest one are `inert` as well as `aria-hidden`, so their buttons leave the tab order (axe `aria-hidden-focus`). Announcements are unchanged.
+
+### Consumer actions
+
+- An app that raised the buttons to 44px itself (a `min-h-11` on the dialog, as PitchKit does) can remove that.
+- For the old 36px buttons, pass `buttonSize="sm"`.
+- None. For an edge-to-edge phone shell, pass `insetBelowLg={false}`.
+- None. Shells without `rail` render as before. A shell that is the whole page can pass `height="viewport"` instead of a parent with a fixed height; if you pasted **Pattern — kit rail** from an earlier build of this branch, replace `className="h-dvh"` (or `!h-dvh`) with `height="viewport"`.
+- If the app removes `aria-live` from status buttons after render as a stand-in, delete that code.
+- A test that looked for `aria-live="polite"` on a status button now finds the announcement in the `role="status"` element after it.
+- None. Apps that worked around the no-JS gap from outside the component (hiding the cells and restyling the input under `@media (scripting: none)`) can remove that wrapper.
+- None. To search on a server, copy **Components/Combobox → Pattern — city search**.
+- None. A test that finds the copy button by the name "Copied" during the hold should find it by `copyLabel` ("Copy key").
+- If the app's CSS has `@import "tailwindcss"` and the app also imports `@thewhatmatters/wmds/styles.css`: delete the `styles.css` import and add `@import "@thewhatmatters/wmds/theme.css";` on the line after `@import "tailwindcss";`. `npx wmds-check` now fails until this is done.
+- If the app points `--font-display` or `--font-family-heading` at `var(--font-serif)`: it now renders Geist Serif, which has one weight; set `--font-display-weight: 400` (or point the knob at your own serif).
+- To use a kit theme, set `data-theme="paper"`, `"studio"` or `"report"` on `<html>` or the page wrapper in place of light or dark.
+- A WebKit axe gate: turn off only `aria-command-name` for `[data-base-ui-focus-guard][role="button"]` (no other rule, no other element). Don't hide or remove the guards — Tab out of the popover and focus return depend on them.
+- None, unless an app's own tests or styles target the Sheet panel through `[role="dialog"]`: point them at its first child.
+- None. To mark a tab, pass `end={<Badge size="sm" emphasis="outline" mono>Pro</Badge>}` instead of putting a Badge in the label. An icon-only `end` takes its own `aria-label`, or `aria-hidden` when it only decorates.
+- None required. On a phone, `size="md"` now gives a 44px tap area with 36px tabs; `size="lg"` (44px drawn) makes each tab 8px wider, so three tabs need about 281px instead of 257px.
+- None. A test that finds the stack with `getByRole("list", { name: "Notifications" })` now finds it with `getByRole("region", { name: "Notifications" })` and the list inside it.
+
 ## 0.5.0
 
 **Dropdown: menu rows follow the surface radius knob.**

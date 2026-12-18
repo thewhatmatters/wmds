@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.5.0 · Pattern — keyboard shortcut
+// @thewhatmatters/wmds@0.6.0 · Pattern — keyboard shortcut
 // Storybook: Components/Kbd → Pattern — keyboard shortcut (?path=/story/components-kbd--shortcut)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

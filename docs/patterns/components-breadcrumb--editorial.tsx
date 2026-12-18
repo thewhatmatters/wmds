@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.5.0 · Pattern — editorial
+// @thewhatmatters/wmds@0.6.0 · Pattern — editorial
 // Storybook: Components/Breadcrumb → Pattern — editorial (?path=/story/components-breadcrumb--editorial)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
