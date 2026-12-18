@@ -767,6 +767,7 @@ export {
   ChartRankedBars,
   ChartTooltipContent,
   ChartUnitGrid,
+  chartCartesianBarTones,
   chartCartesianCurves,
   chartCartesianDefinedSegments,
   chartCartesianGapBands,
@@ -1065,6 +1066,7 @@ export {
 } from "./components/organisms/Toast/Toast";
 export type {
   ChartCartesianAnimate,
+  ChartCartesianBarTone,
   ChartCartesianCurve,
   ChartCartesianDefinedSegment,
   ChartCartesianGapBand,
@@ -1090,6 +1092,8 @@ export type {
   ChartTooltipContentProps,
 } from "./components/organisms/Chart/ChartTooltipContent";
 export {
+  chartBarPendingDashArray,
+  chartBarSeriesEntry,
   chartBucketPeriodData,
   chartCategoricalCount,
   chartCategoricalPalette,
@@ -1108,6 +1112,7 @@ export {
   chartSeriesVariants,
   chartTooltipIndicators,
   chartTooltipItemsFromConfig,
+  isChartBarSeries,
   isChartReferenceSeries,
   resolveChartPeriodDayCount,
   resolvePeriodSegmentPreset,
