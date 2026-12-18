@@ -28,12 +28,27 @@ const manyFonts: ComboboxOption[] = Array.from({ length: 1800 }, (_, index) => (
   label: `Family ${String(index).padStart(4, "0")}`,
 }));
 
-function FontPicker({ options = fonts }: { options?: ComboboxOption[] }) {
-  const [family, setFamily] = useState("Inter");
+function FontPicker({
+  options = fonts,
+  initial = "Inter",
+  pickExactMatchOnBlur,
+}: {
+  options?: ComboboxOption[];
+  initial?: string;
+  pickExactMatchOnBlur?: boolean;
+}) {
+  const [family, setFamily] = useState(initial);
   const [weight, setWeight] = useState("400");
   return (
     <div className="flex w-80 flex-col gap-4">
-      <Combobox label="Headings font" options={options} value={family} onValueChange={setFamily} emptyText="No fonts match" />
+      <Combobox
+        label="Headings font"
+        options={options}
+        value={family}
+        onValueChange={setFamily}
+        emptyText="No fonts match"
+        pickExactMatchOnBlur={pickExactMatchOnBlur}
+      />
       <Select
         label="Weight"
         options={["400", "600", "700"].map((value) => ({ value, label: value }))}
@@ -281,5 +296,235 @@ export const ServerSearchStates: Story = {
     expect(region).toBeDisabled();
     expect(region).toHaveAttribute("placeholder", "Choose a country first");
     expect(region).toHaveAccessibleDescription(/^\s*Choose a country first\s*$/);
+  },
+};
+
+export const StalePick: Story = {
+  name: "server results: typing clears the active row, so Enter never picks a row from the text before",
+  render: () => <ServerCityPicker wait={800} />,
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole("combobox", { name: "City" });
+    await userEvent.click(field);
+    await userEvent.clear(field);
+    await userEvent.type(field, "spring");
+    const list = await waitFor(() => within(document.body).getByRole("listbox", { name: "City" }), { timeout: 3000 });
+    await waitFor(() => expect(list).not.toHaveAttribute("aria-busy"));
+    await userEvent.keyboard("{ArrowDown}");
+    expect(field).toHaveAttribute("aria-activedescendant", within(list).getAllByRole("option")[1].id);
+
+    // A keystroke starts a new search: the old rows stay, busy, and none of them is active.
+    await userEvent.type(field, "x");
+    expect(within(list).getAllByRole("option")).toHaveLength(3);
+    expect(list).toHaveAttribute("aria-busy", "true");
+    expect(field).not.toHaveAttribute("aria-activedescendant");
+    await userEvent.keyboard("{Enter}");
+    expect(field).toHaveValue("springx");
+    expect(canvas.getByTestId("city")).toHaveTextContent("4671654");
+
+    // The search ends with no match; the busy flag goes with it.
+    const empty = await waitFor(() => within(document.body).getByText("No city matches", { selector: "p" }), { timeout: 3000 });
+    expect(empty.parentElement).not.toHaveAttribute("aria-busy");
+  },
+};
+
+export const ArrowDuringSearch: Story = {
+  name: "server results: ↓ during a search chooses a row on purpose; it stays chosen when the results keep it",
+  render: () => <ServerCityPicker wait={800} />,
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole("combobox", { name: "City" });
+    await userEvent.click(field);
+    await userEvent.clear(field);
+    await userEvent.type(field, "spr");
+    const list = await waitFor(() => within(document.body).getByRole("listbox", { name: "City" }), { timeout: 3000 });
+    await waitFor(() => expect(list).not.toHaveAttribute("aria-busy"));
+    // The results came after the last keystroke: the first row is active, as with a local filter.
+    expect(field).toHaveAttribute("aria-activedescendant", within(list).getAllByRole("option")[0].id);
+
+    await userEvent.type(field, "i");
+    expect(field).not.toHaveAttribute("aria-activedescendant");
+    // ↓ after the keystroke is a choice, even while the search runs.
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    const missouri = within(list).getByRole("option", { name: "Springfield, Missouri" });
+    expect(field).toHaveAttribute("aria-activedescendant", missouri.id);
+    await waitFor(() => expect(list).not.toHaveAttribute("aria-busy"), { timeout: 3000 });
+    expect(field).toHaveAttribute("aria-activedescendant", within(list).getByRole("option", { name: "Springfield, Missouri" }).id);
+    await userEvent.keyboard("{Enter}");
+    expect(canvas.getByTestId("city")).toHaveTextContent("4409896");
+  },
+};
+
+function FieldAt({ place }: { place: "top" | "bottom" }) {
+  return (
+    <div className={place === "bottom" ? "flex h-[calc(100vh-2rem)] w-80 flex-col justify-end" : "w-80"}>
+      <Combobox label="Headings font" options={fonts} defaultValue="Inter" />
+    </div>
+  );
+}
+
+export const OpensUpward: Story = {
+  name: "near the bottom of the screen the list opens above the field",
+  render: () => <FieldAt place="bottom" />,
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole("combobox", { name: "Headings font" });
+    await userEvent.click(field);
+    const list = await waitFor(() => within(document.body).getByRole("listbox"));
+    const panel = list.parentElement as HTMLElement;
+    await waitFor(() => expect(panel).toHaveAttribute("data-side", "top"));
+    const fieldBox = field.getBoundingClientRect();
+    const panelBox = panel.getBoundingClientRect();
+    expect(panelBox.bottom).toBeLessThanOrEqual(fieldBox.top);
+    expect(panelBox.top).toBeGreaterThanOrEqual(0);
+    // Every row fits: nothing is cut off at the screen's edge.
+    expect(panelBox.bottom).toBeGreaterThan(fieldBox.top - 12);
+    await userEvent.keyboard("{Escape}");
+  },
+};
+
+export const OpensDownward: Story = {
+  name: "with room below the list opens under the field",
+  render: () => <FieldAt place="top" />,
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole("combobox", { name: "Headings font" });
+    await userEvent.click(field);
+    const list = await waitFor(() => within(document.body).getByRole("listbox"));
+    const panel = list.parentElement as HTMLElement;
+    expect(panel).toHaveAttribute("data-side", "bottom");
+    expect(panel.getBoundingClientRect().top).toBeGreaterThanOrEqual(field.getBoundingClientRect().bottom);
+    await userEvent.keyboard("{Escape}");
+  },
+};
+
+export const PointerMovesActive: Story = {
+  name: "the pointer moves the one active row; a list scrolling under a still pointer doesn't take it back",
+  render: () => <FontPicker options={manyFonts} />,
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole("combobox", { name: "Headings font" });
+    await userEvent.click(field);
+    await userEvent.clear(field);
+    const list = await waitFor(() => within(document.body).getByRole("listbox"));
+    const options = () => within(list).getAllByRole("option");
+    const activeRows = () => options().filter((option) => option.hasAttribute("data-active"));
+
+    // ↓ to row 2, then the pointer to row 5: one active row, and it is row 5.
+    await userEvent.keyboard("{ArrowDown}");
+    expect(field).toHaveAttribute("aria-activedescendant", options()[1].id);
+    await userEvent.hover(options()[4]);
+    expect(activeRows()).toEqual([options()[4]]);
+    expect(field).toHaveAttribute("aria-activedescendant", options()[4].id);
+    // No row draws a fill of its own under the pointer: only the active row is filled.
+    for (const option of options()) {
+      if (option !== options()[4]) expect(option.className).toContain("hover:bg-transparent");
+    }
+
+    // ↓ moves on from row 5.
+    await userEvent.keyboard("{ArrowDown}");
+    expect(activeRows()).toEqual([options()[5]]);
+    expect(field).toHaveAttribute("aria-activedescendant", options()[5].id);
+
+    // ↓ scrolls the list; rows passing under the still pointer get enter events, not pointermove.
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
+    for (const type of ["pointerover", "pointerenter", "mouseover", "mouseenter"]) {
+      options()[3].dispatchEvent(new MouseEvent(type, { bubbles: type.endsWith("over") }));
+    }
+    expect(activeRows()).toEqual([options()[8]]);
+    expect(field).toHaveAttribute("aria-activedescendant", options()[8].id);
+
+    // WebKit also fires pointermove when the list scrolls under a still pointer: same position, so ignored.
+    const moveAt = (row: HTMLElement, x: number, y: number) =>
+      row.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: x, clientY: y, pointerType: "mouse" }));
+    moveAt(options()[2], 40, 40);
+    // pointermove updates at continuous priority, so the row changes on the next frame.
+    await waitFor(() => expect(activeRows()).toEqual([options()[2]]));
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    moveAt(options()[6], 40, 40);
+    await new Promise((resolve) => window.setTimeout(resolve, 100));
+    expect(activeRows()).toEqual([options()[4]]);
+    // A real move (a new position) still moves the active row.
+    moveAt(options()[6], 40, 48);
+    await waitFor(() => expect(activeRows()).toEqual([options()[6]]));
+    await userEvent.keyboard("{Escape}");
+  },
+};
+
+export const BlurPicksExactByDefault: Story = {
+  name: "by default, leaving with an exact label picks it",
+  render: () => <FontPicker />,
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole("combobox", { name: "Headings font" });
+    await userEvent.click(field);
+    await userEvent.clear(field);
+    await userEvent.type(field, "roboto");
+    await userEvent.tab();
+    expect(field).toHaveValue("Roboto");
+    expect(canvas.getByTestId("picked")).toHaveTextContent("Roboto 400");
+  },
+};
+
+export const BlurNeverPicks: Story = {
+  name: "pickExactMatchOnBlur={false}: leaving puts the last pick back; Enter and a click still pick",
+  render: () => <FontPicker pickExactMatchOnBlur={false} />,
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole("combobox", { name: "Headings font" });
+    // An exact label, then Tab: nothing is picked and the earlier pick comes back.
+    await userEvent.click(field);
+    await userEvent.clear(field);
+    await userEvent.type(field, "Roboto");
+    await userEvent.tab();
+    expect(field).toHaveValue("Inter");
+    expect(canvas.getByTestId("picked")).toHaveTextContent("Inter 400");
+
+    // Enter picks.
+    await userEvent.click(field);
+    await userEvent.clear(field);
+    await userEvent.type(field, "Roboto");
+    await userEvent.keyboard("{Enter}");
+    expect(field).toHaveValue("Roboto");
+    expect(canvas.getByTestId("picked")).toHaveTextContent("Roboto 400");
+
+    // A later exact label and Tab: the pick made with Enter comes back.
+    await userEvent.clear(field);
+    await userEvent.type(field, "Lato");
+    await userEvent.tab();
+    expect(field).toHaveValue("Roboto");
+    expect(canvas.getByTestId("picked")).toHaveTextContent("Roboto 400");
+
+    // A click picks.
+    await userEvent.click(field);
+    await userEvent.clear(field);
+    await userEvent.type(field, "Lato");
+    await userEvent.click(within(document.body).getByRole("option", { name: "Lato" }));
+    expect(field).toHaveValue("Lato");
+    expect(canvas.getByTestId("picked")).toHaveTextContent("Lato 400");
+  },
+};
+
+export const BlurNeverPicksFromEmpty: Story = {
+  name: "pickExactMatchOnBlur={false} with no pick yet: leaving empties the field",
+  render: () => <FontPicker initial="" pickExactMatchOnBlur={false} />,
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole("combobox", { name: "Headings font" });
+    await userEvent.click(field);
+    await userEvent.type(field, "Roboto");
+    await userEvent.tab();
+    expect(field).toHaveValue("");
+    expect(canvas.getByTestId("picked")).toHaveTextContent(/^400$/);
+  },
+};
+
+export const DefaultEnterAndClickPick: Story = {
+  name: "by default, Enter and a click pick too",
+  render: () => <FontPicker />,
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole("combobox", { name: "Headings font" });
+    await userEvent.click(field);
+    await userEvent.clear(field);
+    await userEvent.type(field, "Roboto");
+    await userEvent.keyboard("{Enter}");
+    expect(canvas.getByTestId("picked")).toHaveTextContent("Roboto 400");
+    await userEvent.click(field);
+    await userEvent.clear(field);
+    await userEvent.type(field, "Lato");
+    await userEvent.click(within(document.body).getByRole("option", { name: "Lato" }));
+    expect(canvas.getByTestId("picked")).toHaveTextContent("Lato 400");
   },
 };

@@ -8,6 +8,7 @@ import {
   type CSSProperties,
   type FocusEvent,
   type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from "react";
 
@@ -67,6 +68,8 @@ export function useDropdownMenu({
   const menuRef = useRef<HTMLElement | null>(null);
   const rowRefs = useRef<Array<HTMLElement | null>>([]);
   const typeAhead = useRef({ text: "", at: 0 });
+  /** Where the pointer last moved over a row, to tell a real move from a scroll under it. */
+  const pointerAt = useRef<{ x: number; y: number } | null>(null);
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [menuStyle, setMenuStyle] = useState<CSSProperties | null>(null);
@@ -259,11 +262,19 @@ export function useDropdownMenu({
       case "ArrowDown":
       case "ArrowUp":
         event.preventDefault();
-        setActiveIndex((current) => stepEnabled(rows, current, key === "ArrowDown" ? 1 : -1));
+        // From no active row (-1, the text changed since the results came), ↓ goes to the first row and ↑ to the last.
+        setActiveIndex((current) =>
+          current < 0
+            ? key === "ArrowDown"
+              ? stepEnabled(rows, -1, 1)
+              : stepEnabled(rows, rows.length, -1)
+            : stepEnabled(rows, current, key === "ArrowDown" ? 1 : -1),
+        );
         return;
       case "Enter":
         event.preventDefault();
-        if (rows.length > 0 && !rows[activeIndex]?.disabled) onChoose?.(activeIndex);
+        // No active row (-1): Enter picks nothing.
+        if (rows.length > 0 && activeIndex >= 0 && !rows[activeIndex]?.disabled) onChoose?.(activeIndex);
         return;
       default:
     }
@@ -280,6 +291,12 @@ export function useDropdownMenu({
     openMenu,
     close,
     toggle,
+    /** Set the active row; -1 is none (no `aria-activedescendant`, Enter picks nothing). */
+    setActiveIndex,
+    /** Measure the menu's position again — after its content changed size. */
+    reposition: () => {
+      if (open) setMenuStyle(measureRef.current());
+    },
     rootProps: {
       ref: (node: HTMLElement | null) => {
         rootRef.current = node;
@@ -290,7 +307,7 @@ export function useDropdownMenu({
     triggerProps: {
       "aria-expanded": open,
       "aria-controls": open ? menuId : undefined,
-      "aria-activedescendant": focus === "trigger" && open ? rowId(activeIndex) : undefined,
+      "aria-activedescendant": focus === "trigger" && open && activeIndex >= 0 ? rowId(activeIndex) : undefined,
     },
     menuProps: {
       id: menuId,
@@ -306,8 +323,19 @@ export function useDropdownMenu({
       },
       tabIndex: -1,
       active: index === activeIndex,
-      onMouseEnter: () => {
-        if (!rows[index]?.disabled) setActiveIndex(index);
+      // The pointer moves the one active row (and with it aria-activedescendant or focus); there is no
+      // separate hover fill. Movement only: a list that scrolls under a still pointer (↓ / ↑ scrolling
+      // the active row into view) fires enter events but no pointermove, so it never takes the row back.
+      // Touch has no hover, and a finger dragging the list is a scroll, not a choice.
+      onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
+        if (event.pointerType === "touch") return;
+        // WebKit fires pointermove when content scrolls under a still pointer; the pointer itself
+        // hasn't moved, so its client position is the same.
+        const last = pointerAt.current;
+        pointerAt.current = { x: event.clientX, y: event.clientY };
+        if (last != null && last.x === event.clientX && last.y === event.clientY) return;
+        if (rows[index]?.disabled) return;
+        setActiveIndex((current) => (current === index ? current : index));
       },
     }),
   };

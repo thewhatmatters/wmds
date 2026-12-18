@@ -68,6 +68,7 @@ A **searchable select**: the **Input** pill with a search icon over a **Dropdown
 | **Rich rows** | \`options[].start\` / \`end\` (**Dropdown.Item** slots); \`keywords\` match without showing |
 | **Long lists** | \`maxResults\` (default 50) rows render; the rest are a keystroke away |
 | **Free text** | \`allowCustom\` keeps typed text that matches no option |
+| **Pick only on purpose** | \`pickExactMatchOnBlur={false}\` — leaving never picks; only Enter or a click does |
 | **Forms** | \`name\` (hidden input), \`required\`, \`status\` + \`message\` as on **Input** |
 | **Server search** | \`filter={false}\` + \`onInputChange\` (the app fetches) + \`loading\`; \`emptyQueryText\` / \`minQueryLength\` before a search; \`valueLabel\` for a saved pick |
 | **Two-line rows** | \`options[].description\` — a muted second line ("Texas, United States"), or at the row's end with \`descriptionPlacement="end"\` |
@@ -84,11 +85,12 @@ The field is the **Input** pill (search glyph, optional spinner while \`loading\
 - A long fixed list (about 250 countries) can stay on **Select**, which has type-ahead; reach for **Combobox** when people would rather type than scroll, and always for results from a server.
 - Server search: set \`loading\` the moment the text changes, before any debounce, so "No matches" never flashes between keystrokes.
 - Keep \`label\` short and the picked text in the field (\`label\` of the option); put what tells two alike apart (the state of a city) in \`description\`.
-- Leaving the field with text that wasn't picked puts the last pick back (unless \`allowCustom\`); typing a label that names exactly one option picks it.
+- Leaving the field with text that wasn't picked puts the last pick back (unless \`allowCustom\`); by default, leaving with a typed label that names exactly one option picks it.
+- With server results, pass \`pickExactMatchOnBlur={false}\`: whether exactly one row matches depends on which rows the search returned, so a pick on leaving is a guess the person never saw. Leaving then always puts the last pick back (or empties the field when there was none); only Enter or a click picks.
 
 ## Keyboard
 
-↓ / ↑ open the list and move; Enter picks; Escape closes, a second Escape clears; Tab leaves. Focus stays in the field the whole time, and a polite live region says how many results there are. Home and End move the caret in the text (the field is editable). The clear control is for pointers and stays out of the tab order: Escape twice clears from the keyboard.
+↓ / ↑ open the list and move; Enter picks the active row; Escape closes, a second Escape clears; Tab leaves. Focus stays in the field the whole time, and a polite live region says how many results there are. Home and End move the caret in the text (the field is editable). With server results (\`filter={false}\`) a keystroke leaves no row active — the rows on screen belong to the text before — until the new results arrive (the first row is active again) or ↓ / ↑ choose one; ↓ / ↑ during a search choose a row on purpose, and it stays chosen if the new results still hold it. Enter with no active row picks nothing. While \`loading\`, the list carries \`aria-busy\`. The list opens below the field, or above it when it doesn't fit below and there is more room above. The clear control is for pointers and stays out of the tab order: Escape twice clears from the keyboard.
         `,
       },
     },
@@ -236,8 +238,8 @@ const cityFixture: City[] = [
   ["4951788", "Springfield", "Massachusetts"],
 ].map(([id, name, region]) => ({ id, name, region }));
 
-async function searchCitiesFixture(query: string, signal: AbortSignal): Promise<CitySearchResult> {
-  await new Promise((resolve) => window.setTimeout(resolve, 500));
+async function searchCitiesFixture(query: string, signal: AbortSignal, wait = 500): Promise<CitySearchResult> {
+  await new Promise((resolve) => window.setTimeout(resolve, wait));
   if (signal.aborted) throw new DOMException("Aborted", "AbortError");
   const needle = query.toLowerCase();
   const found = cityFixture.filter((city) => city.name.toLowerCase().startsWith(needle));
@@ -331,6 +333,7 @@ function CityField({ searchCities, value, valueLabel, onValueChange }: CityField
       moreText={(shown, total) => `Showing ${shown} of ${total}. Keep typing to narrow it down.`}
       clearable
       clearLabel="Clear city"
+      pickExactMatchOnBlur={false}
       value={value}
       valueLabel={valueLabel}
       onValueChange={onValueChange}
@@ -354,7 +357,7 @@ export const ServerSearch: Story = {
       docs: {
         description: {
           story:
-            "Results come from the app's server. `filter={false}` shows the options as given; `onInputChange` starts a search after 2 letters, 200ms after the last keystroke, cancelling the one before. `loading` is set from the first keystroke: the results already shown stay, and \"Searching…\" shows only once a search takes 300ms, so neither \"No city matches\" nor an empty list flashes between keystrokes. A failed search says so in the list and keeps the text. The server sends the first 5 with the total (`totalResults`). Each row has the state at its end, so two Springfields can be told apart. Pass `valueLabel` with a saved city so the field shows its name before any search. The server here is a stand-in: try \"spr\", \"san\" or \"aus\".",
+            "Results come from the app's server. `filter={false}` shows the options as given; `onInputChange` starts a search after 2 letters, 200ms after the last keystroke, cancelling the one before. `loading` is set from the first keystroke: the results already shown stay, and \"Searching…\" shows only once a search takes 300ms, so neither \"No city matches\" nor an empty list flashes between keystrokes. A failed search says so in the list and keeps the text. The server sends the first 5 with the total (`totalResults`). Each row has the state at its end, so two Springfields can be told apart. Pass `valueLabel` with a saved city so the field shows its name before any search. `pickExactMatchOnBlur={false}`: leaving the field never picks a city the person didn't choose; Enter or a click does. The server here is a stand-in: try \"spr\", \"san\" or \"aus\".",
         },
       },
     },
@@ -448,6 +451,7 @@ export function CityField({ searchCities, value, valueLabel, onValueChange }: Ci
       moreText={(shown, total) => \`Showing \${shown} of \${total}. Keep typing to narrow it down.\`}
       clearable
       clearLabel="Clear city"
+      pickExactMatchOnBlur={false}
       value={value}
       valueLabel={valueLabel}
       onValueChange={onValueChange}
@@ -457,4 +461,76 @@ export function CityField({ searchCities, value, valueLabel, onValueChange }: Ci
 }
 `,
   ),
+};
+
+export const SlowSearch: Story = {
+  name: "Slow search",
+  render: function SlowSearchRender() {
+    const [city, setCity] = useState("");
+    return (
+      <div className="w-[22rem] max-w-full">
+        <CityField
+          searchCities={(query, signal) => searchCitiesFixture(query, signal, 2500)}
+          value={city}
+          onValueChange={setCity}
+        />
+      </div>
+    );
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "The city search pattern with a server that takes 2.5s. Type \"spr\", wait, press ↓, then type \"i\": the rows stay while the next search runs (the list is `aria-busy`), no row is active, and Enter picks nothing until the results arrive or you press ↓ again.",
+      },
+    },
+  },
+};
+
+export const OpensUpward: Story = {
+  name: "Reference — near the bottom",
+  render: function OpensUpwardRender() {
+    const [city, setCity] = useState("");
+    return (
+      <div className="flex h-[calc(100dvh-4rem)] w-[22rem] max-w-full flex-col justify-end">
+        <CityField searchCities={searchCitiesFixture} value={city} onValueChange={setCity} />
+      </div>
+    );
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "A field at the bottom of the screen (the last field of a dialog): when the list doesn't fit below and there is more room above, it opens above the field, held against it. Type \"san\".",
+      },
+    },
+  },
+};
+
+export const PickOnlyOnPurpose: Story = {
+  name: "Pick only on Enter or a click",
+  render: function PickOnlyOnPurposeRender() {
+    const [byDefault, setByDefault] = useState("");
+    const [onPurpose, setOnPurpose] = useState("");
+    return (
+      <div className="grid w-80 max-w-full gap-6">
+        <Combobox label="Default: leaving picks an exact label" options={fontOptions} value={byDefault} onValueChange={setByDefault} />
+        <Combobox
+          label="pickExactMatchOnBlur={false}"
+          options={fontOptions}
+          value={onPurpose}
+          onValueChange={setOnPurpose}
+          pickExactMatchOnBlur={false}
+        />
+      </div>
+    );
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Type \"Roboto\" in each field and press Tab. The first picks Roboto because the typed text is exactly one option's label; the second leaves nothing picked (the last pick comes back). Enter or a click picks in both.",
+      },
+    },
+  },
 };

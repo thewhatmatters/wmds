@@ -91,6 +91,7 @@ export function CityField({ searchCities, value, valueLabel, onValueChange }: Ci
       moreText={(shown, total) => `Showing ${shown} of ${total}. Keep typing to narrow it down.`}
       clearable
       clearLabel="Clear city"
+      pickExactMatchOnBlur={false}
       value={value}
       valueLabel={valueLabel}
       onValueChange={onValueChange}
