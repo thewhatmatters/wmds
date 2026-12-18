@@ -40,7 +40,7 @@ export const ReferenceSeries: Story = {
     const reference = chart.querySelector<SVGPathElement>("[data-series-variant='reference']");
     if (reference == null) throw new Error("Reference line is missing");
     expect(reference.getAttribute("stroke-dasharray")).toBe("4 3");
-    expect(reference.getAttribute("stroke")).toBe("var(--color-text-secondary)");
+    expect(reference.getAttribute("stroke")).toBe("var(--color-text-placeholder)");
     const paths = [...chart.querySelectorAll("path")];
     const mainLine = paths.find((path) => path.getAttribute("stroke") === "var(--color-chart-categorical-1)");
     if (mainLine == null) throw new Error("Main line is missing");
@@ -72,5 +72,67 @@ export const ReferenceSeries: Story = {
     hoverAt(hitRect, plotWidth, gutterLeft, 1);
     await waitFor(() => expect(document.body).toHaveTextContent("Not reported yet"));
     expect(document.body).toHaveTextContent("Previous 30 days · Nov 17, 2026");
+  },
+};
+
+async function expectTooltipInsideChart(canvasElement: HTMLElement) {
+  const chart = await waitFor(() => {
+    const svg = canvasElement.querySelector<SVGSVGElement>("svg[role='img']");
+    if (svg == null) throw new Error("Chart not measured yet");
+    return svg;
+  });
+  const host = chart.parentElement!.parentElement!.getBoundingClientRect();
+  const hitRect = [...chart.querySelectorAll("rect")].find((rect) => rect.getAttribute("fill") === "transparent");
+  if (hitRect == null) throw new Error("Hit area is missing");
+  const gutterLeft = -Number(hitRect.getAttribute("x"));
+  const plotWidth = Number(hitRect.getAttribute("width")) - gutterLeft - 12;
+  const referenceName = () =>
+    [...document.querySelectorAll<HTMLElement>("[data-tooltip-name]")].find((node) =>
+      node.textContent?.startsWith("Previous 30 days"),
+    );
+
+  for (const fraction of [0, 0.5, 1]) {
+    hoverAt(hitRect, plotWidth, gutterLeft, fraction);
+    const panel = await waitFor(() => {
+      const name = referenceName();
+      if (name == null) throw new Error("Tooltip not open");
+      return name.closest("ul")!.parentElement!;
+    });
+    await waitFor(() => {
+      const box = panel.getBoundingClientRect();
+      expect(box.width).toBeLessThanOrEqual(plotWidth + 1);
+      expect(box.left).toBeGreaterThanOrEqual(host.left - 1);
+      expect(box.right).toBeLessThanOrEqual(host.right + 1);
+    });
+    // No row is clipped: inline it fits, otherwise the date has dropped under the label.
+    const name = referenceName()!;
+    expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth + 1);
+  }
+  return referenceName()!;
+}
+
+export const PhoneTooltip: Story = {
+  name: "at phone width the tooltip stays inside the chart at either edge and the centre",
+  render: () => (
+    <div className="w-[358px]">
+      <CompareToPreviousPeriodDemo />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await expectTooltipInsideChart(canvasElement);
+  },
+};
+
+export const NarrowTooltip: Story = {
+  name: "when the date does not fit beside its label it drops to its own line",
+  render: () => (
+    <div className="w-[300px]">
+      <CompareToPreviousPeriodDemo />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const name = await expectTooltipInsideChart(canvasElement);
+    expect(name.textContent).not.toContain("·");
+    expect(name.className).toContain("flex-col");
   },
 };

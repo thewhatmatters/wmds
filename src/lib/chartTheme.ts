@@ -60,8 +60,12 @@ export const chartUiTokens = {
   /** In-series no-data hatch — skeleton wash + primary-mix stripe (ADR-0027). */
   noDataBand: "var(--color-skeleton)",
   noDataStripe: "color-mix(in srgb, var(--color-text-primary) 16%, transparent)",
-  /** Reference series (`variant: "reference"`) — the muted text colour (`text-muted`), never a palette colour. Read on the element so a nested theme or Band tone re-skins it. */
-  reference: "var(--color-text-secondary)",
+  /**
+   * Reference series (`variant: "reference"`) — the subtler text step (`--color-text-placeholder`), a step under
+   * `text-muted` so the comparison never leads the main line; never a palette colour. Read on the element so a
+   * nested theme or Band tone re-skins it.
+   */
+  reference: "var(--color-text-placeholder)",
 } as const;
 
 /** Dash for a reference series — the plotted line, the legend swatch and the tooltip mark share it. */
@@ -595,7 +599,7 @@ export type ChartSeriesConfigDelta = {
 };
 
 /**
- * How a series draws. `default` — solid line with an area fill in `color`. `reference` — a dashed line in the muted
+ * How a series draws. `default` — solid line with an area fill in `color`. `reference` — a dashed line in the subtler
  * text colour (`color` is ignored), no fill, under every default series; legend and tooltip show the dash. For a
  * comparison line such as the previous period.
  */
@@ -635,7 +639,7 @@ export function isChartReferenceSeries(entry: ChartSeriesConfigEntry | undefined
   return entry?.variant === "reference";
 }
 
-/** The colour a series draws in — the muted text colour for a reference series, else `entry.color`. */
+/** The colour a series draws in — the placeholder text colour (`chartUiTokens.reference`) for a reference series, else `entry.color`. */
 export function chartSeriesDisplayColor(entry: ChartSeriesConfigEntry | undefined): string {
   if (entry == null) {
     return chartUiTokens.axis;

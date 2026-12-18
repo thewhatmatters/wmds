@@ -91,3 +91,20 @@ export function chartCartesianTooltipItems({
 
   return items;
 }
+
+/**
+ * Horizontal shift that keeps a panel `[start, start + width]` inside `[min, max]` — 0 when it already fits; a
+ * panel wider than the range aligns to `min`.
+ */
+export function chartTooltipClampShift(start: number, width: number, min: number, max: number): number {
+  if (width >= max - min) {
+    return min - start;
+  }
+  if (start < min) {
+    return min - start;
+  }
+  if (start + width > max) {
+    return max - (start + width);
+  }
+  return 0;
+}
