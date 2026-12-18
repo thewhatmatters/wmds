@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.6.0 · Pattern — side sheet
+// @thewhatmatters/wmds@0.6.1 · Pattern — side sheet
 // Storybook: Components/Sheet → Pattern — side sheet (?path=/story/components-sheet--side-sheet)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
