@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.6.2 · Pattern — suggestion pills
+// @thewhatmatters/wmds@0.6.3 · Pattern — suggestion pills
 // Storybook: Components/Button/Button → Pattern — suggestion pills (?path=/story/components-button-button--suggestion-pills)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
