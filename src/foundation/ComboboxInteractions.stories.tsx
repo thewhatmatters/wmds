@@ -378,3 +378,55 @@ export const OpensDownward: Story = {
     await userEvent.keyboard("{Escape}");
   },
 };
+
+export const PointerMovesActive: Story = {
+  name: "the pointer moves the one active row; a list scrolling under a still pointer doesn't take it back",
+  render: () => <FontPicker options={manyFonts} />,
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole("combobox", { name: "Headings font" });
+    await userEvent.click(field);
+    await userEvent.clear(field);
+    const list = await waitFor(() => within(document.body).getByRole("listbox"));
+    const options = () => within(list).getAllByRole("option");
+    const activeRows = () => options().filter((option) => option.hasAttribute("data-active"));
+
+    // ↓ to row 2, then the pointer to row 5: one active row, and it is row 5.
+    await userEvent.keyboard("{ArrowDown}");
+    expect(field).toHaveAttribute("aria-activedescendant", options()[1].id);
+    await userEvent.hover(options()[4]);
+    expect(activeRows()).toEqual([options()[4]]);
+    expect(field).toHaveAttribute("aria-activedescendant", options()[4].id);
+    // No row draws a fill of its own under the pointer: only the active row is filled.
+    for (const option of options()) {
+      if (option !== options()[4]) expect(option.className).toContain("hover:bg-transparent");
+    }
+
+    // ↓ moves on from row 5.
+    await userEvent.keyboard("{ArrowDown}");
+    expect(activeRows()).toEqual([options()[5]]);
+    expect(field).toHaveAttribute("aria-activedescendant", options()[5].id);
+
+    // ↓ scrolls the list; rows passing under the still pointer get enter events, not pointermove.
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
+    for (const type of ["pointerover", "pointerenter", "mouseover", "mouseenter"]) {
+      options()[3].dispatchEvent(new MouseEvent(type, { bubbles: type.endsWith("over") }));
+    }
+    expect(activeRows()).toEqual([options()[8]]);
+    expect(field).toHaveAttribute("aria-activedescendant", options()[8].id);
+
+    // WebKit also fires pointermove when the list scrolls under a still pointer: same position, so ignored.
+    const moveAt = (row: HTMLElement, x: number, y: number) =>
+      row.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: x, clientY: y, pointerType: "mouse" }));
+    moveAt(options()[2], 40, 40);
+    // pointermove updates at continuous priority, so the row changes on the next frame.
+    await waitFor(() => expect(activeRows()).toEqual([options()[2]]));
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    moveAt(options()[6], 40, 40);
+    await new Promise((resolve) => window.setTimeout(resolve, 100));
+    expect(activeRows()).toEqual([options()[4]]);
+    // A real move (a new position) still moves the active row.
+    moveAt(options()[6], 40, 48);
+    await waitFor(() => expect(activeRows()).toEqual([options()[6]]));
+    await userEvent.keyboard("{Escape}");
+  },
+};

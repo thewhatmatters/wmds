@@ -26,7 +26,11 @@ export interface DropdownItemProps
   end?: ReactNode;
   /** Committed selection — renders a check in the end slot, not a row fill. */
   selected?: boolean;
-  /** Keyboard / hover highlight — transient row fill. */
+  /**
+   * The active row (keyboard or pointer) — the one row fill. Passing it (true or false) means the menu
+   * moves it with the pointer, so the row draws no hover fill of its own; leave it out for a row with
+   * no active-row state, which keeps the hover fill.
+   */
   active?: boolean;
   /** When false, label stays full width — **Select** listbox. Default true for action menus. */
   truncate?: boolean;
@@ -46,7 +50,7 @@ export const DropdownItem = forwardRef<HTMLButtonElement, DropdownItemProps>(fun
   start,
   end,
   selected = false,
-  active = false,
+  active: activeProp,
   truncate = true,
   disabled,
   className,
@@ -54,6 +58,9 @@ export const DropdownItem = forwardRef<HTMLButtonElement, DropdownItemProps>(fun
   render,
   ...props
 }, ref) {
+  const active = activeProp === true;
+  // A menu that tracks the active row moves it with the pointer: no second fill under the pointer.
+  const pointerFollowsActive = activeProp !== undefined;
   const trailing = selected ? (
     <span className={dropdownItemSelectedCheckClasses} aria-hidden>
       <Check strokeWidth={2} />
@@ -65,7 +72,7 @@ export const DropdownItem = forwardRef<HTMLButtonElement, DropdownItemProps>(fun
   const rowClassName = cn(
     dropdownItemButtonClasses,
     // The active row (keyboard or pointer) is always filled, a selected one included, so focus is visible.
-    selected && !active && "hover:bg-transparent",
+    (selected || pointerFollowsActive) && !active && "hover:bg-transparent",
     active && dropdownItemActiveClasses,
     disabled && dropdownItemDisabledClasses,
     className,
@@ -94,6 +101,7 @@ export const DropdownItem = forwardRef<HTMLButtonElement, DropdownItemProps>(fun
       type={type}
       disabled={disabled}
       className={rowClassName}
+      data-active={active || undefined}
     >
       {content}
     </DropdownItemShell>

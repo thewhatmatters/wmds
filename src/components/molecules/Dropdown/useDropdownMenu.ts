@@ -8,6 +8,7 @@ import {
   type CSSProperties,
   type FocusEvent,
   type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from "react";
 
@@ -67,6 +68,8 @@ export function useDropdownMenu({
   const menuRef = useRef<HTMLElement | null>(null);
   const rowRefs = useRef<Array<HTMLElement | null>>([]);
   const typeAhead = useRef({ text: "", at: 0 });
+  /** Where the pointer last moved over a row, to tell a real move from a scroll under it. */
+  const pointerAt = useRef<{ x: number; y: number } | null>(null);
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [menuStyle, setMenuStyle] = useState<CSSProperties | null>(null);
@@ -320,8 +323,19 @@ export function useDropdownMenu({
       },
       tabIndex: -1,
       active: index === activeIndex,
-      onMouseEnter: () => {
-        if (!rows[index]?.disabled) setActiveIndex(index);
+      // The pointer moves the one active row (and with it aria-activedescendant or focus); there is no
+      // separate hover fill. Movement only: a list that scrolls under a still pointer (↓ / ↑ scrolling
+      // the active row into view) fires enter events but no pointermove, so it never takes the row back.
+      // Touch has no hover, and a finger dragging the list is a scroll, not a choice.
+      onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
+        if (event.pointerType === "touch") return;
+        // WebKit fires pointermove when content scrolls under a still pointer; the pointer itself
+        // hasn't moved, so its client position is the same.
+        const last = pointerAt.current;
+        pointerAt.current = { x: event.clientX, y: event.clientY };
+        if (last != null && last.x === event.clientX && last.y === event.clientY) return;
+        if (rows[index]?.disabled) return;
+        setActiveIndex((current) => (current === index ? current : index));
       },
     }),
   };
