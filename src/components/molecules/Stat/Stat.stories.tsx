@@ -79,7 +79,7 @@ Stat.Group (group)
 └── Stat …                  — plain tiles, not focusable but for their own \`action\`
 \`\`\`
 
-Selected: a 2px ink rule inside the tile's bottom edge. Unselected: the ghost hover fill. Left / Right move the selection among the tabs only (plain tiles are skipped; it wraps), Home / End go to the ends; selection follows focus. A button can't sit inside a \`tab\`, so a tab's \`action\` renders after the tablist and is placed over the tile's top-end corner; the label row keeps that corner free. Focus order: the tablist, then the tabs' info buttons, then the plain tiles' info buttons, left to right.
+Every tab has a 2px bar inside its bottom edge: the control-border colour at rest (it reads as pickable), the muted ink with the ghost fill on hover and focus, the ink when selected. Plain tiles have none. In a row with tabs, labels stop at two lines with an ellipsis (the whole label stays in the tab's name), every label in a row takes the tallest one's height so the values line up, and each info button overhangs into the tile's padding so a label gives up only 24px (the glyph and an 8px gap). Left / Right move the selection among the tabs only (plain tiles are skipped; it wraps), Home / End go to the ends; selection follows focus. A button can't sit inside a \`tab\`, so a tab's \`action\` renders after the tablist and is placed over the tile's top-end corner; the label row keeps that corner free. Focus order: the tablist, then the tabs' info buttons, then the plain tiles' info buttons, left to right.
 
 \`variant\` picks the frame: \`tile\` (default, bordered tile), \`plain\` (none) or \`ruled\` (hairline above). \`id\`, \`data-*\` and \`aria-*\` pass through to the root of **Stat** and **Stat.Group**, so a page can anchor or animate a figure without a wrapper.
 
@@ -89,6 +89,7 @@ Selected: a 2px ink rule inside the tile's bottom edge. Unselected: the ghost ho
 - **Do** use **Stat.Group** \`aria-label\` when the row is a meaningful dashboard region — required with **Stat.Tab** (it names the tablist).
 - **Do** put **Stat.Tab** tiles directly in **Stat.Group** (a fragment is fine), and give the panel \`role="tabpanel"\`, the tab's \`panelId\` as its \`id\` and \`aria-labelledby\` the selected tab's \`id\`.
 - **Do** pass a tab's info button as \`action\` (**IconButton** \`size="sm"\` — 36px, 44px on touch), never in \`end\` or \`start\`, which sit inside the tab.
+- **Do** keep the \`context\` line short and put a date range on its own line in \`detail\` ("+38% vs previous", then "Oct 19 to Nov 16"): at 390px a long context line wraps mid-date.
 - **Don't** make a single figure a tab: one figure with nothing to switch is a plain **Stat**.
 - **Do** use \`trend.direction\` so badge variant matches semantic up/down. \`neutral\` and \`flat\` stay muted.
 - **Do** put comparison copy on \`context\` ("vs $14,850"). \`trend.label\` is only the badge tooltip.
@@ -338,8 +339,8 @@ export function InsightsMetricTabs({ reachChart, followersChart, onInfo }: Insig
           panelId="metric-panel"
           label="Daily reach"
           value="61.4K"
-          context="+38% vs Oct 19 to Nov 16"
-          detail="Nov 17 to Dec 16"
+          context="+38% vs previous"
+          detail="Oct 19 to Nov 16"
           action={
             <IconButton role="ghost" size="sm" icon={<Info />} aria-label="About daily reach" onClick={() => onInfo("daily-reach")} />
           }
@@ -409,8 +410,8 @@ export const MetricTabs: Story = {
             panelId="metric-panel"
             label="Daily reach"
             value="61.4K"
-            context="+38% vs Oct 19 to Nov 16"
-            detail="Nov 17 to Dec 16"
+            context="+38% vs previous"
+            detail="Oct 19 to Nov 16"
             action={<MetricInfo name="daily reach" />}
           />
           <Stat.Tab
@@ -438,9 +439,9 @@ export const MetricTabs: Story = {
   },
   play: async ({ canvas }) => {
     const tablist = canvas.getByRole("tablist", { name: "Insights metrics" });
-    const reach = canvas.getByRole("tab", { name: "Daily reach, 61.4K, +38% vs Oct 19 to Nov 16" });
+    const reach = canvas.getByRole("tab", { name: "Daily reach, 61.4K, +38% vs previous" });
     await expect(reach).toHaveAttribute("aria-selected", "true");
-    await expect(reach).toHaveAccessibleDescription("Nov 17 to Dec 16");
+    await expect(reach).toHaveAccessibleDescription("Oct 19 to Nov 16");
     await expect(tablist.querySelectorAll("[role='tab']")).toHaveLength(2);
     await expect(tablist.querySelector("button:not([role='tab'])")).toBeNull();
   },

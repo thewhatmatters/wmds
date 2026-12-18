@@ -38,6 +38,9 @@ import {
   statTabActionPadClasses,
   statTabClasses,
   statTabLabelRowReserveClasses,
+  statGroupedLabelClasses,
+  statGroupedLabelRowClasses,
+  statGroupedTrailClasses,
   statTabListClasses,
   statTabSelectedClasses,
   statTabSeparatorClasses,
@@ -201,6 +204,8 @@ interface StatBodyProps {
   loading: boolean;
   /** Tab tiles: commas between the parts of the name, and the room the action takes outside the tab. */
   tab?: { detailId: string; reserveAction: boolean };
+  /** In a **Stat.Group** row with tabs: top-aligned label row, two-line labels, the overhanging action. */
+  grouped?: boolean;
 }
 
 /** Zero-size comma, so a tab's name reads "Daily reach, 61.4K, +38% vs previous". */
@@ -222,6 +227,7 @@ function StatBody({
   size,
   loading,
   tab,
+  grouped = false,
 }: StatBodyProps) {
   const skeletonShown = useDelayedLoading(loading);
   const trail = end != null || action != null;
@@ -236,19 +242,34 @@ function StatBody({
         </div>
       ) : (
         <>
-          <div className={cn(statLabelRowClasses, tab?.reserveAction && statTabLabelRowReserveClasses)}>
+          <div
+            className={cn(
+              grouped ? statGroupedLabelRowClasses : statLabelRowClasses,
+              tab?.reserveAction && statTabLabelRowReserveClasses,
+            )}
+            data-stat-label-row={grouped || undefined}
+          >
             {icon != null ? (
               <span className={cn(statIconTileClasses, statIconTileSizeClasses[size])}>
                 <ButtonIcon size={statIconButtonSize[size]}>{icon}</ButtonIcon>
               </span>
             ) : null}
             {start != null ? <div className={statLabelStartClasses}>{start}</div> : null}
-            <span className={size === "lg" ? statLabelLgClasses : cn(statLabelClasses, statLabelTextClasses)}>
+            <span
+              className={cn(
+                size === "lg" ? statLabelLgClasses : cn(statLabelClasses, statLabelTextClasses),
+                grouped && statGroupedLabelClasses,
+              )}
+            >
               {label}
               {sep}
             </span>
             {trail ? (
-              <div className={action != null ? statLabelTrailClasses : statLabelEndClasses}>
+              <div
+                className={
+                  action != null ? (grouped ? statGroupedTrailClasses : statLabelTrailClasses) : statLabelEndClasses
+                }
+              >
                 {end}
                 {action}
               </div>
@@ -309,6 +330,9 @@ function StatRoot({
   "aria-label": ariaLabel,
   ...props
 }: StatProps) {
+  // In a row with tabs, a plain tile lines up with them (label row, two-line label, action overhang).
+  const grouped = useContext(StatGroupContext) != null;
+
   return (
     <article
       {...props}
@@ -330,6 +354,7 @@ function StatRoot({
         end={end}
         size={size}
         loading={loading}
+        grouped={grouped}
       />
     </article>
   );
@@ -439,6 +464,7 @@ function StatTab({
         size={size}
         loading={loading}
         tab={{ detailId, reserveAction: action != null && !loading }}
+        grouped
       />
     </button>
   );
@@ -477,6 +503,35 @@ function StatGroup({
   const rest = items.filter((child) => !isStatTab(child));
   const tabRefs = useRef(new Map<string, HTMLButtonElement>());
   const pendingFocus = useRef<string | null>(null);
+  const groupRef = useRef<HTMLDivElement>(null);
+  const hasTabs = tabs.length > 0;
+
+  // Rows with tabs: every label row in a visual row takes the tallest one's height, so a label that wraps
+  // to two lines does not push its value below the neighbour's. Re-measured when the group or a label resizes.
+  useLayoutEffect(() => {
+    const group = groupRef.current;
+    if (!hasTabs || group == null) return;
+    const equalize = () => {
+      const rows = [...group.querySelectorAll<HTMLElement>("[data-stat-label-row]")];
+      for (const row of rows) row.style.minHeight = "";
+      const byTop = new Map<number, HTMLElement[]>();
+      for (const row of rows) {
+        const top = Math.round(row.getBoundingClientRect().top);
+        byTop.set(top, [...(byTop.get(top) ?? []), row]);
+      }
+      for (const line of byTop.values()) {
+        if (line.length < 2) continue;
+        const tallest = Math.max(...line.map((row) => row.getBoundingClientRect().height));
+        for (const row of line) row.style.minHeight = `${tallest}px`;
+      }
+    };
+    equalize();
+    // The group's width, and each label's own size (a web font arriving re-wraps a label).
+    const observer = new ResizeObserver(equalize);
+    observer.observe(group);
+    for (const label of group.querySelectorAll("[data-stat-label-row] > span")) observer.observe(label);
+    return () => observer.disconnect();
+  });
 
   useLayoutEffect(() => {
     const pending = pendingFocus.current;
@@ -546,6 +601,7 @@ function StatGroup({
     <StatGroupContext.Provider value={context}>
       <div
         {...props}
+        ref={groupRef}
         style={style}
         className={cn(statGroupGridClasses(columns), className)}
         role={ariaLabel != null ? "group" : undefined}

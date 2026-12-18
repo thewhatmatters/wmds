@@ -33,8 +33,8 @@ export function InsightsMetricTabs({ reachChart, followersChart, onInfo }: Insig
           panelId="metric-panel"
           label="Daily reach"
           value="61.4K"
-          context="+38% vs Oct 19 to Nov 16"
-          detail="Nov 17 to Dec 16"
+          context="+38% vs previous"
+          detail="Oct 19 to Nov 16"
           action={
             <IconButton role="ghost" size="sm" icon={<Info />} aria-label="About daily reach" onClick={() => onInfo("daily-reach")} />
           }

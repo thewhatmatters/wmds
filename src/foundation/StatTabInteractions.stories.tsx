@@ -132,8 +132,43 @@ export const ClickSelects: Story = {
     const before = reach.getBoundingClientRect().height;
     await userEvent.click(followers);
     await expect(followers).toHaveAttribute("aria-selected", "true");
-    await expect(getComputedStyle(followers, "::after").opacity).toBe("1");
-    await expect(getComputedStyle(reach, "::after").opacity).toBe("0");
+    const selectedBar = getComputedStyle(followers, "::after");
+    const restingBar = getComputedStyle(reach, "::after");
+    // Every tab has its 2px bar; the selected one is ink, the others the control border.
+    await expect(selectedBar.height).toBe("2px");
+    await expect(restingBar.height).toBe("2px");
+    await expect(restingBar.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    await expect(restingBar.backgroundColor).not.toBe(selectedBar.backgroundColor);
+    // Plain tiles have no bar.
+    const plain = canvas.getByText("Typical reach").closest("article")!;
+    await expect(getComputedStyle(plain, "::after").content).toBe("none");
     await expect(reach.getBoundingClientRect().height).toBe(before);
+  },
+};
+
+/** Two tiles side by side, one label wrapping: the values still line up. */
+export const ValuesLineUp: Story = {
+  name: "Stat tabs — a wrapped label doesn't push its value down",
+  render: function ValuesLineUpRender() {
+    const [metric, setMetric] = useState("reach");
+    return (
+      <div className="w-[390px]">
+        <Stat.Group aria-label="Metrics" value={metric} onValueChange={setMetric}>
+          <Stat.Tab tabValue="reach" label="Daily reach across every post, story and reel you shared" value="61.4K" action={<Info2 name="daily reach" />} />
+          <Stat.Tab tabValue="followers" label="Followers" value="18,412" action={<Info2 name="followers" />} />
+          <Stat label="Typical reach" value="11.2K" action={<Info2 name="typical reach" />} />
+          <Stat label="Engagement rate" value="6.1%" action={<Info2 name="engagement rate" />} />
+        </Stat.Group>
+      </div>
+    );
+  },
+  play: async ({ canvas }) => {
+    const top = (text: string) => canvas.getByText(text).getBoundingClientRect().top;
+    await waitFor(() => expect(Math.abs(top("61.4K") - top("18,412"))).toBeLessThan(1));
+    await expect(Math.abs(top("11.2K") - top("6.1%"))).toBeLessThan(1);
+    // The long label stops at two lines; its whole text stays in the tab's name.
+    const label = canvas.getByText(/^Daily reach across/);
+    await expect(getComputedStyle(label).webkitLineClamp).toBe("2");
+    await expect(canvas.getByRole("tab", { name: /Daily reach across every post, story and reel you shared/ })).toBeInTheDocument();
   },
 };

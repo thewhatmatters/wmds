@@ -120,31 +120,47 @@ export const statTabListClasses = cn(
 );
 
 /**
- * A tab tile. Text aligns to the start like a plain tile; the 2px ink underline is drawn inside the
- * bottom edge (no layout room, so it never moves the content). Unselected tabs take the ghost hover
- * fill over their own surface. The focus ring sits outside the tile.
+ * A tab tile. Text aligns to the start like a plain tile. Every tab has a 2px bar inside its bottom
+ * edge (no layout room, so it never moves the content): `border-control` at rest, so an unselected tab
+ * reads as pickable (3.36:1 on the light surface, 4.5:1 on the dark one), the muted ink on hover and
+ * focus, and the ink when selected. The focus ring sits outside the tile.
  */
 export const statTabClasses = cn(
   "relative h-full w-full cursor-pointer overflow-hidden text-start",
-  "after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-fg after:opacity-0 after:content-['']",
+  "after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:content-['']",
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-body",
   "disabled:cursor-default disabled:opacity-50",
 );
 
-/** The selected tab: the underline shows. */
-export const statTabSelectedClasses = "after:opacity-100";
+/** The selected tab: the bar in ink. */
+export const statTabSelectedClasses = "after:bg-fg";
 
-/** An unselected tab: the ghost hover fill, laid over the tile's own surface. */
-export const statTabUnselectedClasses = "hover:bg-linear-to-b hover:from-ghost-hover hover:to-ghost-hover";
+/** An unselected tab: the control-border bar; hover and focus darken it and lay the ghost fill over the surface. */
+export const statTabUnselectedClasses = cn(
+  "after:bg-border-control",
+  "hover:bg-linear-to-b hover:from-ghost-hover hover:to-ghost-hover hover:after:bg-muted",
+  "focus-visible:bg-linear-to-b focus-visible:from-ghost-hover focus-visible:to-ghost-hover focus-visible:after:bg-muted",
+);
 
 /** Zero-size comma between the parts of a tab's accessible name. */
 export const statTabSeparatorClasses = "text-[0px] leading-none";
 
 /**
- * Label row of a tab whose info action sits outside the tab: keep the corner free (an **IconButton**
- * `size="sm"` — 36px, 44px on touch) and hold the row at its height, as a plain tile's action does.
+ * Rows with tabs. The label row aligns to the top and a label stops at two lines with an ellipsis (the
+ * whole label stays in the text, so in the tab's name). The info action — an **IconButton** `size="sm"`,
+ * a 16px glyph in a 36px circle, 44px on touch — overhangs into the tile's padding: its glyph's end edge
+ * lines up with the text's end edge and its centre with the label's first line, so the label gives up
+ * only the glyph and an 8px gap (24px) — "Typical reach" stays on one line in a 390px phone row.
  */
-export const statTabLabelRowReserveClasses = "min-h-9 pe-11";
+export const statGroupedLabelRowClasses = "flex items-start gap-2";
+
+export const statGroupedLabelClasses = "line-clamp-2";
+
+/** A tab's label row keeps the 24px corner free for the action placed over it. */
+export const statTabLabelRowReserveClasses = "pe-6";
+
+/** A plain tile's action in a row with tabs: the same overhang, in the label row. */
+export const statGroupedTrailClasses = "-my-2 -ms-2.5 -me-2.5 flex shrink-0 items-center gap-2";
 
 /**
  * The info action of a tab, after the tablist in the group grid, placed over its tab's cell at the
@@ -156,12 +172,14 @@ export const statTabActionClasses = cn(
   "lg:[grid-column:var(--stat-tab-col-lg)] lg:[grid-row:var(--stat-tab-row-lg)]",
 );
 
-/** Inset of the action from the tile's corner — the tile's own padding, so it lines up with the label row. */
+/**
+ * Inset of the action from the cell's corner: the tile's border and padding, less the overhang (8px up,
+ * 10px toward the end), so it sits where a plain tile's action does.
+ */
 export const statTabActionPadClasses: Record<StatVariant, Record<StatSize, string>> = {
-  // The tile's 1px border plus its padding.
-  tile: { sm: "pe-[17px] pt-[17px]", md: "pe-[21px] pt-[21px]", lg: "pe-[21px] pt-[21px]" },
-  plain: { sm: "", md: "", lg: "" },
-  ruled: { sm: "pt-[17px]", md: "pt-[21px]", lg: "pt-[21px]" },
+  tile: { sm: "pe-[7px] pt-[9px]", md: "pe-[11px] pt-[13px]", lg: "pe-[11px] pt-[13px]" },
+  plain: { sm: "-me-2.5 -mt-2", md: "-me-2.5 -mt-2", lg: "-me-2.5 -mt-2" },
+  ruled: { sm: "-me-2.5 pt-2", md: "-me-2.5 pt-3", lg: "-me-2.5 pt-3" },
 };
 
 export function statGroupGridClasses(columns: StatGroupColumns): string {
