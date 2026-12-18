@@ -60,7 +60,12 @@ export const chartUiTokens = {
   /** In-series no-data hatch — skeleton wash + primary-mix stripe (ADR-0027). */
   noDataBand: "var(--color-skeleton)",
   noDataStripe: "color-mix(in srgb, var(--color-text-primary) 16%, transparent)",
+  /** Reference series (`variant: "reference"`) — the muted text colour (`text-muted`), never a palette colour. Read on the element so a nested theme or Band tone re-skins it. */
+  reference: "var(--color-text-secondary)",
 } as const;
+
+/** Dash for a reference series — the plotted line, the legend swatch and the tooltip mark share it. */
+export const chartReferenceDashArray = "4 3";
 
 /** Dot-grid canvas — apply `backgroundPatternDotGridClasses` or Chart shell with grid. */
 export const chartGrid = {
@@ -589,10 +594,31 @@ export type ChartSeriesConfigDelta = {
   direction?: "up" | "down" | "flat";
 };
 
+/**
+ * How a series draws. `default` — solid line with an area fill in `color`. `reference` — a dashed line in the muted
+ * text colour (`color` is ignored), no fill, under every default series; legend and tooltip show the dash. For a
+ * comparison line such as the previous period.
+ */
+export const chartSeriesVariants = ["default", "reference"] as const;
+
+export type ChartSeriesVariant = (typeof chartSeriesVariants)[number];
+
 /** One series entry — shared by tooltip, legend, and Area marks. */
 export type ChartSeriesConfigEntry = {
   label: string;
   color: string;
+  /** `reference` — dashed muted line, no fill, drawn under the other series. Default `default`. */
+  variant?: ChartSeriesVariant;
+  /**
+   * Key of a `Date` field on each point holding this series' own date — the tooltip shows it beside the value
+   * (the previous period's day at the same x). Cartesian only.
+   */
+  dateKey?: string;
+  /**
+   * Tooltip text in place of a missing (`null`) value, such as "Not reported yet". Without it a missing value drops
+   * the row. Cartesian only.
+   */
+  missingLabel?: string;
   /** Tabular legend — mono value, already formatted ("1,569"). */
   value?: string;
   /** Tabular legend — whole percent ("46%"). */
@@ -603,6 +629,27 @@ export type ChartSeriesConfigEntry = {
 
 /** Series labels and colors decoupled from data shape (shadcn ChartConfig). */
 export type ChartSeriesConfig = Record<string, ChartSeriesConfigEntry>;
+
+/** True for a `variant: "reference"` entry. */
+export function isChartReferenceSeries(entry: ChartSeriesConfigEntry | undefined): boolean {
+  return entry?.variant === "reference";
+}
+
+/** The colour a series draws in — the muted text colour for a reference series, else `entry.color`. */
+export function chartSeriesDisplayColor(entry: ChartSeriesConfigEntry | undefined): string {
+  if (entry == null) {
+    return chartUiTokens.axis;
+  }
+  return isChartReferenceSeries(entry) ? chartUiTokens.reference : entry.color;
+}
+
+/** A reference series entry — `{ label, color: muted, variant: "reference" }` plus optional `dateKey` / `missingLabel`. */
+export function chartReferenceSeriesEntry(
+  label: string,
+  options?: Pick<ChartSeriesConfigEntry, "dateKey" | "missingLabel">,
+): ChartSeriesConfigEntry {
+  return { label, color: chartUiTokens.reference, variant: "reference", ...options };
+}
 
 /** Build categorical series config from keys + labels. */
 export function chartSeriesConfigFromKeys(
@@ -688,6 +735,12 @@ export type ChartTooltipItem = {
   label: string;
   value: string | number;
   color: string;
+  /** Mark for this row — `dashed` draws the reference series' dashed line; overrides the panel's `indicator`. */
+  indicator?: ChartTooltipIndicator;
+  /** Secondary text after the label — the series' own date. */
+  detail?: string;
+  /** The value is the series' `missingLabel`, not a number — shown in the muted colour. */
+  missing?: boolean;
 };
 
 /** Map active series values + config to tooltip rows. */
@@ -717,8 +770,9 @@ export function chartTooltipItemsFromConfig(
       return {
         key,
         label: entry.label,
-        color: entry.color,
+        color: chartSeriesDisplayColor(entry),
         value: typeof raw === "number" ? chartFormatTooltipValue(raw) : raw,
+        ...(isChartReferenceSeries(entry) ? { indicator: "dashed" as const } : {}),
       };
     });
 }
@@ -756,6 +810,9 @@ export const chartTheme = {
   chartSeriesConfigFromKeys,
   chartSeriesConfigFromTone,
   chartTooltipItemsFromConfig,
+  chartReferenceSeriesEntry,
+  chartSeriesDisplayColor,
+  isChartReferenceSeries,
   chartGrid,
   resolveChartTone,
 } as const;

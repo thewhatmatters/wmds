@@ -355,6 +355,14 @@
       "source": "src/components/organisms/Chart/Chart.stories.tsx"
     },
     {
+      "id": "components-chart--compare-to-previous-period",
+      "title": "Components/Chart",
+      "name": "Pattern — compare to previous period",
+      "file": "patterns/components-chart--compare-to-previous-period.tsx",
+      "storybook": "?path=/story/components-chart--compare-to-previous-period",
+      "source": "src/components/organisms/Chart/Chart.stories.tsx"
+    },
+    {
       "id": "components-chart--occupancy-history-in-card",
       "title": "Components/Chart",
       "name": "Pattern — occupancy history in Card",

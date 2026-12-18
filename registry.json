@@ -716,6 +716,22 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-chart--compare-to-previous-period",
+      "type": "registry:block",
+      "title": "Chart — compare to previous period",
+      "description": "Show code for Storybook Components/Chart → Pattern — compare to previous period.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-chart--compare-to-previous-period.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-chart--occupancy-history-in-card",
       "type": "registry:block",
       "title": "Chart — occupancy history in Card",
