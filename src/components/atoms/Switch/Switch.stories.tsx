@@ -1,10 +1,35 @@
 import { useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Switch, switchLayouts, switchSizes, inputStatuses } from "./Switch";
-import { storyCopySource, storyMetaDocsDefaults } from "../../../lib/storyCopySource";
+import { storyCopySource, storyMetaDocsDefaults, withStoryCopySource } from "../../../lib/storyCopySource";
 
 function SwitchSpecimen({ children }: { children: ReactNode }) {
   return <div className="mx-auto w-full max-w-md px-8 py-6">{children}</div>;
+}
+
+/** Mirrors **Pattern — unavailable** Show code. */
+function PitchSwitches({ canCompare }: { canCompare: boolean }) {
+  const [notes, setNotes] = useState(true);
+  const [compare, setCompare] = useState(false);
+  return (
+    <div className="flex flex-col gap-4">
+      <Switch
+        layout="settings"
+        label="Show notes"
+        checked={notes}
+        onChange={(event) => setNotes(event.target.checked)}
+      />
+      <Switch layout="settings" label="Offline copy" description="Not available on this plan." disabled />
+      <Switch
+        layout="settings"
+        label="Compare"
+        description={canCompare ? undefined : "Add a second pitch to compare."}
+        aria-disabled={!canCompare}
+        checked={compare}
+        onChange={(event) => setCompare(event.target.checked)}
+      />
+    </div>
+  );
 }
 
 const meta = {
@@ -57,6 +82,7 @@ Instant on/off — pill track + sliding thumb for settings and preferences.
 | **Hidden label** | \`labelHidden\` — table/toolbar row (label stays for SR) |
 | **Validation** | \`status\` + \`message\` — flat band below row |
 | **Loading** | \`loading\` — spinner on thumb while saving |
+| **Unavailable** | \`disabled\` — out of the tab order; \`aria-disabled\` — dimmed the same, stays focusable, does not change, says why in \`description\` |
 
 ## Anatomy
 
@@ -70,6 +96,7 @@ Instant on/off — pill track + sliding thumb for settings and preferences.
 - **Do** use **Switch** only for settings that apply the moment they flip. Never in a form with a submit button: use a **Checkbox** there (Dropdowns C9). Forms, consent and multi-select lists are Checkbox.
 - **Do** use \`layout="settings"\` in Card settings panels — label left, control right.
 - **Do** use \`status\` + \`message\` for validation — not label asterisks.
+- **Do** use \`aria-disabled\` (not \`disabled\`) when people need to find the switch and learn why it is off — put the reason in \`description\` (or your own \`aria-describedby\`). It stays in the tab order and ignores clicks, Space and Enter.
 - **Don't** use for mutually exclusive options — **RadioGroup** or **SegmentedControl**.
         `.trim(),
       },
@@ -226,6 +253,49 @@ export const DisabledStates: Story = {
       />
       <Switch layout="settings" label="Feature enabled" checked disabled readOnly />
     </div>
+  ),
+};
+
+export const Unavailable: Story = {
+  name: "Pattern — unavailable",
+  render: () => <PitchSwitches canCompare={false} />,
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "Enabled, \`disabled\` (leaves the tab order) and \`aria-disabled\` (dimmed the same, stays focusable and says why through \`description\`; clicks, Space and Enter do nothing).",
+        },
+      },
+    },
+    `
+import { useState } from "react";
+import { Switch } from "@thewhatmatters/wmds";
+
+export function PitchSwitches({ canCompare }: { canCompare: boolean }) {
+  const [notes, setNotes] = useState(true);
+  const [compare, setCompare] = useState(false);
+  return (
+    <div className="flex flex-col gap-4">
+      <Switch
+        layout="settings"
+        label="Show notes"
+        checked={notes}
+        onChange={(event) => setNotes(event.target.checked)}
+      />
+      <Switch layout="settings" label="Offline copy" description="Not available on this plan." disabled />
+      <Switch
+        layout="settings"
+        label="Compare"
+        description={canCompare ? undefined : "Add a second pitch to compare."}
+        aria-disabled={!canCompare}
+        checked={compare}
+        onChange={(event) => setCompare(event.target.checked)}
+      />
+    </div>
+  );
+}
+`,
   ),
 };
 

@@ -4,6 +4,7 @@ import {
   useId,
   useState,
   type ChangeEvent,
+  type MouseEvent,
   type InputHTMLAttributes,
 } from "react";
 import { Loader2 } from "lucide-react";
@@ -53,6 +54,12 @@ export interface SwitchProps
   status?: InputStatus;
   message?: string;
   loading?: boolean;
+  /**
+   * Unavailable but still reachable: the switch stays in the tab order, ignores clicks, Space
+   * and Enter, and takes the `disabled` look. Say why in `description` or `aria-describedby`.
+   * Use `disabled` only when it should leave the tab order.
+   */
+  "aria-disabled"?: InputHTMLAttributes<HTMLInputElement>["aria-disabled"];
   className?: SwitchLayoutClassName;
 }
 
@@ -88,6 +95,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
     defaultChecked,
     id: idProp,
     onChange,
+    onClick,
     ...rest
   },
   ref,
@@ -100,7 +108,12 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
   const isControlled = checked !== undefined;
   const [uncontrolledChecked, setUncontrolledChecked] = useState(defaultChecked ?? false);
   const resolvedChecked = isControlled ? Boolean(checked) : uncontrolledChecked;
-  const isDisabled = disabled || loading;
+  // A caller's `aria-disabled` marks the switch unavailable while it stays in the tab order,
+  // so keyboard and screen reader users still reach it and hear why (pair it with
+  // `aria-describedby`). It blocks change the way `readOnly` does and takes the disabled look.
+  const ariaDisabledProp = rest["aria-disabled"];
+  const isAriaDisabled = !disabled && (ariaDisabledProp === true || ariaDisabledProp === "true");
+  const isDisabled = disabled || loading || isAriaDisabled;
   // Loading keeps the input focusable: native `disabled` would drop keyboard focus to <body>
   // mid-toggle. `aria-disabled` plus the change guard below block toggling instead.
   const isBusyDisabled = loading && !disabled;
@@ -113,8 +126,18 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
   const describedBy =
     [rest["aria-describedby"], descriptionId, messageId].filter(Boolean).join(" ") || undefined;
 
+  // An uncontrolled checkbox flips before React's change handler runs, and React only restores
+  // controlled inputs, so an `aria-disabled` switch cancels the click itself (click, Space and a
+  // label click all arrive as one).
+  const handleClick = (event: MouseEvent<HTMLInputElement>) => {
+    if (isAriaDisabled) {
+      event.preventDefault();
+    }
+    onClick?.(event);
+  };
+
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
-    if (readOnly || isBusyDisabled) {
+    if (readOnly || isBusyDisabled || isAriaDisabled) {
       event.preventDefault();
       return;
     }
@@ -129,6 +152,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
     resolvedChecked,
     isDisabled,
     hasMessage ? undefined : status,
+    isAriaDisabled,
   );
 
   const hasDescription = description != null && !labelHidden;
@@ -153,12 +177,13 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
         checked={isControlled ? checked : undefined}
         defaultChecked={!isControlled ? defaultChecked : undefined}
         disabled={disabled}
-        aria-disabled={isBusyDisabled || undefined}
+        aria-disabled={isBusyDisabled || isAriaDisabled || undefined}
         readOnly={readOnly}
         aria-invalid={status === "error" || undefined}
         aria-describedby={describedBy}
         aria-busy={loading || undefined}
         onChange={handleChange}
+        onClick={handleClick}
         className={switchHiddenInputClasses}
       />
       <span className={trackClasses} aria-hidden>

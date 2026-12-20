@@ -60,6 +60,12 @@ export const switchThumbClasses = "block rounded-full bg-surface shadow-raised";
 
 export const switchTrackDisabledClasses = "opacity-50";
 
+/**
+ * An `aria-disabled` switch keeps focus, and the ring is drawn on the track, so the track drops
+ * its dimming while focused: a ring at 50% falls under 3:1. The label stays dimmed.
+ */
+export const switchTrackFocusableDisabledClasses = "peer-focus-visible:opacity-100";
+
 export const switchLabelClasses = typographyClass("ui-label");
 
 export const switchDescriptionClasses = cn(typographyClass("caption"), "leading-snug");
@@ -97,6 +103,7 @@ export function switchTrackClassesFor(
   checked: boolean,
   disabled?: boolean,
   status?: InputStatus,
+  focusableDisabled?: boolean,
 ): string {
   return cn(
     switchTrackBaseClasses,
@@ -105,6 +112,7 @@ export function switchTrackClassesFor(
     checked ? switchTrackCheckedClasses : switchTrackUncheckedClasses,
     status != null && inputStatusShellClasses[status],
     disabled && switchTrackDisabledClasses,
+    disabled && focusableDisabled && switchTrackFocusableDisabledClasses,
   );
 }
 
