@@ -99,7 +99,7 @@ export const statValueSizeClasses: Record<StatSize, string> = {
   md: `${typographyClass("page-heading")} tabular-nums tracking-tight text-fg`,
   lg: "type-display-3 tabular-nums tracking-tight text-fg",
   // The display-3 step with its size token set on the figure: 28px up to 390, 36px from 1280.
-  xl: "type-display-3 tabular-nums tracking-tight text-fg [--text-display-3-size:clamp(1.75rem,calc(1.53rem_+_0.9vw),2.25rem)] [--text-display-3-leading:1.1]",
+  xl: "type-display-3 tabular-nums tracking-tight text-fg [--text-display-3-size:clamp(1.75rem,calc(1.53rem_+_0.9vw),2.25rem)] [--text-display-3-leading:1.1] [--text-display-3-weight:400]",
 };
 
 /** The label of a size: sentence case (14px `type-label`) for `lg` and `xl`, the overline below. */

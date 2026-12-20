@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Info } from "lucide-react";
 import { IconButton } from "../components/atoms/IconButton/IconButton";
+import { cardLayoutBodyOccupantInsetXClasses } from "../components/molecules/Card/cardStyles";
 import { Card } from "../components/molecules/Card/Card";
 import { Stat } from "../components/molecules/Stat/Stat";
 
@@ -30,6 +31,7 @@ function DividedCard({
   wide = false,
   wraps = false,
   knownText = true,
+  cardClassName,
 }: {
   loading?: boolean;
   name?: string;
@@ -45,6 +47,8 @@ function DividedCard({
    * so the row falls back on `loadingLines`.
    */
   knownText?: boolean;
+  /** Knobs on the **Card** (`--card-inset`, `--card-media-gap`). */
+  cardClassName?: string;
 }) {
   const [metric, setMetric] = useState("reach");
   // The artboard copy; `narrow`: a 24-character line that wraps in a 144px cell (320) and not at 390.
@@ -65,7 +69,7 @@ function DividedCard({
       : "+612 in this period";
   const line = (text: string) => (loading && !knownText ? undefined : text);
   return (
-    <Card variant="outlined" as="section" aria-label={`${name} card`} data-card={name}>
+    <Card variant="outlined" as="section" aria-label={`${name} card`} data-card={name} className={cardClassName}>
       <Card.Media>
         <Stat.Group
           aria-label={name}
@@ -84,7 +88,9 @@ function DividedCard({
       </Card.Media>
       <Card.Header start={<h2 className="type-label text-fg">Reach per day</h2>} />
       <Card.Body>
-        <div className="min-h-24" />
+        <div className={`min-h-24 ${cardLayoutBodyOccupantInsetXClasses}`} data-occupant>
+          <p className="type-body">Reach per day, last 30 days</p>
+        </div>
       </Card.Body>
     </Card>
   );
@@ -656,5 +662,43 @@ export const LoadingKnownTextAppCases: Story = {
       canvas.getByRole("group", { name: "Wide loaded metrics" }),
       24,
     );
+  },
+};
+
+/** Each part's text start from the card's start edge, and the space from the metric row to the title row. */
+function cardInsets(root: HTMLElement) {
+  const card = root.querySelector<HTMLElement>("[data-card]");
+  const group = root.querySelector<HTMLElement>("[role='group']");
+  const label = root.querySelector<HTMLElement>("[data-stat-label-row]");
+  const title = root.querySelector<HTMLElement>("h2");
+  const occupant = root.querySelector<HTMLElement>("[data-occupant] > p");
+  if (card == null || group == null || label == null || title == null || occupant == null) throw new Error("part missing");
+  const edge = card.getBoundingClientRect().left + px(getComputedStyle(card).borderLeftWidth);
+  // The title row's own top: the header box (the h2's line box sits at its top).
+  const header = title.closest<HTMLElement>("[data-slot], div") ?? title;
+  return {
+    tile: Math.round(label.getBoundingClientRect().left - edge),
+    title: Math.round(title.getBoundingClientRect().left - edge),
+    body: Math.round(occupant.getBoundingClientRect().left - edge),
+    gap: Math.round(header.getBoundingClientRect().top - group.getBoundingClientRect().bottom),
+  };
+}
+
+export const CardInsetDefault: Story = {
+  name: "Card: by default the tiles, title and body start 16px in, and the title row sits 12px under the metric row",
+  render: () => <DividedCard />,
+  play: async ({ canvasElement }) => {
+    expect(cardInsets(canvasElement)).toEqual({ tile: 16, title: 16, body: 16, gap: 12 });
+  },
+};
+
+export const CardInsetKnobs: Story = {
+  name: "Card --card-inset and --card-media-gap at 24px: tiles, title and body share the inset; 24px under the row",
+  render: () => <DividedCard cardClassName="[--card-inset:1.5rem] [--card-media-gap:1.5rem]" />,
+  play: async ({ canvasElement }) => {
+    expect(cardInsets(canvasElement)).toEqual({ tile: 24, title: 24, body: 24, gap: 24 });
+    expectInset(canvasElement, 24);
+    expectBarOnRule(canvasElement);
+    await expectRingInsideCard(canvasElement);
   },
 };

@@ -94,17 +94,21 @@ export function cardLayoutShellBottomClasses(bodyTerminal = false, flush = false
   return bodyTerminal ? "pb-[2px]" : "pb-4";
 }
 
-/** Horizontal inset for header/footer on the layout shell (16px). */
-export const cardLayoutSectionInsetXClasses = "px-4";
+/**
+ * Horizontal inset for header/footer on the layout shell — the knob `--card-inset` (default 16px), set on the
+ * **Card** root. **Card.Body** occupants and **Card.Media** (`--card-media-inset`, which a `divided` **Stat.Group**
+ * reads) follow it, so a card's title, its body and a metric row across its top share one inset.
+ */
+export const cardLayoutSectionInsetXClasses = "px-[var(--card-inset,1rem)]";
 
 /** Body gutter — 2px from the card shell edge; slot is full width inside. */
 export const cardLayoutBodyGutterClasses = "px-[2px]";
 
 /**
- * Body occupant horizontal pad — 14px (`px-3.5`).
- * With the 2px Body gutter, edges align with Header/Footer at 16px (`px-4`).
+ * Body occupant horizontal pad — `--card-inset` less the 2px Body gutter (14px by default), so its edges align
+ * with Header/Footer.
  */
-export const cardLayoutBodyOccupantInsetXClasses = "px-3.5";
+export const cardLayoutBodyOccupantInsetXClasses = "px-[calc(var(--card-inset,1rem)_-_2px)]";
 
 /**
  * Body occupant vertical pad — 16px literal (not rem-scaled).
@@ -211,10 +215,11 @@ export type CardMediaBleed = (typeof cardMediaBleeds)[number];
 /**
  * **Card.Media** reaches the card's edges through the card's own padding (first child: the top edge too; last
  * child: the bottom edge), and the card's rounded, clipped shell cuts it. `--card-media-inset` is the card's text
- * inset, where `bleed="end"` starts.
+ * inset, where `bleed="end"` starts. In a layout card (`padding="none"`) it is `--card-inset`, and the space under
+ * a media block with a part after it is the knob `--card-media-gap` (default 12px, the card's own gap).
  */
 export const cardMediaPaddingClasses: Record<CardPadding, string> = {
-  none: "first:-mt-4 last:-mb-4 [--card-media-inset:1rem]",
+  none: "first:-mt-4 last:-mb-4 [--card-media-inset:var(--card-inset,1rem)] [&:not(:last-child)]:mb-[calc(var(--card-media-gap,0.75rem)_-_0.75rem)]",
   bare: "[--card-media-inset:var(--card-inset,1.5rem)]",
   md: "-mx-4 first:-mt-4 last:-mb-4 [--card-media-inset:1rem]",
   lg: "-mx-6 first:-mt-6 last:-mb-6 [--card-media-inset:1.5rem]",

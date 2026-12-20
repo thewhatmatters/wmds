@@ -5,6 +5,7 @@ import { BarChart3, Info, Receipt, Share2, Unplug, Wallet } from "lucide-react";
 import { Button } from "../../atoms/Button/Button";
 import { IconButton } from "../../atoms/IconButton/IconButton";
 import { Card } from "../Card/Card";
+import { cardLayoutBodyOccupantInsetXClasses } from "../Card/cardStyles";
 import { PageHeader } from "../PageHeader/PageHeader";
 import { Stat, statSizes, statVariants } from "./Stat";
 import { storyCopySource, storyMetaDocsDefaults, withStoryCopySource } from "../../../lib/storyCopySource";
@@ -85,7 +86,7 @@ Stat.Group (group)
 
 Every tab has a 2px bar inside its bottom edge: the control-border colour at rest (it reads as pickable), the muted ink with the ghost fill on hover and focus, the ink when selected. Plain tiles have none. In a row with tabs, labels stop at two lines with an ellipsis (the whole label stays in the tab's name), every label in a row takes the tallest one's height so the values line up, and each info button overhangs into the tile's padding so a label gives up only 24px (the glyph and an 8px gap). Left / Right move the selection among the tabs only (plain tiles are skipped; it wraps), Home / End go to the ends; selection follows focus. A button can't sit inside a \`tab\`, so a tab's \`action\` renders after the tablist and is placed over the tile's top-end corner; the label row keeps that corner free. Focus order: the tablist, then the tabs' info buttons, then the plain tiles' info buttons, left to right.
 
-**Stat.Group** \`variant="divided"\` draws the cells itself: no gap, each cell padded to the card inset (16px in a layout **Card**, from \`--card-media-inset\`), a hairline between columns and between rows (two across below lg), a rule under the row. Leave each tile's \`variant\` out there. Tabs keep the column of their place among the children, so a plain tile can sit between two tabs (the tablist spans the row; the arrows still move between tabs only, in visual order, and since the row wraps two by two below lg, Down and Up move to the next and the previous tab too). The selected tab's 3px ink bar covers the rule under its cell, the full cell width; unselected tabs show no bar until hover or focus. Plain tiles look the same but take no hover fill, keep the default cursor and are not Tab stops. Every cell's \`action\` (an info **IconButton** \`size="sm"\`: a 16px glyph, 44px on touch) sits in its top-end corner inside the cell's padding, follows the inset, and is its own Tab stop — outside a tab's name, and a plain tile's only stop; after the tablist, the info buttons take focus in the cells' visual order. The focus ring is inset on a layer above the bar, and in the row's top corners it follows the card's corner radius (\`--stat-group-corner\`), so the card never clips it. A loading cell, plain tile or tab, takes its line boxes from the loaded text (the label laid out unseen, the figure's line, the caption line), so the loading row is the loaded row's height, and a loading tab draws no bar. Pass \`context\` while loading when the app still has it (Refresh): it is laid out unseen (hidden from assistive tech, not selectable) with a bar in each line, so the row wraps as the loaded one at any width. With no text yet (first load), \`loadingLines={{ base: 2, lg: 1 }}\` on a tile or the group holds a second line. A long label hyphenates rather than run under the info button. The cell inset is the knob \`--stat-divided-inset\` (default \`--card-media-inset\`); set it on the group, for example \`lg:[--stat-divided-inset:1.5rem]\`, and the hairlines, the bar, the ring and the loading lines follow the cell. \`--stat-divided-inset-block\` (default the inset) sets the top and bottom alone (\`lg:[--stat-divided-inset-block:1.25rem]\`). Keep the 16px default below lg: at 24px a 144px phone cell can wrap a figure such as 18,412.
+**Stat.Group** \`variant="divided"\` draws the cells itself: no gap, each cell padded to the card inset (16px in a layout **Card**, from \`--card-media-inset\`), a hairline between columns and between rows (two across below lg), a rule under the row. Leave each tile's \`variant\` out there. Tabs keep the column of their place among the children, so a plain tile can sit between two tabs (the tablist spans the row; the arrows still move between tabs only, in visual order, and since the row wraps two by two below lg, Down and Up move to the next and the previous tab too). The selected tab's 3px ink bar covers the rule under its cell, the full cell width; unselected tabs show no bar until hover or focus. Plain tiles look the same but take no hover fill, keep the default cursor and are not Tab stops. Every cell's \`action\` (an info **IconButton** \`size="sm"\`: a 16px glyph, 44px on touch) sits in its top-end corner inside the cell's padding, follows the inset, and is its own Tab stop — outside a tab's name, and a plain tile's only stop; after the tablist, the info buttons take focus in the cells' visual order. The focus ring is inset on a layer above the bar, and in the row's top corners it follows the card's corner radius (\`--stat-group-corner\`), so the card never clips it. A loading cell, plain tile or tab, takes its line boxes from the loaded text (the label laid out unseen, the figure's line, the caption line), so the loading row is the loaded row's height, and a loading tab draws no bar. Pass \`context\` while loading when the app still has it (Refresh): it is laid out unseen (hidden from assistive tech, not selectable) with a bar in each line, so the row wraps as the loaded one at any width. With no text yet (first load), \`loadingLines={{ base: 2, lg: 1 }}\` on a tile or the group holds a second line. A long label hyphenates rather than run under the info button. The cell inset is the knob \`--stat-divided-inset\` (default \`--card-media-inset\`, which a layout **Card** takes from its \`--card-inset\` knob — set that on the **Card**, \`xl:[--card-inset:1.5rem]\`, and the tiles, the title and the chart share one inset; \`--card-media-gap\` sets the space under the row); set it on the group only for a different inset, and the hairlines, the bar, the ring and the loading lines follow the cell. \`--stat-divided-inset-block\` (default the inset) sets the top and bottom alone (\`xl:[--stat-divided-inset-block:1.25rem]\`). Keep the 16px default below lg: at 24px a 144px phone cell can wrap a figure such as 18,412.
 
 \`variant\` picks the frame: \`tile\` (default, bordered tile), \`plain\` (none) or \`ruled\` (hairline above). \`id\`, \`data-*\` and \`aria-*\` pass through to the root of **Stat** and **Stat.Group**, so a page can anchor or animate a figure without a wrapper.
 
@@ -611,16 +612,18 @@ export function InsightsMetricCard({ reachChart, followersChart, onInfo }: Insig
 
 function StoryChartWell({ children }: { children: string }) {
   return (
-    <div className="flex min-h-48 items-center justify-center px-3.5 py-[16px] type-body text-muted">{children}</div>
+    <div className={`flex min-h-48 items-center justify-center ${cardLayoutBodyOccupantInsetXClasses} py-[16px] type-body text-muted`}>
+      {children}
+    </div>
   );
 }
 
-/** The insights card of **Pattern — metric tabs in a card**; `groupClassName` sets a knob on the group (stories only). */
-function InsightsMetricCardExample({ groupClassName }: { groupClassName?: string }) {
+/** The insights card of **Pattern — metric tabs in a card**; the class names set knobs on the card and group (stories only). */
+function InsightsMetricCardExample({ groupClassName, cardClassName }: { groupClassName?: string; cardClassName?: string }) {
   const [metric, setMetric] = useState("reach");
 
   return (
-    <Card variant="outlined">
+    <Card variant="outlined" className={cardClassName}>
       <Card.Media>
         <Stat.Group
           aria-label="Insights metrics"
@@ -716,13 +719,16 @@ export const MetricTabsInCardWideInset: Story = {
     docs: {
       description: {
         story:
-          "The pattern with `--stat-divided-inset` at 1.5rem and `--stat-divided-inset-block` at 1.25rem from lg on **Stat.Group** (`lg:[--stat-divided-inset:1.5rem] lg:[--stat-divided-inset-block:1.25rem]`, the launch artboard's cells), and the Brand kit's serif display face on a wrapper (`[--font-display:var(--font-serif)] [--font-display-weight:400]`). The rule, dividers, bar, info buttons and focus ring follow the wider cells.",
+          "The launch artboard's card. On **Card**: `--card-inset` at 1.5rem from 1280px (`xl:[--card-inset:1.5rem]`) — the header, the body and the metric cells share one inset — and `--card-media-gap` at 1.5rem (`xl:[--card-media-gap:1.5rem]`), the space between the metric row and the title. On **Stat.Group**: `--stat-divided-inset-block` at 1.25rem (`xl:[--stat-divided-inset-block:1.25rem]`). The Brand kit's serif display face on a wrapper (`[--font-display:var(--font-serif)] [--font-display-weight:400]`); Geist Serif ships at 400 only, so set the weight with it. The rule, dividers, bar, info buttons and focus ring follow the wider cells.",
       },
     },
   },
   render: () => (
     <div className="mx-auto w-full max-w-6xl [--font-display:var(--font-serif)] [--font-display-weight:400]">
-      <InsightsMetricCardExample groupClassName="lg:[--stat-divided-inset:1.5rem] lg:[--stat-divided-inset-block:1.25rem]" />
+      <InsightsMetricCardExample
+        cardClassName="xl:[--card-inset:1.5rem] xl:[--card-media-gap:1.5rem]"
+        groupClassName="xl:[--stat-divided-inset-block:1.25rem]"
+      />
     </div>
   ),
 };
