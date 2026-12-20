@@ -447,6 +447,66 @@ export const MetricTabs: Story = {
   },
 };
 
+const alignedRowCopySource = `
+import { Info } from "lucide-react";
+import { IconButton, Stat } from "@thewhatmatters/wmds";
+
+export type MetricInfoTopic = "daily-reach" | "followers" | "typical-reach";
+
+export function MetricRow({ onInfo }: { onInfo: (topic: MetricInfoTopic) => void }) {
+  return (
+    <Stat.Group aria-label="Insights metrics" columns={4} aligned>
+      <Stat
+        label="Daily reach, 30 days"
+        value="1,204"
+        detail="Nov 17 to Dec 16"
+        action={
+          <IconButton role="ghost" size="sm" icon={<Info />} aria-label="About daily reach" onClick={() => onInfo("daily-reach")} />
+        }
+      />
+      <Stat
+        label="Followers"
+        value="86"
+        action={<IconButton role="ghost" size="sm" icon={<Info />} aria-label="About followers" onClick={() => onInfo("followers")} />}
+      />
+      <Stat
+        label="Typical reach"
+        value="140"
+        action={
+          <IconButton role="ghost" size="sm" icon={<Info />} aria-label="About typical reach" onClick={() => onInfo("typical-reach")} />
+        }
+      />
+      <Stat label="Engagement rate" value="6.1%" />
+    </Stat.Group>
+  );
+}
+`;
+
+export const AlignedRow: Story = {
+  name: "Pattern — aligned row without tabs",
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "A row of plain tiles laid out the way **Pattern — metric tabs** is, for an account with no tabs to show (one metric, no chart switch). `aligned` on **Stat.Group**: the label rows in a visual row share the tallest one's height so the values line up, labels stop at two lines (the whole label stays in the name), and each info `action` overhangs into the tile's padding, so a label gets the same width as in a row with tabs. Without `aligned` each tile lays out on its own, as before.",
+        },
+      },
+    },
+    alignedRowCopySource,
+  ),
+  render: () => (
+    <div className="mx-auto w-full max-w-5xl">
+      <Stat.Group aria-label="Insights metrics" columns={4} aligned>
+        <Stat label="Daily reach, 30 days" value="1,204" detail="Nov 17 to Dec 16" action={<MetricInfo name="daily reach" />} />
+        <Stat label="Followers" value="86" action={<MetricInfo name="followers" />} />
+        <Stat label="Typical reach" value="140" action={<MetricInfo name="typical reach" />} />
+        <Stat label="Engagement rate" value="6.1%" />
+      </Stat.Group>
+    </div>
+  ),
+};
+
 export const MetricTabsLoading: Story = {
   name: "Reference — metric tabs loading and long text",
   render: function MetricTabsLoadingRender() {
