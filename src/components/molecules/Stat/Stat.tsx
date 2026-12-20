@@ -52,11 +52,20 @@ import {
   statLabelTextClasses,
   statLabelTrailClasses,
   statDetailClasses,
+  statDividedCell,
+  statDividedCellClasses,
+  statDividedGroupCornerClasses,
+  statDividedTabActionPadClasses,
+  statDividedTabClasses,
+  statDividedTabListClasses,
+  statDividedTabUnselectedClasses,
+  statGroupDividedGridClasses,
   statTrendBadgeVariant,
   statUnavailableClasses,
   statValueRowClasses,
   statValueSizeClasses,
   type StatGroupColumns,
+  type StatGroupVariant,
   type StatSize,
   type StatTrendDirection,
   type StatVariant,
@@ -64,6 +73,7 @@ import {
 
 export type {
   StatGroupColumns,
+  StatGroupVariant,
   StatSize,
   StatTrendDirection,
   StatVariant,
@@ -71,6 +81,7 @@ export type {
 export {
   statGroupColumns,
   statGroupGridClasses,
+  statGroupVariants,
   statSizes,
   statTrendDirections,
   statVariants,
@@ -160,6 +171,16 @@ export interface StatGroupProps extends Omit<HTMLAttributes<HTMLDivElement>, "ch
    * A group with tabs is always aligned.
    */
   aligned?: boolean;
+  /**
+   * The frame of the row. `grid` (default): separate tiles with a gap. `divided`: one ruled row — no gap,
+   * a hairline between columns and between rows, a rule under the row, each cell padded to the card inset
+   * (16px in a layout **Card**) — for a header set flush in a **Card** as its first **Card.Media**. The
+   * group draws the cells, so leave each tile's `variant` out. In a `divided` row a **Stat.Tab** may sit in
+   * any column between plain tiles, the selected tab's bar sits on the rule, unselected tabs show no bar at
+   * rest, the focus ring is inset, labels line up as with `aligned`, and a loading plain tile holds the
+   * same three lines as a loading tab.
+   */
+  variant?: StatGroupVariant;
   className?: StatLayoutClassName;
 }
 
@@ -231,6 +252,8 @@ interface StatBodyProps {
   tab?: { detailId: string; reserveAction: boolean };
   /** In a **Stat.Group** row with tabs: top-aligned label row, two-line labels, the overhanging action. */
   grouped?: boolean;
+  /** A cell of a `divided` **Stat.Group**. */
+  cell?: boolean;
 }
 
 /** Zero-size comma, so a tab's name reads "Daily reach, 61.4K, +38% vs previous". */
@@ -253,8 +276,11 @@ function StatBody({
   loading,
   tab,
   grouped = false,
+  cell = false,
 }: StatBodyProps) {
   const skeletonShown = useDelayedLoading(loading);
+  // Tabs, and every cell of a `divided` row: the skeleton holds the loaded line boxes, so the row lines up.
+  const loadingLines = tab != null || cell;
   const trail = end != null || action != null;
   const sep = tab != null ? <StatTabSeparator /> : null;
 
@@ -265,11 +291,11 @@ function StatBody({
         <div
           className={cn(
             "transition-opacity",
-            tab != null && cn(statContentClasses, size === "lg" && statContentLgClasses),
+            loadingLines && cn(statContentClasses, size === "lg" && statContentLgClasses),
             skeletonShown ? "opacity-100" : "opacity-0",
           )}
         >
-          <StatLoadingContent size={size} lines={tab != null} />
+          <StatLoadingContent size={size} lines={loadingLines} />
         </div>
       ) : (
         <>
@@ -358,6 +384,7 @@ function StatRoot({
   variant = "tile",
   loading = false,
   className,
+  style,
   "aria-label": ariaLabel,
   ...props
 }: StatProps) {
@@ -365,12 +392,18 @@ function StatRoot({
   // label, action overhang).
   const inTabRow = useContext(StatGroupContext) != null;
   const aligned = useContext(StatGroupAlignedContext);
-  const grouped = inTabRow || aligned;
+  const cell = useContext(StatCellContext);
+  const grouped = inTabRow || aligned || cell != null;
 
   return (
     <article
       {...props}
-      className={cn(statShellClasses, statShellVariantClasses[variant], statShellSizeClasses[variant][size], className)}
+      style={cell != null ? { ...cell.style, ...style } : style}
+      className={
+        cell != null
+          ? cn(statShellClasses, statShellSizeClasses.plain[size], statDividedCellClasses, cell.className, className)
+          : cn(statShellClasses, statShellVariantClasses[variant], statShellSizeClasses[variant][size], className)
+      }
       data-variant={variant}
       aria-busy={loading || undefined}
       aria-label={loading ? label : ariaLabel}
@@ -389,6 +422,7 @@ function StatRoot({
         size={size}
         loading={loading}
         grouped={grouped}
+        cell={cell != null}
       />
     </article>
   );
@@ -430,6 +464,16 @@ const StatGroupContext = createContext<StatGroupContextValue | null>(null);
 /** True inside a **Stat.Group** `aligned` row without tabs. */
 const StatGroupAlignedContext = createContext(false);
 
+/** A child's cell in a `divided` **Stat.Group**: its placement (CSS variables) and its hairlines. */
+interface StatCell {
+  style: CSSProperties;
+  className: string;
+  /** A tab's focus ring corners. */
+  ringClassName: string;
+}
+
+const StatCellContext = createContext<StatCell | null>(null);
+
 function StatTab({
   tabValue,
   panelId,
@@ -449,9 +493,11 @@ function StatTab({
   loading = false,
   disabled,
   className,
+  style,
   ...props
 }: StatTabProps) {
   const group = useContext(StatGroupContext);
+  const cell = useContext(StatCellContext);
   if (group == null) {
     throw new Error("[WMDS Stat] Stat.Tab must be a direct child of Stat.Group with value and onValueChange.");
   }
@@ -474,14 +520,28 @@ function StatTab({
       aria-label={loading ? label : undefined}
       tabIndex={selected ? 0 : -1}
       disabled={disabled}
-      className={cn(
-        statShellClasses,
-        statShellVariantClasses[variant],
-        statShellSizeClasses[variant][size],
-        statTabClasses,
-        selected ? statTabSelectedClasses : statTabUnselectedClasses,
-        className,
-      )}
+      style={cell != null ? { ...cell.style, ...style } : style}
+      className={
+        cell != null
+          ? cn(
+              statShellClasses,
+              statShellSizeClasses.plain[size],
+              statDividedCellClasses,
+              cell.className,
+              statDividedTabClasses,
+              cell.ringClassName,
+              selected ? statTabSelectedClasses : statDividedTabUnselectedClasses,
+              className,
+            )
+          : cn(
+              statShellClasses,
+              statShellVariantClasses[variant],
+              statShellSizeClasses[variant][size],
+              statTabClasses,
+              selected ? statTabSelectedClasses : statTabUnselectedClasses,
+              className,
+            )
+      }
       data-variant={variant}
       data-value={tabValue}
       data-selected={selected || undefined}
@@ -532,6 +592,7 @@ function StatGroup({
   value,
   onValueChange,
   aligned = false,
+  variant = "grid",
   className,
   style,
   ...props
@@ -549,7 +610,7 @@ function StatGroup({
   useLayoutEffect(() => {
     const group = groupRef.current;
     if (group == null) return;
-    if (!hasTabs && !aligned) {
+    if (!hasTabs && !aligned && variant !== "divided") {
       // Turned off: drop heights a previous pass set.
       for (const row of group.querySelectorAll<HTMLElement>("[data-stat-label-row]")) row.style.minHeight = "";
       return;
@@ -582,6 +643,48 @@ function StatGroup({
     pendingFocus.current = null;
     tabRefs.current.get(pending)?.focus();
   }, [value]);
+
+  const divided = variant === "divided";
+  /** `divided`: each child gets the cell of its place among the children, tabs and plain tiles alike. */
+  const cellAt = (index: number): StatCell => {
+    const { base, lg, className: cellClassName, ringClassName } = statDividedCell(index, items.length, columns);
+    return {
+      className: cellClassName,
+      ringClassName,
+      style: {
+        "--stat-cell-col": base.col,
+        "--stat-cell-row": base.row,
+        "--stat-cell-col-lg": lg.col,
+        "--stat-cell-row-lg": lg.row,
+      } as CSSProperties,
+    };
+  };
+  const inCell = (child: ReactNode, index: number) => (
+    <StatCellContext.Provider
+      key={isValidElement(child) && child.key != null ? child.key : index}
+      value={cellAt(index)}
+    >
+      {child}
+    </StatCellContext.Provider>
+  );
+
+  if (divided && tabs.length === 0) {
+    return (
+      <StatGroupAlignedContext.Provider value>
+        <div
+          {...props}
+          ref={groupRef}
+          style={style}
+          className={cn(statGroupDividedGridClasses(columns), statDividedGroupCornerClasses, className)}
+          role={ariaLabel != null ? "group" : undefined}
+          aria-label={ariaLabel}
+          data-variant="divided"
+        >
+          {items.map(inCell)}
+        </div>
+      </StatGroupAlignedContext.Provider>
+    );
+  }
 
   if (tabs.length === 0) {
     const grid = (
@@ -641,6 +744,57 @@ function StatGroup({
     "--stat-tabs-span-lg": Math.min(count, columns),
     "--stat-tabs-rows-lg": Math.ceil(count / columns),
   } as CSSProperties;
+
+  if (divided) {
+    const rows = {
+      "--stat-rows": Math.ceil(items.length / 2),
+      "--stat-rows-lg": Math.ceil(items.length / columns),
+    } as CSSProperties;
+    return (
+      <StatGroupContext.Provider value={context}>
+        <div
+          {...props}
+          ref={groupRef}
+          style={style}
+          className={cn(statGroupDividedGridClasses(columns), statDividedGroupCornerClasses, className)}
+          role={ariaLabel != null ? "group" : undefined}
+          aria-label={ariaLabel}
+          data-variant="divided"
+        >
+          <div
+            role="tablist"
+            aria-label={ariaLabel}
+            aria-orientation="horizontal"
+            className={statDividedTabListClasses}
+            style={rows}
+          >
+            {items.map((child, index) => (isStatTab(child) ? inCell(child, index) : null))}
+          </div>
+          {items.map((child, index) => {
+            if (!isStatTab(child) || child.props.action == null || child.props.loading) return null;
+            const { base, lg } = statDividedCell(index, items.length, columns);
+            const cell = {
+              "--stat-tab-col": base.col,
+              "--stat-tab-row": base.row,
+              "--stat-tab-col-lg": lg.col,
+              "--stat-tab-row-lg": lg.row,
+            } as CSSProperties;
+            return (
+              <div
+                key={child.props.tabValue}
+                className={cn(statTabActionClasses, statDividedTabActionPadClasses)}
+                style={cell}
+                data-stat-tab-action={child.props.tabValue}
+              >
+                {child.props.action}
+              </div>
+            );
+          })}
+          {items.map((child, index) => (isStatTab(child) ? null : inCell(child, index)))}
+        </div>
+      </StatGroupContext.Provider>
+    );
+  }
 
   return (
     <StatGroupContext.Provider value={context}>

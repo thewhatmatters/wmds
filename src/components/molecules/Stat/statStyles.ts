@@ -204,3 +204,105 @@ export function statTrendBadgeVariant(direction: StatTrendDirection): BadgeVaria
   }
   return "neutral";
 }
+
+export const statGroupVariants = ["grid", "divided"] as const;
+
+/**
+ * **Stat.Group** frame. `grid` (default): separate tiles with a 16px gap. `divided`: one ruled row of
+ * cells with no gap, a hairline between columns and between rows and a rule under the row, each cell
+ * padded to the card inset, for a header set flush inside a **Card** (as **Card.Media**).
+ */
+export type StatGroupVariant = (typeof statGroupVariants)[number];
+
+/** `divided`: no gap, the rule under the row. Phones two across, `columns` from lg (as `grid`). */
+export function statGroupDividedGridClasses(columns: StatGroupColumns): string {
+  const lgCols: Record<StatGroupColumns, string> = {
+    2: "lg:grid-cols-2",
+    3: "lg:grid-cols-3",
+    4: "lg:grid-cols-4",
+  };
+
+  return cn("grid grid-cols-2 border-b border-border", lgCols[columns]);
+}
+
+/**
+ * `divided`: the tablist spans the whole grid (a subgrid), so each tab takes the cell of its place among
+ * the children and plain tiles sit between tabs. Plain tiles are placed in the same grid, outside it.
+ */
+export const statDividedTabListClasses = cn(
+  "grid grid-cols-subgrid grid-rows-subgrid",
+  "[grid-column:1/-1] [grid-row:1/span_var(--stat-rows)] lg:[grid-row:1/span_var(--stat-rows-lg)]",
+);
+
+/** `divided`: a cell at its place (`--stat-cell-*`), padded to the card inset (16px in a layout **Card**). */
+export const statDividedCellClasses = cn(
+  "border-border p-[var(--card-media-inset,1rem)]",
+  "[grid-column:var(--stat-cell-col)] [grid-row:var(--stat-cell-row)]",
+  "lg:[grid-column:var(--stat-cell-col-lg)] lg:[grid-row:var(--stat-cell-row-lg)]",
+);
+
+/**
+ * Where cell `index` of `count` sits, its hairlines (`className`) and, for a tab, the outer card corners its focus
+ * ring follows (`ringClassName`), on phones and from lg.
+ */
+export function statDividedCell(index: number, count: number, columns: StatGroupColumns) {
+  const at = (cols: number) => {
+    const col = index % cols;
+    const row = Math.floor(index / cols);
+    const rows = Math.ceil(count / cols);
+    return {
+      col: col + 1,
+      row: row + 1,
+      start: col > 0,
+      below: row < rows - 1,
+      topStart: index === 0,
+      topEnd: index === Math.min(cols, count) - 1,
+      rows,
+    };
+  };
+  const base = at(2);
+  const lg = at(columns);
+  const className = cn(
+    base.start && "border-s",
+    lg.start ? "lg:border-s" : base.start && "lg:border-s-0",
+    base.below && "border-b",
+    lg.below ? "lg:border-b" : base.below && "lg:border-b-0",
+  );
+  // The focus ring layer of a tab cell (a `::before`, so only tabs get it): the card's corner where the cell meets it.
+  const ringClassName = cn(
+    base.topStart && "before:rounded-ss-[var(--stat-group-corner)]",
+    lg.topStart ? "lg:before:rounded-ss-[var(--stat-group-corner)]" : base.topStart && "lg:before:rounded-ss-none",
+    base.topEnd && "before:rounded-se-[var(--stat-group-corner)]",
+    lg.topEnd ? "lg:before:rounded-se-[var(--stat-group-corner)]" : base.topEnd && "lg:before:rounded-se-none",
+  );
+  return { base, lg, className, ringClassName };
+}
+
+/**
+ * `divided`: the corner the card cuts the row with, so a focus ring in a top corner cell follows it
+ * instead of being clipped. Default the layout **Card** shell's radius.
+ */
+export const statDividedGroupCornerClasses = "[--stat-group-corner:var(--radius-card-shell)]";
+
+/**
+ * A tab cell in a `divided` row. No bar at rest: the 2px bar sits on the rule under the cell (it covers
+ * the 1px hairline) — ink when selected, the muted ink on hover and focus with the ghost fill. The focus
+ * ring is inset on a layer above the bar, so neither the card edge nor the bar hides it.
+ */
+export const statDividedTabClasses = cn(
+  "relative h-full w-full cursor-pointer text-start",
+  "after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:content-['']",
+  "focus-visible:outline-none before:pointer-events-none before:absolute before:inset-0 before:z-10 before:content-['']",
+  "focus-visible:before:ring-2 focus-visible:before:ring-inset focus-visible:before:ring-focus-ring",
+  "disabled:cursor-default disabled:opacity-50",
+);
+
+export const statDividedTabUnselectedClasses = cn(
+  "after:bg-transparent",
+  "hover:bg-linear-to-b hover:from-ghost-hover hover:to-ghost-hover hover:after:bg-muted",
+  "focus-visible:bg-linear-to-b focus-visible:from-ghost-hover focus-visible:to-ghost-hover focus-visible:after:bg-muted",
+);
+
+/** A tab's info action in a `divided` cell: the cell inset less the overhang (8px up, 10px toward the end). */
+export const statDividedTabActionPadClasses =
+  "pe-[calc(var(--card-media-inset,1rem)_-_10px)] pt-[calc(var(--card-media-inset,1rem)_-_8px)]";
