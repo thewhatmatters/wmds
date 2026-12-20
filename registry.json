@@ -732,6 +732,22 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-chart--daily-bars",
+      "type": "registry:block",
+      "title": "Chart — daily bars",
+      "description": "Show code for Storybook Components/Chart → Pattern — daily bars.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-chart--daily-bars.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-chart--daily-counts-with-missing-days",
       "type": "registry:block",
       "title": "Chart — daily counts with missing days",
@@ -2449,6 +2465,23 @@
       "files": [
         {
           "path": "docs/patterns/components-skiplink--page-frame.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
+      "name": "components-stat--aligned-row",
+      "type": "registry:block",
+      "title": "Stat — aligned row without tabs",
+      "description": "Show code for Storybook Components/Stat → Pattern — aligned row without tabs.",
+      "dependencies": [
+        "@thewhatmatters/wmds",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-stat--aligned-row.tsx",
           "type": "registry:component"
         }
       ],

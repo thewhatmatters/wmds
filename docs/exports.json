@@ -200,6 +200,7 @@
         "components-chart--audience-activity-heatmap",
         "components-chart--cartesian-no-data-gaps",
         "components-chart--compare-to-previous-period",
+        "components-chart--daily-bars",
         "components-chart--daily-counts-with-missing-days",
         "components-chart--occupancy-history-in-card",
         "components-chart--occupancy-in-card",
@@ -1043,6 +1044,7 @@
         "docs": "?path=/docs/components-stat--docs"
       },
       "patterns": [
+        "components-stat--aligned-row",
         "components-stat--hero-stat",
         "components-stat--insights-row",
         "components-stat--metric-tabs",
@@ -1284,6 +1286,8 @@
     "motionBlurReveal",
     "motionStaggerSeconds",
     "readMotionDurationSeconds",
+    "chartBarPendingDashArray",
+    "chartBarSeriesEntry",
     "chartBucketPeriodData",
     "chartCategoricalCount",
     "chartCategoricalPalette",
@@ -1302,6 +1306,7 @@
     "chartSeriesVariants",
     "chartTooltipIndicators",
     "chartTooltipItemsFromConfig",
+    "isChartBarSeries",
     "isChartReferenceSeries",
     "resolveChartPeriodDayCount",
     "resolvePeriodSegmentPreset",

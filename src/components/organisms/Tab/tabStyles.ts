@@ -37,12 +37,27 @@ export const tabItemBaseClasses = cn(
   typographyClass("ui-label"),
   "font-normal text-muted transition-colors hover:text-fg",
   motionTransition("fast"),
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset",
+  "focus-visible:outline-none",
   "disabled:pointer-events-none disabled:opacity-50",
 );
 
+/** Underline tabs: the keyboard focus ring is an inset ring on the tab itself (nothing covers it). */
+const tabItemFocusRingClasses = "focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset";
+
+/**
+ * Pill tabs: the same 2px inset ring, drawn on a `::before` layer over the whole tab and stacked above
+ * the selected tab's raised thumb and its label (`z-20`). A ring on the tab itself sat under the
+ * thumb, so the selected tab, the one that takes focus, showed none.
+ */
+const tabPillItemFocusRingClasses =
+  "before:pointer-events-none before:absolute before:inset-0 before:z-20 before:rounded-[inherit] before:content-[''] focus-visible:before:ring-2 focus-visible:before:ring-inset focus-visible:before:ring-focus-ring";
+
 /** `variant="underline"` tab: the muted pill fill shows on hover only. */
-export const tabItemClasses = cn(tabItemBaseClasses, "rounded-[var(--radius-control)] hover:bg-ghost-hover");
+export const tabItemClasses = cn(
+  tabItemBaseClasses,
+  tabItemFocusRingClasses,
+  "rounded-[var(--radius-control)] hover:bg-ghost-hover",
+);
 
 export const tabItemSelectedClasses = "font-medium text-fg";
 
@@ -152,6 +167,7 @@ export const tabPillItemCoarseTapAreaClasses =
 /** Pill tabs (and More in a pill track): no hover fill — the thumb is the fill; the label darkens on hover. */
 export const tabPillItemClasses = cn(
   tabItemBaseClasses,
+  tabPillItemFocusRingClasses,
   "rounded-[var(--radius-control-inner)]",
   tabPillItemCoarseTapAreaClasses,
 );

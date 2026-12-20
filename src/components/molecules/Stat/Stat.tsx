@@ -153,6 +153,13 @@ export interface StatGroupProps extends Omit<HTMLAttributes<HTMLDivElement>, "ch
   value?: string;
   /** Called with a tab's `tabValue` when it is clicked or reached with the arrow keys, Home or End. */
   onValueChange?: (value: string) => void;
+  /**
+   * A row without **Stat.Tab** laid out the way a row with tabs is: label rows share the tallest one's
+   * height per visual row (so values line up), labels stop at two lines, and an `action` overhangs into
+   * the tile's padding instead of taking room from the label. Default `false` (each tile on its own).
+   * A group with tabs is always aligned.
+   */
+  aligned?: boolean;
   className?: StatLayoutClassName;
 }
 
@@ -354,8 +361,11 @@ function StatRoot({
   "aria-label": ariaLabel,
   ...props
 }: StatProps) {
-  // In a row with tabs, a plain tile lines up with them (label row, two-line label, action overhang).
-  const grouped = useContext(StatGroupContext) != null;
+  // In a row with tabs, or an `aligned` group, a plain tile lines up with the row (label row, two-line
+  // label, action overhang).
+  const inTabRow = useContext(StatGroupContext) != null;
+  const aligned = useContext(StatGroupAlignedContext);
+  const grouped = inTabRow || aligned;
 
   return (
     <article
@@ -416,6 +426,9 @@ interface StatGroupContextValue {
 }
 
 const StatGroupContext = createContext<StatGroupContextValue | null>(null);
+
+/** True inside a **Stat.Group** `aligned` row without tabs. */
+const StatGroupAlignedContext = createContext(false);
 
 function StatTab({
   tabValue,
@@ -518,6 +531,7 @@ function StatGroup({
   columns = 4,
   value,
   onValueChange,
+  aligned = false,
   className,
   style,
   ...props
@@ -530,11 +544,16 @@ function StatGroup({
   const groupRef = useRef<HTMLDivElement>(null);
   const hasTabs = tabs.length > 0;
 
-  // Rows with tabs: every label row in a visual row takes the tallest one's height, so a label that wraps
+  // Rows with tabs, and `aligned` rows: every label row in a visual row takes the tallest one's height, so a label that wraps
   // to two lines does not push its value below the neighbour's. Re-measured when the group or a label resizes.
   useLayoutEffect(() => {
     const group = groupRef.current;
-    if (!hasTabs || group == null) return;
+    if (group == null) return;
+    if (!hasTabs && !aligned) {
+      // Turned off: drop heights a previous pass set.
+      for (const row of group.querySelectorAll<HTMLElement>("[data-stat-label-row]")) row.style.minHeight = "";
+      return;
+    }
     const equalize = () => {
       const rows = [...group.querySelectorAll<HTMLElement>("[data-stat-label-row]")];
       for (const row of rows) row.style.minHeight = "";
@@ -565,9 +584,10 @@ function StatGroup({
   }, [value]);
 
   if (tabs.length === 0) {
-    return (
+    const grid = (
       <div
         {...props}
+        ref={groupRef}
         style={style}
         className={cn(statGroupGridClasses(columns), className)}
         role={ariaLabel != null ? "group" : undefined}
@@ -576,6 +596,7 @@ function StatGroup({
         {children}
       </div>
     );
+    return aligned ? <StatGroupAlignedContext.Provider value>{grid}</StatGroupAlignedContext.Provider> : grid;
   }
 
   const select = (next: string, focus: boolean) => {
