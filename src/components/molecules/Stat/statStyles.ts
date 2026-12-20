@@ -58,6 +58,14 @@ export const statContentClasses = "flex min-w-0 flex-col gap-1";
 
 export const statContentLgClasses = "gap-2";
 
+/**
+ * The gap between label row, figure and the line under it: 4px (`sm`, `md`, and `xl` — a card's header figures,
+ * set tight), 8px for `lg`.
+ */
+export function statContentGapClassesFor(size: StatSize) {
+  return size === "lg" ? statContentLgClasses : undefined;
+}
+
 export const statLabelClasses = `${typographyClass("overline")} text-muted`;
 
 /** Hero label — sentence case. `sm` / `md` stay on the overline. */
@@ -91,7 +99,7 @@ export const statValueSizeClasses: Record<StatSize, string> = {
   md: `${typographyClass("page-heading")} tabular-nums tracking-tight text-fg`,
   lg: "type-display-3 tabular-nums tracking-tight text-fg",
   // The display-3 step with its size token set on the figure: 28px up to 390, 36px from 1280.
-  xl: "type-display-3 tabular-nums tracking-tight text-fg [--text-display-3-size:clamp(1.75rem,calc(1.53rem_+_0.9vw),2.25rem)]",
+  xl: "type-display-3 tabular-nums tracking-tight text-fg [--text-display-3-size:clamp(1.75rem,calc(1.53rem_+_0.9vw),2.25rem)] [--text-display-3-leading:1.1]",
 };
 
 /** The label of a size: sentence case (14px `type-label`) for `lg` and `xl`, the overline below. */
@@ -121,12 +129,44 @@ export const statContextToneClasses: Record<StatContextTone, string> = {
 /** One line under the figure — "3 new" or "vs last scan". Figures stay tabular. */
 export const statDetailClasses = `${typographyClass("caption")} tabular-nums text-muted`;
 
+/** `xl` sets the lines under the figure on the 16px caption line (12px text), the rest on the 20px one. */
+function statLineTypeFor(size: StatSize) {
+  return size === "xl" ? typographyClass("caption-tight") : typographyClass("caption");
+}
+
+/** The context line's classes at a size: `xl` on the 16px caption line, other sizes as `statContextToneClasses`. */
+export function statContextToneClassesFor(size: StatSize, tone: StatContextTone) {
+  if (size !== "xl") return statContextToneClasses[tone];
+  return cn(statLineTypeFor(size), "tabular-nums", tone === "success" && "text-success", tone === "destructive" && "text-destructive");
+}
+
+/** The `detail` line (and the unavailable reason) at a size. */
+export function statDetailClassesFor(size: StatSize) {
+  return size === "xl" ? `${statLineTypeFor(size)} tabular-nums text-muted` : statDetailClasses;
+}
+
+/** The unavailable reason line at a size. */
+export function statContextClassesFor(size: StatSize) {
+  return size === "xl" ? `${statLineTypeFor(size)} tabular-nums` : statContextClasses;
+}
+
 /**
  * Loading in a `divided` cell: the label's own text, invisible, holds the label's lines (so a label that wraps when
  * loaded wraps the same while loading) with the bar over its first line; each bar is sized in `em` inside the line box
  * of the text it stands for, so the box is that text's line height whatever the face or size.
  */
 export const statDividedLoadingLabelBarClasses = "absolute inset-x-0 top-0 flex h-[1lh] items-center";
+
+/**
+ * Loading a `divided` cell whose line under the figure is known (Refresh keeps the last one): the text, laid out
+ * unseen (hidden from assistive tech, not selectable, and invisible so find-in-page skips it), holds that line's
+ * line boxes, wrapped as the loaded line wraps at any width.
+ */
+export const statDividedLoadingKnownTextClasses = "invisible select-none";
+
+/** Over that text, a bar in each line box (0.75em tall, centred), the skeleton's own fill and shimmer. */
+export const statDividedLoadingKnownBarsClasses =
+  "absolute inset-0 [mask-image:repeating-linear-gradient(to_bottom,transparent_0_calc((1lh_-_0.75em)/2),#000_0_calc((1lh_+_0.75em)/2),transparent_0_1lh)]";
 
 /**
  * The second line under the figure while loading, shown when **Stat.Group** `loadingLines` is 2 at that width
@@ -291,7 +331,7 @@ export const statDividedTabListClasses = cn(
  * for a wider inset; the hairlines, the bar, the focus ring and the loading lines follow the cell.
  */
 export const statDividedCellClasses = cn(
-  "border-border p-[var(--stat-divided-inset,var(--card-media-inset,1rem))]",
+  "border-border px-[var(--stat-divided-inset,var(--card-media-inset,1rem))] py-[var(--stat-divided-inset-block,var(--stat-divided-inset,var(--card-media-inset,1rem)))]",
   "[grid-column:var(--stat-cell-col)] [grid-row:var(--stat-cell-row)]",
   "lg:[grid-column:var(--stat-cell-col-lg)] lg:[grid-row:var(--stat-cell-row-lg)]",
 );
@@ -375,4 +415,4 @@ export const statDividedActionTapAreaClasses =
 
 /** A tab's info action in a `divided` cell: the cell inset less the overhang (8px up, 10px toward the end). */
 export const statDividedTabActionPadClasses =
-  "pe-[calc(var(--stat-divided-inset,var(--card-media-inset,1rem))_-_10px)] pt-[calc(var(--stat-divided-inset,var(--card-media-inset,1rem))_-_8px)]";
+  "pe-[calc(var(--stat-divided-inset,var(--card-media-inset,1rem))_-_10px)] pt-[calc(var(--stat-divided-inset-block,var(--stat-divided-inset,var(--card-media-inset,1rem)))_-_8px)]";

@@ -46,7 +46,7 @@ export function InsightsMetricCard({ reachChart, followersChart, onInfo }: Insig
             size="xl"
             label="Typical reach"
             value="11.2K"
-            context="+9%"
+            context="+9% vs previous"
             contextTone="success"
             action={
               <IconButton role="ghost" size="sm" icon={<Info />} aria-label="About typical reach" onClick={() => onInfo("typical-reach")} />
@@ -59,7 +59,7 @@ export function InsightsMetricCard({ reachChart, followersChart, onInfo }: Insig
             panelId="card-metric-panel"
             label="Followers"
             value="18,412"
-            context="+612"
+            context="+612 in this period"
             contextTone="success"
             action={
               <IconButton role="ghost" size="sm" icon={<Info />} aria-label="About followers" onClick={() => onInfo("followers")} />
@@ -69,7 +69,7 @@ export function InsightsMetricCard({ reachChart, followersChart, onInfo }: Insig
             size="xl"
             label="Engagement"
             value="6.1%"
-            context="−0.4 pts"
+            context="−0.4 pts vs previous"
             action={
               <IconButton role="ghost" size="sm" icon={<Info />} aria-label="About engagement" onClick={() => onInfo("engagement")} />
             }

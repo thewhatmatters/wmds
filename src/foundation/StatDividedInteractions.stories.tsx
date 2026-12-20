@@ -29,6 +29,7 @@ function DividedCard({
   name = "Insights metrics",
   wide = false,
   wraps = false,
+  knownText = true,
 }: {
   loading?: boolean;
   name?: string;
@@ -38,9 +39,31 @@ function DividedCard({
    * Context lines that wrap to two lines below lg, the loading row told so with `loadingLines`: `tile` — Daily
    * reach only, on its tile; `group` — Daily reach and Followers (both 2×2 rows), on the group.
    */
-  wraps?: false | "tile" | "group";
+  wraps?: false | "tile" | "group" | "narrow" | "app";
+  /**
+   * Pass `context` while loading (Refresh: the app still has the last line). `false` leaves it out (first load),
+   * so the row falls back on `loadingLines`.
+   */
+  knownText?: boolean;
 }) {
   const [metric, setMetric] = useState("reach");
+  // The artboard copy; `narrow`: a 24-character line that wraps in a 144px cell (320) and not at 390.
+  // `app`: PitchKit's measured lines — row 1 and row 2 wrap at 320 (144px cells); Typical reach wraps at 1024 with
+  // a 24px inset in the four-up row.
+  const app = wraps === "app";
+  const reach = app
+    ? "+38% vs Oct 21 to Nov 18"
+    : wraps === "tile" || wraps === "group"
+      ? "+38% vs the previous 30 days"
+      : wraps === "narrow"
+        ? "+38% vs previous 30 days"
+        : "+38% vs previous";
+  const followers = app
+    ? "Daily numbers start at 100"
+    : wraps === "group"
+      ? "+612 since the 1st of the month"
+      : "+612 in this period";
+  const line = (text: string) => (loading && !knownText ? undefined : text);
   return (
     <Card variant="outlined" as="section" aria-label={`${name} card`} data-card={name}>
       <Card.Media>
@@ -53,10 +76,10 @@ function DividedCard({
           className={wide ? "[--stat-divided-inset:1.5rem]" : undefined}
           loadingLines={wraps === "group" ? { base: 2, lg: 1 } : undefined}
         >
-          <Stat.Tab size="xl" tabValue="reach" label="Daily reach" value="61.4K" context={wraps ? "+38% vs the previous 30 days" : "+38% vs previous"} contextTone="success" loadingLines={wraps === "tile" ? { base: 2, lg: 1 } : undefined} action={info("daily reach")} loading={loading} />
-          <Stat size="xl" label="Typical reach" value="11.2K" context="+9%" contextTone="success" action={info("typical reach")} loading={loading} />
-          <Stat.Tab size="xl" tabValue="followers" label="Followers" value="18,412" context={wraps === "group" ? "+612 since the 1st of the month" : "+612"} contextTone="success" action={info("followers")} loading={loading} />
-          <Stat size="xl" label="Engagement" value="6.1%" context="−0.4 pts" contextTone="destructive" action={info("engagement")} loading={loading} />
+          <Stat.Tab size="xl" tabValue="reach" label="Daily reach" value="61.4K" context={line(reach)} contextTone="success" loadingLines={wraps === "tile" ? { base: 2, lg: 1 } : undefined} action={info("daily reach")} loading={loading} />
+          <Stat size="xl" label="Typical reach" value="11.2K" context={line(app ? "median of 2 posts, newest Apr 2024" : "+9% vs previous")} contextTone="success" action={info("typical reach")} loading={loading} />
+          <Stat.Tab size="xl" tabValue="followers" label="Followers" value="18,412" context={line(followers)} contextTone="success" action={info("followers")} loading={loading} />
+          <Stat size="xl" label="Engagement" value="6.1%" context={line(app ? "2 posts, newest Apr 2024" : "−0.4 pts vs previous")} contextTone="destructive" action={info("engagement")} loading={loading} />
         </Stat.Group>
       </Card.Media>
       <Card.Header start={<h2 className="type-label text-fg">Reach per day</h2>} />
@@ -118,7 +141,7 @@ export const ArrowsAcrossNonAdjacentTabs: Story = {
     const group = canvas.getByRole("group", { name: "Insights metrics" });
     const tablist = canvas.getByRole("tablist", { name: "Insights metrics" });
     const reach = canvas.getByRole("tab", { name: reachName });
-    const followers = canvas.getByRole("tab", { name: "Followers, 18,412, +612" });
+    const followers = canvas.getByRole("tab", { name: "Followers, 18,412, +612 in this period" });
     const typical = canvas.getByText("Typical reach").closest("article");
     const engagement = canvas.getByText("Engagement").closest("article");
     if (typical == null || engagement == null) throw new Error("plain tiles missing");
@@ -205,7 +228,7 @@ function expectBarOnRule(root: HTMLElement) {
   const view = within(root);
   const group = view.getByRole("group");
   const reach = view.getByRole("tab", { name: reachName });
-  const followers = view.getByRole("tab", { name: "Followers, 18,412, +612" });
+  const followers = view.getByRole("tab", { name: "Followers, 18,412, +612 in this period" });
 
   const bar = barRect(reach);
   const rule = ruleUnder(reach, group);
@@ -283,7 +306,9 @@ function expectLoadingAligned(loading: HTMLElement, loaded: HTMLElement, inset: 
     const parts = [
       cell.querySelector<HTMLElement>("[data-stat-label-row]"),
       cell.querySelector<HTMLElement>(".type-display-3"),
-      cell.querySelector<HTMLElement>(loadingCell ? ".type-supporting" : "p"),
+      loadingCell
+        ? (cell.querySelector(".type-display-3")?.nextElementSibling as HTMLElement | null)
+        : cell.querySelector<HTMLElement>("p"),
     ];
     return parts.map((el) => {
       if (el == null) throw new Error("line missing");
@@ -541,7 +566,7 @@ export const LoadingTwoLinesBelowLg: Story = {
   name: "Group loadingLines { base: 2, lg: 1 }: a context wraps in each 2×2 row; the loading row holds the loaded height",
   render: () => (
     <div className="flex flex-col gap-8">
-      <DividedCard wraps="group" loading name="Loading metrics" />
+      <DividedCard wraps="group" knownText={false} loading name="Loading metrics" />
       <DividedCard wraps="group" name="Loaded metrics" />
     </div>
   ),
@@ -557,7 +582,7 @@ export const LoadingTwoLinesOnATile: Story = {
   name: "Tile loadingLines { base: 2, lg: 1 }: one context wraps below lg; the loading row holds the loaded height",
   render: () => (
     <div className="flex flex-col gap-8">
-      <DividedCard wraps="tile" loading name="Loading metrics" />
+      <DividedCard wraps="tile" knownText={false} loading name="Loading metrics" />
       <DividedCard wraps="tile" name="Loaded metrics" />
     </div>
   ),
@@ -566,6 +591,70 @@ export const LoadingTwoLinesOnATile: Story = {
       canvas.getByRole("group", { name: "Loading metrics" }),
       canvas.getByRole("group", { name: "Loaded metrics" }),
       16,
+    );
+  },
+};
+
+export const LoadingFallbackRowAligned: Story = {
+  name: "first load (no context known): one line per cell by default, at the loaded row's height",
+  render: () => (
+    <div className="flex flex-col gap-8">
+      <DividedCard knownText={false} loading name="Loading metrics" />
+      <DividedCard name="Loaded metrics" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    expectLoadingAligned(
+      canvas.getByRole("group", { name: "Loading metrics" }),
+      canvas.getByRole("group", { name: "Loaded metrics" }),
+      16,
+    );
+  },
+};
+
+export const LoadingKnownTextWraps: Story = {
+  name: "Refresh (context known): the unseen line wraps as the loaded one, a bar per line, hidden from assistive tech",
+  render: () => (
+    <div className="flex flex-col gap-8">
+      <DividedCard wraps="narrow" loading name="Loading metrics" />
+      <DividedCard wraps="narrow" name="Loaded metrics" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const loading = canvas.getByRole("group", { name: "Loading metrics" });
+    expectLoadingAligned(loading, canvas.getByRole("group", { name: "Loaded metrics" }), 16);
+    // The unseen text is not read, not selectable and not painted (find-in-page skips it).
+    const unseen = [...loading.querySelectorAll<HTMLElement>("[aria-hidden='true']")].filter((el) =>
+      el.textContent?.includes("vs previous 30 days"),
+    );
+    expect(unseen).toHaveLength(1);
+    const style = getComputedStyle(unseen[0] as HTMLElement);
+    expect(style.visibility).toBe("hidden");
+    expect(style.userSelect).toBe("none");
+    expect(canvas.getByRole("tab", { name: "Daily reach" })).toBeVisible();
+  },
+};
+
+export const LoadingKnownTextAppCases: Story = {
+  name: "Refresh, PitchKit's lines (wrap at 320 in both rows; at 1024 with a 24px inset): loading matches, no loadingLines",
+  render: () => (
+    <div className="flex flex-col gap-8">
+      <DividedCard wraps="app" loading name="Loading metrics" />
+      <DividedCard wraps="app" name="Loaded metrics" />
+      <DividedCard wraps="app" wide loading name="Wide loading metrics" />
+      <DividedCard wraps="app" wide name="Wide loaded metrics" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    expectLoadingAligned(
+      canvas.getByRole("group", { name: "Loading metrics" }),
+      canvas.getByRole("group", { name: "Loaded metrics" }),
+      16,
+    );
+    expectLoadingAligned(
+      canvas.getByRole("group", { name: "Wide loading metrics" }),
+      canvas.getByRole("group", { name: "Wide loaded metrics" }),
+      24,
     );
   },
 };

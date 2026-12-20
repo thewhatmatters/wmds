@@ -20,9 +20,9 @@ import { Skeleton } from "../../atoms/Skeleton/Skeleton";
 import { cn } from "../../../lib/cn";
 import {
   statContentClasses,
-  statContentLgClasses,
-  statContextClasses,
-  statContextToneClasses,
+  statContentGapClassesFor,
+  statContextClassesFor,
+  statContextToneClassesFor,
   statGroupGridClasses,
   statIconButtonSize,
   statIconTileClasses,
@@ -51,7 +51,7 @@ import {
   statLabelRowClasses,
   statLabelStartClasses,
   statLabelTrailClasses,
-  statDetailClasses,
+  statDetailClassesFor,
   statDividedActionTapAreaClasses,
   statDividedCell,
   statDividedCellClasses,
@@ -60,6 +60,8 @@ import {
   statDividedLoadingLabelBarClasses,
   statDividedLoadingSecondLineClasses,
   statLabelClassesFor,
+  statDividedLoadingKnownBarsClasses,
+  statDividedLoadingKnownTextClasses,
   statDividedTabActionPadClasses,
   statDividedTabClasses,
   statDividedTabListClasses,
@@ -247,16 +249,21 @@ function StatLoadingContent({
   index?: number;
   /** Tab tiles: each bar sits in the line box its text takes once loaded, plus the line under the figure. */
   lines?: boolean;
-  /** A `divided` cell: its label (laid out invisibly) and whether it keeps room for an info button. */
-  cell?: { label: string; reserve: boolean };
+  /**
+   * A `divided` cell: its label (laid out invisibly), whether it keeps room for an info button, and the line under
+   * the figure when it is already known (Refresh) — laid out invisibly too, so the bars wrap as the text does.
+   */
+  cell?: { label: string; reserve: boolean; context?: ReactNode };
 }) {
   if (cell != null) {
-    const line = statDetailClasses;
+    const line = statDetailClassesFor(size);
     return (
       <>
         <div className={cn(statGroupedLabelRowClasses, cell.reserve && statTabLabelRowReserveClasses)} data-stat-label-row>
           <span className={cn(statLabelClassesFor(size), statGroupedLabelClasses, statDividedLabelClasses, "relative")}>
-            <span className="invisible">{cell.label}</span>
+            <span className={statDividedLoadingKnownTextClasses} aria-hidden>
+              {cell.label}
+            </span>
             <span className={statDividedLoadingLabelBarClasses}>
               <Skeleton width="45%" height="0.75em" radius="inner" index={index} />
             </span>
@@ -265,6 +272,18 @@ function StatLoadingContent({
         <div className={cn(statValueSizeClasses[size], statLoadingLineClasses)}>
           <Skeleton width="70%" height="0.8em" radius="inner" index={index + 1} />
         </div>
+        {cell.context != null ? (
+          <div className={line}>
+            <span className="relative inline-block max-w-full align-top">
+              <span className={statDividedLoadingKnownTextClasses} aria-hidden>
+                {cell.context}
+              </span>
+              <span className={statDividedLoadingKnownBarsClasses}>
+                <Skeleton width="100%" height="100%" radius="inner" index={index + 2} />
+              </span>
+            </span>
+          </div>
+        ) : (
         <div className="flex flex-col">
           <div className={cn(line, statLoadingLineClasses)}>
             <Skeleton width="40%" height="0.75em" radius="inner" index={index + 2} />
@@ -276,6 +295,7 @@ function StatLoadingContent({
             </div>
           </div>
         </div>
+        )}
       </>
     );
   }
@@ -294,7 +314,7 @@ function StatLoadingContent({
           {label}
         </div>
         <div className={cn(statValueSizeClasses[size], statLoadingLineClasses)}>{value}</div>
-        <div className={cn(statDetailClasses, statLoadingLineClasses)}>{third}</div>
+        <div className={cn(statDetailClassesFor(size), statLoadingLineClasses)}>{third}</div>
       </>
     );
   }
@@ -365,20 +385,24 @@ function StatBody({
   const sep = tab != null ? <StatTabSeparator /> : null;
 
   return (
-    <div className={cn(statContentClasses, large(size) && statContentLgClasses)}>
+    <div className={cn(statContentClasses, statContentGapClassesFor(size))}>
       {loading ? (
         // Loading states Y7: the skeleton keeps its room at once, and shows after 400ms.
         <div
           className={cn(
             "transition-opacity",
-            loadingLines && cn(statContentClasses, large(size) && statContentLgClasses),
+            loadingLines && cn(statContentClasses, statContentGapClassesFor(size)),
             skeletonShown ? "opacity-100" : "opacity-0",
           )}
         >
           <StatLoadingContent
             size={size}
             lines={loadingLines}
-            cell={cell ? { label, reserve: tab != null ? tab.hasAction : action != null } : undefined}
+            cell={
+              cell
+                ? { label, reserve: tab != null ? tab.hasAction : action != null, context: unavailable == null ? context : undefined }
+                : undefined
+            }
           />
         </div>
       ) : (
@@ -424,7 +448,7 @@ function StatBody({
                 {unavailable.label ?? "Not connected"}
                 {sep}
               </p>
-              <p className={statContextClasses}>{unavailable.reason}</p>
+              <p className={statContextClassesFor(size)}>{unavailable.reason}</p>
             </>
           ) : (
             <>
@@ -437,13 +461,13 @@ function StatBody({
                 {trend != null && context != null ? sep : null}
               </div>
               {context != null ? (
-                <p className={statContextToneClasses[contextTone]} data-tone={contextTone === "neutral" ? undefined : contextTone}>
+                <p className={statContextToneClassesFor(size, contextTone)} data-tone={contextTone === "neutral" ? undefined : contextTone}>
                   {context}
                 </p>
               ) : null}
               {detail != null ? (
                 <p
-                  className={statDetailClasses}
+                  className={statDetailClassesFor(size)}
                   id={tab?.detailId}
                   // A tab's detail is its description (aria-describedby), not part of its name.
                   aria-hidden={tab != null ? true : undefined}
