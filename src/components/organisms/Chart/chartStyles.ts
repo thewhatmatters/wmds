@@ -127,6 +127,9 @@ export const chartTooltipAnchorBelowClasses = chartTooltipAnchorBelowRightClasse
 /** Portal wrapper — must not capture pointer events or the SVG hit rect flickers hide/show. */
 export const chartTooltipPortalClasses = "pointer-events-none";
 
+/** The Cartesian tooltip's portal anchor — zero width, so only the translated panel takes room on the page. */
+export const chartTooltipAnchorClasses = "w-0";
+
 /** Floating tooltip panel — frosted glass on popover token (ADR-0015). */
 export const chartTooltipPanelClasses = cn(
   "pointer-events-none w-max min-w-[8rem] rounded-lg px-2.5 py-2",
@@ -149,6 +152,9 @@ export const chartTooltipRowBodyClasses =
 export const chartTooltipIndicatorDotClasses = "size-2 shrink-0 rounded-full";
 
 export const chartTooltipIndicatorLineClasses = "h-3 w-0.5 shrink-0 rounded-full";
+
+/** A bar series' key — a square, the shape it draws. */
+export const chartTooltipIndicatorSquareClasses = "size-2 shrink-0";
 
 /**
  * Reference series key box (**ChartReferenceDash**) — an 11 × 4px SVG holding the plotted dash
@@ -223,6 +229,9 @@ export const chartLegendItemClasses = "flex items-center gap-2";
 
 export const chartLegendSwatchClasses = "size-2 shrink-0 rounded-full";
 
+/** A bar series' legend key — a square, the shape it draws. */
+export const chartLegendSwatchSquareClasses = "size-2 shrink-0";
+
 /** Reference series legend mark — a short dashed line, the dash the chart draws. */
 export const chartLegendReferenceSwatchClasses = chartTooltipReferenceIndicatorClasses;
 
@@ -267,13 +276,24 @@ export const chartPeriodTooltipPointLabelClasses = chartTooltipNameClasses;
 export const chartPeriodTooltipPointValueClasses = chartTooltipValueClasses;
 
 export function chartTooltipIndicatorClasses(
-  indicator: "dot" | "line" | "dashed",
+  indicator: "dot" | "line" | "dashed" | "square",
   className?: string,
 ): string {
   return cn(
     indicator === "dot" && chartTooltipIndicatorDotClasses,
+    indicator === "square" && chartTooltipIndicatorSquareClasses,
     indicator === "line" && chartTooltipIndicatorLineClasses,
     indicator === "dashed" && chartTooltipIndicatorDashedClasses,
     className,
   );
 }
+
+/**
+ * A bar chart's keyboard slot — one per point over the plot, transparent; the focus ring outlines the day's column
+ * while it holds keyboard focus.
+ */
+export const chartCartesianBarSlotClasses =
+  "stroke-transparent outline-none focus-visible:stroke-(--color-focus-ring)";
+
+/** The placed panel inside the zero-width anchor keeps its own width, so its percentage translates still flip it. */
+export const chartTooltipPlacementWidthClasses = "w-max";

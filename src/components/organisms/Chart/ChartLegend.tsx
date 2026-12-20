@@ -1,6 +1,7 @@
 import type { HTMLAttributes } from "react";
 import {
   chartSeriesDisplayColor,
+  isChartBarSeries,
   isChartReferenceSeries,
   type ChartSeriesConfig,
   type ChartSeriesConfigDelta,
@@ -13,6 +14,7 @@ import {
   chartLegendItemClasses,
   chartLegendLabelClasses,
   chartLegendSwatchClasses,
+  chartLegendSwatchSquareClasses,
   chartLegendTabularClasses,
   chartLegendTabularDeltaClasses,
   chartLegendTabularItemClasses,
@@ -44,7 +46,7 @@ function deltaClass(delta: ChartSeriesConfigDelta | undefined): string {
   return chartLegendTabularDeltaClasses[delta?.direction ?? "flat"];
 }
 
-/** Swatch — a dot, or for a reference series the dash it draws (so the key reads without colour). */
+/** Swatch — a dot, a square for a bar series, or for a reference series the dash it draws (so the key reads without colour). */
 function ChartLegendSwatch({ entry }: { entry: ChartSeriesConfigEntry }) {
   if (isChartReferenceSeries(entry)) {
     return (
@@ -53,7 +55,11 @@ function ChartLegendSwatch({ entry }: { entry: ChartSeriesConfigEntry }) {
   }
 
   return (
-    <span className={chartLegendSwatchClasses} style={{ backgroundColor: entry.color }} aria-hidden />
+    <span
+      className={isChartBarSeries(entry) ? chartLegendSwatchSquareClasses : chartLegendSwatchClasses}
+      style={{ backgroundColor: chartSeriesDisplayColor(entry) }}
+      aria-hidden
+    />
   );
 }
 

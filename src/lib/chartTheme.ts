@@ -66,7 +66,21 @@ export const chartUiTokens = {
    * nested theme or Band tone re-skins it.
    */
   reference: "var(--color-text-placeholder)",
+  /**
+   * Bar series (`variant: "bar"`) at rest — the control border step (`--color-border-control`), the lightest grey
+   * that holds 3:1 on the plot in both themes; never a palette colour.
+   */
+  bar: "var(--color-border-control)",
+  /** An emphasised bar (`barTone` → `"emphasis"`, the best day) — the text colour, ink in light and dark. */
+  barEmphasis: "var(--color-text-primary)",
+  /** A pending bar (`barTone` → `"pending"`, a day or week still coming in) — a dashed outline in `bar` over this wash. */
+  barPendingFill: "color-mix(in srgb, var(--color-border-control) 24%, transparent)",
+  /** The casing under a reference line drawn over bars, so its dashes read where they cross a bar. */
+  referenceCasing: "var(--color-background-surface)",
 } as const;
+
+/** Dash on a pending bar's outline. */
+export const chartBarPendingDashArray = "3 2";
 
 /** Dash for a reference series — the plotted line, the legend swatch and the tooltip mark share it. */
 export const chartReferenceDashArray = "4 3";
@@ -588,7 +602,7 @@ export function chartFormatPercent(value: number, max: number): string {
 }
 
 /** Indicator style for tooltip rows — shadcn Chart parity (ADR-0015). */
-export const chartTooltipIndicators = ["dot", "line", "dashed"] as const;
+export const chartTooltipIndicators = ["dot", "line", "dashed", "square"] as const;
 
 export type ChartTooltipIndicator = (typeof chartTooltipIndicators)[number];
 
@@ -600,10 +614,11 @@ export type ChartSeriesConfigDelta = {
 
 /**
  * How a series draws. `default` — solid line with an area fill in `color`. `reference` — a dashed line in the subtler
- * text colour (`color` is ignored), no fill, under every default series; legend and tooltip show the dash. For a
- * comparison line such as the previous period.
+ * text colour (`color` is ignored), no fill, under every default series (over bars); legend and tooltip show the
+ * dash. For a comparison line such as the previous period. `bar` — a bar per point in the bar grey (`color` is
+ * ignored; `barTone` on **Chart.Cartesian** picks the ink or pending bars); a missing value draws no bar.
  */
-export const chartSeriesVariants = ["default", "reference"] as const;
+export const chartSeriesVariants = ["default", "reference", "bar"] as const;
 
 export type ChartSeriesVariant = (typeof chartSeriesVariants)[number];
 
@@ -635,7 +650,10 @@ export function chartResolveMissingLabel(
 export type ChartSeriesConfigEntry = {
   label: string;
   color: string;
-  /** `reference` — dashed muted line, no fill, drawn under the other series. Default `default`. */
+  /**
+   * `reference` — dashed muted line, no fill, drawn under the other series and over bars. `bar` — a bar per point
+   * (Cartesian). Default `default`.
+   */
   variant?: ChartSeriesVariant;
   /**
    * Key of a `Date` field on each point holding this series' own date — the tooltip shows it beside the value
@@ -664,12 +682,31 @@ export function isChartReferenceSeries(entry: ChartSeriesConfigEntry | undefined
   return entry?.variant === "reference";
 }
 
-/** The colour a series draws in — the placeholder text colour (`chartUiTokens.reference`) for a reference series, else `entry.color`. */
+/** True for a `variant: "bar"` entry. */
+export function isChartBarSeries(entry: ChartSeriesConfigEntry | undefined): boolean {
+  return entry?.variant === "bar";
+}
+
+/**
+ * The colour a series draws in — the placeholder text colour (`chartUiTokens.reference`) for a reference series,
+ * the bar grey (`chartUiTokens.bar`) for a bar series, else `entry.color`.
+ */
 export function chartSeriesDisplayColor(entry: ChartSeriesConfigEntry | undefined): string {
   if (entry == null) {
     return chartUiTokens.axis;
   }
-  return isChartReferenceSeries(entry) ? chartUiTokens.reference : entry.color;
+  if (isChartReferenceSeries(entry)) {
+    return chartUiTokens.reference;
+  }
+  return isChartBarSeries(entry) ? chartUiTokens.bar : entry.color;
+}
+
+/** A bar series entry — `{ label, color: the bar grey, variant: "bar" }` plus optional `missingLabel`. */
+export function chartBarSeriesEntry(
+  label: string,
+  options?: Pick<ChartSeriesConfigEntry, "missingLabel">,
+): ChartSeriesConfigEntry {
+  return { label, color: chartUiTokens.bar, variant: "bar", ...options };
 }
 
 /** A reference series entry — `{ label, color: muted, variant: "reference" }` plus optional `dateKey` / `missingLabel`. */
@@ -802,6 +839,7 @@ export function chartTooltipItemsFromConfig(
         color: chartSeriesDisplayColor(entry),
         value: typeof raw === "number" ? chartFormatTooltipValue(raw) : raw,
         ...(isChartReferenceSeries(entry) ? { indicator: "dashed" as const } : {}),
+        ...(isChartBarSeries(entry) ? { indicator: "square" as const } : {}),
       };
     });
 }
