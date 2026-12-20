@@ -5,16 +5,18 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Card, Stat } from "@thewhatmatters/wmds";
+import { Info } from "lucide-react";
+import { Card, IconButton, Stat } from "@thewhatmatters/wmds";
 
 export type InsightsCardMetric = "reach" | "followers";
 
 export interface InsightsMetricCardProps {
   reachChart: ReactNode;
   followersChart: ReactNode;
+  onInfo: (topic: string) => void;
 }
 
-export function InsightsMetricCard({ reachChart, followersChart }: InsightsMetricCardProps) {
+export function InsightsMetricCard({ reachChart, followersChart, onInfo }: InsightsMetricCardProps) {
   const [metric, setMetric] = useState<InsightsCardMetric>("reach");
 
   return (
@@ -28,25 +30,50 @@ export function InsightsMetricCard({ reachChart, followersChart }: InsightsMetri
           onValueChange={(next) => setMetric(next as InsightsCardMetric)}
         >
           <Stat.Tab
-            size="lg"
+            size="xl"
             tabValue="reach"
             id="card-metric-tab-reach"
             panelId="card-metric-panel"
-            label="Reach"
+            label="Daily reach"
             value="61.4K"
-            context="+38% vs previous" contextTone="success"
+            context="+38% vs previous"
+            contextTone="success"
+            action={
+              <IconButton role="ghost" size="sm" icon={<Info />} aria-label="About daily reach" onClick={() => onInfo("daily-reach")} />
+            }
           />
-          <Stat size="lg" label="Typical reach" value="11.2K" context="+9%" contextTone="success" />
+          <Stat
+            size="xl"
+            label="Typical reach"
+            value="11.2K"
+            context="+9%"
+            contextTone="success"
+            action={
+              <IconButton role="ghost" size="sm" icon={<Info />} aria-label="About typical reach" onClick={() => onInfo("typical-reach")} />
+            }
+          />
           <Stat.Tab
-            size="lg"
+            size="xl"
             tabValue="followers"
             id="card-metric-tab-followers"
             panelId="card-metric-panel"
             label="Followers"
             value="18,412"
-            context="+612" contextTone="success"
+            context="+612"
+            contextTone="success"
+            action={
+              <IconButton role="ghost" size="sm" icon={<Info />} aria-label="About followers" onClick={() => onInfo("followers")} />
+            }
           />
-          <Stat size="lg" label="Engagement" value="6.1%" context="−0.4 pts" />
+          <Stat
+            size="xl"
+            label="Engagement"
+            value="6.1%"
+            context="−0.4 pts"
+            action={
+              <IconButton role="ghost" size="sm" icon={<Info />} aria-label="About engagement" onClick={() => onInfo("engagement")} />
+            }
+          />
         </Stat.Group>
       </Card.Media>
       <Card.Header

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { Info } from "lucide-react";
+import { IconButton } from "../components/atoms/IconButton/IconButton";
 import { Card } from "../components/molecules/Card/Card";
 import { Stat } from "../components/molecules/Stat/Stat";
 
@@ -17,6 +19,10 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+function info(name: string) {
+  return <IconButton role="ghost" size="sm" icon={<Info />} aria-label={`About ${name}`} />;
+}
 
 function DividedCard({
   loading = false,
@@ -40,10 +46,10 @@ function DividedCard({
           onValueChange={setMetric}
           className={wide ? "[--stat-divided-inset:1.5rem]" : undefined}
         >
-          <Stat.Tab size="lg" tabValue="reach" label="Reach" value="61.4K" context="+38% vs previous" contextTone="success" loading={loading} />
-          <Stat size="lg" label="Typical reach" value="11.2K" context="+9%" contextTone="success" loading={loading} />
-          <Stat.Tab size="lg" tabValue="followers" label="Followers" value="18,412" context="+612" contextTone="success" loading={loading} />
-          <Stat size="lg" label="Engagement" value="6.1%" context="−0.4 pts" contextTone="destructive" loading={loading} />
+          <Stat.Tab size="xl" tabValue="reach" label="Daily reach" value="61.4K" context="+38% vs previous" contextTone="success" action={info("daily reach")} loading={loading} />
+          <Stat size="xl" label="Typical reach" value="11.2K" context="+9%" contextTone="success" action={info("typical reach")} loading={loading} />
+          <Stat.Tab size="xl" tabValue="followers" label="Followers" value="18,412" context="+612" contextTone="success" action={info("followers")} loading={loading} />
+          <Stat size="xl" label="Engagement" value="6.1%" context="−0.4 pts" contextTone="destructive" action={info("engagement")} loading={loading} />
         </Stat.Group>
       </Card.Media>
       <Card.Header start={<h2 className="type-label text-fg">Reach per day</h2>} />
@@ -96,13 +102,15 @@ function ruleUnder(tab: HTMLElement, group: HTMLElement) {
 
 const transparent = "rgba(0, 0, 0, 0)";
 
+const reachName = "Daily reach, 61.4K, +38% vs previous";
+
 export const ArrowsAcrossNonAdjacentTabs: Story = {
-  name: "tabs in columns 1 and 3, plain tiles between: arrows move between the tabs in visual order",
+  name: "tabs in columns 1 and 3, plain tiles between: arrows (Right, Left, Down, Up, Home, End) move between the tabs in visual order",
   render: () => <DividedCard />,
   play: async ({ canvas }) => {
     const group = canvas.getByRole("group", { name: "Insights metrics" });
     const tablist = canvas.getByRole("tablist", { name: "Insights metrics" });
-    const reach = canvas.getByRole("tab", { name: "Reach, 61.4K, +38% vs previous" });
+    const reach = canvas.getByRole("tab", { name: reachName });
     const followers = canvas.getByRole("tab", { name: "Followers, 18,412, +612" });
     const typical = canvas.getByText("Typical reach").closest("article");
     const engagement = canvas.getByText("Engagement").closest("article");
@@ -138,10 +146,18 @@ export const ArrowsAcrossNonAdjacentTabs: Story = {
     await userEvent.keyboard("{End}");
     await waitFor(() => expect(followers).toHaveFocus());
     await expect(followers).toHaveAttribute("aria-selected", "true");
+    // Down and Up (the two-by-two phone row): next and previous, wrapping.
+    await userEvent.keyboard("{ArrowDown}");
+    await waitFor(() => expect(reach).toHaveFocus());
+    await expect(reach).toHaveAttribute("aria-selected", "true");
+    await userEvent.keyboard("{ArrowDown}");
+    await waitFor(() => expect(followers).toHaveFocus());
+    await userEvent.keyboard("{ArrowUp}");
+    await waitFor(() => expect(reach).toHaveFocus());
   },
 };
 
-const reachName = "Reach, 61.4K, +38% vs previous";
+
 
 /** Keyboard focus on the selected corner tab: an inset 2px ring above the bar, inside the card's rounded corner. */
 async function expectRingInsideCard(root: HTMLElement) {
@@ -187,7 +203,7 @@ function expectBarOnRule(root: HTMLElement) {
   const bar = barRect(reach);
   const rule = ruleUnder(reach, group);
   expect(bar.color).not.toBe(transparent);
-  expect(bar.bottom - bar.top).toBe(2);
+  expect(bar.bottom - bar.top).toBe(3);
   // The bar's bottom edge is the rule's bottom edge: the 1px rule is under the bar.
   expect(Math.abs(bar.bottom - rule.bottom)).toBeLessThanOrEqual(0.5);
   expect(bar.top).toBeLessThanOrEqual(rule.top);
@@ -393,5 +409,85 @@ export const ContextToneContrast: Story = {
     }
     // The tone is not the only signal: the sign stays in the text and in the tab's name.
     expect(within(canvasElement).getAllByRole("tab", { name: reachName })).toHaveLength(2);
+  },
+};
+
+/**
+ * Each cell's info button: in the cell's top-end corner inside its padding (its glyph's end edge on the text's
+ * end edge, 10px into the padding, as in a `grid` row), its 44px touch area inside the cell and the card, and
+ * its own Tab stop outside the tablist; a plain tile is not a stop itself.
+ */
+function expectInfoButtons(root: HTMLElement, inset: number) {
+  const card = root.querySelector<HTMLElement>("[data-card]");
+  if (card == null) throw new Error("card missing");
+  const cardRect = card.getBoundingClientRect();
+  const tablist = within(root).getByRole("tablist");
+  const cells = [...root.querySelectorAll<HTMLElement>("[role='tab'], article")];
+  for (const name of ["daily reach", "typical reach", "followers", "engagement"]) {
+    const button = within(root).getByRole("button", { name: `About ${name}` });
+    expect(tablist.contains(button)).toBe(false);
+    expect(button.closest("[role='tab']")).toBeNull();
+    const rect = button.getBoundingClientRect();
+    const cell = cells.find((c) => {
+      const r = c.getBoundingClientRect();
+      return rect.left >= r.left && rect.right <= r.right && rect.top >= r.top && rect.bottom <= r.bottom;
+    });
+    if (cell == null) throw new Error(`About ${name} is not inside a cell`);
+    const cellRect = cell.getBoundingClientRect();
+    // End edge: the inset less the 10px overhang; top: the inset less the 8px overhang.
+    expect(Math.round(cellRect.right - rect.right)).toBe(inset - 10);
+    expect(Math.round(rect.top - cellRect.top)).toBe(inset - 8);
+    // The 44px touch area (4px around the 36px button) stays inside the cell and the card.
+    expect(rect.width).toBe(36);
+    expect(rect.right + 4).toBeLessThanOrEqual(cellRect.right);
+    expect(rect.top - 4).toBeGreaterThanOrEqual(cellRect.top);
+    expect(rect.right + 4).toBeLessThanOrEqual(cardRect.right);
+    expect(rect.top - 4).toBeGreaterThanOrEqual(cardRect.top);
+    // The tab's name stays its figure: the button is not in it.
+    if (cell.getAttribute("role") === "tab") expect(cell.textContent).not.toContain(`About ${name}`);
+  }
+}
+
+/** Plain tiles in a divided row: no hover fill, the default cursor, no bar, not a Tab stop. */
+function expectPlainTiles(root: HTMLElement) {
+  for (const tile of root.querySelectorAll<HTMLElement>("article")) {
+    expect(tile.tabIndex).toBe(-1);
+    expect(tile.hasAttribute("tabindex")).toBe(false);
+    expect(getComputedStyle(tile).cursor).toBe("auto");
+    expect(tile.className).not.toMatch(/hover:/);
+    expect(getComputedStyle(tile, "::after").content).toBe("none");
+    expect(getComputedStyle(tile).backgroundImage).toBe("none");
+  }
+}
+
+export const InfoButtonsAndPlainTiles: Story = {
+  name: "info buttons sit in every cell's top-end corner as their own stops; plain tiles are inert figures",
+  render: () => <DividedCard />,
+  play: async ({ canvasElement }) => {
+    expectInfoButtons(canvasElement, 16);
+    expectPlainTiles(canvasElement);
+    // size="xl": the figure is the display step between 28px (phones) and 40px (from 1280px).
+    for (const figure of canvasElement.querySelectorAll<HTMLElement>(".type-display-3")) {
+      const size = px(getComputedStyle(figure).fontSize);
+      expect(size).toBeGreaterThanOrEqual(28);
+      expect(size).toBeLessThanOrEqual(40);
+    }
+    // Tab order: the tablist (one stop), then the info buttons in the cells' visual order.
+    await userEvent.tab();
+    expect(within(canvasElement).getByRole("tab", { name: reachName })).toHaveFocus();
+    const order: string[] = [];
+    for (let i = 0; i < 4; i += 1) {
+      await userEvent.tab();
+      order.push(document.activeElement?.getAttribute("aria-label") ?? "");
+    }
+    expect(order).toEqual(["About daily reach", "About typical reach", "About followers", "About engagement"]);
+  },
+};
+
+export const InfoButtonsWideInset: Story = {
+  name: "--stat-divided-inset at 24px: the info buttons follow the inset",
+  render: () => <DividedCard wide />,
+  play: async ({ canvasElement }) => {
+    expectInfoButtons(canvasElement, 24);
   },
 };

@@ -2544,7 +2544,8 @@
       "title": "Stat — metric tabs in a card",
       "description": "Show code for Storybook Components/Stat → Pattern — metric tabs in a card.",
       "dependencies": [
-        "@thewhatmatters/wmds"
+        "@thewhatmatters/wmds",
+        "lucide-react"
       ],
       "files": [
         {

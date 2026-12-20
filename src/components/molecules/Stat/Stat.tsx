@@ -53,9 +53,11 @@ import {
   statLabelTextClasses,
   statLabelTrailClasses,
   statDetailClasses,
+  statDividedActionTapAreaClasses,
   statDividedCell,
   statDividedCellClasses,
   statDividedGroupCornerClasses,
+  statDividedLabelClasses,
   statDividedTabActionPadClasses,
   statDividedTabClasses,
   statDividedTabListClasses,
@@ -228,7 +230,7 @@ function StatLoadingContent({
   if (lines) {
     return (
       <>
-        <div className={cn(size === "lg" ? statLabelLgClasses : statLabelClasses, statLoadingLineClasses)}>
+        <div className={cn(large(size) ? statLabelLgClasses : statLabelClasses, statLoadingLineClasses)}>
           {label}
         </div>
         <div className={cn(statValueSizeClasses[size], statLoadingLineClasses)}>{value}</div>
@@ -241,7 +243,7 @@ function StatLoadingContent({
     <>
       {label}
       {value}
-      {size === "lg" ? third : null}
+      {large(size) ? third : null}
     </>
   );
 }
@@ -266,6 +268,11 @@ interface StatBodyProps {
   grouped?: boolean;
   /** A cell of a `divided` **Stat.Group**. */
   cell?: boolean;
+}
+
+/** `lg` and `xl` share the sentence-case label, the wider content gap and the third loading line. */
+function large(size: StatSize) {
+  return size === "lg" || size === "xl";
 }
 
 /** Zero-size comma, so a tab's name reads "Daily reach, 61.4K, +38% vs previous". */
@@ -298,13 +305,13 @@ function StatBody({
   const sep = tab != null ? <StatTabSeparator /> : null;
 
   return (
-    <div className={cn(statContentClasses, size === "lg" && statContentLgClasses)}>
+    <div className={cn(statContentClasses, large(size) && statContentLgClasses)}>
       {loading ? (
         // Loading states Y7: the skeleton keeps its room at once, and shows after 400ms.
         <div
           className={cn(
             "transition-opacity",
-            loadingLines && cn(statContentClasses, size === "lg" && statContentLgClasses),
+            loadingLines && cn(statContentClasses, large(size) && statContentLgClasses),
             skeletonShown ? "opacity-100" : "opacity-0",
           )}
         >
@@ -327,8 +334,9 @@ function StatBody({
             {start != null ? <div className={statLabelStartClasses}>{start}</div> : null}
             <span
               className={cn(
-                size === "lg" ? statLabelLgClasses : cn(statLabelClasses, statLabelTextClasses),
+                large(size) ? statLabelLgClasses : cn(statLabelClasses, statLabelTextClasses),
                 grouped && statGroupedLabelClasses,
+                cell && statDividedLabelClasses,
               )}
             >
               {label}
@@ -336,9 +344,10 @@ function StatBody({
             </span>
             {trail ? (
               <div
-                className={
-                  action != null ? (grouped ? statGroupedTrailClasses : statLabelTrailClasses) : statLabelEndClasses
-                }
+                className={cn(
+                  action != null ? (grouped ? statGroupedTrailClasses : statLabelTrailClasses) : statLabelEndClasses,
+                  cell && action != null && statDividedActionTapAreaClasses,
+                )}
               >
                 {end}
                 {action}
@@ -736,8 +745,11 @@ function StatGroup({
     const enabled = tabs.filter((tab) => !tab.props.disabled).map((tab) => tab.props.tabValue);
     const index = enabled.indexOf(current);
     let next = index;
-    if (event.key === "ArrowRight") next = (index + 1) % enabled.length;
-    else if (event.key === "ArrowLeft") next = (index - 1 + enabled.length) % enabled.length;
+    // A `divided` row wraps two by two below lg, so Down and Up move too (to the next and the previous tab).
+    const forward = event.key === "ArrowRight" || (divided && event.key === "ArrowDown");
+    const back = event.key === "ArrowLeft" || (divided && event.key === "ArrowUp");
+    if (forward) next = (index + 1) % enabled.length;
+    else if (back) next = (index - 1 + enabled.length) % enabled.length;
     else if (event.key === "Home") next = 0;
     else if (event.key === "End") next = enabled.length - 1;
     else return;
@@ -791,8 +803,11 @@ function StatGroup({
           >
             {items.map((child, index) => (isStatTab(child) ? inCell(child, index) : null))}
           </div>
+          {/* After the tablist, in the children's order: each tab's info action, and each plain tile (with its
+              own action), so the info buttons take focus in visual order. */}
           {items.map((child, index) => {
-            if (!isStatTab(child) || child.props.action == null || child.props.loading) return null;
+            if (!isStatTab(child)) return inCell(child, index);
+            if (child.props.action == null || child.props.loading) return null;
             const { base, lg } = statDividedCell(index, items.length, columns);
             const cell = {
               "--stat-tab-col": base.col,
@@ -803,7 +818,7 @@ function StatGroup({
             return (
               <div
                 key={child.props.tabValue}
-                className={cn(statTabActionClasses, statDividedTabActionPadClasses)}
+                className={cn(statTabActionClasses, statDividedTabActionPadClasses, statDividedActionTapAreaClasses)}
                 style={cell}
                 data-stat-tab-action={child.props.tabValue}
               >
@@ -811,7 +826,6 @@ function StatGroup({
               </div>
             );
           })}
-          {items.map((child, index) => (isStatTab(child) ? null : inCell(child, index)))}
         </div>
       </StatGroupContext.Provider>
     );

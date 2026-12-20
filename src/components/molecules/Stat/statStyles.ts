@@ -3,7 +3,11 @@ import { typographyClass } from "../../../lib/typography";
 import type { BadgeVariant } from "../../atoms/Badge/Badge";
 import type { ButtonSize } from "../../atoms/Button/buttonStyles";
 
-export const statSizes = ["sm", "md", "lg"] as const;
+/**
+ * `sm` insights rows, `md` a KPI above charts, `lg` the hero figure (`type-display-3`, 24px → 35px), `xl` a
+ * header figure (the display face, 28px on phones → 40px from 1280px; the `lg` label and layout).
+ */
+export const statSizes = ["sm", "md", "lg", "xl"] as const;
 
 export type StatSize = (typeof statSizes)[number];
 
@@ -34,9 +38,9 @@ export const statShellVariantClasses: Record<StatVariant, string> = {
 };
 
 export const statShellSizeClasses: Record<StatVariant, Record<StatSize, string>> = {
-  tile: { sm: "gap-2 p-4", md: "gap-3 p-5", lg: "gap-3 p-5" },
-  plain: { sm: "gap-2", md: "gap-3", lg: "gap-3" },
-  ruled: { sm: "gap-2 pt-4", md: "gap-3 pt-5", lg: "gap-3 pt-5" },
+  tile: { sm: "gap-2 p-4", md: "gap-3 p-5", lg: "gap-3 p-5", xl: "gap-3 p-5" },
+  plain: { sm: "gap-2", md: "gap-3", lg: "gap-3", xl: "gap-3" },
+  ruled: { sm: "gap-2 pt-4", md: "gap-3 pt-5", lg: "gap-3 pt-5", xl: "gap-3 pt-5" },
 };
 
 export const statLabelRowClasses = "flex flex-wrap items-center gap-2";
@@ -70,12 +74,14 @@ export const statIconTileSizeClasses: Record<StatSize, string> = {
   sm: "size-7",
   md: "size-8",
   lg: "size-9",
+  xl: "size-9",
 };
 
 export const statIconButtonSize: Record<StatSize, ButtonSize> = {
   sm: "xs",
   md: "sm",
   lg: "sm",
+  xl: "sm",
 };
 
 export const statValueRowClasses = "flex flex-wrap items-center gap-x-2 gap-y-1";
@@ -84,6 +90,8 @@ export const statValueSizeClasses: Record<StatSize, string> = {
   sm: `${typographyClass("section-heading")} tabular-nums tracking-tight text-fg`,
   md: `${typographyClass("page-heading")} tabular-nums tracking-tight text-fg`,
   lg: "type-display-3 tabular-nums tracking-tight text-fg",
+  // The display-3 step with its size token set on the figure: 28px at 390, 40px from 1280.
+  xl: "type-display-3 tabular-nums tracking-tight text-fg [--text-display-3-size:clamp(1.75rem,calc(1.42rem_+_1.35vw),2.5rem)]",
 };
 
 /** Visible secondary line — "vs $14,850", "of $1M goal". Figures stay tabular. */
@@ -115,12 +123,14 @@ export const statLoadingLabelHeights: Record<StatSize, number> = {
   sm: 12,
   md: 14,
   lg: 16,
+  xl: 16,
 };
 
 export const statLoadingValueHeights: Record<StatSize, number> = {
   sm: 28,
   md: 36,
   lg: 40,
+  xl: 44,
 };
 
 export const statLoadingContextHeight = 16;
@@ -175,6 +185,12 @@ export const statGroupedLabelRowClasses = "flex items-start gap-2";
 
 export const statGroupedLabelClasses = "line-clamp-2";
 
+/**
+ * A label in a `divided` cell: a word too long for the cell beside its info button (a 320px phone, two across)
+ * hyphenates in the page's language, and breaks only if it still doesn't fit, instead of running under the button.
+ */
+export const statDividedLabelClasses = "hyphens-auto [overflow-wrap:anywhere]";
+
 /** A tab's label row keeps the 24px corner free for the action placed over it. */
 export const statTabLabelRowReserveClasses = "pe-6";
 
@@ -196,9 +212,9 @@ export const statTabActionClasses = cn(
  * 10px toward the end), so it sits where a plain tile's action does.
  */
 export const statTabActionPadClasses: Record<StatVariant, Record<StatSize, string>> = {
-  tile: { sm: "pe-[7px] pt-[9px]", md: "pe-[11px] pt-[13px]", lg: "pe-[11px] pt-[13px]" },
-  plain: { sm: "-me-2.5 -mt-2", md: "-me-2.5 -mt-2", lg: "-me-2.5 -mt-2" },
-  ruled: { sm: "-me-2.5 pt-2", md: "-me-2.5 pt-3", lg: "-me-2.5 pt-3" },
+  tile: { sm: "pe-[7px] pt-[9px]", md: "pe-[11px] pt-[13px]", lg: "pe-[11px] pt-[13px]", xl: "pe-[11px] pt-[13px]" },
+  plain: { sm: "-me-2.5 -mt-2", md: "-me-2.5 -mt-2", lg: "-me-2.5 -mt-2", xl: "-me-2.5 -mt-2" },
+  ruled: { sm: "-me-2.5 pt-2", md: "-me-2.5 pt-3", lg: "-me-2.5 pt-3", xl: "-me-2.5 pt-3" },
 };
 
 export function statGroupGridClasses(columns: StatGroupColumns): string {
@@ -305,13 +321,13 @@ export function statDividedCell(index: number, count: number, columns: StatGroup
 export const statDividedGroupCornerClasses = "[--stat-group-corner:var(--radius-card-shell)]";
 
 /**
- * A tab cell in a `divided` row. No bar at rest: the 2px bar sits on the rule under the cell (it covers
+ * A tab cell in a `divided` row. No bar at rest: the 3px bar sits on the rule under the cell (it covers
  * the 1px hairline) — ink when selected, the muted ink on hover and focus with the ghost fill. The focus
  * ring is inset on a layer above the bar, so neither the card edge nor the bar hides it.
  */
 export const statDividedTabClasses = cn(
   "relative h-full w-full cursor-pointer text-start",
-  "after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:content-['']",
+  "after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:content-['']",
   "focus-visible:outline-none before:pointer-events-none before:absolute before:inset-0 before:z-10 before:content-['']",
   "focus-visible:before:ring-2 focus-visible:before:ring-inset focus-visible:before:ring-focus-ring",
   "disabled:cursor-default disabled:opacity-50",
@@ -322,6 +338,15 @@ export const statDividedTabUnselectedClasses = cn(
   "hover:bg-linear-to-b hover:from-ghost-hover hover:to-ghost-hover hover:after:bg-muted",
   "focus-visible:bg-linear-to-b focus-visible:from-ghost-hover focus-visible:to-ghost-hover focus-visible:after:bg-muted",
 );
+
+/**
+ * The info button in a `divided` cell (a tab's, or a plain tile's): on a touch screen the same invisible layer
+ * **IconButton** uses elsewhere (Carousel, overlay headers) brings its tap area to 44px, on the button itself, so a
+ * press on it reaches the button. The layer is round like the button, so in the row's top-end corner the card's
+ * rounded clip does not cut it. At the default inset it stays 2px inside the cell's end and 4px under its top.
+ */
+export const statDividedActionTapAreaClasses =
+  "[&>button]:relative pointer-coarse:[&>button]:after:absolute pointer-coarse:[&>button]:after:-inset-1 pointer-coarse:[&>button]:after:rounded-full pointer-coarse:[&>button]:after:content-['']";
 
 /** A tab's info action in a `divided` cell: the cell inset less the overhang (8px up, 10px toward the end). */
 export const statDividedTabActionPadClasses =

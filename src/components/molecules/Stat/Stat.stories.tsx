@@ -50,6 +50,7 @@ const meta = {
 | **With trend** | \`trend={{ value, direction, label? }}\` — muted **Badge** beside the value. \`direction\` \`flat\` matches \`neutral\` |
 | **Hero KPI** | \`size="md"\` — larger type before a chart in **Card.Body** |
 | **Hero stat** | \`size="lg"\` — \`type-display-3\` tabular figure, \`context\` ("vs $14,850"), \`icon\`, \`action\` |
+| **Header figure** | \`size="xl"\` — the display face at 28px on phones, 40px from 1280px; the \`lg\` label and layout. For a row of figures that heads a card (**Pattern — metric tabs in a card**) |
 | **Not connected** | \`unavailable={{ reason }}\` — muted "Not connected" replaces the figure; \`trend\` stays hidden |
 | **Loading** | \`loading\` — **Skeleton** label + value (\`lg\` adds the context bar); a **Stat.Tab** holds three lines (label, value, the line under it) at a loaded tab's height, so a chart below does not move; \`aria-busy\` on the tile |
 | **On a framed surface** | \`variant="plain"\` — the figure alone, no border, fill or padding, when a **Card**, a band or a picture already frames it |
@@ -84,7 +85,7 @@ Stat.Group (group)
 
 Every tab has a 2px bar inside its bottom edge: the control-border colour at rest (it reads as pickable), the muted ink with the ghost fill on hover and focus, the ink when selected. Plain tiles have none. In a row with tabs, labels stop at two lines with an ellipsis (the whole label stays in the tab's name), every label in a row takes the tallest one's height so the values line up, and each info button overhangs into the tile's padding so a label gives up only 24px (the glyph and an 8px gap). Left / Right move the selection among the tabs only (plain tiles are skipped; it wraps), Home / End go to the ends; selection follows focus. A button can't sit inside a \`tab\`, so a tab's \`action\` renders after the tablist and is placed over the tile's top-end corner; the label row keeps that corner free. Focus order: the tablist, then the tabs' info buttons, then the plain tiles' info buttons, left to right.
 
-**Stat.Group** \`variant="divided"\` draws the cells itself: no gap, each cell padded to the card inset (16px in a layout **Card**, from \`--card-media-inset\`), a hairline between columns and between rows (two across below lg), a rule under the row. Leave each tile's \`variant\` out there. Tabs keep the column of their place among the children, so a plain tile can sit between two tabs (the tablist spans the row; the arrows still move between tabs only, left to right). The selected tab's 2px bar covers the rule under its cell, the full cell width; unselected tabs show no bar until hover or focus. The focus ring is inset on a layer above the bar, and in the row's top corners it follows the card's corner radius (\`--stat-group-corner\`), so the card never clips it. A loading plain tile holds the same three lines as a loading tab, so the row's skeleton lines up. The cell inset is the knob \`--stat-divided-inset\` (default \`--card-media-inset\`); set it on the group, for example \`lg:[--stat-divided-inset:1.5rem]\`, and the hairlines, the bar, the ring and the loading lines follow the cell.
+**Stat.Group** \`variant="divided"\` draws the cells itself: no gap, each cell padded to the card inset (16px in a layout **Card**, from \`--card-media-inset\`), a hairline between columns and between rows (two across below lg), a rule under the row. Leave each tile's \`variant\` out there. Tabs keep the column of their place among the children, so a plain tile can sit between two tabs (the tablist spans the row; the arrows still move between tabs only, in visual order, and since the row wraps two by two below lg, Down and Up move to the next and the previous tab too). The selected tab's 3px ink bar covers the rule under its cell, the full cell width; unselected tabs show no bar until hover or focus. Plain tiles look the same but take no hover fill, keep the default cursor and are not Tab stops. Every cell's \`action\` (an info **IconButton** \`size="sm"\`: a 16px glyph, 44px on touch) sits in its top-end corner inside the cell's padding, follows the inset, and is its own Tab stop — outside a tab's name, and a plain tile's only stop; after the tablist, the info buttons take focus in the cells' visual order. The focus ring is inset on a layer above the bar, and in the row's top corners it follows the card's corner radius (\`--stat-group-corner\`), so the card never clips it. A loading plain tile holds the same three lines as a loading tab, so the row's skeleton lines up. The cell inset is the knob \`--stat-divided-inset\` (default \`--card-media-inset\`); set it on the group, for example \`lg:[--stat-divided-inset:1.5rem]\`, and the hairlines, the bar, the ring and the loading lines follow the cell.
 
 \`variant\` picks the frame: \`tile\` (default, bordered tile), \`plain\` (none) or \`ruled\` (hairline above). \`id\`, \`data-*\` and \`aria-*\` pass through to the root of **Stat** and **Stat.Group**, so a page can anchor or animate a figure without a wrapper.
 
@@ -517,16 +518,18 @@ const metricCardCopySource = `
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Card, Stat } from "@thewhatmatters/wmds";
+import { Info } from "lucide-react";
+import { Card, IconButton, Stat } from "@thewhatmatters/wmds";
 
 export type InsightsCardMetric = "reach" | "followers";
 
 export interface InsightsMetricCardProps {
   reachChart: ReactNode;
   followersChart: ReactNode;
+  onInfo: (topic: string) => void;
 }
 
-export function InsightsMetricCard({ reachChart, followersChart }: InsightsMetricCardProps) {
+export function InsightsMetricCard({ reachChart, followersChart, onInfo }: InsightsMetricCardProps) {
   const [metric, setMetric] = useState<InsightsCardMetric>("reach");
 
   return (
@@ -540,25 +543,50 @@ export function InsightsMetricCard({ reachChart, followersChart }: InsightsMetri
           onValueChange={(next) => setMetric(next as InsightsCardMetric)}
         >
           <Stat.Tab
-            size="lg"
+            size="xl"
             tabValue="reach"
             id="card-metric-tab-reach"
             panelId="card-metric-panel"
-            label="Reach"
+            label="Daily reach"
             value="61.4K"
-            context="+38% vs previous" contextTone="success"
+            context="+38% vs previous"
+            contextTone="success"
+            action={
+              <IconButton role="ghost" size="sm" icon={<Info />} aria-label="About daily reach" onClick={() => onInfo("daily-reach")} />
+            }
           />
-          <Stat size="lg" label="Typical reach" value="11.2K" context="+9%" contextTone="success" />
+          <Stat
+            size="xl"
+            label="Typical reach"
+            value="11.2K"
+            context="+9%"
+            contextTone="success"
+            action={
+              <IconButton role="ghost" size="sm" icon={<Info />} aria-label="About typical reach" onClick={() => onInfo("typical-reach")} />
+            }
+          />
           <Stat.Tab
-            size="lg"
+            size="xl"
             tabValue="followers"
             id="card-metric-tab-followers"
             panelId="card-metric-panel"
             label="Followers"
             value="18,412"
-            context="+612" contextTone="success"
+            context="+612"
+            contextTone="success"
+            action={
+              <IconButton role="ghost" size="sm" icon={<Info />} aria-label="About followers" onClick={() => onInfo("followers")} />
+            }
           />
-          <Stat size="lg" label="Engagement" value="6.1%" context="−0.4 pts" />
+          <Stat
+            size="xl"
+            label="Engagement"
+            value="6.1%"
+            context="−0.4 pts"
+            action={
+              <IconButton role="ghost" size="sm" icon={<Info />} aria-label="About engagement" onClick={() => onInfo("engagement")} />
+            }
+          />
         </Stat.Group>
       </Card.Media>
       <Card.Header
@@ -587,6 +615,73 @@ function StoryChartWell({ children }: { children: string }) {
   );
 }
 
+/** The insights card of **Pattern — metric tabs in a card**; `groupClassName` sets a knob on the group (stories only). */
+function InsightsMetricCardExample({ groupClassName }: { groupClassName?: string }) {
+  const [metric, setMetric] = useState("reach");
+
+  return (
+    <Card variant="outlined">
+      <Card.Media>
+        <Stat.Group
+          aria-label="Insights metrics"
+          columns={4}
+          variant="divided"
+          value={metric}
+          onValueChange={setMetric}
+          className={groupClassName}
+        >
+          <Stat.Tab
+            size="xl"
+            tabValue="reach"
+            id="card-metric-tab-reach"
+            panelId="card-metric-panel"
+            label="Daily reach"
+            value="61.4K"
+            context="+38% vs previous"
+            contextTone="success"
+            action={<MetricInfo name="daily reach" />}
+          />
+          <Stat
+            size="xl"
+            label="Typical reach"
+            value="11.2K"
+            context="+9%"
+            contextTone="success"
+            action={<MetricInfo name="typical reach" />}
+          />
+          <Stat.Tab
+            size="xl"
+            tabValue="followers"
+            id="card-metric-tab-followers"
+            panelId="card-metric-panel"
+            label="Followers"
+            value="18,412"
+            context="+612"
+            contextTone="success"
+            action={<MetricInfo name="followers" />}
+          />
+          <Stat size="xl" label="Engagement" value="6.1%" context="−0.4 pts" action={<MetricInfo name="engagement" />} />
+        </Stat.Group>
+      </Card.Media>
+      <Card.Header
+        start={
+          <div className="flex flex-col">
+            <h2 className="type-label text-fg">{metric === "reach" ? "Reach per day" : "New followers per day"}</h2>
+            <p className="type-supporting text-muted">Aug 5 to Sep 3</p>
+          </div>
+        }
+      />
+      <Card.Body
+        id="card-metric-panel"
+        role="tabpanel"
+        aria-labelledby={metric === "reach" ? "card-metric-tab-reach" : "card-metric-tab-followers"}
+      >
+        <StoryChartWell>{metric === "reach" ? "Reach per day, last 30 days" : "New followers, last 30 days"}</StoryChartWell>
+      </Card.Body>
+    </Card>
+  );
+}
+
 export const MetricTabsInCard: Story = {
   name: "Pattern — metric tabs in a card",
   parameters: withStoryCopySource(
@@ -594,114 +689,42 @@ export const MetricTabsInCard: Story = {
       docs: {
         description: {
           story:
-            "**Stat.Group** `variant=\"divided\"` as the first **Card.Media**: the figures are the card's header, the selected tab is underlined on the rule under the row, and the chart under it is the tab panel. A plain tile may sit between two tabs; the arrows move between the tabs only. Below lg the row is two by two, with a rule between the two rows.",
+            "**Stat.Group** `variant=\"divided\"` as the first **Card.Media**: the figures (`size=\"xl\"`) are the card's header, the selected tab is underlined on the rule under the row, and the chart under it is the tab panel. A plain tile may sit between two tabs; the arrows move between the tabs only. Each cell's info button sits in its top-end corner as its own Tab stop. Rises are `contextTone=\"success\"`; a fall or no change stays `neutral`. Below lg the row is two by two, with a rule between the two rows.",
         },
       },
     },
     metricCardCopySource,
   ),
-  render: function MetricTabsInCardRender() {
-    const [metric, setMetric] = useState("reach");
-
-    return (
-      <div className="mx-auto w-full max-w-6xl">
-        <Card variant="outlined">
-          <Card.Media>
-            <Stat.Group
-              aria-label="Insights metrics"
-              columns={4}
-              variant="divided"
-              value={metric}
-              onValueChange={setMetric}
-            >
-              <Stat.Tab
-                size="lg"
-                tabValue="reach"
-                id="card-metric-tab-reach"
-                panelId="card-metric-panel"
-                label="Reach"
-                value="61.4K"
-                context="+38% vs previous" contextTone="success"
-              />
-              <Stat size="lg" label="Typical reach" value="11.2K" context="+9%" contextTone="success" />
-              <Stat.Tab
-                size="lg"
-                tabValue="followers"
-                id="card-metric-tab-followers"
-                panelId="card-metric-panel"
-                label="Followers"
-                value="18,412"
-                context="+612" contextTone="success"
-              />
-              <Stat size="lg" label="Engagement" value="6.1%" context="−0.4 pts" />
-            </Stat.Group>
-          </Card.Media>
-          <Card.Header
-            start={
-              <div className="flex flex-col">
-                <h2 className="type-label text-fg">{metric === "reach" ? "Reach per day" : "New followers per day"}</h2>
-                <p className="type-supporting text-muted">Aug 5 to Sep 3</p>
-              </div>
-            }
-          />
-          <Card.Body
-            id="card-metric-panel"
-            role="tabpanel"
-            aria-labelledby={metric === "reach" ? "card-metric-tab-reach" : "card-metric-tab-followers"}
-          >
-            <StoryChartWell>{metric === "reach" ? "Reach per day, last 30 days" : "New followers, last 30 days"}</StoryChartWell>
-          </Card.Body>
-        </Card>
-      </div>
-    );
-  },
+  render: () => (
+    <div className="mx-auto w-full max-w-6xl">
+      <InsightsMetricCardExample />
+    </div>
+  ),
   play: async ({ canvas }) => {
     const tablist = canvas.getByRole("tablist", { name: "Insights metrics" });
     await expect(tablist.querySelectorAll("[role='tab']")).toHaveLength(2);
-    await expect(canvas.getByRole("tab", { name: "Reach, 61.4K, +38% vs previous" })).toHaveAttribute("aria-selected", "true");
-    await expect(canvas.getByRole("tabpanel")).toHaveAccessibleName("Reach, 61.4K, +38% vs previous");
+    const reach = canvas.getByRole("tab", { name: "Daily reach, 61.4K, +38% vs previous" });
+    await expect(reach).toHaveAttribute("aria-selected", "true");
+    await expect(canvas.getByRole("tabpanel")).toHaveAccessibleName("Daily reach, 61.4K, +38% vs previous");
+    await expect(tablist.querySelector("button:not([role='tab'])")).toBeNull();
   },
 };
 
 export const MetricTabsInCardWideInset: Story = {
-  name: "Reference — metric tabs in a card at a 24px inset",
+  name: "Reference — metric tabs in a card at a 24px inset, serif figures",
   parameters: {
     docs: {
       description: {
         story:
-          "`--stat-divided-inset` set to 1.5rem from lg on **Stat.Group** (`lg:[--stat-divided-inset:1.5rem]`), with `contextTone=\"success\"` on the three rises and the fall left `neutral`. The rule, dividers, bar and focus ring follow the wider cells.",
+          "The pattern with `--stat-divided-inset` at 1.5rem from lg on **Stat.Group** (`lg:[--stat-divided-inset:1.5rem]`), and the Brand kit's serif display face on a wrapper (`[--font-display:var(--font-serif)] [--font-display-weight:400]`). The rule, dividers, bar, info buttons and focus ring follow the wider cells.",
       },
     },
   },
-  render: function MetricTabsInCardWideInsetRender() {
-    const [metric, setMetric] = useState("reach");
-
-    return (
-      <div className="mx-auto w-full max-w-6xl">
-        <Card variant="outlined">
-          <Card.Media>
-            <Stat.Group
-              aria-label="Insights metrics"
-              columns={4}
-              variant="divided"
-              value={metric}
-              onValueChange={setMetric}
-              className="lg:[--stat-divided-inset:1.5rem]"
-            >
-              <Stat.Tab size="lg" tabValue="reach" label="Reach" value="61.4K" context="+38% vs previous" contextTone="success" />
-              <Stat size="lg" label="Typical reach" value="11.2K" context="+9%" contextTone="success" />
-              <Stat.Tab size="lg" tabValue="followers" label="Followers" value="18,412" context="+612" contextTone="success" />
-              <Stat size="lg" label="Engagement" value="6.1%" context="−0.4 pts" />
-            </Stat.Group>
-          </Card.Media>
-          <Card.Header start={<h2 className="type-label text-fg">Reach per day</h2>} />
-          <Card.Body>
-            <StoryChartWell>Reach per day, last 30 days</StoryChartWell>
-          </Card.Body>
-        </Card>
-      </div>
-    );
-  },
+  render: () => (
+    <div className="mx-auto w-full max-w-6xl [--font-display:var(--font-serif)] [--font-display-weight:400]">
+      <InsightsMetricCardExample groupClassName="lg:[--stat-divided-inset:1.5rem]" />
+    </div>
+  ),
 };
 
 export const MetricTabsInCardStates: Story = {
@@ -714,10 +737,10 @@ export const MetricTabsInCardStates: Story = {
         <Card variant="outlined" as="section" aria-label="Loading figures" data-card="loading">
           <Card.Media>
             <Stat.Group aria-label="Loading insights metrics" columns={4} variant="divided" value={metric} onValueChange={setMetric}>
-              <Stat.Tab size="lg" tabValue="reach" label="Reach" value="" loading />
-              <Stat size="lg" label="Typical reach" value="" loading />
-              <Stat.Tab size="lg" tabValue="followers" label="Followers" value="" loading />
-              <Stat size="lg" label="Engagement" value="" loading />
+              <Stat.Tab size="xl" tabValue="reach" label="Daily reach" value="" loading />
+              <Stat size="xl" label="Typical reach" value="" loading />
+              <Stat.Tab size="xl" tabValue="followers" label="Followers" value="" loading />
+              <Stat size="xl" label="Engagement" value="" loading />
             </Stat.Group>
           </Card.Media>
           <Card.Header start={<h2 className="type-label text-fg">Reach per day</h2>} />
@@ -729,7 +752,7 @@ export const MetricTabsInCardStates: Story = {
           <Card.Media>
             <Stat.Group aria-label="Insights metrics with info" columns={4} variant="divided" value={metric} onValueChange={setMetric}>
               <Stat.Tab
-                size="lg"
+                size="xl"
                 tabValue="reach"
                 label="Daily reach across every post and story"
                 value="61.4K"
@@ -737,9 +760,9 @@ export const MetricTabsInCardStates: Story = {
                 detail="Aug 5 to Sep 3"
                 action={<MetricInfo name="daily reach" />}
               />
-              <Stat size="lg" label="Typical reach" value="11.2K" context="+9%" action={<MetricInfo name="typical reach" />} />
-              <Stat.Tab size="lg" tabValue="followers" label="Followers" value="18,412" context="+612" action={<MetricInfo name="followers" />} />
-              <Stat size="lg" label="Engagement rate" value="6.1%" context="−0.4 pts" action={<MetricInfo name="engagement rate" />} />
+              <Stat size="xl" label="Typical reach" value="11.2K" context="+9%" action={<MetricInfo name="typical reach" />} />
+              <Stat.Tab size="xl" tabValue="followers" label="Followers" value="18,412" context="+612" action={<MetricInfo name="followers" />} />
+              <Stat size="xl" label="Engagement rate" value="6.1%" context="−0.4 pts" action={<MetricInfo name="engagement rate" />} />
             </Stat.Group>
           </Card.Media>
           <Card.Header start={<h2 className="type-label text-fg">New followers per day</h2>} />
