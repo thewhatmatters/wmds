@@ -113,6 +113,7 @@ const meta = {
 | **Outlined layout** | \`Card variant="outlined"\` — \`shadow-soft-card\`, no stroke. Radius stays \`--radius-card-shell\` |
 | **Bare** | \`Card padding="bare"\` — the layout card's surface, shape and shadow with no section room; content lays itself out. Copy **Pattern — bare (a bento cell)** |
 | **Media** | \`Card.Media\` — a picture, a video or a product screen cut at the card's edges (top as the first child, bottom as the last); \`bleed="end"\` starts at the text inset and runs off the end edge; \`fade\` fades its bottom. Copy **Pattern — media to the edges** |
+| **Inset knobs** | Layout cards: \`--card-inset\` (default 16px) on the root sets the side inset of **Card.Header**, **Card.Footer**, a **Card.Body** occupant on \`cardLayoutBodyOccupantInsetXClasses\`, and **Card.Media**'s text inset (a \`divided\` **Stat.Group** follows it); \`--card-media-gap\` (default 12px) is the space under a **Card.Media** with a part after it. Set them in \`className\` (\`xl:[--card-inset:1.5rem]\`). See **Reference — inset knobs** |
 | **Muted** | \`Card variant="muted"\` — a quiet fill: the page's muted background, a hairline edge, no shadow; a \`surface\` panel inside stands out. Copy **Pattern — muted (a quiet cell)** |
 | **Simple** | \`Card padding="md"\` — flat padded block (no sections) |
 | **Glass** | \`Card variant="glass"\` — a frosted pane over a picture, a video or a canvas: the surface colour at part strength over a blur of what's behind. Knobs \`--card-glass-tint\` (default 70% in light themes, 88% in dark) and \`--card-glass-blur\` (default 12px). Copy **Pattern — glass over a picture** |
@@ -214,6 +215,44 @@ export const Layout: Story = {
       </Card.Footer>
     </Card>
   ),
+};
+
+export const InsetKnobs: Story = {
+  name: "Reference — inset knobs",
+  parameters: {
+    wmdsLayout: "padded",
+    docs: {
+      description: {
+        story:
+          "`--card-inset: 1.5rem` and `--card-media-gap: 1.5rem` on a layout card: the media's text inset, the header, the body occupant and the footer start 24px in, and the header sits 24px under the media. Without them: 16px and 12px.",
+      },
+    },
+  },
+  render: () => (
+    <Card variant="outlined" className="max-w-lg [--card-inset:1.5rem] [--card-media-gap:1.5rem]" data-card="inset">
+      <Card.Media bleed="end">
+        <div className="h-24 bg-muted-surface" />
+      </Card.Media>
+      <Card.Header start={<h2 className={cardTitleClasses}>Reach per day</h2>} />
+      <Card.Body>
+        <div className={`${cardLayoutBodyOccupantInsetXClasses} ${cardLayoutBodyOccupantPadYClasses}`}>
+          <p className={mutedText(cardBodyTextClasses)}>The body occupant follows the inset.</p>
+        </div>
+      </Card.Body>
+      <Card.Footer>
+        <span className={mutedText(cardBodyTextClasses)}>Aug 5 to Sep 3</span>
+      </Card.Footer>
+    </Card>
+  ),
+  play: async ({ canvasElement }) => {
+    const card = canvasElement.querySelector<HTMLElement>("[data-card='inset']");
+    const title = canvasElement.querySelector<HTMLElement>("h2");
+    const occupant = canvasElement.querySelector<HTMLElement>("p");
+    if (card == null || title == null || occupant == null) throw new Error("part missing");
+    const edge = card.getBoundingClientRect().left;
+    expect(Math.round(title.getBoundingClientRect().left - edge)).toBe(24);
+    expect(Math.round(occupant.getBoundingClientRect().left - edge)).toBe(24);
+  },
 };
 
 export const OutlinedLayout: Story = {

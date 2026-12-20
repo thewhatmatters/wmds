@@ -610,13 +610,18 @@ export {
 } from "./components/molecules/SegmentedControl/SegmentedControl";
 export {
   Stat,
+  statContextTones,
   statGroupColumns,
   statGroupGridClasses,
+  statGroupVariants,
   statSizes,
   statTrendDirections,
   statVariants,
+  type StatContextTone,
   type StatGroupColumns,
+  type StatGroupLoadingLines,
   type StatGroupProps,
+  type StatGroupVariant,
   type StatLayoutClassName,
   type StatProps,
   type StatSize,

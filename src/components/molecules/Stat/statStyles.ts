@@ -3,7 +3,11 @@ import { typographyClass } from "../../../lib/typography";
 import type { BadgeVariant } from "../../atoms/Badge/Badge";
 import type { ButtonSize } from "../../atoms/Button/buttonStyles";
 
-export const statSizes = ["sm", "md", "lg"] as const;
+/**
+ * `sm` insights rows, `md` a KPI above charts, `lg` the hero figure (`type-display-3`, 24px → 35px), `xl` a
+ * header figure (the display face, 28px on phones → 36px from 1280px; the `lg` label, line and layout).
+ */
+export const statSizes = ["sm", "md", "lg", "xl"] as const;
 
 export type StatSize = (typeof statSizes)[number];
 
@@ -34,9 +38,9 @@ export const statShellVariantClasses: Record<StatVariant, string> = {
 };
 
 export const statShellSizeClasses: Record<StatVariant, Record<StatSize, string>> = {
-  tile: { sm: "gap-2 p-4", md: "gap-3 p-5", lg: "gap-3 p-5" },
-  plain: { sm: "gap-2", md: "gap-3", lg: "gap-3" },
-  ruled: { sm: "gap-2 pt-4", md: "gap-3 pt-5", lg: "gap-3 pt-5" },
+  tile: { sm: "gap-2 p-4", md: "gap-3 p-5", lg: "gap-3 p-5", xl: "gap-3 p-5" },
+  plain: { sm: "gap-2", md: "gap-3", lg: "gap-3", xl: "gap-3" },
+  ruled: { sm: "gap-2 pt-4", md: "gap-3 pt-5", lg: "gap-3 pt-5", xl: "gap-3 pt-5" },
 };
 
 export const statLabelRowClasses = "flex flex-wrap items-center gap-2";
@@ -54,6 +58,14 @@ export const statContentClasses = "flex min-w-0 flex-col gap-1";
 
 export const statContentLgClasses = "gap-2";
 
+/**
+ * The gap between label row, figure and the line under it: 4px (`sm`, `md`, and `xl` — a card's header figures,
+ * set tight), 8px for `lg`.
+ */
+export function statContentGapClassesFor(size: StatSize) {
+  return size === "lg" ? statContentLgClasses : undefined;
+}
+
 export const statLabelClasses = `${typographyClass("overline")} text-muted`;
 
 /** Hero label — sentence case. `sm` / `md` stay on the overline. */
@@ -70,12 +82,14 @@ export const statIconTileSizeClasses: Record<StatSize, string> = {
   sm: "size-7",
   md: "size-8",
   lg: "size-9",
+  xl: "size-9",
 };
 
 export const statIconButtonSize: Record<StatSize, ButtonSize> = {
   sm: "xs",
   md: "sm",
   lg: "sm",
+  xl: "sm",
 };
 
 export const statValueRowClasses = "flex flex-wrap items-center gap-x-2 gap-y-1";
@@ -84,13 +98,82 @@ export const statValueSizeClasses: Record<StatSize, string> = {
   sm: `${typographyClass("section-heading")} tabular-nums tracking-tight text-fg`,
   md: `${typographyClass("page-heading")} tabular-nums tracking-tight text-fg`,
   lg: "type-display-3 tabular-nums tracking-tight text-fg",
+  // The display-3 step with its size token set on the figure: 28px up to 390, 36px from 1280.
+  xl: "type-display-3 tabular-nums tracking-tight text-fg [--text-display-3-size:clamp(1.75rem,calc(1.53rem_+_0.9vw),2.25rem)] [--text-display-3-leading:1.1] [--text-display-3-weight:400]",
 };
+
+/** The label of a size: sentence case (14px `type-label`) for `lg` and `xl`, the overline below. */
+export function statLabelClassesFor(size: StatSize): string {
+  return size === "lg" || size === "xl" ? statLabelLgClasses : cn(statLabelClasses, statLabelTextClasses);
+}
 
 /** Visible secondary line — "vs $14,850", "of $1M goal". Figures stay tabular. */
 export const statContextClasses = `${typographyClass("caption")} tabular-nums`;
 
+/** Same names as **Badge** `variant` and **Status** `tone`: what a change means, not which way it went. */
+export const statContextTones = ["neutral", "success", "destructive"] as const;
+
+export type StatContextTone = (typeof statContextTones)[number];
+
+/**
+ * The context line's ink. `neutral` is the muted caption (unchanged). `success` and `destructive` are the
+ * semantic text inks (at least 4.5:1 on the surface, and under the hover fill, in light and dark). Colour is
+ * never the only signal: the sign in the text ("+38%", "−0.4 pts") carries the meaning.
+ */
+export const statContextToneClasses: Record<StatContextTone, string> = {
+  neutral: statContextClasses,
+  success: "type-supporting tabular-nums text-success",
+  destructive: "type-supporting tabular-nums text-destructive",
+};
+
 /** One line under the figure — "3 new" or "vs last scan". Figures stay tabular. */
 export const statDetailClasses = `${typographyClass("caption")} tabular-nums text-muted`;
+
+/** `xl` sets the lines under the figure on the 16px caption line (12px text), the rest on the 20px one. */
+function statLineTypeFor(size: StatSize) {
+  return size === "xl" ? typographyClass("caption-tight") : typographyClass("caption");
+}
+
+/** The context line's classes at a size: `xl` on the 16px caption line, other sizes as `statContextToneClasses`. */
+export function statContextToneClassesFor(size: StatSize, tone: StatContextTone) {
+  if (size !== "xl") return statContextToneClasses[tone];
+  return cn(statLineTypeFor(size), "tabular-nums", tone === "success" && "text-success", tone === "destructive" && "text-destructive");
+}
+
+/** The `detail` line (and the unavailable reason) at a size. */
+export function statDetailClassesFor(size: StatSize) {
+  return size === "xl" ? `${statLineTypeFor(size)} tabular-nums text-muted` : statDetailClasses;
+}
+
+/** The unavailable reason line at a size. */
+export function statContextClassesFor(size: StatSize) {
+  return size === "xl" ? `${statLineTypeFor(size)} tabular-nums` : statContextClasses;
+}
+
+/**
+ * Loading in a `divided` cell: the label's own text, invisible, holds the label's lines (so a label that wraps when
+ * loaded wraps the same while loading) with the bar over its first line; each bar is sized in `em` inside the line box
+ * of the text it stands for, so the box is that text's line height whatever the face or size.
+ */
+export const statDividedLoadingLabelBarClasses = "absolute inset-x-0 top-0 flex h-[1lh] items-center";
+
+/**
+ * Loading a `divided` cell whose line under the figure is known (Refresh keeps the last one): the text, laid out
+ * unseen (hidden from assistive tech, not selectable, and invisible so find-in-page skips it), holds that line's
+ * line boxes, wrapped as the loaded line wraps at any width.
+ */
+export const statDividedLoadingKnownTextClasses = "invisible select-none";
+
+/** Over that text, a bar in each line box (0.75em tall, centred), the skeleton's own fill and shimmer. */
+export const statDividedLoadingKnownBarsClasses =
+  "absolute inset-0 [mask-image:repeating-linear-gradient(to_bottom,transparent_0_calc((1lh_-_0.75em)/2),#000_0_calc((1lh_+_0.75em)/2),transparent_0_1lh)]";
+
+/**
+ * The second line under the figure while loading, shown when **Stat.Group** `loadingLines` is 2 at that width
+ * (`--stat-line-2` below lg, `--stat-line-2-lg` from lg).
+ */
+export const statDividedLoadingSecondLineClasses =
+  "[display:var(--stat-line-2,none)] lg:[display:var(--stat-line-2-lg,var(--stat-line-2,none))]";
 
 /** Stand-in figure when the source is not wired. */
 export const statUnavailableClasses = "type-body text-muted";
@@ -99,12 +182,14 @@ export const statLoadingLabelHeights: Record<StatSize, number> = {
   sm: 12,
   md: 14,
   lg: 16,
+  xl: 16,
 };
 
 export const statLoadingValueHeights: Record<StatSize, number> = {
   sm: 28,
   md: 36,
   lg: 40,
+  xl: 44,
 };
 
 export const statLoadingContextHeight = 16;
@@ -159,6 +244,12 @@ export const statGroupedLabelRowClasses = "flex items-start gap-2";
 
 export const statGroupedLabelClasses = "line-clamp-2";
 
+/**
+ * A label in a `divided` cell: a word too long for the cell beside its info button (a 320px phone, two across)
+ * hyphenates in the page's language, and breaks only if it still doesn't fit, instead of running under the button.
+ */
+export const statDividedLabelClasses = "hyphens-auto [overflow-wrap:anywhere]";
+
 /** A tab's label row keeps the 24px corner free for the action placed over it. */
 export const statTabLabelRowReserveClasses = "pe-6";
 
@@ -180,9 +271,9 @@ export const statTabActionClasses = cn(
  * 10px toward the end), so it sits where a plain tile's action does.
  */
 export const statTabActionPadClasses: Record<StatVariant, Record<StatSize, string>> = {
-  tile: { sm: "pe-[7px] pt-[9px]", md: "pe-[11px] pt-[13px]", lg: "pe-[11px] pt-[13px]" },
-  plain: { sm: "-me-2.5 -mt-2", md: "-me-2.5 -mt-2", lg: "-me-2.5 -mt-2" },
-  ruled: { sm: "-me-2.5 pt-2", md: "-me-2.5 pt-3", lg: "-me-2.5 pt-3" },
+  tile: { sm: "pe-[7px] pt-[9px]", md: "pe-[11px] pt-[13px]", lg: "pe-[11px] pt-[13px]", xl: "pe-[11px] pt-[13px]" },
+  plain: { sm: "-me-2.5 -mt-2", md: "-me-2.5 -mt-2", lg: "-me-2.5 -mt-2", xl: "-me-2.5 -mt-2" },
+  ruled: { sm: "-me-2.5 pt-2", md: "-me-2.5 pt-3", lg: "-me-2.5 pt-3", xl: "-me-2.5 pt-3" },
 };
 
 export function statGroupGridClasses(columns: StatGroupColumns): string {
@@ -204,3 +295,124 @@ export function statTrendBadgeVariant(direction: StatTrendDirection): BadgeVaria
   }
   return "neutral";
 }
+
+export const statGroupVariants = ["grid", "divided"] as const;
+
+/**
+ * **Stat.Group** frame. `grid` (default): separate tiles with a 16px gap. `divided`: one ruled row of
+ * cells with no gap, a hairline between columns and between rows and a rule under the row, each cell
+ * padded to the card inset, for a header set flush inside a **Card** (as **Card.Media**).
+ */
+export type StatGroupVariant = (typeof statGroupVariants)[number];
+
+/** `divided`: no gap, the rule under the row. Phones two across, `columns` from lg (as `grid`). */
+export function statGroupDividedGridClasses(columns: StatGroupColumns): string {
+  const lgCols: Record<StatGroupColumns, string> = {
+    2: "lg:grid-cols-2",
+    3: "lg:grid-cols-3",
+    4: "lg:grid-cols-4",
+  };
+
+  return cn("grid grid-cols-2 border-b border-border", lgCols[columns]);
+}
+
+/**
+ * `divided`: the tablist spans the whole grid (a subgrid), so each tab takes the cell of its place among
+ * the children and plain tiles sit between tabs. Plain tiles are placed in the same grid, outside it.
+ */
+export const statDividedTabListClasses = cn(
+  "grid grid-cols-subgrid grid-rows-subgrid",
+  "[grid-column:1/-1] [grid-row:1/span_var(--stat-rows)] lg:[grid-row:1/span_var(--stat-rows-lg)]",
+);
+
+/**
+ * `divided`: a cell at its place (`--stat-cell-*`), padded by `--stat-divided-inset` — default the card inset
+ * (`--card-media-inset`, 16px in a layout **Card**). Set the knob on the group (`lg:[--stat-divided-inset:1.5rem]`)
+ * for a wider inset; the hairlines, the bar, the focus ring and the loading lines follow the cell.
+ */
+export const statDividedCellClasses = cn(
+  "border-border px-[var(--stat-divided-inset,var(--card-media-inset,1rem))] py-[var(--stat-divided-inset-block,var(--stat-divided-inset,var(--card-media-inset,1rem)))]",
+  "[grid-column:var(--stat-cell-col)] [grid-row:var(--stat-cell-row)]",
+  "lg:[grid-column:var(--stat-cell-col-lg)] lg:[grid-row:var(--stat-cell-row-lg)]",
+);
+
+/**
+ * Where cell `index` of `count` sits, its hairlines (`className`) and, for a tab, the outer card corners its focus
+ * ring follows (`ringClassName`), on phones and from lg.
+ */
+export function statDividedCell(index: number, count: number, columns: StatGroupColumns) {
+  const at = (cols: number) => {
+    const col = index % cols;
+    const row = Math.floor(index / cols);
+    const rows = Math.ceil(count / cols);
+    return {
+      col: col + 1,
+      row: row + 1,
+      start: col > 0,
+      below: row < rows - 1,
+      topStart: index === 0,
+      topEnd: index === Math.min(cols, count) - 1,
+      rows,
+    };
+  };
+  const base = at(2);
+  const lg = at(columns);
+  const className = cn(
+    base.start && "border-s",
+    lg.start ? "lg:border-s" : base.start && "lg:border-s-0",
+    base.below && "border-b",
+    lg.below ? "lg:border-b" : base.below && "lg:border-b-0",
+  );
+  // The focus ring layer of a tab cell (a `::before`, so only tabs get it): the card's corner where the cell meets it.
+  const ringClassName = cn(
+    base.topStart && "before:rounded-ss-[var(--stat-group-corner)]",
+    lg.topStart ? "lg:before:rounded-ss-[var(--stat-group-corner)]" : base.topStart && "lg:before:rounded-ss-none",
+    base.topEnd && "before:rounded-se-[var(--stat-group-corner)]",
+    lg.topEnd ? "lg:before:rounded-se-[var(--stat-group-corner)]" : base.topEnd && "lg:before:rounded-se-none",
+  );
+  return { base, lg, className, ringClassName };
+}
+
+/**
+ * `divided`: the corner the card cuts the row with, so a focus ring in a top corner cell follows it
+ * instead of being clipped. Default the layout **Card** shell's radius.
+ */
+export const statDividedGroupCornerClasses = "[--stat-group-corner:var(--radius-card-shell)]";
+
+/**
+ * A tab cell in a `divided` row. No bar at rest: the 3px bar sits on the rule under the cell (it covers
+ * the 1px hairline) — ink when selected, the muted ink on hover and focus with the ghost fill. The focus
+ * ring is inset on a layer above the bar, so neither the card edge nor the bar hides it.
+ */
+export const statDividedTabClasses = cn(
+  "relative h-full w-full cursor-pointer text-start",
+  "after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:content-['']",
+  "focus-visible:outline-none before:pointer-events-none before:absolute before:inset-0 before:z-10 before:content-['']",
+  "focus-visible:before:ring-2 focus-visible:before:ring-inset focus-visible:before:ring-focus-ring",
+  "disabled:cursor-default disabled:opacity-50",
+);
+
+export const statDividedTabUnselectedClasses = cn(
+  "after:bg-transparent",
+  "hover:bg-linear-to-b hover:from-ghost-hover hover:to-ghost-hover hover:after:bg-muted",
+  "focus-visible:bg-linear-to-b focus-visible:from-ghost-hover focus-visible:to-ghost-hover focus-visible:after:bg-muted",
+);
+
+/**
+ * A loading `divided` tab draws no bar, selected or hovered: the row shows its rule only until the figures
+ * arrive. The tab keeps `aria-selected` (and `aria-busy`), so assistive tech still hears which one is chosen.
+ */
+export const statDividedTabLoadingClasses = "after:hidden";
+
+/**
+ * The info button in a `divided` cell (a tab's, or a plain tile's): on a touch screen the same invisible layer
+ * **IconButton** uses elsewhere (Carousel, overlay headers) brings its tap area to 44px, on the button itself, so a
+ * press on it reaches the button. The layer is round like the button, so in the row's top-end corner the card's
+ * rounded clip does not cut it. At the default inset it stays 2px inside the cell's end and 4px under its top.
+ */
+export const statDividedActionTapAreaClasses =
+  "[&>button]:relative pointer-coarse:[&>button]:after:absolute pointer-coarse:[&>button]:after:-inset-1 pointer-coarse:[&>button]:after:rounded-full pointer-coarse:[&>button]:after:content-['']";
+
+/** A tab's info action in a `divided` cell: the cell inset less the overhang (8px up, 10px toward the end). */
+export const statDividedTabActionPadClasses =
+  "pe-[calc(var(--stat-divided-inset,var(--card-media-inset,1rem))_-_10px)] pt-[calc(var(--stat-divided-inset-block,var(--stat-divided-inset,var(--card-media-inset,1rem)))_-_8px)]";
