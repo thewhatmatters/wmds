@@ -22,6 +22,7 @@ import {
   statContentClasses,
   statContentLgClasses,
   statContextClasses,
+  statContextToneClasses,
   statGroupGridClasses,
   statIconButtonSize,
   statIconTileClasses,
@@ -64,6 +65,7 @@ import {
   statUnavailableClasses,
   statValueRowClasses,
   statValueSizeClasses,
+  type StatContextTone,
   type StatGroupColumns,
   type StatGroupVariant,
   type StatSize,
@@ -72,6 +74,7 @@ import {
 } from "./statStyles";
 
 export type {
+  StatContextTone,
   StatGroupColumns,
   StatGroupVariant,
   StatSize,
@@ -79,6 +82,7 @@ export type {
   StatVariant,
 } from "./statStyles";
 export {
+  statContextTones,
   statGroupColumns,
   statGroupGridClasses,
   statGroupVariants,
@@ -123,6 +127,13 @@ export interface StatProps extends Omit<HTMLAttributes<HTMLElement>, "children" 
    * Tabular figures. Hidden while `unavailable` is set (the reason takes this line).
    */
   context?: ReactNode;
+  /**
+   * The ink of `context`: `neutral` (default, the muted caption), `success` (a change for the better) or
+   * `destructive` (a change for the worse). The same names as **Badge** `variant`. Not tied to
+   * `trend.direction`: a fall can be neutral. Colour is never the only signal; keep the sign in the text
+   * ("+38%", "−0.4 pts"), which is what a screen reader hears.
+   */
+  contextTone?: StatContextTone;
   /**
    * One tabular line under the figure — for example "3 new" or "vs last scan".
    * Hidden while `loading` or `unavailable`.
@@ -240,6 +251,7 @@ interface StatBodyProps {
   value: ReactNode;
   trend?: StatTrend;
   context?: ReactNode;
+  contextTone?: StatContextTone;
   detail?: ReactNode;
   icon?: ReactNode;
   action?: ReactNode;
@@ -266,6 +278,7 @@ function StatBody({
   value,
   trend,
   context,
+  contextTone = "neutral",
   detail,
   icon,
   action,
@@ -350,7 +363,11 @@ function StatBody({
                 {trend != null ? <StatTrendBadge trend={trend} /> : null}
                 {trend != null && context != null ? sep : null}
               </div>
-              {context != null ? <p className={statContextClasses}>{context}</p> : null}
+              {context != null ? (
+                <p className={statContextToneClasses[contextTone]} data-tone={contextTone === "neutral" ? undefined : contextTone}>
+                  {context}
+                </p>
+              ) : null}
               {detail != null ? (
                 <p
                   className={statDetailClasses}
@@ -374,6 +391,7 @@ function StatRoot({
   value,
   trend,
   context,
+  contextTone,
   detail,
   icon,
   action,
@@ -413,6 +431,7 @@ function StatRoot({
         value={value}
         trend={trend}
         context={context}
+        contextTone={contextTone}
         detail={detail}
         icon={icon}
         action={action}
@@ -482,6 +501,7 @@ function StatTab({
   value,
   trend,
   context,
+  contextTone,
   detail,
   icon,
   action,
@@ -553,6 +573,7 @@ function StatTab({
         value={value}
         trend={trend}
         context={context}
+        contextTone={contextTone}
         detail={detail}
         icon={icon}
         unavailable={unavailable}

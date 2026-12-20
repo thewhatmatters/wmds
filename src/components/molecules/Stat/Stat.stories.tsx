@@ -55,6 +55,7 @@ const meta = {
 | **On a framed surface** | \`variant="plain"\` — the figure alone, no border, fill or padding, when a **Card**, a band or a picture already frames it |
 | **Editorial row** | \`variant="ruled"\` — a hairline above each figure. Copy **Pattern — ruled figures** |
 | **Metric tabs** | **Stat.Tab** in **Stat.Group** \`value\` / \`onValueChange\` — figures that switch the chart under the row. Copy **Pattern — metric tabs** |
+| **Context tone** | \`contextTone\` \`neutral\` (default, muted) / \`success\` / \`destructive\` — the ink of the \`context\` line, by what the change means (the names of **Badge** \`variant\`). Keep the sign in the text: colour is never the only signal, and the sign is what a screen reader hears |
 | **Metric tabs in a card** | **Stat.Group** \`variant="divided"\` as the first **Card.Media** — one ruled row of cells across the card's top, the selected tab underlined on the rule, the chart below. Tabs may sit in any column. Copy **Pattern — metric tabs in a card** |
 | **Slots** | \`icon\` leading tile, \`action\` (**Button** \`size="sm"\`) trailing, \`start\` / \`end\` beside the label |
 
@@ -83,7 +84,7 @@ Stat.Group (group)
 
 Every tab has a 2px bar inside its bottom edge: the control-border colour at rest (it reads as pickable), the muted ink with the ghost fill on hover and focus, the ink when selected. Plain tiles have none. In a row with tabs, labels stop at two lines with an ellipsis (the whole label stays in the tab's name), every label in a row takes the tallest one's height so the values line up, and each info button overhangs into the tile's padding so a label gives up only 24px (the glyph and an 8px gap). Left / Right move the selection among the tabs only (plain tiles are skipped; it wraps), Home / End go to the ends; selection follows focus. A button can't sit inside a \`tab\`, so a tab's \`action\` renders after the tablist and is placed over the tile's top-end corner; the label row keeps that corner free. Focus order: the tablist, then the tabs' info buttons, then the plain tiles' info buttons, left to right.
 
-**Stat.Group** \`variant="divided"\` draws the cells itself: no gap, each cell padded to the card inset (16px in a layout **Card**, from \`--card-media-inset\`), a hairline between columns and between rows (two across below lg), a rule under the row. Leave each tile's \`variant\` out there. Tabs keep the column of their place among the children, so a plain tile can sit between two tabs (the tablist spans the row; the arrows still move between tabs only, left to right). The selected tab's 2px bar covers the rule under its cell, the full cell width; unselected tabs show no bar until hover or focus. The focus ring is inset on a layer above the bar, and in the row's top corners it follows the card's corner radius (\`--stat-group-corner\`), so the card never clips it. A loading plain tile holds the same three lines as a loading tab, so the row's skeleton lines up.
+**Stat.Group** \`variant="divided"\` draws the cells itself: no gap, each cell padded to the card inset (16px in a layout **Card**, from \`--card-media-inset\`), a hairline between columns and between rows (two across below lg), a rule under the row. Leave each tile's \`variant\` out there. Tabs keep the column of their place among the children, so a plain tile can sit between two tabs (the tablist spans the row; the arrows still move between tabs only, left to right). The selected tab's 2px bar covers the rule under its cell, the full cell width; unselected tabs show no bar until hover or focus. The focus ring is inset on a layer above the bar, and in the row's top corners it follows the card's corner radius (\`--stat-group-corner\`), so the card never clips it. A loading plain tile holds the same three lines as a loading tab, so the row's skeleton lines up. The cell inset is the knob \`--stat-divided-inset\` (default \`--card-media-inset\`); set it on the group, for example \`lg:[--stat-divided-inset:1.5rem]\`, and the hairlines, the bar, the ring and the loading lines follow the cell.
 
 \`variant\` picks the frame: \`tile\` (default, bordered tile), \`plain\` (none) or \`ruled\` (hairline above). \`id\`, \`data-*\` and \`aria-*\` pass through to the root of **Stat** and **Stat.Group**, so a page can anchor or animate a figure without a wrapper.
 
@@ -96,6 +97,7 @@ Every tab has a 2px bar inside its bottom edge: the control-border colour at res
 - **Do** keep the \`context\` line short and put a date range on its own line in \`detail\` ("+38% vs previous", then "Oct 19 to Nov 16"): at 390px a long context line wraps mid-date.
 - **Don't** make a single figure a tab: one figure with nothing to switch is a plain **Stat**.
 - **Do** use \`trend.direction\` so badge variant matches semantic up/down. \`neutral\` and \`flat\` stay muted.
+- **Do** set \`contextTone\` by what a change means, not by its direction: a fall can be \`neutral\`, a rise in cost \`destructive\`. Keep the sign ("+38%", "−0.4 pts") in the text.
 - **Do** put comparison copy on \`context\` ("vs $14,850"). \`trend.label\` is only the badge tooltip.
 - **Do** pass a Lucide glyph to \`icon\` and **Button** \`size="sm"\` to \`action\`.
 - **Do** use \`unavailable\` when the source is unwired — do not fake a zero.
@@ -544,9 +546,9 @@ export function InsightsMetricCard({ reachChart, followersChart }: InsightsMetri
             panelId="card-metric-panel"
             label="Reach"
             value="61.4K"
-            context="+38% vs previous"
+            context="+38% vs previous" contextTone="success"
           />
-          <Stat size="lg" label="Typical reach" value="11.2K" context="+9%" />
+          <Stat size="lg" label="Typical reach" value="11.2K" context="+9%" contextTone="success" />
           <Stat.Tab
             size="lg"
             tabValue="followers"
@@ -554,7 +556,7 @@ export function InsightsMetricCard({ reachChart, followersChart }: InsightsMetri
             panelId="card-metric-panel"
             label="Followers"
             value="18,412"
-            context="+612"
+            context="+612" contextTone="success"
           />
           <Stat size="lg" label="Engagement" value="6.1%" context="−0.4 pts" />
         </Stat.Group>
@@ -619,9 +621,9 @@ export const MetricTabsInCard: Story = {
                 panelId="card-metric-panel"
                 label="Reach"
                 value="61.4K"
-                context="+38% vs previous"
+                context="+38% vs previous" contextTone="success"
               />
-              <Stat size="lg" label="Typical reach" value="11.2K" context="+9%" />
+              <Stat size="lg" label="Typical reach" value="11.2K" context="+9%" contextTone="success" />
               <Stat.Tab
                 size="lg"
                 tabValue="followers"
@@ -629,7 +631,7 @@ export const MetricTabsInCard: Story = {
                 panelId="card-metric-panel"
                 label="Followers"
                 value="18,412"
-                context="+612"
+                context="+612" contextTone="success"
               />
               <Stat size="lg" label="Engagement" value="6.1%" context="−0.4 pts" />
             </Stat.Group>
@@ -658,6 +660,47 @@ export const MetricTabsInCard: Story = {
     await expect(tablist.querySelectorAll("[role='tab']")).toHaveLength(2);
     await expect(canvas.getByRole("tab", { name: "Reach, 61.4K, +38% vs previous" })).toHaveAttribute("aria-selected", "true");
     await expect(canvas.getByRole("tabpanel")).toHaveAccessibleName("Reach, 61.4K, +38% vs previous");
+  },
+};
+
+export const MetricTabsInCardWideInset: Story = {
+  name: "Reference — metric tabs in a card at a 24px inset",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`--stat-divided-inset` set to 1.5rem from lg on **Stat.Group** (`lg:[--stat-divided-inset:1.5rem]`), with `contextTone=\"success\"` on the three rises and the fall left `neutral`. The rule, dividers, bar and focus ring follow the wider cells.",
+      },
+    },
+  },
+  render: function MetricTabsInCardWideInsetRender() {
+    const [metric, setMetric] = useState("reach");
+
+    return (
+      <div className="mx-auto w-full max-w-6xl">
+        <Card variant="outlined">
+          <Card.Media>
+            <Stat.Group
+              aria-label="Insights metrics"
+              columns={4}
+              variant="divided"
+              value={metric}
+              onValueChange={setMetric}
+              className="lg:[--stat-divided-inset:1.5rem]"
+            >
+              <Stat.Tab size="lg" tabValue="reach" label="Reach" value="61.4K" context="+38% vs previous" contextTone="success" />
+              <Stat size="lg" label="Typical reach" value="11.2K" context="+9%" contextTone="success" />
+              <Stat.Tab size="lg" tabValue="followers" label="Followers" value="18,412" context="+612" contextTone="success" />
+              <Stat size="lg" label="Engagement" value="6.1%" context="−0.4 pts" />
+            </Stat.Group>
+          </Card.Media>
+          <Card.Header start={<h2 className="type-label text-fg">Reach per day</h2>} />
+          <Card.Body>
+            <StoryChartWell>Reach per day, last 30 days</StoryChartWell>
+          </Card.Body>
+        </Card>
+      </div>
+    );
   },
 };
 
@@ -708,8 +751,8 @@ export const MetricTabsInCardStates: Story = {
           <Card.Media>
             <Stat.Group aria-label="Three figures" columns={3} variant="divided">
               <Stat label="Posts" value="24" context="this month" />
-              <Stat label="Saves" value="1,802" context="+12%" />
-              <Stat label="Shares" value="311" context="+4%" />
+              <Stat label="Saves" value="1,802" context="+12%" contextTone="success" />
+              <Stat label="Shares" value="311" context="−4%" contextTone="destructive" />
             </Stat.Group>
           </Card.Media>
           <Card.Header start={<h2 className="type-label text-fg">A divided row without tabs</h2>} />

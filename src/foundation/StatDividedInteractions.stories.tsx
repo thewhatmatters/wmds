@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Card } from "../components/molecules/Card/Card";
 import { Stat } from "../components/molecules/Stat/Stat";
 
@@ -18,16 +18,32 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-function DividedCard({ loading = false, name = "Insights metrics" }: { loading?: boolean; name?: string }) {
+function DividedCard({
+  loading = false,
+  name = "Insights metrics",
+  wide = false,
+}: {
+  loading?: boolean;
+  name?: string;
+  /** `--stat-divided-inset` at 24px, at every width. */
+  wide?: boolean;
+}) {
   const [metric, setMetric] = useState("reach");
   return (
     <Card variant="outlined" as="section" aria-label={`${name} card`} data-card={name}>
       <Card.Media>
-        <Stat.Group aria-label={name} columns={4} variant="divided" value={metric} onValueChange={setMetric}>
-          <Stat.Tab size="lg" tabValue="reach" label="Reach" value="61.4K" context="+38% vs previous" loading={loading} />
-          <Stat size="lg" label="Typical reach" value="11.2K" context="+9%" loading={loading} />
-          <Stat.Tab size="lg" tabValue="followers" label="Followers" value="18,412" context="+612" loading={loading} />
-          <Stat size="lg" label="Engagement" value="6.1%" context="−0.4 pts" loading={loading} />
+        <Stat.Group
+          aria-label={name}
+          columns={4}
+          variant="divided"
+          value={metric}
+          onValueChange={setMetric}
+          className={wide ? "[--stat-divided-inset:1.5rem]" : undefined}
+        >
+          <Stat.Tab size="lg" tabValue="reach" label="Reach" value="61.4K" context="+38% vs previous" contextTone="success" loading={loading} />
+          <Stat size="lg" label="Typical reach" value="11.2K" context="+9%" contextTone="success" loading={loading} />
+          <Stat.Tab size="lg" tabValue="followers" label="Followers" value="18,412" context="+612" contextTone="success" loading={loading} />
+          <Stat size="lg" label="Engagement" value="6.1%" context="−0.4 pts" contextTone="destructive" loading={loading} />
         </Stat.Group>
       </Card.Media>
       <Card.Header start={<h2 className="type-label text-fg">Reach per day</h2>} />
@@ -125,65 +141,127 @@ export const ArrowsAcrossNonAdjacentTabs: Story = {
   },
 };
 
+const reachName = "Reach, 61.4K, +38% vs previous";
+
+/** Keyboard focus on the selected corner tab: an inset 2px ring above the bar, inside the card's rounded corner. */
+async function expectRingInsideCard(root: HTMLElement) {
+  await userEvent.tab();
+  const reach = within(root).getByRole("tab", { name: reachName });
+  expect(reach).toHaveFocus();
+  expect(reach.matches(":focus-visible")).toBe(true);
+  expect(reach).toHaveAttribute("aria-selected", "true");
+
+  const card = root.querySelector<HTMLElement>("[data-card]");
+  if (card == null) throw new Error("card missing");
+  const cardRect = card.getBoundingClientRect();
+  const tabRect = reach.getBoundingClientRect();
+  const ring = getComputedStyle(reach, "::before");
+  const after = getComputedStyle(reach, "::after");
+
+  expect(ring.boxShadow).toMatch(/0px 0px 0px 2px inset/);
+  expect(ring.position).toBe("absolute");
+  expect(Number.parseInt(ring.zIndex, 10)).toBeGreaterThan(Number.parseInt(after.zIndex, 10) || 0);
+  expect(px(ring.top)).toBe(0);
+  expect(px(ring.left)).toBe(0);
+
+  // The tab sits in the card's top-start corner, inside the card's box (nothing outside to clip).
+  expect(Math.abs(tabRect.top - cardRect.top)).toBeLessThanOrEqual(1);
+  expect(Math.abs(tabRect.left - cardRect.left)).toBeLessThanOrEqual(1);
+  expect(tabRect.right).toBeLessThanOrEqual(cardRect.right);
+  // In that corner the ring follows the card's radius, so the card's rounded clip never cuts it.
+  const cardRadius = px(getComputedStyle(card).borderTopLeftRadius);
+  expect(cardRadius).toBeGreaterThan(0);
+  expect(px(ring.borderTopLeftRadius)).toBeGreaterThanOrEqual(cardRadius);
+  // Inner corners stay square.
+  expect(px(ring.borderBottomLeftRadius)).toBe(0);
+  expect(px(ring.borderBottomRightRadius)).toBe(0);
+}
+
+/** The selected bar covers the rule under its cell, full cell width; an unselected tab has no bar at rest. */
+function expectBarOnRule(root: HTMLElement) {
+  const view = within(root);
+  const group = view.getByRole("group");
+  const reach = view.getByRole("tab", { name: reachName });
+  const followers = view.getByRole("tab", { name: "Followers, 18,412, +612" });
+
+  const bar = barRect(reach);
+  const rule = ruleUnder(reach, group);
+  expect(bar.color).not.toBe(transparent);
+  expect(bar.bottom - bar.top).toBe(2);
+  // The bar's bottom edge is the rule's bottom edge: the 1px rule is under the bar.
+  expect(Math.abs(bar.bottom - rule.bottom)).toBeLessThanOrEqual(0.5);
+  expect(bar.top).toBeLessThanOrEqual(rule.top);
+  // Full cell width (between the dividers).
+  const { rect, border } = box(reach);
+  expect(bar.left).toBe(rect.left + border.left);
+  expect(bar.right).toBe(rect.right - border.right);
+
+  expect(barRect(followers).color).toBe(transparent);
+}
+
+/** Every cell's padding, and the text's offset from the cell's start edge (inside any divider). */
+function expectInset(root: HTMLElement, inset: number) {
+  for (const cell of root.querySelectorAll<HTMLElement>("[role='tab'], article")) {
+    const style = getComputedStyle(cell);
+    expect(px(style.paddingTop)).toBe(inset);
+    expect(px(style.paddingInlineStart)).toBe(inset);
+    expect(px(style.paddingInlineEnd)).toBe(inset);
+    expect(px(style.paddingBottom)).toBe(inset);
+  }
+}
+
+/** Loading row against the loaded row: same heights, and the placeholders at the same offsets in every cell. */
+function expectLoadingAligned(loading: HTMLElement, loaded: HTMLElement, inset: number) {
+  expect(loading.querySelectorAll("[aria-busy='true']")).toHaveLength(4);
+  const cells = (group: HTMLElement) =>
+    [...group.querySelectorAll<HTMLElement>("[role='tab'], article")].sort((a, b) => {
+      const ra = a.getBoundingClientRect();
+      const rb = b.getBoundingClientRect();
+      return ra.top - rb.top || ra.left - rb.left;
+    });
+  const loadingCells = cells(loading);
+  const loadedCells = cells(loaded);
+  expect(loadingCells).toHaveLength(4);
+
+  expect(Math.abs(loading.getBoundingClientRect().height - loaded.getBoundingClientRect().height)).toBeLessThanOrEqual(1);
+  loadingCells.forEach((cell, index) => {
+    const target = loadedCells[index];
+    if (target == null) throw new Error("cell missing");
+    expect(Math.abs(cell.getBoundingClientRect().height - target.getBoundingClientRect().height)).toBeLessThanOrEqual(1);
+  });
+
+  // Each cell's three bars (label, value, the line under it) sit at the same offsets, inset like the text.
+  const bars = (cell: HTMLElement) => {
+    const origin = cell.getBoundingClientRect();
+    const start = px(getComputedStyle(cell).borderInlineStartWidth);
+    return [...cell.querySelectorAll<HTMLElement>(":has(> [data-skeleton-shimmer])")].map((el) => {
+      const rect = el.getBoundingClientRect();
+      return [Math.round(rect.top - origin.top), Math.round(rect.left - origin.left - start)];
+    });
+  };
+  const offsets = loadingCells.map(bars);
+  expect(offsets[0]?.length).toBe(3);
+  for (const offset of offsets) expect(offset).toEqual(offsets[0]);
+  for (const [top, left] of offsets[0] ?? []) {
+    expect(left).toBe(inset);
+    expect(top).toBeGreaterThanOrEqual(inset);
+  }
+}
+
 export const FocusRingInsideCard: Story = {
   name: "the focus ring on the selected corner tab is inset, above the bar and inside the card's rounded corner",
   render: () => <DividedCard />,
-  play: async ({ canvas, canvasElement }) => {
-    await userEvent.tab();
-    const reach = canvas.getByRole("tab", { name: "Reach, 61.4K, +38% vs previous" });
-    await expect(reach).toHaveFocus();
-    await expect(reach.matches(":focus-visible")).toBe(true);
-    await expect(reach).toHaveAttribute("aria-selected", "true");
-
-    const card = canvasElement.querySelector<HTMLElement>("[data-card]");
-    if (card == null) throw new Error("card missing");
-    const cardRect = card.getBoundingClientRect();
-    const tabRect = reach.getBoundingClientRect();
-    const ring = getComputedStyle(reach, "::before");
-    const after = getComputedStyle(reach, "::after");
-
-    // Inset 2px ring on a layer that covers the tab and sits above the bar.
-    await expect(ring.boxShadow).toMatch(/0px 0px 0px 2px inset/);
-    await expect(ring.position).toBe("absolute");
-    await expect(Number.parseInt(ring.zIndex, 10)).toBeGreaterThan(Number.parseInt(after.zIndex, 10) || 0);
-    await expect(px(ring.top)).toBe(0);
-    await expect(px(ring.left)).toBe(0);
-
-    // The tab sits in the card's top-start corner, inside the card's box (nothing outside to clip).
-    await expect(Math.abs(tabRect.top - cardRect.top)).toBeLessThanOrEqual(1);
-    await expect(Math.abs(tabRect.left - cardRect.left)).toBeLessThanOrEqual(1);
-    await expect(tabRect.right).toBeLessThanOrEqual(cardRect.right);
-    // In that corner the ring follows the card's radius, so the card's rounded clip never cuts it.
-    const cardRadius = px(getComputedStyle(card).borderTopLeftRadius);
-    await expect(cardRadius).toBeGreaterThan(0);
-    await expect(px(ring.borderTopLeftRadius)).toBeGreaterThanOrEqual(cardRadius);
-    // Inner corners stay square.
-    await expect(px(ring.borderBottomLeftRadius)).toBe(0);
-    await expect(px(ring.borderBottomRightRadius)).toBe(0);
+  play: async ({ canvasElement }) => {
+    await expectRingInsideCard(canvasElement);
   },
 };
 
 export const SelectedBarOnRule: Story = {
   name: "the selected bar covers the rule under its cell, full cell width; unselected tabs have no bar at rest",
   render: () => <DividedCard />,
-  play: async ({ canvas }) => {
-    const group = canvas.getByRole("group", { name: "Insights metrics" });
-    const reach = canvas.getByRole("tab", { name: "Reach, 61.4K, +38% vs previous" });
-    const followers = canvas.getByRole("tab", { name: "Followers, 18,412, +612" });
-
-    const bar = barRect(reach);
-    const rule = ruleUnder(reach, group);
-    await expect(bar.color).not.toBe(transparent);
-    await expect(bar.bottom - bar.top).toBe(2);
-    // The bar's bottom edge is the rule's bottom edge: the 1px rule is under the bar.
-    await expect(Math.abs(bar.bottom - rule.bottom)).toBeLessThanOrEqual(0.5);
-    await expect(bar.top).toBeLessThanOrEqual(rule.top);
-    // Full cell width (between the dividers).
-    const { rect, border } = box(reach);
-    await expect(bar.left).toBe(rect.left + border.left);
-    await expect(bar.right).toBe(rect.right - border.right);
-
-    await expect(barRect(followers).color).toBe(transparent);
+  play: async ({ canvasElement }) => {
+    expectInset(canvasElement, 16);
+    expectBarOnRule(canvasElement);
   },
 };
 
@@ -196,34 +274,124 @@ export const LoadingRowAligned: Story = {
     </div>
   ),
   play: async ({ canvas }) => {
-    const loading = canvas.getByRole("group", { name: "Loading metrics" });
-    const loaded = canvas.getByRole("group", { name: "Loaded metrics" });
-    await expect(loading.querySelectorAll("[aria-busy='true']")).toHaveLength(4);
+    expectLoadingAligned(
+      canvas.getByRole("group", { name: "Loading metrics" }),
+      canvas.getByRole("group", { name: "Loaded metrics" }),
+      16,
+    );
+  },
+};
 
-    // The same cells, in the same order: the row's tabs (in the tablist) and plain tiles, by position.
-    const cells = (group: HTMLElement) =>
-      [...group.querySelectorAll<HTMLElement>("[role='tab'], article")].sort((a, b) => {
-        const ra = a.getBoundingClientRect();
-        const rb = b.getBoundingClientRect();
-        return ra.top - rb.top || ra.left - rb.left;
-      });
-    const loadingCells = cells(loading);
-    const loadedCells = cells(loaded);
-    await expect(loadingCells).toHaveLength(4);
+export const WideInset: Story = {
+  name: "--stat-divided-inset at 24px: cells padded 24px, bar full width on the rule, ring inside the card",
+  render: () => <DividedCard wide />,
+  play: async ({ canvasElement }) => {
+    expectInset(canvasElement, 24);
+    expectBarOnRule(canvasElement);
+    await expectRingInsideCard(canvasElement);
+  },
+};
 
-    // No jump: the loading row and each cell are the loaded row's height.
-    await expect(Math.abs(loading.getBoundingClientRect().height - loaded.getBoundingClientRect().height)).toBeLessThanOrEqual(1);
-    loadingCells.forEach((cell, index) => {
-      const target = loadedCells[index];
-      if (target == null) throw new Error("cell missing");
-      expect(Math.abs(cell.getBoundingClientRect().height - target.getBoundingClientRect().height)).toBeLessThanOrEqual(1);
-    });
+export const WideInsetLoading: Story = {
+  name: "--stat-divided-inset at 24px: the loading placeholders follow the inset and the loaded height",
+  render: () => (
+    <div className="flex flex-col gap-8">
+      <DividedCard wide loading name="Loading metrics" />
+      <DividedCard wide name="Loaded metrics" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    expectLoadingAligned(
+      canvas.getByRole("group", { name: "Loading metrics" }),
+      canvas.getByRole("group", { name: "Loaded metrics" }),
+      24,
+    );
+  },
+};
 
-    // Placeholders line up across the row: each cell's three bars (label, value, the line under it) sit at the same offsets.
-    const bars = (cell: HTMLElement) =>
-      [...cell.querySelectorAll<HTMLElement>(":has(> [data-skeleton-shimmer])")].map((el) => Math.round(el.getBoundingClientRect().top - cell.getBoundingClientRect().top));
-    const offsets = loadingCells.map(bars);
-    await expect(offsets[0]?.length).toBe(3);
-    for (const offset of offsets) await expect(offset).toEqual(offsets[0]);
+/** sRGB channels and alpha of a computed colour (`rgb()`, `rgba()` or `color(srgb …)`). */
+function parseColor(value: string): [number, number, number, number] {
+  const srgb = /color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)/.exec(value);
+  if (srgb) return [Number(srgb[1]) * 255, Number(srgb[2]) * 255, Number(srgb[3]) * 255, srgb[4] ? Number(srgb[4]) : 1];
+  const rgb = /rgba?\(([\d.]+),? ([\d.]+),? ([\d.]+)(?:,? \/? ?([\d.]+))?\)/.exec(value);
+  if (rgb) return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3]), rgb[4] ? Number(rgb[4]) : 1];
+  throw new Error(`unparsed colour ${value}`);
+}
+
+function over(top: [number, number, number, number], under: [number, number, number, number]): [number, number, number, number] {
+  const a = top[3];
+  return [top[0] * a + under[0] * (1 - a), top[1] * a + under[1] * (1 - a), top[2] * a + under[2] * (1 - a), 1];
+}
+
+function luminance([r, g, b]: [number, number, number, number]) {
+  const lin = (c: number) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+function contrast(a: [number, number, number, number], b: [number, number, number, number]) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** Contrast of each toned context line against what is under it at rest: the card surface, and the cell's own fill if any. */
+function toneContrasts(root: HTMLElement) {
+  const card = root.querySelector<HTMLElement>("[data-card]");
+  if (card == null) throw new Error("card missing");
+  const surface = parseColor(getComputedStyle(card).backgroundColor);
+  return [...root.querySelectorAll<HTMLElement>("p[data-tone]")].map((line) => {
+    const cell = line.closest<HTMLElement>("[role='tab'], article");
+    if (cell == null) throw new Error("cell missing");
+    const fills = [...getComputedStyle(cell).backgroundImage.matchAll(/(rgba?\([^)]*\)|color\(srgb[^)]*\))/g)].map((m) =>
+      parseColor(m[1] ?? ""),
+    );
+    const ground = fills.length > 0 ? over(fills[0] as [number, number, number, number], surface) : surface;
+    return { tone: line.dataset.tone, text: line.textContent, ratio: contrast(parseColor(getComputedStyle(line).color), ground) };
+  });
+}
+
+function ToneCards() {
+  return (
+    <div className="flex flex-col gap-8">
+      <div data-theme-probe="light">
+        <DividedCard name="Light metrics" />
+      </div>
+      <div data-theme="dark" data-theme-probe="dark" className="bg-body p-4">
+        <DividedCard name="Dark metrics" />
+      </div>
+    </div>
+  );
+}
+
+export const ContextToneContrast: Story = {
+  name: "contextTone success and destructive keep 4.5:1 at rest, selected and under the hover fill, light and dark",
+  render: () => <ToneCards />,
+  play: async ({ canvasElement }) => {
+    for (const theme of ["light", "dark"]) {
+      const root = canvasElement.querySelector<HTMLElement>(`[data-theme-probe='${theme}']`);
+      if (root == null) throw new Error("theme probe missing");
+      // Rest (the Reach tab is selected; selection adds no fill).
+      const rest = toneContrasts(root);
+      expect(rest.map((r) => r.tone).sort()).toEqual(["destructive", "success", "success", "success"]);
+      for (const r of rest) expect(r.ratio, `${theme} rest ${r.text}`).toBeGreaterThanOrEqual(4.5);
+      // Hover and focus on an unselected tab lay the ghost fill (`--color-ghost-hover`) over the surface under its
+      // context line. A probe resolves the token in this theme (script events don't apply :hover).
+      const card = root.querySelector<HTMLElement>("[data-card]");
+      if (card == null) throw new Error("card missing");
+      const probe = document.createElement("span");
+      probe.style.backgroundColor = "var(--color-ghost-hover)";
+      card.append(probe);
+      const fill = parseColor(getComputedStyle(probe).backgroundColor);
+      probe.remove();
+      const ground = over(fill, parseColor(getComputedStyle(card).backgroundColor));
+      for (const line of root.querySelectorAll<HTMLElement>("p[data-tone]")) {
+        const ratio = contrast(parseColor(getComputedStyle(line).color), ground);
+        expect(ratio, `${theme} hover ${line.textContent}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    // The tone is not the only signal: the sign stays in the text and in the tab's name.
+    expect(within(canvasElement).getAllByRole("tab", { name: reachName })).toHaveLength(2);
   },
 };

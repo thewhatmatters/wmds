@@ -34,9 +34,9 @@ export function InsightsMetricCard({ reachChart, followersChart }: InsightsMetri
             panelId="card-metric-panel"
             label="Reach"
             value="61.4K"
-            context="+38% vs previous"
+            context="+38% vs previous" contextTone="success"
           />
-          <Stat size="lg" label="Typical reach" value="11.2K" context="+9%" />
+          <Stat size="lg" label="Typical reach" value="11.2K" context="+9%" contextTone="success" />
           <Stat.Tab
             size="lg"
             tabValue="followers"
@@ -44,7 +44,7 @@ export function InsightsMetricCard({ reachChart, followersChart }: InsightsMetri
             panelId="card-metric-panel"
             label="Followers"
             value="18,412"
-            context="+612"
+            context="+612" contextTone="success"
           />
           <Stat size="lg" label="Engagement" value="6.1%" context="−0.4 pts" />
         </Stat.Group>

@@ -89,6 +89,22 @@ export const statValueSizeClasses: Record<StatSize, string> = {
 /** Visible secondary line — "vs $14,850", "of $1M goal". Figures stay tabular. */
 export const statContextClasses = `${typographyClass("caption")} tabular-nums`;
 
+/** Same names as **Badge** `variant` and **Status** `tone`: what a change means, not which way it went. */
+export const statContextTones = ["neutral", "success", "destructive"] as const;
+
+export type StatContextTone = (typeof statContextTones)[number];
+
+/**
+ * The context line's ink. `neutral` is the muted caption (unchanged). `success` and `destructive` are the
+ * semantic text inks (at least 4.5:1 on the surface, and under the hover fill, in light and dark). Colour is
+ * never the only signal: the sign in the text ("+38%", "−0.4 pts") carries the meaning.
+ */
+export const statContextToneClasses: Record<StatContextTone, string> = {
+  neutral: statContextClasses,
+  success: "type-supporting tabular-nums text-success",
+  destructive: "type-supporting tabular-nums text-destructive",
+};
+
 /** One line under the figure — "3 new" or "vs last scan". Figures stay tabular. */
 export const statDetailClasses = `${typographyClass("caption")} tabular-nums text-muted`;
 
@@ -234,9 +250,13 @@ export const statDividedTabListClasses = cn(
   "[grid-column:1/-1] [grid-row:1/span_var(--stat-rows)] lg:[grid-row:1/span_var(--stat-rows-lg)]",
 );
 
-/** `divided`: a cell at its place (`--stat-cell-*`), padded to the card inset (16px in a layout **Card**). */
+/**
+ * `divided`: a cell at its place (`--stat-cell-*`), padded by `--stat-divided-inset` — default the card inset
+ * (`--card-media-inset`, 16px in a layout **Card**). Set the knob on the group (`lg:[--stat-divided-inset:1.5rem]`)
+ * for a wider inset; the hairlines, the bar, the focus ring and the loading lines follow the cell.
+ */
 export const statDividedCellClasses = cn(
-  "border-border p-[var(--card-media-inset,1rem)]",
+  "border-border p-[var(--stat-divided-inset,var(--card-media-inset,1rem))]",
   "[grid-column:var(--stat-cell-col)] [grid-row:var(--stat-cell-row)]",
   "lg:[grid-column:var(--stat-cell-col-lg)] lg:[grid-row:var(--stat-cell-row-lg)]",
 );
@@ -305,4 +325,4 @@ export const statDividedTabUnselectedClasses = cn(
 
 /** A tab's info action in a `divided` cell: the cell inset less the overhang (8px up, 10px toward the end). */
 export const statDividedTabActionPadClasses =
-  "pe-[calc(var(--card-media-inset,1rem)_-_10px)] pt-[calc(var(--card-media-inset,1rem)_-_8px)]";
+  "pe-[calc(var(--stat-divided-inset,var(--card-media-inset,1rem))_-_10px)] pt-[calc(var(--stat-divided-inset,var(--card-media-inset,1rem))_-_8px)]";
