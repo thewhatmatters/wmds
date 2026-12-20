@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.6.4 · Pattern — hero stat
+// @thewhatmatters/wmds@0.6.5 · Pattern — hero stat
 // Storybook: Components/Stat → Pattern — hero stat (?path=/story/components-stat--hero-stat)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
