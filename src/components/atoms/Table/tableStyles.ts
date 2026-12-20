@@ -35,7 +35,8 @@ export const tableFooterClasses = "border-t border-border-emphasized [&>tr]:bord
 
 export const tableRowClasses = "border-b border-border transition-colors";
 
-export const tableHeadClasses = `h-11 px-3 text-start align-middle font-normal whitespace-nowrap ${typographyClass("ui-label")}`;
+/** No text alignment here: `tableAlignClasses[align]` sets it (default `start`), so a head's `align` always wins. */
+export const tableHeadClasses = `h-11 px-3 align-middle font-normal whitespace-nowrap ${typographyClass("ui-label")}`;
 
 export const tableCellClasses = "px-3 py-3 align-middle";
 
