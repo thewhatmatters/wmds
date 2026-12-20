@@ -619,6 +619,7 @@ export {
   statVariants,
   type StatContextTone,
   type StatGroupColumns,
+  type StatGroupLoadingLines,
   type StatGroupProps,
   type StatGroupVariant,
   type StatLayoutClassName,

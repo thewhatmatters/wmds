@@ -50,7 +50,6 @@ import {
   statLabelEndClasses,
   statLabelRowClasses,
   statLabelStartClasses,
-  statLabelTextClasses,
   statLabelTrailClasses,
   statDetailClasses,
   statDividedActionTapAreaClasses,
@@ -58,9 +57,13 @@ import {
   statDividedCellClasses,
   statDividedGroupCornerClasses,
   statDividedLabelClasses,
+  statDividedLoadingLabelBarClasses,
+  statDividedLoadingSecondLineClasses,
+  statLabelClassesFor,
   statDividedTabActionPadClasses,
   statDividedTabClasses,
   statDividedTabListClasses,
+  statDividedTabLoadingClasses,
   statDividedTabUnselectedClasses,
   statGroupDividedGridClasses,
   statTrendBadgeVariant,
@@ -141,6 +144,12 @@ export interface StatProps extends Omit<HTMLAttributes<HTMLElement>, "children" 
    * Hidden while `loading` or `unavailable`.
    */
   detail?: ReactNode;
+  /**
+   * In a `divided` **Stat.Group**: this cell's lines under the figure while loading, in place of the group's
+   * `loadingLines` — for the one tile whose line wraps. Cells in a visual row share the tallest height, so one
+   * tile per row is enough.
+   */
+  loadingLines?: StatGroupLoadingLines;
   /** Leading tile — pass a Lucide glyph. Composed with **ButtonIcon**. */
   icon?: ReactNode;
   /** Label-row action — pass **Button** `size="sm"` (e.g. View details). */
@@ -194,7 +203,26 @@ export interface StatGroupProps extends Omit<HTMLAttributes<HTMLDivElement>, "ch
    * same three lines as a loading tab.
    */
   variant?: StatGroupVariant;
+  /**
+   * `divided` rows: how many lines under the figure each loading cell holds — `1` (default) or `2`, or per width
+   * (`{ base: 2, lg: 1 }`: two below lg, one from lg). Set it to the most lines the loaded row's line under the figure
+   * takes at that width (a context that wraps), so the loading row is the loaded row's height and Refresh does not
+   * move the page. Cells in a visual row always share the tallest one's height.
+   */
+  loadingLines?: StatGroupLoadingLines;
   className?: StatLayoutClassName;
+}
+
+/** Lines under the figure a loading `divided` cell holds: one number, or per width (`base` below lg, `lg` from lg). */
+export type StatGroupLoadingLines = 1 | 2 | { base?: 1 | 2; lg?: 1 | 2 };
+
+/** The custom properties a `divided` cell's second loading line reads (`statDividedLoadingSecondLineClasses`). */
+function statLoadingLineVars(loadingLines: StatGroupLoadingLines): CSSProperties {
+  const lines = typeof loadingLines === "number" ? { base: loadingLines, lg: loadingLines } : loadingLines;
+  return {
+    "--stat-line-2": (lines.base ?? 1) === 2 ? "flex" : "none",
+    "--stat-line-2-lg": (lines.lg ?? lines.base ?? 1) === 2 ? "flex" : "none",
+  } as CSSProperties;
 }
 
 function StatTrendBadge({ trend }: { trend: StatTrend }) {
@@ -213,12 +241,44 @@ function StatLoadingContent({
   size,
   index = 0,
   lines = false,
+  cell,
 }: {
   size: StatSize;
   index?: number;
   /** Tab tiles: each bar sits in the line box its text takes once loaded, plus the line under the figure. */
   lines?: boolean;
+  /** A `divided` cell: its label (laid out invisibly) and whether it keeps room for an info button. */
+  cell?: { label: string; reserve: boolean };
 }) {
+  if (cell != null) {
+    const line = statDetailClasses;
+    return (
+      <>
+        <div className={cn(statGroupedLabelRowClasses, cell.reserve && statTabLabelRowReserveClasses)} data-stat-label-row>
+          <span className={cn(statLabelClassesFor(size), statGroupedLabelClasses, statDividedLabelClasses, "relative")}>
+            <span className="invisible">{cell.label}</span>
+            <span className={statDividedLoadingLabelBarClasses}>
+              <Skeleton width="45%" height="0.75em" radius="inner" index={index} />
+            </span>
+          </span>
+        </div>
+        <div className={cn(statValueSizeClasses[size], statLoadingLineClasses)}>
+          <Skeleton width="70%" height="0.8em" radius="inner" index={index + 1} />
+        </div>
+        <div className="flex flex-col">
+          <div className={cn(line, statLoadingLineClasses)}>
+            <Skeleton width="40%" height="0.75em" radius="inner" index={index + 2} />
+          </div>
+          {/* The wrapper owns `display` (the line itself is `flex`), from `loadingLines` on the group. */}
+          <div className={statDividedLoadingSecondLineClasses}>
+            <div className={cn(line, statLoadingLineClasses)}>
+              <Skeleton width="25%" height="0.75em" radius="inner" index={index + 3} />
+            </div>
+          </div>
+        </div>
+      </>
+    );
+  }
   const label = (
     <Skeleton width="45%" height={statLoadingLabelHeights[size]} radius="inner" index={index} />
   );
@@ -263,7 +323,7 @@ interface StatBodyProps {
   size: StatSize;
   loading: boolean;
   /** Tab tiles: commas between the parts of the name, and the room the action takes outside the tab. */
-  tab?: { detailId: string; reserveAction: boolean };
+  tab?: { detailId: string; reserveAction: boolean; hasAction: boolean };
   /** In a **Stat.Group** row with tabs: top-aligned label row, two-line labels, the overhanging action. */
   grouped?: boolean;
   /** A cell of a `divided` **Stat.Group**. */
@@ -315,7 +375,11 @@ function StatBody({
             skeletonShown ? "opacity-100" : "opacity-0",
           )}
         >
-          <StatLoadingContent size={size} lines={loadingLines} />
+          <StatLoadingContent
+            size={size}
+            lines={loadingLines}
+            cell={cell ? { label, reserve: tab != null ? tab.hasAction : action != null } : undefined}
+          />
         </div>
       ) : (
         <>
@@ -334,7 +398,7 @@ function StatBody({
             {start != null ? <div className={statLabelStartClasses}>{start}</div> : null}
             <span
               className={cn(
-                large(size) ? statLabelLgClasses : cn(statLabelClasses, statLabelTextClasses),
+                statLabelClassesFor(size),
                 grouped && statGroupedLabelClasses,
                 cell && statDividedLabelClasses,
               )}
@@ -410,6 +474,7 @@ function StatRoot({
   size = "sm",
   variant = "tile",
   loading = false,
+  loadingLines,
   className,
   style,
   "aria-label": ariaLabel,
@@ -425,7 +490,7 @@ function StatRoot({
   return (
     <article
       {...props}
-      style={cell != null ? { ...cell.style, ...style } : style}
+      style={cell != null ? { ...cell.style, ...(loadingLines != null && statLoadingLineVars(loadingLines)), ...style } : style}
       className={
         cell != null
           ? cn(statShellClasses, statShellSizeClasses.plain[size], statDividedCellClasses, cell.className, className)
@@ -520,6 +585,7 @@ function StatTab({
   size = "sm",
   variant = "tile",
   loading = false,
+  loadingLines,
   disabled,
   className,
   style,
@@ -549,7 +615,7 @@ function StatTab({
       aria-label={loading ? label : undefined}
       tabIndex={selected ? 0 : -1}
       disabled={disabled}
-      style={cell != null ? { ...cell.style, ...style } : style}
+      style={cell != null ? { ...cell.style, ...(loadingLines != null && statLoadingLineVars(loadingLines)), ...style } : style}
       className={
         cell != null
           ? cn(
@@ -560,6 +626,7 @@ function StatTab({
               statDividedTabClasses,
               cell.ringClassName,
               selected ? statTabSelectedClasses : statDividedTabUnselectedClasses,
+              loading && statDividedTabLoadingClasses,
               className,
             )
           : cn(
@@ -590,8 +657,9 @@ function StatTab({
         end={end}
         size={size}
         loading={loading}
-        tab={{ detailId, reserveAction: action != null && !loading }}
+        tab={{ detailId, reserveAction: action != null && !loading, hasAction: action != null }}
         grouped
+        cell={cell != null}
       />
     </button>
   );
@@ -623,6 +691,7 @@ function StatGroup({
   onValueChange,
   aligned = false,
   variant = "grid",
+  loadingLines = 1,
   className,
   style,
   ...props
@@ -675,6 +744,8 @@ function StatGroup({
   }, [value]);
 
   const divided = variant === "divided";
+  // `divided`: the second loading line under the figure, shown per width (see `loadingLines`).
+  const dividedStyle = { ...statLoadingLineVars(loadingLines), ...style };
   /** `divided`: each child gets the cell of its place among the children, tabs and plain tiles alike. */
   const cellAt = (index: number): StatCell => {
     const { base, lg, className: cellClassName, ringClassName } = statDividedCell(index, items.length, columns);
@@ -704,7 +775,7 @@ function StatGroup({
         <div
           {...props}
           ref={groupRef}
-          style={style}
+          style={dividedStyle}
           className={cn(statGroupDividedGridClasses(columns), statDividedGroupCornerClasses, className)}
           role={ariaLabel != null ? "group" : undefined}
           aria-label={ariaLabel}
@@ -788,7 +859,7 @@ function StatGroup({
         <div
           {...props}
           ref={groupRef}
-          style={style}
+          style={dividedStyle}
           className={cn(statGroupDividedGridClasses(columns), statDividedGroupCornerClasses, className)}
           role={ariaLabel != null ? "group" : undefined}
           aria-label={ariaLabel}

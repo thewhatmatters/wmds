@@ -5,7 +5,7 @@ import type { ButtonSize } from "../../atoms/Button/buttonStyles";
 
 /**
  * `sm` insights rows, `md` a KPI above charts, `lg` the hero figure (`type-display-3`, 24px → 35px), `xl` a
- * header figure (the display face, 28px on phones → 40px from 1280px; the `lg` label and layout).
+ * header figure (the display face, 28px on phones → 36px from 1280px; the `lg` label, line and layout).
  */
 export const statSizes = ["sm", "md", "lg", "xl"] as const;
 
@@ -90,9 +90,14 @@ export const statValueSizeClasses: Record<StatSize, string> = {
   sm: `${typographyClass("section-heading")} tabular-nums tracking-tight text-fg`,
   md: `${typographyClass("page-heading")} tabular-nums tracking-tight text-fg`,
   lg: "type-display-3 tabular-nums tracking-tight text-fg",
-  // The display-3 step with its size token set on the figure: 28px at 390, 40px from 1280.
-  xl: "type-display-3 tabular-nums tracking-tight text-fg [--text-display-3-size:clamp(1.75rem,calc(1.42rem_+_1.35vw),2.5rem)]",
+  // The display-3 step with its size token set on the figure: 28px up to 390, 36px from 1280.
+  xl: "type-display-3 tabular-nums tracking-tight text-fg [--text-display-3-size:clamp(1.75rem,calc(1.53rem_+_0.9vw),2.25rem)]",
 };
+
+/** The label of a size: sentence case (14px `type-label`) for `lg` and `xl`, the overline below. */
+export function statLabelClassesFor(size: StatSize): string {
+  return size === "lg" || size === "xl" ? statLabelLgClasses : cn(statLabelClasses, statLabelTextClasses);
+}
 
 /** Visible secondary line — "vs $14,850", "of $1M goal". Figures stay tabular. */
 export const statContextClasses = `${typographyClass("caption")} tabular-nums`;
@@ -115,6 +120,20 @@ export const statContextToneClasses: Record<StatContextTone, string> = {
 
 /** One line under the figure — "3 new" or "vs last scan". Figures stay tabular. */
 export const statDetailClasses = `${typographyClass("caption")} tabular-nums text-muted`;
+
+/**
+ * Loading in a `divided` cell: the label's own text, invisible, holds the label's lines (so a label that wraps when
+ * loaded wraps the same while loading) with the bar over its first line; each bar is sized in `em` inside the line box
+ * of the text it stands for, so the box is that text's line height whatever the face or size.
+ */
+export const statDividedLoadingLabelBarClasses = "absolute inset-x-0 top-0 flex h-[1lh] items-center";
+
+/**
+ * The second line under the figure while loading, shown when **Stat.Group** `loadingLines` is 2 at that width
+ * (`--stat-line-2` below lg, `--stat-line-2-lg` from lg).
+ */
+export const statDividedLoadingSecondLineClasses =
+  "[display:var(--stat-line-2,none)] lg:[display:var(--stat-line-2-lg,var(--stat-line-2,none))]";
 
 /** Stand-in figure when the source is not wired. */
 export const statUnavailableClasses = "type-body text-muted";
@@ -338,6 +357,12 @@ export const statDividedTabUnselectedClasses = cn(
   "hover:bg-linear-to-b hover:from-ghost-hover hover:to-ghost-hover hover:after:bg-muted",
   "focus-visible:bg-linear-to-b focus-visible:from-ghost-hover focus-visible:to-ghost-hover focus-visible:after:bg-muted",
 );
+
+/**
+ * A loading `divided` tab draws no bar, selected or hovered: the row shows its rule only until the figures
+ * arrive. The tab keeps `aria-selected` (and `aria-busy`), so assistive tech still hears which one is chosen.
+ */
+export const statDividedTabLoadingClasses = "after:hidden";
 
 /**
  * The info button in a `divided` cell (a tab's, or a plain tile's): on a touch screen the same invisible layer

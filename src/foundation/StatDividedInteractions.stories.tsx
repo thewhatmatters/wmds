@@ -28,11 +28,17 @@ function DividedCard({
   loading = false,
   name = "Insights metrics",
   wide = false,
+  wraps = false,
 }: {
   loading?: boolean;
   name?: string;
   /** `--stat-divided-inset` at 24px, at every width. */
   wide?: boolean;
+  /**
+   * Context lines that wrap to two lines below lg, the loading row told so with `loadingLines`: `tile` — Daily
+   * reach only, on its tile; `group` — Daily reach and Followers (both 2×2 rows), on the group.
+   */
+  wraps?: false | "tile" | "group";
 }) {
   const [metric, setMetric] = useState("reach");
   return (
@@ -45,10 +51,11 @@ function DividedCard({
           value={metric}
           onValueChange={setMetric}
           className={wide ? "[--stat-divided-inset:1.5rem]" : undefined}
+          loadingLines={wraps === "group" ? { base: 2, lg: 1 } : undefined}
         >
-          <Stat.Tab size="xl" tabValue="reach" label="Daily reach" value="61.4K" context="+38% vs previous" contextTone="success" action={info("daily reach")} loading={loading} />
+          <Stat.Tab size="xl" tabValue="reach" label="Daily reach" value="61.4K" context={wraps ? "+38% vs the previous 30 days" : "+38% vs previous"} contextTone="success" loadingLines={wraps === "tile" ? { base: 2, lg: 1 } : undefined} action={info("daily reach")} loading={loading} />
           <Stat size="xl" label="Typical reach" value="11.2K" context="+9%" contextTone="success" action={info("typical reach")} loading={loading} />
-          <Stat.Tab size="xl" tabValue="followers" label="Followers" value="18,412" context="+612" contextTone="success" action={info("followers")} loading={loading} />
+          <Stat.Tab size="xl" tabValue="followers" label="Followers" value="18,412" context={wraps === "group" ? "+612 since the 1st of the month" : "+612"} contextTone="success" action={info("followers")} loading={loading} />
           <Stat size="xl" label="Engagement" value="6.1%" context="−0.4 pts" contextTone="destructive" action={info("engagement")} loading={loading} />
         </Stat.Group>
       </Card.Media>
@@ -229,6 +236,14 @@ function expectInset(root: HTMLElement, inset: number) {
 /** Loading row against the loaded row: same heights, and the placeholders at the same offsets in every cell. */
 function expectLoadingAligned(loading: HTMLElement, loaded: HTMLElement, inset: number) {
   expect(loading.querySelectorAll("[aria-busy='true']")).toHaveLength(4);
+  // No bar on a loading tab, selected or not; the selection stays exposed (`aria-selected`, `aria-busy`).
+  const loadingTabs = [...loading.querySelectorAll<HTMLElement>("[role='tab']")];
+  expect(loadingTabs.filter((tab) => tab.getAttribute("aria-selected") === "true")).toHaveLength(1);
+  for (const tab of loadingTabs) {
+    expect(tab.getAttribute("aria-busy")).toBe("true");
+    expect(getComputedStyle(tab, "::after").display).toBe("none");
+  }
+  expect(px(getComputedStyle(loading).borderBottomWidth)).toBe(1);
   const cells = (group: HTMLElement) =>
     [...group.querySelectorAll<HTMLElement>("[role='tab'], article")].sort((a, b) => {
       const ra = a.getBoundingClientRect();
@@ -246,21 +261,51 @@ function expectLoadingAligned(loading: HTMLElement, loaded: HTMLElement, inset: 
     expect(Math.abs(cell.getBoundingClientRect().height - target.getBoundingClientRect().height)).toBeLessThanOrEqual(1);
   });
 
-  // Each cell's three bars (label, value, the line under it) sit at the same offsets, inset like the text.
+  // Each cell's visible bars (label, value, the line under it — a second line only with `loadingLines` 2) start
+  // at the inset, like the text.
   const bars = (cell: HTMLElement) => {
     const origin = cell.getBoundingClientRect();
     const start = px(getComputedStyle(cell).borderInlineStartWidth);
-    return [...cell.querySelectorAll<HTMLElement>(":has(> [data-skeleton-shimmer])")].map((el) => {
-      const rect = el.getBoundingClientRect();
-      return [Math.round(rect.top - origin.top), Math.round(rect.left - origin.left - start)];
+    return [...cell.querySelectorAll<HTMLElement>(".wmds-skeleton-host")]
+      .filter((el) => el.getClientRects().length > 0)
+      .map((el) => Math.round(el.getBoundingClientRect().left - origin.left - start));
+  };
+  for (const cell of loadingCells) {
+    const lefts = bars(cell);
+    expect(lefts.length).toBeGreaterThanOrEqual(3);
+    for (const left of lefts) expect(left).toBe(inset);
+  }
+
+  // The bars sit in the line boxes the loaded text takes: label row, figure and the line under it start at the
+  // same offsets from the cell's top, loaded and loading.
+  const lineTops = (cell: HTMLElement, loadingCell: boolean) => {
+    const origin = cell.getBoundingClientRect().top;
+    const parts = [
+      cell.querySelector<HTMLElement>("[data-stat-label-row]"),
+      cell.querySelector<HTMLElement>(".type-display-3"),
+      cell.querySelector<HTMLElement>(loadingCell ? ".type-supporting" : "p"),
+    ];
+    return parts.map((el) => {
+      if (el == null) throw new Error("line missing");
+      return Math.round(el.getBoundingClientRect().top - origin);
     });
   };
-  const offsets = loadingCells.map(bars);
-  expect(offsets[0]?.length).toBe(3);
-  for (const offset of offsets) expect(offset).toEqual(offsets[0]);
-  for (const [top, left] of offsets[0] ?? []) {
-    expect(left).toBe(inset);
-    expect(top).toBeGreaterThanOrEqual(inset);
+  loadingCells.forEach((cell, index) => {
+    const target = loadedCells[index];
+    if (target == null) throw new Error("cell missing");
+    const got = lineTops(cell, true);
+    const want = lineTops(target, false);
+    got.forEach((top, line) => expect(Math.abs(top - (want[line] ?? 0))).toBeLessThanOrEqual(1));
+  });
+
+  // Cells in a visual row share one height, loaded and loading.
+  for (const group of [loading, loaded]) {
+    const byTop = new Map<number, number[]>();
+    for (const cell of cells(group)) {
+      const rect = cell.getBoundingClientRect();
+      byTop.set(Math.round(rect.top), [...(byTop.get(Math.round(rect.top)) ?? []), rect.height]);
+    }
+    for (const heights of byTop.values()) expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(0.5);
   }
 }
 
@@ -470,7 +515,7 @@ export const InfoButtonsAndPlainTiles: Story = {
     for (const figure of canvasElement.querySelectorAll<HTMLElement>(".type-display-3")) {
       const size = px(getComputedStyle(figure).fontSize);
       expect(size).toBeGreaterThanOrEqual(28);
-      expect(size).toBeLessThanOrEqual(40);
+      expect(size).toBeLessThanOrEqual(36);
     }
     // Tab order: the tablist (one stop), then the info buttons in the cells' visual order.
     await userEvent.tab();
@@ -489,5 +534,38 @@ export const InfoButtonsWideInset: Story = {
   render: () => <DividedCard wide />,
   play: async ({ canvasElement }) => {
     expectInfoButtons(canvasElement, 24);
+  },
+};
+
+export const LoadingTwoLinesBelowLg: Story = {
+  name: "Group loadingLines { base: 2, lg: 1 }: a context wraps in each 2×2 row; the loading row holds the loaded height",
+  render: () => (
+    <div className="flex flex-col gap-8">
+      <DividedCard wraps="group" loading name="Loading metrics" />
+      <DividedCard wraps="group" name="Loaded metrics" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    expectLoadingAligned(
+      canvas.getByRole("group", { name: "Loading metrics" }),
+      canvas.getByRole("group", { name: "Loaded metrics" }),
+      16,
+    );
+  },
+};
+export const LoadingTwoLinesOnATile: Story = {
+  name: "Tile loadingLines { base: 2, lg: 1 }: one context wraps below lg; the loading row holds the loaded height",
+  render: () => (
+    <div className="flex flex-col gap-8">
+      <DividedCard wraps="tile" loading name="Loading metrics" />
+      <DividedCard wraps="tile" name="Loaded metrics" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    expectLoadingAligned(
+      canvas.getByRole("group", { name: "Loading metrics" }),
+      canvas.getByRole("group", { name: "Loaded metrics" }),
+      16,
+    );
   },
 };
