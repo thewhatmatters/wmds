@@ -43,9 +43,18 @@ export const segmentedControlItemSizeClasses: Record<SegmentedControlSize, strin
 export const segmentedControlItemCoarseTapAreaClasses =
   "pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:top-1/2 pointer-coarse:after:h-11 pointer-coarse:after:-translate-y-1/2 pointer-coarse:after:content-['']";
 
+/**
+ * Keyboard focus ring on a `::before` layer over the whole segment, stacked above the selected
+ * segment's raised thumb and its label (`z-20`). An inset ring on the button itself sat under the
+ * thumb, so the selected segment, the one that takes focus, showed none.
+ */
+const segmentedControlItemFocusClasses =
+  "focus-visible:outline-none before:pointer-events-none before:absolute before:inset-0 before:z-20 before:rounded-[inherit] before:content-[''] focus-visible:before:ring-2 focus-visible:before:ring-inset focus-visible:before:ring-focus-ring";
+
 export const segmentedControlItemClasses = cn(
   "relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control-inner)] font-sans font-medium tracking-normal",
-  "transition-[color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset",
+  "transition-[color]",
+  segmentedControlItemFocusClasses,
   segmentedControlItemCoarseTapAreaClasses,
   motionTransition("fast"),
 );
