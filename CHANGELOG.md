@@ -7,6 +7,48 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.6.5
+
+**Chart.Cartesian: bar series, with an ink bar, pending bars, blank days and keyboard access.**
+
+- **Chart.Cartesian** draws a bar per point for a series with `variant: "bar"` (new **`chartBarSeriesEntry(label, { missingLabel })`**, `isChartBarSeries`). Bars share the x scale, axes, grid, legend and tooltip with the other series. The x scale pads half a slot at each end so every bar has a whole slot; daily and weekly points both work.
+- **`barTone(point, key)`** (new prop): `"default"` (the bar grey, `--color-border-control`), `"emphasis"` (ink, `--color-text-primary` — the best day) or `"pending"` (a dashed outline over a light wash — a day or week still coming in; `chartBarPendingDashArray`). `chartCartesianBarTones` and the `ChartCartesianBarTone` type are exported.
+- A missing (`null`) bar value draws nothing: blank, never zero, and no hatch. `noData.ranges` still hatches a real outage, over whole slots.
+- A **reference** series (`chartReferenceSeriesEntry`) draws over the bars, on a casing in the surface colour so its dashes read where they cross a bar.
+- **Keyboard and screen readers (bar charts only):** the plot is a `group` named by `aria-label`, with one tab stop. Left and Right move between days, Home and End go to the ends, the tooltip follows focus (it never takes focus) and Escape closes it with focus kept on the day. **`pointLabel(point)`** (new prop) names each bar ("Aug 24, 6,400 reached, 2 posts"); without it the name is the date and the tooltip rows.
+- Bar charts' default x ticks are the points' own dates, 64px apart at least, with the latest day always labelled.
+- The legend and tooltip key a bar series with a square (`chartTooltipIndicators` gains `"square"`).
+- Fix (every Cartesian chart): the tooltip's portal wrapper is zero-width, so a tooltip on the last point no longer widens the page on a phone.
+- Line and area charts are unchanged: still one `role="img"`, no tab stop, same ticks and drawing order.
+
+**SegmentedControl: the keyboard focus ring shows on the selected segment.**
+
+- **SegmentedControl**: the focus ring was drawn under the selected segment's raised thumb, so the segment that takes focus (the selected one) showed no ring in either theme. The ring is now a layer above the thumb and the label. It looks the same as before: a 2px inset ring in the focus-ring colour, shown on keyboard focus only, not on a pointer press. Unselected segments, the thumb and the label are unchanged.
+
+**Stat.Group: `aligned` lays out a row without tabs the way a row with tabs is.**
+
+- **Stat.Group** `aligned` (new, default `false`): in a row of plain **Stat** tiles (no **Stat.Tab**), label rows share the tallest one's height per visual row so the values line up, labels stop at two lines with an ellipsis (the whole label stays in the tile's text), and an `action` overhangs into the tile's padding instead of taking room from the label, so a label gets the same width as in a row with tabs. A group with tabs is always laid out this way; `aligned` changes nothing there.
+- Without `aligned`, a row without tabs is laid out as before.
+- New **Pattern — aligned row without tabs**.
+
+**Stat.Tab: the loading skeleton keeps a loaded tab's height.**
+
+- **Stat.Tab** while `loading`: the skeleton is three lines (label, value, and the line under the value), each in the line box its text takes once loaded. A loading tab is now as tall as a loaded tab with a label, a value and one line under it (110px at `sm` instead of 74px), so a chart under the row no longer moves down when the numbers arrive. Plain **Stat** tiles load as before.
+
+**Tab: the keyboard focus ring shows on the selected pill tab.**
+
+- **Tab** `variant="pill"`: the focus ring was drawn under the selected tab's raised thumb, so the tab that takes focus (the selected one) showed no ring in either theme. The ring is now a layer above the thumb and the label. It looks the same as before: a 2px inset ring in the focus-ring colour, shown on keyboard focus only, not on a pointer press. Unselected pill tabs, More and the underline variant look the same as before.
+
+**Table: `TableHead` `align` now aligns the header.**
+
+- **TableHead**: `align="end"` and `align="center"` had no effect. The header cell always carried `text-start`, and in the built CSS that rule came after `text-end` and `text-center`, so the label stayed at the start while its column's cells moved. Now the header carries only the alignment `align` sets (default `start`), so an `end` header lines up with its figures and a `center` header is centred over its cells. **TableCell** was already correct and is unchanged. A header with no `align`, or with `align="start"`, looks the same as before.
+
+### Consumer actions
+
+- Charts: none; to draw bars, paste **Components/Chart → Pattern — daily bars**.
+- PitchKit: on the insights metric row, pass `aligned` to **Stat.Group** when it renders without **Stat.Tab** (an account with no tabs to show), so the row matches the tab layout. Nothing else changes; other apps need no action.
+- Remove any override you added to right-align or centre a header (for example `className="!text-end"` on a **TableHead** `align="end"`). `align` does it now.
+
 ## 0.6.4
 
 **Chart.Cartesian: a missing label per point, touch, a `curve` option, and a tooltip that reads like the axis.**
