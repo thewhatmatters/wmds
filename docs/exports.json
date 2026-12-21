@@ -1113,7 +1113,8 @@
       },
       "patterns": [
         "components-switch--default",
-        "components-switch--settings-row"
+        "components-switch--settings-row",
+        "components-switch--unavailable"
       ]
     },
     {

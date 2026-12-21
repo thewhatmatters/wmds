@@ -1307,6 +1307,14 @@
       "source": "src/components/atoms/Switch/Switch.stories.tsx"
     },
     {
+      "id": "components-switch--unavailable",
+      "title": "Components/Switch",
+      "name": "Pattern — unavailable",
+      "file": "patterns/components-switch--unavailable.tsx",
+      "storybook": "?path=/story/components-switch--unavailable",
+      "source": "src/components/atoms/Switch/Switch.stories.tsx"
+    },
+    {
       "id": "components-tab--end-content",
       "title": "Components/Tab",
       "name": "Pattern — tab with a plan badge",
