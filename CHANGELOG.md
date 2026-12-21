@@ -7,6 +7,34 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.6.8
+
+**Chart.CalendarHeatmap: a year of daily activity as a grid of days.**
+
+- **Chart.CalendarHeatmap** (new, also exported as `ChartCalendarHeatmap`): a column per week and a square per day, months labelled over the columns, five levels in the `tone` colour with a legend. Props: `days` (`{ date, value }[]`), `start`, `end`, `phoneStart` (a shorter range below `md`), `aria-label`, `dayLabel(day)`, `levelLabels`, `thresholds` (default `[1, 2, 3, 4]`), `weekLabel`, `weekTotalLabel`, `selectedWeek`, `onWeekSelect(week)`, `weekStartsOn` (`0` / `1`), `locale`, `tone`, `table` (`hidden` / `visible`), `labels`, `empty`, `className`.
+- One tab stop: arrows move a day or a week, Home / End go to the ends of the row (with Ctrl, of the range), Page Up / Page Down move four weeks. A day label follows mouse hover and keyboard focus. It sits over that day's column, centred on it and held inside the card: in the band above the month labels, just over the month labels when that band would touch a title, or under the grid when the viewport has no room above. It never covers the squares. On touch there is no label: a tap picks the week, and the line under the grid says which. In dark themes the top level is lifted toward the text colour so the five levels stay apart. A click, a tap, Enter or Space picks the week; the picked week has a ring and `aria-selected`. A table of week totals follows the grid for screen readers.
+- Helpers: `buildCalendarHeatmap`, `calendarHeatmapLevel`, `chartCalendarHeatmapDefaultThresholds`, and the `ChartCalendarHeatmap*` types.
+- **Components/Chart → Pattern — posting activity** (new).
+
+**InlineEdit: text that edits in place and keeps its own type.**
+
+- **InlineEdit** (new atom): `value`, `onSave(next)` and `label`. At rest it is the text, in the type of the element around it (it sets no size, face or colour). Hovering changes nothing; keyboard focus shows a well and the focus ring. `hoverHint` (off by default) adds the well and a text cursor on hover, with no change to the box. The well and the field reach 8px past the text on every side, so the text doesn't move when it opens. On a touch screen each block is at least a 44px tap target. A press or Enter opens a borderless field in the same type with the focus ring. Enter, leaving the field or Done on a phone keyboard saves; Escape puts the text back; focus returns to the text after Enter or Escape.
+- `multiline` wraps and grows line by line; Enter still saves and Shift+Enter starts a new line.
+- `maxLength` is the limit: the counter ("84 of 160") shows from 80% of it; past it the field takes the error edge and tone, says "13 characters too long. Shorten it to save." as live text, and doesn't save until it fits. An optional `target` under `maxLength` adds a warning step past which the text still saves; without it there is no warning step.
+- `onSave` may return a promise: the field is busy until it settles. A rejection keeps the field open with what was typed and says "Couldn't save. Try again." under it as live text (or the app's `message`). `onStateChange` (`idle`, `editing`, `saving`, `error`) and `onSaved` drive a "Saving…" / "Saved" line. `placeholder` for an empty value; `labels` for every word.
+- New **Components/InlineEdit → Pattern — kit text edited in place**.
+
+**Stat: `loadingLines={0}` for a loading cell whose tile has no line under the figure.**
+
+- **Stat.Group**, **Stat** and **Stat.Tab** `loadingLines` (`divided` rows) now accept `0`, alone or per width (`{ base: 0, lg: 1 }`). A loading cell with `0` holds the label and the figure only, no line under it. Use it on a tile whose loaded form has no `context` or `detail`, so a two-by-two row of such tiles loads at the loaded row's height. Below lg, a row of tiles without lines was one line taller while loading.
+- The default is unchanged: one line. `1` and `2` are unchanged too, and every existing loading row draws as before. A cell given `context` while loading (Refresh) still lays out that text and ignores `loadingLines`.
+- New **Components/Stat → Reference — loading tiles with no line**.
+
+### Consumer actions
+
+- None. To edit page text in place, copy **Pattern — kit text edited in place**.
+- None. If a tile has no line under its figure, pass `loadingLines={0}` on it while loading.
+
 ## 0.6.7
 
 **Chart.Cartesian: bars in a series colour, a maximum bar width, and tooltip formatters — for one bar per post.**

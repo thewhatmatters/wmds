@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.6.7 · Pattern — save status
+// @thewhatmatters/wmds@0.6.8 · Pattern — save status
 // Storybook: Components/TextArea → Pattern — save status (?path=/story/components-textarea--save-status)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
