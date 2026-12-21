@@ -616,7 +616,7 @@ export { usStateOptions } from "./components/molecules/Select/usStateOptions";
 export {
   SelectableCard,
   selectableCardLayouts,
-  selectableCardListAppearances,
+  selectableCardAppearances,
   selectableCardMarkPositions,
   selectableCardMediaSizes,
   selectableCardResolveColumns,
@@ -625,7 +625,7 @@ export {
   type SelectableCardLabels,
   type SelectableCardLayout,
   type SelectableCardLayoutClassName,
-  type SelectableCardListAppearance,
+  type SelectableCardAppearance,
   type SelectableCardMarkPosition,
   type SelectableCardMediaSize,
   type SelectableCardProps,

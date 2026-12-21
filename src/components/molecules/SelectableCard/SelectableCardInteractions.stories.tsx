@@ -5,7 +5,7 @@ import {
   SelectableCard,
   type SelectableCardColumns,
   type SelectableCardLayout,
-  type SelectableCardListAppearance,
+  type SelectableCardAppearance,
   type SelectableCardMarkPosition,
   type SelectableCardMediaSize,
 } from "./SelectableCard";
@@ -39,7 +39,8 @@ function Picker({
   columns,
   mediaSize,
   markPosition,
-  listAppearance,
+  appearance,
+  meta = false,
 }: {
   layout?: SelectableCardLayout;
   initial?: string[];
@@ -47,7 +48,8 @@ function Picker({
   columns?: SelectableCardColumns;
   mediaSize?: SelectableCardMediaSize;
   markPosition?: SelectableCardMarkPosition;
-  listAppearance?: SelectableCardListAppearance;
+  appearance?: SelectableCardAppearance;
+  meta?: boolean;
 }) {
   const [picks, setPicks] = useState<string[]>(initial);
   return (
@@ -58,7 +60,7 @@ function Picker({
         columns={columns}
         mediaSize={mediaSize}
         markPosition={markPosition}
-        listAppearance={listAppearance}
+        appearance={appearance}
         numbered
         max={2}
         limitReason={`${picks.length} of 2. Remove one to pick another.`}
@@ -70,6 +72,7 @@ function Picker({
             key={name}
             value={name}
             media={<img src="/sample/media-dish.svg" alt="" />}
+            meta={meta ? "Photo\u00a0·\u00a0Aug\u00a028" : undefined}
             title={`${name} post`}
             description={`${index + 1}k reach`}
             disabled={disabledLast && index === posts.length - 1}
@@ -272,10 +275,10 @@ export const MarkAtStart: Story = {
 };
 
 export const FlushRowsOnPhone: Story = {
-  name: "listAppearance rows: flush rows with hairlines between and under the last, number at the end",
+  name: "appearance flush: rows with hairlines between and under the last, number at the end",
   globals: { viewport: { value: "phone390", isRotated: false } },
   parameters: { viewport: { options: viewports } },
-  render: () => <Picker layout="responsive" listAppearance="rows" mediaSize="lg" markPosition="start" initial={["Room", "Bread"]} />,
+  render: () => <Picker layout="responsive" appearance="flush" mediaSize="lg" markPosition="start" initial={["Room", "Bread"]} />,
   play: async ({ canvas, canvasElement }) => {
     const cards = [...canvasElement.querySelectorAll<HTMLElement>("label")];
     for (const card of cards) {
@@ -308,20 +311,127 @@ export const FlushRowsOnPhone: Story = {
     expect(markInset(bread).end).toBeLessThanOrEqual(12);
     expect(bread.querySelector("[aria-hidden]")!.textContent).toBe("2");
     expect(bread.querySelector("img")!.parentElement!.getBoundingClientRect().width).toBe(60);
+    // No ring round a row's thumbnail: the mark says it is picked.
+    expect(getComputedStyle(bread.querySelector<HTMLElement>('[data-slot="selectable-card-media"]')!).boxShadow).toBe("none");
   },
 };
 
-export const RowsBecomeCardsOnDesktop: Story = {
-  name: "listAppearance rows in a responsive group is the card grid from md",
+/** Any CSS colour to [r, g, b] through a canvas pixel. */
+function rgbOf(color: string): [number, number, number] {
+  const context = document.createElement("canvas").getContext("2d")!;
+  context.fillStyle = "#000";
+  context.fillStyle = color;
+  context.fillRect(0, 0, 1, 1);
+  const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
+  return [r!, g!, b!];
+}
+
+function contrastOf(a: string, b: string) {
+  const luminance = (color: string) => {
+    const [r, g, b] = rgbOf(color).map((value) => {
+      const channel = value / 255;
+      return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (high! + 0.05) / (low! + 0.05);
+}
+
+/** The first painted colour in a box-shadow list (Tailwind puts transparent ring layers first). */
+function shadowColor(shadow: string) {
+  const colors = shadow.match(/(?:rgba?|oklch|oklab|color)\([^)]*\)/g) ?? [];
+  return colors.find((color) => !/,\s*0\)$|\/\s*0\)$/.test(color))!;
+}
+
+/** A mark over a photo: its fill or its halo holds 3:1 against a white and a black picture. */
+function expectHoldsOnPhotos(fill: string, halo: string) {
+  for (const photo of ["#ffffff", "#000000"]) {
+    expect(Math.max(contrastOf(fill, photo), contrastOf(halo, photo))).toBeGreaterThanOrEqual(3);
+  }
+  expect(contrastOf(fill, halo)).toBeGreaterThanOrEqual(3);
+}
+
+function FlushTiles() {
+  return (
+    <div className="flex flex-col gap-8">
+      <Picker layout="responsive" appearance="flush" markPosition="start" meta initial={["Bread"]} />
+      <div data-theme="dark" data-testid="dark" className="bg-body p-4 text-fg">
+        <Picker layout="responsive" appearance="flush" markPosition="start" meta initial={["Bread"]} />
+      </div>
+    </div>
+  );
+}
+
+export const FlushTilesOnDesktop: Story = {
+  name: "appearance flush from md: no card, the ring on the picture, meta above the title, a dark number",
   globals: { viewport: { value: "desktop1280", isRotated: false } },
   parameters: { viewport: { options: viewports } },
-  render: () => <Picker layout="responsive" listAppearance="rows" initial={["Bread"]} />,
-  play: async ({ canvas, canvasElement }) => {
-    const card = canvas.getByRole("checkbox", { name: "Bread post" }).closest("label")!;
-    const style = getComputedStyle(card);
-    expect(style.flexDirection).toBe("column");
-    expect(style.boxShadow).not.toBe("none");
-    expect(style.borderTopWidth).toBe("2px");
-    expect(getComputedStyle(canvasElement.querySelector("[data-columns]")!).borderBottomWidth).toBe("0px");
+  render: () => <FlushTiles />,
+  play: async ({ canvasElement }) => {
+    const groups = [...canvasElement.querySelectorAll<HTMLElement>("[data-columns]")];
+    expect(groups).toHaveLength(2);
+    for (const group of groups) {
+      expect(getComputedStyle(group).borderBottomWidth).toBe("0px");
+      const bread = group.querySelector<HTMLElement>('label[data-value="Bread"]')!;
+      const patio = group.querySelector<HTMLElement>('label[data-value="Patio"]')!;
+      // No card: no fill, shadow, border or padding round the item.
+      for (const card of [bread, patio]) {
+        const style = getComputedStyle(card);
+        expect(style.flexDirection).toBe("column");
+        expect(style.boxShadow).toBe("none");
+        expect(style.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+        expect(style.borderTopWidth).toBe("0px");
+        expect(style.paddingTop).toBe("0px");
+        expect(style.paddingLeft).toBe("0px");
+      }
+      // The ring is on the picture itself, and only when picked.
+      const breadPicture = bread.querySelector<HTMLElement>('[data-slot="selectable-card-media"]')!;
+      expect(getComputedStyle(breadPicture).boxShadow).not.toBe("none");
+      expect(Math.round(breadPicture.getBoundingClientRect().left)).toBe(Math.round(bread.getBoundingClientRect().left));
+      expect(getComputedStyle(patio.querySelector<HTMLElement>('[data-slot="selectable-card-media"]')!).boxShadow).toBe("none");
+      // Caption order: meta, then the title, then the description.
+      const meta = bread.querySelector<HTMLElement>('[data-slot="selectable-card-meta"]')!;
+      expect(meta.textContent).toBe("Photo · Aug 28");
+      const titleBox = [...bread.querySelectorAll<HTMLElement>("span")].find((span) => span.textContent === "Bread post")!.getBoundingClientRect();
+      const descriptionBox = [...bread.querySelectorAll<HTMLElement>("span")].find((span) => span.textContent === "1k reach")!.getBoundingClientRect();
+      expect(meta.getBoundingClientRect().bottom).toBeLessThanOrEqual(titleBox.top + 1);
+      expect(titleBox.bottom).toBeLessThanOrEqual(descriptionBox.top + 1);
+      // Picked: a dark number (primary fill, light numeral) with a light halo.
+      const number = bread.querySelector<HTMLElement>("[aria-hidden] > span")!;
+      expect(number.textContent).toBe("1");
+      const numberStyle = getComputedStyle(number);
+      const halo = shadowColor(numberStyle.boxShadow);
+      expect(contrastOf(numberStyle.backgroundColor, numberStyle.color)).toBeGreaterThanOrEqual(4.5);
+      expectHoldsOnPhotos(numberStyle.backgroundColor, halo);
+      // Unpicked: an outline circle — a light ring between dark hairlines, no solid fill.
+      const circle = getComputedStyle(patio.querySelector<HTMLElement>("[aria-hidden] > span")!);
+      expect(circle.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+      expect(circle.borderTopWidth).toBe("2px");
+      const hairline = shadowColor(circle.boxShadow);
+      expectHoldsOnPhotos(hairline, circle.borderTopColor);
+    }
+  },
+};
+
+export const FlushMetaStaysWhole: Story = {
+  name: "appearance flush rows: meta stays on one line and truncates instead of wrapping",
+  globals: { viewport: { value: "phone390", isRotated: false } },
+  parameters: { viewport: { options: viewports } },
+  render: () => (
+    <div className="w-40">
+      <Picker layout="responsive" appearance="flush" mediaSize="lg" meta initial={["Bread"]} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    for (const meta of canvasElement.querySelectorAll<HTMLElement>('[data-slot="selectable-card-meta"]')) {
+      const style = getComputedStyle(meta);
+      expect(style.whiteSpace).toBe("nowrap");
+      expect(style.textOverflow).toBe("ellipsis");
+      expect(meta.getBoundingClientRect().height).toBeLessThanOrEqual(parseFloat(style.lineHeight) + 1);
+      // The text column ends inside the row, before the mark.
+      const row = meta.closest("label")!.getBoundingClientRect();
+      expect(meta.getBoundingClientRect().right).toBeLessThanOrEqual(row.right);
+    }
   },
 };

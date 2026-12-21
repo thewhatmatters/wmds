@@ -1,7 +1,9 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { ArrowDown, ArrowUp, X } from "lucide-react";
 import { IconButton } from "../../atoms/IconButton/IconButton";
+import { Tooltip } from "../../atoms/Tooltip/Tooltip";
 import { Card } from "../Card/Card";
 import { storyCopySource, storyMetaDocsDefaults, withStoryCopySource } from "../../../lib/storyCopySource";
 import { SegmentedControl } from "../SegmentedControl/SegmentedControl";
@@ -64,7 +66,8 @@ Multi-select card grid. Each card is a checkbox. Two columns on mobile, three fr
 | **One option off** | \`disabled\` + \`disabledReason\` |
 | **Phone list** | Group \`layout="list"\` (rows with the mark at the end: a tick, or the pick number with \`numbered\`), or \`"responsive"\` — list below \`md\`, grid from \`md\` |
 | **Mark at the start** | Group \`markPosition="start"\` — a grid card's mark in the top-start corner, over the picture (a post picker); default \`end\` |
-| **Flush rows** | Group \`listAppearance="rows"\` — list rows (and \`responsive\` below \`md\`) flush on the page with a hairline between each and under the last; the pick shows in the mark alone; default \`cards\` |
+| **Flush** | Group \`appearance="flush"\` — no card. List rows (and \`responsive\` below \`md\`) on the page with a hairline between each and under the last, the pick in the mark alone; grid tiles (and \`responsive\` from \`md\`) the picture and words only, a picked picture ringed in primary. Flush marks hold 3:1 over light and dark photos; default \`cards\` |
+| **Meta** | \`meta\` — one-line caption ("Reel · Aug 24"; no-break spaces, truncates) above the title in a grid, after the description in a row |
 | **Columns** | Group \`columns\` — one number or \`{ base, md, lg }\`, each left out taking the one below; default \`{ base: 2, lg: 3 }\` (a \`responsive\` group: 3 from \`md\`) |
 | **Empty slot** | Not part of the group: a **Card** \`variant="dashed"\` beside the list of picks ("Pick up to 2 more") |
 
@@ -383,7 +386,7 @@ interface FeaturedPost {
   image: string;
   /** What the picture shows, for screen readers. */
   alt: string;
-  /** "Reel · Aug 24" */
+  /** The post's type and date, "Reel · Aug 24". */
   kind: string;
   reach: string;
   likes: string;
@@ -399,6 +402,9 @@ interface FeaturedPostsProps {
 
 const limit = 6;
 
+/** Keeps "Photo · Aug 28" on one line: no-break spaces, so a narrow row truncates it instead. */
+const unbroken = (text: string) => text.replace(/ /g, " ");
+
 function FeaturedPosts({ posts, initialPicks, onPicksChange }: FeaturedPostsProps) {
   const [picks, setPicks] = useState(initialPicks);
   const byId = new Map(posts.map((post) => [post.id, post]));
@@ -410,9 +416,11 @@ function FeaturedPosts({ posts, initialPicks, onPicksChange }: FeaturedPostsProp
   }
 
   function move(index: number, by: -1 | 1) {
+    const to = index + by;
+    if (to < 0 || to >= picks.length) return;
     const next = [...picks];
     const [id] = next.splice(index, 1);
-    next.splice(index + by, 0, id);
+    next.splice(to, 0, id);
     change(next);
   }
 
@@ -426,10 +434,10 @@ function FeaturedPosts({ posts, initialPicks, onPicksChange }: FeaturedPostsProp
         <SelectableCard.Group
           label="Your posts"
           layout="responsive"
+          appearance="flush"
           columns={{ md: 3, lg: 4 }}
           mediaSize="lg"
           markPosition="start"
-          listAppearance="rows"
           numbered
           max={limit}
           limitReason={`${picks.length} of ${limit}. Remove one to pick another.`}
@@ -441,13 +449,9 @@ function FeaturedPosts({ posts, initialPicks, onPicksChange }: FeaturedPostsProp
               key={post.id}
               value={post.id}
               media={<img src={post.image} alt={post.alt} />}
+              meta={unbroken(post.kind)}
               title={`${post.reach} reach`}
-              description={
-                <>
-                  <span className="block">{post.likes} likes · {post.saves} saves</span>
-                  <span className="block">{post.kind}</span>
-                </>
-              }
+              description={`${post.likes} likes · ${post.saves} saves`}
             />
           ))}
         </SelectableCard.Group>
@@ -458,30 +462,75 @@ function FeaturedPosts({ posts, initialPicks, onPicksChange }: FeaturedPostsProp
           <p className="type-supporting text-muted">Brands see these on your kit in this order.</p>
         </div>
         <ol className="flex flex-col gap-2">
-          {featured.map((post, index) => (
-            <li key={post.id}>
-              <Card variant="outlined" padding="md" className="flex-row items-center gap-3 py-2">
-                <span className="type-supporting w-4 text-muted tabular-nums">{index + 1}</span>
-                <img src={post.image} alt="" className="size-10 shrink-0 rounded-[var(--radius-surface-sm)] object-cover" />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="type-label">{post.kind}</span>
-                  <span className="type-supporting text-muted">{post.reach} reach</span>
-                </span>
-                {/* No move past the ends: the button isn't there (Buttons rule U6), its place is kept. */}
-                {index > 0 ? (
-                  <IconButton role="ghost" size="sm" aria-label={`Move ${post.kind} up`} icon={<ArrowUp />} onClick={() => move(index, -1)} />
-                ) : (
-                  <span className="size-9 shrink-0" aria-hidden="true" />
-                )}
-                {index < featured.length - 1 ? (
-                  <IconButton role="ghost" size="sm" aria-label={`Move ${post.kind} down`} icon={<ArrowDown />} onClick={() => move(index, 1)} />
-                ) : (
-                  <span className="size-9 shrink-0" aria-hidden="true" />
-                )}
-                <IconButton role="ghost" size="sm" aria-label={`Remove ${post.kind}`} icon={<X />} onClick={() => change(picks.filter((id) => id !== post.id))} />
-              </Card>
-            </li>
-          ))}
+          {featured.map((post, index) => {
+            const first = index === 0;
+            const last = index === featured.length - 1;
+            const name = unbroken(post.kind);
+            return (
+              <li key={post.id}>
+                <Card variant="outlined" padding="md" className="flex-row items-center gap-3 py-2">
+                  <span className="type-supporting w-4 text-muted tabular-nums">{index + 1}</span>
+                  <img src={post.image} alt="" className="size-10 shrink-0 rounded-[var(--radius-surface-sm)] object-cover" />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="type-label truncate">{name}</span>
+                    <span className="type-supporting text-muted">{post.reach} reach</span>
+                  </span>
+                  {/* Up on the first row and Down on the last stay, disabled with the reason, so the columns line up. */}
+                  <Tooltip>
+                    <Tooltip.Trigger
+                      render={
+                        <IconButton
+                          role="ghost"
+                          size="sm"
+                          aria-label={`Move ${name} up`}
+                          aria-describedby={first ? `${post.id}-first` : undefined}
+                          title=""
+                          icon={<ArrowUp />}
+                          disabled={first}
+                          onClick={() => move(index, -1)}
+                        />
+                      }
+                    />
+                    <Tooltip.Content>{first ? "Already first" : "Move up"}</Tooltip.Content>
+                  </Tooltip>
+                  <Tooltip>
+                    <Tooltip.Trigger
+                      render={
+                        <IconButton
+                          role="ghost"
+                          size="sm"
+                          aria-label={`Move ${name} down`}
+                          aria-describedby={last ? `${post.id}-last` : undefined}
+                          title=""
+                          icon={<ArrowDown />}
+                          disabled={last}
+                          onClick={() => move(index, 1)}
+                        />
+                      }
+                    />
+                    <Tooltip.Content>{last ? "Already last" : "Move down"}</Tooltip.Content>
+                  </Tooltip>
+                  <IconButton
+                    role="ghost"
+                    size="sm"
+                    aria-label={`Remove ${name}`}
+                    icon={<X />}
+                    onClick={() => change(picks.filter((id) => id !== post.id))}
+                  />
+                  {first ? (
+                    <span id={`${post.id}-first`} hidden>
+                      Already first
+                    </span>
+                  ) : null}
+                  {last ? (
+                    <span id={`${post.id}-last`} hidden>
+                      Already last
+                    </span>
+                  ) : null}
+                </Card>
+              </li>
+            );
+          })}
         </ol>
         {featured.length < limit ? (
           <Card variant="dashed" padding="md" className="min-h-15 items-center justify-center">
@@ -501,7 +550,7 @@ export const FeaturedPostPickerFull: Story = {
       docs: {
         description: {
           story:
-            "PitchKit's featured posts. **Your posts** is a `responsive` group: a list of rows with 60px thumbnails (`mediaSize=\"lg\"`) and the pick number at the row's end on a phone, four columns from `lg` (`columns={{ md: 3, lg: 4 }}`). `numbered` puts each pick's place in its mark in both forms: over the picture's top-start corner in the grid (`markPosition=\"start\"`), at the end of flush rows with hairlines between on a phone (`listAppearance=\"rows\"`). **Featured** lists the picks in kit order with move and remove buttons (a move past the ends isn't offered), then a `Card variant=\"dashed\"` slot for the picks left. At six the slot goes and the unpicked posts say why they can't be picked.",
+            "PitchKit's featured posts. **Your posts** is a `responsive` group with `appearance=\"flush\"`: on a phone, rows on the page with a hairline between each, a 60px thumbnail (`mediaSize=\"lg\"`) and the pick number at the row's end; from `lg`, four columns (`columns={{ md: 3, lg: 4 }}`) of picture and words with no card, the ring on the picture when picked and the number over its top-start corner (`markPosition=\"start\"`). The number is a dark mark with a light halo and an unpicked circle a light ring between dark hairlines, so both hold 3:1 over light and dark photos. `meta` (\"Reel · Aug 24\") sits above the reach in the grid and under the likes in a row, in no-break spaces so it never splits. **Featured** lists the picks in kit order: Up on the first row and Down on the last stay in place, disabled with the reason in a tooltip, so the columns line up; then a `Card variant=\"dashed\"` slot for the picks left.",
         },
       },
     },
@@ -510,14 +559,14 @@ export const FeaturedPostPickerFull: Story = {
 
 import { useState } from "react";
 import { ArrowDown, ArrowUp, X } from "lucide-react";
-import { Card, IconButton, SelectableCard } from "@thewhatmatters/wmds";
+import { Card, IconButton, SelectableCard, Tooltip } from "@thewhatmatters/wmds";
 
 export interface FeaturedPost {
   id: string;
   image: string;
   /** What the picture shows, for screen readers. */
   alt: string;
-  /** "Reel · Aug 24" */
+  /** The post's type and date, "Reel · Aug 24". */
   kind: string;
   reach: string;
   likes: string;
@@ -533,6 +582,9 @@ export interface FeaturedPostsProps {
 
 const limit = 6;
 
+/** Keeps "Photo · Aug 28" on one line: no-break spaces, so a narrow row truncates it instead. */
+const unbroken = (text: string) => text.replace(/ /g, " ");
+
 export function FeaturedPosts({ posts, initialPicks, onPicksChange }: FeaturedPostsProps) {
   const [picks, setPicks] = useState(initialPicks);
   const byId = new Map(posts.map((post) => [post.id, post]));
@@ -544,9 +596,11 @@ export function FeaturedPosts({ posts, initialPicks, onPicksChange }: FeaturedPo
   }
 
   function move(index: number, by: -1 | 1) {
+    const to = index + by;
+    if (to < 0 || to >= picks.length) return;
     const next = [...picks];
     const [id] = next.splice(index, 1);
-    next.splice(index + by, 0, id);
+    next.splice(to, 0, id);
     change(next);
   }
 
@@ -560,10 +614,10 @@ export function FeaturedPosts({ posts, initialPicks, onPicksChange }: FeaturedPo
         <SelectableCard.Group
           label="Your posts"
           layout="responsive"
+          appearance="flush"
           columns={{ md: 3, lg: 4 }}
           mediaSize="lg"
           markPosition="start"
-          listAppearance="rows"
           numbered
           max={limit}
           limitReason={\`\${picks.length} of \${limit}. Remove one to pick another.\`}
@@ -575,13 +629,9 @@ export function FeaturedPosts({ posts, initialPicks, onPicksChange }: FeaturedPo
               key={post.id}
               value={post.id}
               media={<img src={post.image} alt={post.alt} />}
+              meta={unbroken(post.kind)}
               title={\`\${post.reach} reach\`}
-              description={
-                <>
-                  <span className="block">{post.likes} likes · {post.saves} saves</span>
-                  <span className="block">{post.kind}</span>
-                </>
-              }
+              description={\`\${post.likes} likes · \${post.saves} saves\`}
             />
           ))}
         </SelectableCard.Group>
@@ -592,30 +642,75 @@ export function FeaturedPosts({ posts, initialPicks, onPicksChange }: FeaturedPo
           <p className="type-supporting text-muted">Brands see these on your kit in this order.</p>
         </div>
         <ol className="flex flex-col gap-2">
-          {featured.map((post, index) => (
-            <li key={post.id}>
-              <Card variant="outlined" padding="md" className="flex-row items-center gap-3 py-2">
-                <span className="type-supporting w-4 text-muted tabular-nums">{index + 1}</span>
-                <img src={post.image} alt="" className="size-10 shrink-0 rounded-[var(--radius-surface-sm)] object-cover" />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="type-label">{post.kind}</span>
-                  <span className="type-supporting text-muted">{post.reach} reach</span>
-                </span>
-                {/* No move past the ends: the button isn't there (Buttons rule U6), its place is kept. */}
-                {index > 0 ? (
-                  <IconButton role="ghost" size="sm" aria-label={\`Move \${post.kind} up\`} icon={<ArrowUp />} onClick={() => move(index, -1)} />
-                ) : (
-                  <span className="size-9 shrink-0" aria-hidden="true" />
-                )}
-                {index < featured.length - 1 ? (
-                  <IconButton role="ghost" size="sm" aria-label={\`Move \${post.kind} down\`} icon={<ArrowDown />} onClick={() => move(index, 1)} />
-                ) : (
-                  <span className="size-9 shrink-0" aria-hidden="true" />
-                )}
-                <IconButton role="ghost" size="sm" aria-label={\`Remove \${post.kind}\`} icon={<X />} onClick={() => change(picks.filter((id) => id !== post.id))} />
-              </Card>
-            </li>
-          ))}
+          {featured.map((post, index) => {
+            const first = index === 0;
+            const last = index === featured.length - 1;
+            const name = unbroken(post.kind);
+            return (
+              <li key={post.id}>
+                <Card variant="outlined" padding="md" className="flex-row items-center gap-3 py-2">
+                  <span className="type-supporting w-4 text-muted tabular-nums">{index + 1}</span>
+                  <img src={post.image} alt="" className="size-10 shrink-0 rounded-[var(--radius-surface-sm)] object-cover" />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="type-label truncate">{name}</span>
+                    <span className="type-supporting text-muted">{post.reach} reach</span>
+                  </span>
+                  {/* Up on the first row and Down on the last stay, disabled with the reason, so the columns line up. */}
+                  <Tooltip>
+                    <Tooltip.Trigger
+                      render={
+                        <IconButton
+                          role="ghost"
+                          size="sm"
+                          aria-label={\`Move \${name} up\`}
+                          aria-describedby={first ? \`\${post.id}-first\` : undefined}
+                          title=""
+                          icon={<ArrowUp />}
+                          disabled={first}
+                          onClick={() => move(index, -1)}
+                        />
+                      }
+                    />
+                    <Tooltip.Content>{first ? "Already first" : "Move up"}</Tooltip.Content>
+                  </Tooltip>
+                  <Tooltip>
+                    <Tooltip.Trigger
+                      render={
+                        <IconButton
+                          role="ghost"
+                          size="sm"
+                          aria-label={\`Move \${name} down\`}
+                          aria-describedby={last ? \`\${post.id}-last\` : undefined}
+                          title=""
+                          icon={<ArrowDown />}
+                          disabled={last}
+                          onClick={() => move(index, 1)}
+                        />
+                      }
+                    />
+                    <Tooltip.Content>{last ? "Already last" : "Move down"}</Tooltip.Content>
+                  </Tooltip>
+                  <IconButton
+                    role="ghost"
+                    size="sm"
+                    aria-label={\`Remove \${name}\`}
+                    icon={<X />}
+                    onClick={() => change(picks.filter((id) => id !== post.id))}
+                  />
+                  {first ? (
+                    <span id={\`\${post.id}-first\`} hidden>
+                      Already first
+                    </span>
+                  ) : null}
+                  {last ? (
+                    <span id={\`\${post.id}-last\`} hidden>
+                      Already last
+                    </span>
+                  ) : null}
+                </Card>
+              </li>
+            );
+          })}
         </ol>
         {featured.length < limit ? (
           <Card variant="dashed" padding="md" className="min-h-15 items-center justify-center">
@@ -630,5 +725,25 @@ export function FeaturedPosts({ posts, initialPicks, onPicksChange }: FeaturedPo
   ),
   render: function FeaturedPostPickerFullRender() {
     return <FeaturedPosts posts={featuredPostsData} initialPicks={["f1", "f2", "f3", "f4"]} onPicksChange={() => undefined} />;
+  },
+  play: async ({ canvas }) => {
+    // Up on the first row and Down on the last stay, disabled with the reason: still focusable, the columns line up.
+    const firstUp = canvas.getByRole("button", { name: "Move Reel\u00a0·\u00a0Aug\u00a024 up" });
+    const lastDown = canvas.getByRole("button", { name: "Move Photo\u00a0·\u00a0Aug\u00a022 down" });
+    for (const button of [firstUp, lastDown]) {
+      await expect(button).toHaveAttribute("aria-disabled", "true");
+      await expect(button).not.toHaveAttribute("disabled");
+    }
+    await expect(firstUp).toHaveAccessibleDescription("Already first");
+    await expect(lastDown).toHaveAccessibleDescription("Already last");
+    const ups = canvas.getAllByRole("button", { name: /^Move .* up$/ });
+    await expect(ups).toHaveLength(4);
+    const columns = new Set(ups.map((button) => Math.round(button.getBoundingClientRect().left)));
+    await expect(columns.size).toBe(1);
+    firstUp.focus();
+    await waitFor(() => expect(within(document.body).getByText("Already first", { selector: ":not([hidden])" })).toBeVisible());
+    // Pressing a disabled one changes nothing.
+    await userEvent.keyboard("{Enter}");
+    await expect(canvas.getAllByRole("button", { name: /^Move .* up$/ })[0]).toBe(firstUp);
   },
 };

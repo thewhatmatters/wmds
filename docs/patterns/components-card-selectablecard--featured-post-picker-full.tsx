@@ -6,14 +6,14 @@
 
 import { useState } from "react";
 import { ArrowDown, ArrowUp, X } from "lucide-react";
-import { Card, IconButton, SelectableCard } from "@thewhatmatters/wmds";
+import { Card, IconButton, SelectableCard, Tooltip } from "@thewhatmatters/wmds";
 
 export interface FeaturedPost {
   id: string;
   image: string;
   /** What the picture shows, for screen readers. */
   alt: string;
-  /** "Reel · Aug 24" */
+  /** The post's type and date, "Reel · Aug 24". */
   kind: string;
   reach: string;
   likes: string;
@@ -29,6 +29,9 @@ export interface FeaturedPostsProps {
 
 const limit = 6;
 
+/** Keeps "Photo · Aug 28" on one line: no-break spaces, so a narrow row truncates it instead. */
+const unbroken = (text: string) => text.replace(/ /g, " ");
+
 export function FeaturedPosts({ posts, initialPicks, onPicksChange }: FeaturedPostsProps) {
   const [picks, setPicks] = useState(initialPicks);
   const byId = new Map(posts.map((post) => [post.id, post]));
@@ -40,9 +43,11 @@ export function FeaturedPosts({ posts, initialPicks, onPicksChange }: FeaturedPo
   }
 
   function move(index: number, by: -1 | 1) {
+    const to = index + by;
+    if (to < 0 || to >= picks.length) return;
     const next = [...picks];
     const [id] = next.splice(index, 1);
-    next.splice(index + by, 0, id);
+    next.splice(to, 0, id);
     change(next);
   }
 
@@ -56,10 +61,10 @@ export function FeaturedPosts({ posts, initialPicks, onPicksChange }: FeaturedPo
         <SelectableCard.Group
           label="Your posts"
           layout="responsive"
+          appearance="flush"
           columns={{ md: 3, lg: 4 }}
           mediaSize="lg"
           markPosition="start"
-          listAppearance="rows"
           numbered
           max={limit}
           limitReason={`${picks.length} of ${limit}. Remove one to pick another.`}
@@ -71,13 +76,9 @@ export function FeaturedPosts({ posts, initialPicks, onPicksChange }: FeaturedPo
               key={post.id}
               value={post.id}
               media={<img src={post.image} alt={post.alt} />}
+              meta={unbroken(post.kind)}
               title={`${post.reach} reach`}
-              description={
-                <>
-                  <span className="block">{post.likes} likes · {post.saves} saves</span>
-                  <span className="block">{post.kind}</span>
-                </>
-              }
+              description={`${post.likes} likes · ${post.saves} saves`}
             />
           ))}
         </SelectableCard.Group>
@@ -88,30 +89,75 @@ export function FeaturedPosts({ posts, initialPicks, onPicksChange }: FeaturedPo
           <p className="type-supporting text-muted">Brands see these on your kit in this order.</p>
         </div>
         <ol className="flex flex-col gap-2">
-          {featured.map((post, index) => (
-            <li key={post.id}>
-              <Card variant="outlined" padding="md" className="flex-row items-center gap-3 py-2">
-                <span className="type-supporting w-4 text-muted tabular-nums">{index + 1}</span>
-                <img src={post.image} alt="" className="size-10 shrink-0 rounded-[var(--radius-surface-sm)] object-cover" />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="type-label">{post.kind}</span>
-                  <span className="type-supporting text-muted">{post.reach} reach</span>
-                </span>
-                {/* No move past the ends: the button isn't there (Buttons rule U6), its place is kept. */}
-                {index > 0 ? (
-                  <IconButton role="ghost" size="sm" aria-label={`Move ${post.kind} up`} icon={<ArrowUp />} onClick={() => move(index, -1)} />
-                ) : (
-                  <span className="size-9 shrink-0" aria-hidden="true" />
-                )}
-                {index < featured.length - 1 ? (
-                  <IconButton role="ghost" size="sm" aria-label={`Move ${post.kind} down`} icon={<ArrowDown />} onClick={() => move(index, 1)} />
-                ) : (
-                  <span className="size-9 shrink-0" aria-hidden="true" />
-                )}
-                <IconButton role="ghost" size="sm" aria-label={`Remove ${post.kind}`} icon={<X />} onClick={() => change(picks.filter((id) => id !== post.id))} />
-              </Card>
-            </li>
-          ))}
+          {featured.map((post, index) => {
+            const first = index === 0;
+            const last = index === featured.length - 1;
+            const name = unbroken(post.kind);
+            return (
+              <li key={post.id}>
+                <Card variant="outlined" padding="md" className="flex-row items-center gap-3 py-2">
+                  <span className="type-supporting w-4 text-muted tabular-nums">{index + 1}</span>
+                  <img src={post.image} alt="" className="size-10 shrink-0 rounded-[var(--radius-surface-sm)] object-cover" />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="type-label truncate">{name}</span>
+                    <span className="type-supporting text-muted">{post.reach} reach</span>
+                  </span>
+                  {/* Up on the first row and Down on the last stay, disabled with the reason, so the columns line up. */}
+                  <Tooltip>
+                    <Tooltip.Trigger
+                      render={
+                        <IconButton
+                          role="ghost"
+                          size="sm"
+                          aria-label={`Move ${name} up`}
+                          aria-describedby={first ? `${post.id}-first` : undefined}
+                          title=""
+                          icon={<ArrowUp />}
+                          disabled={first}
+                          onClick={() => move(index, -1)}
+                        />
+                      }
+                    />
+                    <Tooltip.Content>{first ? "Already first" : "Move up"}</Tooltip.Content>
+                  </Tooltip>
+                  <Tooltip>
+                    <Tooltip.Trigger
+                      render={
+                        <IconButton
+                          role="ghost"
+                          size="sm"
+                          aria-label={`Move ${name} down`}
+                          aria-describedby={last ? `${post.id}-last` : undefined}
+                          title=""
+                          icon={<ArrowDown />}
+                          disabled={last}
+                          onClick={() => move(index, 1)}
+                        />
+                      }
+                    />
+                    <Tooltip.Content>{last ? "Already last" : "Move down"}</Tooltip.Content>
+                  </Tooltip>
+                  <IconButton
+                    role="ghost"
+                    size="sm"
+                    aria-label={`Remove ${name}`}
+                    icon={<X />}
+                    onClick={() => change(picks.filter((id) => id !== post.id))}
+                  />
+                  {first ? (
+                    <span id={`${post.id}-first`} hidden>
+                      Already first
+                    </span>
+                  ) : null}
+                  {last ? (
+                    <span id={`${post.id}-last`} hidden>
+                      Already last
+                    </span>
+                  ) : null}
+                </Card>
+              </li>
+            );
+          })}
         </ol>
         {featured.length < limit ? (
           <Card variant="dashed" padding="md" className="min-h-15 items-center justify-center">

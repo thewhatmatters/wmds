@@ -49,10 +49,15 @@ export const selectableCardMarkPositions = ["end", "start"] as const;
 
 export type SelectableCardMarkPosition = (typeof selectableCardMarkPositions)[number];
 
-/** How list rows look: `cards` (default — raised cards with a gap) or `rows` (flush rows on the page with hairlines between). */
-export const selectableCardListAppearances = ["cards", "rows"] as const;
+/**
+ * How options look: `cards` (default — raised cards with a 2px brand border when picked) or `flush` (no card:
+ * list rows sit on the page with a hairline between each and under the last; grid tiles are the picture and
+ * the words, with a ring on the picture when picked, and a dark pick mark over it). A `responsive` group is
+ * flush rows below `md` and flush tiles from `md`.
+ */
+export const selectableCardAppearances = ["cards", "flush"] as const;
 
-export type SelectableCardListAppearance = (typeof selectableCardListAppearances)[number];
+export type SelectableCardAppearance = (typeof selectableCardAppearances)[number];
 
 const selectableCardFocusClasses = cn(
   "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-body",
@@ -64,15 +69,8 @@ const selectableCardChromeClasses = "rounded-[var(--radius-card-shell)] bg-surfa
 
 const selectableCardShellClasses = cn("relative flex text-left", selectableCardChromeClasses, selectableCardFocusClasses);
 
-/** A flush row: no surface, radius, shadow or border (the pick shows in the mark); hairlines come from the list. */
-const selectableCardRowShellClasses = cn("relative flex text-left", selectableCardFocusClasses);
-
-/** Flush below `md`, the card from `md` (`responsive` with `listAppearance="rows"`). */
-const selectableCardResponsiveRowShellClasses = cn(
-  "relative flex text-left",
-  "md:rounded-[var(--radius-card-shell)] md:bg-surface md:shadow-soft-card md:border-2",
-  selectableCardFocusClasses,
-);
+/** Flush: no surface, radius, shadow or border; a row's hairlines come from the list. */
+const selectableCardFlushShellClasses = cn("relative flex text-left rounded-[var(--radius-card-body)]", selectableCardFocusClasses);
 
 /** Text-only grid card: room on the end for the corner mark. */
 export const selectableCardClasses = cn(selectableCardShellClasses, "min-h-36 flex-col gap-2 p-4 pr-12");
@@ -80,46 +78,55 @@ export const selectableCardClasses = cn(selectableCardShellClasses, "min-h-36 fl
 const gridMediaCardClasses = "flex-col gap-2 p-2 pb-3";
 const listCardClasses = "min-h-14 flex-row items-center gap-3 p-2 pr-3";
 const listRowClasses = "min-h-14 flex-row items-center gap-3 py-3";
+const flushTileClasses = "flex-col gap-2";
 
 export interface SelectableCardItemClassOptions {
   layout: SelectableCardLayout;
   hasMedia: boolean;
   markPosition: SelectableCardMarkPosition;
-  listAppearance: SelectableCardListAppearance;
+  appearance: SelectableCardAppearance;
 }
 
-/** Card or row shell for one option. */
-export function selectableCardItemClasses({ layout, hasMedia, markPosition, listAppearance }: SelectableCardItemClassOptions): string {
-  const rows = listAppearance === "rows";
+/** Card, row or tile shell for one option. */
+export function selectableCardItemClasses({ layout, hasMedia, markPosition, appearance }: SelectableCardItemClassOptions): string {
+  const flush = appearance === "flush";
   // A text-only card keeps room for the corner mark on the side it sits.
   const textGridPad = markPosition === "start" ? "p-4 pl-12" : "p-4 pr-12";
   const textGridPadMd = markPosition === "start" ? "md:p-4 md:pl-12" : "md:p-4 md:pr-12";
+  if (flush) {
+    if (layout === "grid") return cn(selectableCardFlushShellClasses, flushTileClasses, !hasMedia && "min-h-14 pr-8");
+    if (layout === "list") return cn(selectableCardFlushShellClasses, "rounded-none", listRowClasses);
+    return cn(selectableCardFlushShellClasses, "rounded-none md:rounded-[var(--radius-card-body)]", listRowClasses, "md:flex-col md:items-stretch md:gap-2 md:py-0");
+  }
   if (layout === "grid") {
     return hasMedia
       ? cn(selectableCardShellClasses, gridMediaCardClasses)
       : cn(selectableCardShellClasses, "min-h-36 flex-col gap-2", textGridPad);
   }
-  if (layout === "list") {
-    if (rows) return cn(selectableCardRowShellClasses, listRowClasses);
-    return cn(selectableCardShellClasses, listCardClasses, !hasMedia && "pl-4");
-  }
-  const shell = rows ? selectableCardResponsiveRowShellClasses : selectableCardShellClasses;
-  const below = rows ? listRowClasses : cn(listCardClasses, !hasMedia && "pl-4");
+  if (layout === "list") return cn(selectableCardShellClasses, listCardClasses, !hasMedia && "pl-4");
+  const below = cn(listCardClasses, !hasMedia && "pl-4");
   return hasMedia
-    ? cn(shell, below, "md:flex-col md:items-stretch md:gap-2 md:p-2 md:pb-3")
-    : cn(shell, below, "md:min-h-36 md:flex-col md:items-stretch md:gap-2", textGridPadMd);
+    ? cn(selectableCardShellClasses, below, "md:flex-col md:items-stretch md:gap-2 md:p-2 md:pb-3")
+    : cn(selectableCardShellClasses, below, "md:min-h-36 md:flex-col md:items-stretch md:gap-2", textGridPadMd);
 }
 
-/** List container per appearance; `rows` sets hairlines between rows and under the last. */
-export function selectableCardContainerClassesFor(layout: SelectableCardLayout, listAppearance: SelectableCardListAppearance): string {
-  if (listAppearance !== "rows" || layout === "grid") return selectableCardContainerClasses[layout];
+/** Container per appearance; flush rows get a hairline between each and under the last. */
+export function selectableCardContainerClassesFor(layout: SelectableCardLayout, appearance: SelectableCardAppearance): string {
+  if (appearance !== "flush" || layout === "grid") return selectableCardContainerClasses[layout];
   if (layout === "list") return "flex flex-col divide-y divide-border border-b border-border";
   return cn(
     "flex flex-col divide-y divide-border border-b border-border",
-    "md:grid md:gap-3 md:divide-y-0 md:border-b-0 lg:gap-4",
+    "md:grid md:gap-x-3 md:gap-y-6 md:divide-y-0 md:border-b-0 lg:gap-x-4",
     "md:grid-cols-[repeat(var(--selectable-card-cols-md),minmax(0,1fr))]",
     "lg:grid-cols-[repeat(var(--selectable-card-cols-lg),minmax(0,1fr))]",
   );
+}
+
+/** A picked flush tile: the ring goes on the picture (2px primary, no gap), not on a card. */
+export function selectableCardFlushPictureRingClasses(layout: SelectableCardLayout): string {
+  if (layout === "grid") return "ring-2 ring-primary";
+  if (layout === "responsive") return "md:ring-2 md:ring-primary";
+  return "";
 }
 
 /** Border colour by state, set one at a time — `border-transparent` in the shell outranked `border-brand`. */
@@ -163,6 +170,13 @@ export const selectableCardTextClasses: Record<SelectableCardLayout, string> = {
   responsive: "flex min-w-0 flex-1 flex-col gap-0.5 md:flex-none md:gap-1",
 };
 
+/** `meta` above the title in a grid card or tile, after the description in a list row; one line, truncated. */
+export const selectableCardMetaOrderClasses: Record<SelectableCardLayout, string> = {
+  grid: "order-first truncate",
+  list: "order-last truncate",
+  responsive: "order-last truncate md:order-first",
+};
+
 /** Text sits in from a media card's edge the same 8px the picture does, plus 4px. */
 export const selectableCardMediaTextInsetClasses: Record<SelectableCardLayout, string> = {
   grid: "px-1",
@@ -171,11 +185,21 @@ export const selectableCardMediaTextInsetClasses: Record<SelectableCardLayout, s
 };
 
 /** Mark: absolute in a grid card's top-end (or top-start) corner; at the row's end in a list row. */
-export function selectableCardMarkSlotClassesFor(layout: SelectableCardLayout, markPosition: SelectableCardMarkPosition): string {
-  const corner = markPosition === "start" ? "left-4" : "right-4";
-  if (layout === "grid") return cn("pointer-events-none absolute top-4", corner);
+export function selectableCardMarkSlotClassesFor(
+  layout: SelectableCardLayout,
+  markPosition: SelectableCardMarkPosition,
+  appearance: SelectableCardAppearance = "cards",
+): string {
+  // A flush tile has no padding: the mark sits 8px into the picture. Literal classes, for the Tailwind scan.
+  const flush = appearance === "flush";
+  const start = markPosition === "start";
+  if (layout === "grid") {
+    if (flush) return start ? "pointer-events-none absolute top-2 left-2" : "pointer-events-none absolute top-2 right-2";
+    return start ? "pointer-events-none absolute top-4 left-4" : "pointer-events-none absolute top-4 right-4";
+  }
   if (layout === "list") return "pointer-events-none ml-auto shrink-0";
-  return cn("pointer-events-none ml-auto shrink-0 md:absolute md:top-4 md:ml-0", markPosition === "start" ? "md:left-4" : "md:right-4");
+  const md = flush ? (start ? "md:top-2 md:left-2" : "md:top-2 md:right-2") : start ? "md:top-4 md:left-4" : "md:top-4 md:right-4";
+  return cn("pointer-events-none ml-auto shrink-0 md:absolute md:ml-0", md);
 }
 
 /** Unchecked corner — same 22px circle as Badge icon-only. Checked state swaps in Badge. */
@@ -183,21 +207,37 @@ export const selectableCardMarkClasses = "block size-[1.375rem] rounded-full bor
 
 /** On a flush row the circle sits on the page, not a card: the control edge (3:1) keeps it visible. */
 export const selectableCardRowMarkClasses = "block size-[1.375rem] rounded-full border border-border-control bg-surface";
-export const selectableCardResponsiveRowMarkClasses =
-  "block size-[1.375rem] rounded-full border border-border-control bg-surface md:border-border";
 
 /**
- * The state border per appearance. Flush rows have no border of their own (their hairlines come from the
- * list), so they take no state colour, which would otherwise paint the hairline; a `responsive` group's
- * cards take it from `md`.
+ * Over a photo (a flush tile): an outline circle, a light 2px ring between two primary hairlines, so one of
+ * them holds 3:1 on a light photo and the other on a dark one.
  */
-export function selectableCardStateBorderClasses(
-  checked: boolean,
-  layout: SelectableCardLayout,
-  listAppearance: SelectableCardListAppearance,
-): string | undefined {
-  if (listAppearance === "rows" && layout === "list") return undefined;
-  if (listAppearance === "rows" && layout === "responsive") return checked ? "md:border-brand" : "md:border-transparent";
+const selectableCardPhotoRingClasses =
+  "rounded-full border-2 border-primary-foreground bg-transparent shadow-[0_0_0_1px_var(--color-primary),inset_0_0_0_1px_var(--color-primary)]";
+
+/** Unpicked mark in a flush group, per layout. */
+export const selectableCardFlushMarkClasses: Record<SelectableCardLayout, string> = {
+  grid: cn("block size-[1.375rem]", selectableCardPhotoRingClasses),
+  list: selectableCardRowMarkClasses,
+  responsive: cn(
+    "block size-[1.375rem] rounded-full border border-border-control bg-surface",
+    "md:border-2 md:border-primary-foreground md:bg-transparent md:shadow-[0_0_0_1px_var(--color-primary),inset_0_0_0_1px_var(--color-primary)]",
+  ),
+};
+
+/**
+ * Picked mark in a flush group: the primary fill with its light numeral (or tick), and a 2px light halo, so
+ * the fill holds 3:1 on a light photo and the halo on a dark one.
+ */
+export const selectableCardFlushPickedMarkClasses =
+  "inline-flex size-[1.375rem] items-center justify-center rounded-full bg-primary text-primary-foreground text-xs leading-none font-medium tabular-nums shadow-[0_0_0_2px_var(--color-on-primary)] [&>svg]:size-3 [&>svg]:stroke-current";
+
+/**
+ * The state border per appearance. Flush options have no border of their own (a row's hairlines come from
+ * the list), so they take no state colour, which would otherwise paint the hairline.
+ */
+export function selectableCardStateBorderClasses(checked: boolean, appearance: SelectableCardAppearance): string | undefined {
+  if (appearance === "flush") return undefined;
   return checked ? selectableCardSelectedClasses : selectableCardUnselectedClasses;
 }
 

@@ -20,8 +20,10 @@ import {
   selectableCardMarkSlotClassesFor,
   selectableCardMediaClasses,
   selectableCardMediaTextInsetClasses,
-  selectableCardResponsiveRowMarkClasses,
-  selectableCardRowMarkClasses,
+  selectableCardMetaOrderClasses,
+  selectableCardFlushMarkClasses,
+  selectableCardFlushPickedMarkClasses,
+  selectableCardFlushPictureRingClasses,
   selectableCardStateBorderClasses,
   selectableCardTextClasses,
   selectableCardToggleClasses,
@@ -30,17 +32,17 @@ import {
   selectableCardResponsiveDefaultColumns,
   type SelectableCardColumns,
   type SelectableCardLayout,
-  type SelectableCardListAppearance,
+  type SelectableCardAppearance,
   type SelectableCardMarkPosition,
   type SelectableCardMediaSize,
 } from "./selectableCardStyles";
 
 export {
   selectableCardLayouts,
-  selectableCardListAppearances,
+  selectableCardAppearances,
   selectableCardMarkPositions,
   selectableCardMediaSizes,
-  type SelectableCardListAppearance,
+  type SelectableCardAppearance,
   type SelectableCardMarkPosition,
   type SelectableCardColumns,
   type SelectableCardLayout,
@@ -82,7 +84,7 @@ interface SelectableCardContextValue {
   numbered: boolean;
   mediaSize: SelectableCardMediaSize;
   markPosition: SelectableCardMarkPosition;
-  listAppearance: SelectableCardListAppearance;
+  appearance: SelectableCardAppearance;
   limitReached: boolean;
   limitId: string | undefined;
   orderLabel: (position: number) => string;
@@ -135,11 +137,12 @@ export interface SelectableCardGroupProps {
    */
   markPosition?: SelectableCardMarkPosition;
   /**
-   * How list rows look (`list`, and `responsive` below `md`): `cards` (default — raised cards with a gap,
-   * a brand border when picked) or `rows` (flush rows on the page with a hairline between each and under
-   * the last; the pick shows in the mark alone).
+   * How options look: `cards` (default — raised cards, a brand border when picked) or `flush` (no card: list
+   * rows on the page with a hairline between each and under the last; grid tiles of picture and words with a
+   * ring on the picture when picked; a dark pick mark that holds 3:1 over light and dark photos). A
+   * `responsive` group is flush rows below `md` and flush tiles from `md`.
    */
-  listAppearance?: SelectableCardListAppearance;
+  appearance?: SelectableCardAppearance;
   /** Most picks allowed. At the limit, unpicked cards turn unavailable: dimmed, still focusable, not pickable. */
   max?: number;
   /**
@@ -156,6 +159,11 @@ export interface SelectableCardGroupProps {
 export interface SelectableCardProps {
   value: string;
   title: ReactNode;
+  /**
+   * A short line about the option ("Reel · Aug 24"): above the title in a grid card or tile, after the
+   * description in a list row. Read with the description.
+   */
+  meta?: ReactNode;
   description?: ReactNode;
   /**
    * A picture for the option — an `<img>` (with its `alt`, or `alt=""` when the title says it all)
@@ -179,7 +187,7 @@ function SelectableCardGroup({
   columns,
   mediaSize = "md",
   markPosition = "end",
-  listAppearance = "cards",
+  appearance = "cards",
   max,
   limitReason,
   labels,
@@ -215,7 +223,7 @@ function SelectableCardGroup({
         numbered,
         mediaSize,
         markPosition,
-        listAppearance,
+        appearance,
         limitReached,
         limitId: showLimit ? limitId : undefined,
         orderLabel: labels?.order ?? defaultOrderLabel,
@@ -237,7 +245,7 @@ function SelectableCardGroup({
           >
             {showLimit ? limitReason : null}
           </p>
-          <div className={selectableCardContainerClassesFor(layout, listAppearance)} style={columnStyle} data-columns={`${resolved.base} ${resolved.md} ${resolved.lg}`}>
+          <div className={selectableCardContainerClassesFor(layout, appearance)} style={columnStyle} data-columns={`${resolved.base} ${resolved.md} ${resolved.lg}`}>
             {children}
           </div>
         </div>
@@ -254,16 +262,18 @@ function SelectableCardGroup({
 function SelectableCardItem({
   value,
   title,
+  meta,
   description,
   media,
   disabled = false,
   disabledReason,
   className,
 }: SelectableCardProps) {
-  const { values, onToggle, layout, numbered, mediaSize, markPosition, listAppearance, limitReached, limitId, orderLabel } =
+  const { values, onToggle, layout, numbered, mediaSize, markPosition, appearance, limitReached, limitId, orderLabel } =
     useSelectableCardContext("SelectableCard");
   const titleId = useId();
   const descriptionId = useId();
+  const metaId = useId();
   const orderId = useId();
   const reasonId = useId();
   const position = values.indexOf(value) + 1;
@@ -273,24 +283,31 @@ function SelectableCardItem({
   const hasMedia = media != null;
 
   const describedBy = [
+    meta != null ? metaId : null,
     description != null ? descriptionId : null,
     checked && numbered ? orderId : null,
     disabled && disabledReason != null ? reasonId : null,
     atLimit && limitId != null ? limitId : null,
   ].filter(Boolean).join(" ") || undefined;
 
-  const tick = <Badge variant="neutral" iconOnly icon={<Check strokeWidth={2} />} />;
-  const number = <Badge variant="neutral" count={position} />;
+  const flush = appearance === "flush";
+  const tick = flush ? (
+    <span className={selectableCardFlushPickedMarkClasses}>
+      <Check strokeWidth={2.5} />
+    </span>
+  ) : (
+    <Badge variant="neutral" iconOnly icon={<Check strokeWidth={2} />} />
+  );
+  // Flush marks sit over photos: the primary fill with a light halo (3:1 on light and dark pictures).
+  const number = flush ? (
+    <span className={selectableCardFlushPickedMarkClasses}>{position}</span>
+  ) : (
+    <Badge variant="neutral" count={position} />
+  );
 
   let mark: ReactNode;
   if (!checked) {
-    const ring =
-      listAppearance !== "rows" || layout === "grid"
-        ? selectableCardMarkClasses
-        : layout === "list"
-          ? selectableCardRowMarkClasses
-          : selectableCardResponsiveRowMarkClasses;
-    mark = <span className={ring} />;
+    mark = <span className={flush ? selectableCardFlushMarkClasses[layout] : selectableCardMarkClasses} />;
   } else if (numbered) {
     mark = number;
   } else {
@@ -300,8 +317,8 @@ function SelectableCardItem({
   return (
     <label
       className={cn(
-        selectableCardItemClasses({ layout, hasMedia, markPosition, listAppearance }),
-        selectableCardStateBorderClasses(checked, layout, listAppearance),
+        selectableCardItemClasses({ layout, hasMedia, markPosition, appearance }),
+        selectableCardStateBorderClasses(checked, appearance),
         unavailable ? selectableCardUnavailableClasses : selectableCardAvailableClasses,
         className,
       )}
@@ -320,11 +337,23 @@ function SelectableCardItem({
           if (!unavailable) onToggle(value);
         }}
       />
-      {hasMedia ? <span className={selectableCardMediaClasses[layout][mediaSize]}>{media}</span> : null}
-      <span className={cn(selectableCardTextClasses[layout], hasMedia && selectableCardMediaTextInsetClasses[layout])}>
+      {hasMedia ? (
+        <span
+          className={cn(selectableCardMediaClasses[layout][mediaSize], flush && checked && selectableCardFlushPictureRingClasses(layout))}
+          data-slot="selectable-card-media"
+        >
+          {media}
+        </span>
+      ) : null}
+      <span className={cn(selectableCardTextClasses[layout], hasMedia && !flush && selectableCardMediaTextInsetClasses[layout])}>
         <span id={titleId} className={typographyClass("subheading")}>
           {title}
         </span>
+        {meta != null ? (
+          <span id={metaId} className={cn(typographyClass("caption"), selectableCardMetaOrderClasses[layout])} data-slot="selectable-card-meta">
+            {meta}
+          </span>
+        ) : null}
         {description != null ? (
           <span id={descriptionId} className={typographyClass("caption")}>
             {description}
@@ -336,7 +365,7 @@ function SelectableCardItem({
           </span>
         ) : null}
       </span>
-      <span className={selectableCardMarkSlotClassesFor(layout, markPosition)} aria-hidden>
+      <span className={selectableCardMarkSlotClassesFor(layout, markPosition, appearance)} aria-hidden>
         {mark}
       </span>
       {checked && numbered ? (
