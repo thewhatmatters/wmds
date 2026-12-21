@@ -22,6 +22,14 @@ export const iconButtonExpandedStyle = {
 export const iconButtonPressedClasses =
   "bg-ghost-active text-fg hover:bg-ghost-active active:bg-ghost-active [&_svg]:fill-current";
 
+/**
+ * `tone="muted"` on the ghost role — the glyph in the secondary text colour (`text-muted`, the grey
+ * of a card's sub text) at rest, the ink on hover and press, over the usual ghost fills. For an
+ * always-visible edit pencil that shouldn't outweigh the content beside it.
+ */
+export const iconButtonMutedToneClasses =
+  "bg-transparent text-muted hover:bg-ghost-hover hover:text-fg active:bg-ghost-active active:text-fg";
+
 /** FAB pattern — raised elevation on primary fill. */
 export const iconButtonFabClasses = "shadow-soft-card";
 

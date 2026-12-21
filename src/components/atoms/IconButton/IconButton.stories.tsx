@@ -41,6 +41,7 @@ const meta = {
 | **With tooltip** | \`title\` (defaults to \`aria-label\`) |
 | **Async** | \`loading\` + \`aria-label\` |
 | **Toggle** | \`pressed\` + \`aria-label\` — on/off state such as a vote; the pressed fill and a filled glyph while on |
+| **Muted edit pencil** | \`tone="muted"\` (ghost) — the glyph in the secondary text colour at rest, the ink on hover and press; an always-visible edit control beside content |
 | **Inset dismiss** | \`inset\` + \`size="sm" \\| "md" \\| "lg"\` — removable Chip trailing × |
 
 Circular icon-only hit target; \`md\` = cluster lg (44×44px, ADR-0003). \`xs\` / \`sm\` / \`md\` map to cluster sm / md / lg — see **Foundations → Cluster** (ADR-0011).
@@ -50,6 +51,7 @@ Circular icon-only hit target; \`md\` = cluster lg (44×44px, ADR-0003). \`xs\` 
 - **Do** make \`aria-label\` specific — "Delete conversation", not just "Delete".
 - **Do** set \`title\` when the icon alone is ambiguous for sighted users.
 - **Do** use \`ghost\` in dense toolbars.
+- **Do** use \`tone="muted"\` for an edit control that is always on screen beside the content it edits, so it doesn't outweigh it. Keep \`size="md"\` (44px) where it is the only way in.
 - **Do** keep a toggle's \`aria-label\` the same when it is pressed — \`aria-pressed\` carries the state.
 - **Don't** use IconButton when the action needs visible text — use \`Button\`.
         `.trim(),
@@ -140,6 +142,61 @@ export const WithTooltip: Story = {
     title: "Configure workspace",
     role: "secondary",
   },
+};
+
+export const MutedEditPencil: Story = {
+  name: "Pattern — muted edit pencil",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`tone=\"muted\"` on the ghost role draws the glyph in the secondary text colour (the grey of a card's sub text) so an always-visible edit pencil sits quietly beside its content. Hover and press bring the ink and the usual ghost fills; keyboard focus has the ring. `md` keeps the 44px box with a 16px glyph.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex max-w-[28rem] flex-col gap-4">
+      {[
+        { label: "Intro", text: "I make slow food videos from a small kitchen in Austin." },
+        { label: "Rates", text: "Reels from $450, stories from $150." },
+      ].map((item) => (
+        <div key={item.label} className="flex items-start justify-between gap-3 rounded-[var(--radius-card-shell)] bg-surface p-4 shadow-soft-card">
+          <div className="flex min-w-0 flex-col gap-1">
+            <p className="type-label text-fg">{item.label}</p>
+            <p className="type-supporting text-muted">{item.text}</p>
+          </div>
+          <IconButton tone="muted" icon={<Pencil />} aria-label={`Edit ${item.label.toLowerCase()}`} className="-me-2 -mt-2" />
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+export const MutedOnSurfaces: Story = {
+  name: "Reference — muted tone on surfaces",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "The muted pencil on the page, on a card and on an inverse card, beside the default ghost. The secondary text colour holds at least 3:1 against each surface in light, dark and the kit themes.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex flex-wrap gap-4">
+      {[
+        { name: "Page", attrs: {}, surface: "bg-body" },
+        { name: "Card", attrs: {}, surface: "bg-surface shadow-soft-card" },
+        { name: "Inverse card", attrs: { "data-tone": "inverse", "data-theme": "dark" }, surface: "bg-surface" },
+      ].map((item) => (
+        <div key={item.name} {...item.attrs} className={`flex items-center gap-2 rounded-[var(--radius-card-shell)] p-4 text-fg ${item.surface}`} data-surface={item.name}>
+          <span className="type-supporting text-muted">{item.name}</span>
+          <IconButton tone="muted" icon={<Pencil />} aria-label={`Edit on ${item.name.toLowerCase()}`} />
+          <IconButton icon={<Pencil />} aria-label={`Edit on ${item.name.toLowerCase()}, default tone`} />
+        </div>
+      ))}
+    </div>
+  ),
 };
 
 export const Toggle: Story = {
