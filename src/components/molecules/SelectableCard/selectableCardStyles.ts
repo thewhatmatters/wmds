@@ -17,15 +17,31 @@ export const selectableCardLayouts = ["grid", "list", "responsive"] as const;
 
 export type SelectableCardLayout = (typeof selectableCardLayouts)[number];
 
-/** Two columns on mobile, three from the desktop grid (`lg`). */
-export const selectableCardGridClasses = "grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4";
+/** Grid columns at each breakpoint; each one left out takes the one below it. */
+export type SelectableCardColumns = number | { base?: number; md?: number; lg?: number };
+
+/** Default: two columns on mobile, three from the desktop grid (`lg`). A `responsive` group is a list below `md`, three columns from `md`. */
+export const selectableCardDefaultColumns = { base: 2, md: 2, lg: 3 } as const;
+export const selectableCardResponsiveDefaultColumns = { base: 3, md: 3, lg: 3 } as const;
+
+/** Columns come from `--selectable-card-cols(-md|-lg)`, set on the container from `columns`. */
+export const selectableCardGridClasses = cn(
+  "grid gap-3 lg:gap-4",
+  "grid-cols-[repeat(var(--selectable-card-cols),minmax(0,1fr))]",
+  "md:grid-cols-[repeat(var(--selectable-card-cols-md),minmax(0,1fr))]",
+  "lg:grid-cols-[repeat(var(--selectable-card-cols-lg),minmax(0,1fr))]",
+);
 
 export const selectableCardListContainerClasses = "flex flex-col gap-2";
 
 export const selectableCardContainerClasses: Record<SelectableCardLayout, string> = {
   grid: selectableCardGridClasses,
   list: selectableCardListContainerClasses,
-  responsive: "flex flex-col gap-2 md:grid md:grid-cols-3 md:gap-3 lg:gap-4",
+  responsive: cn(
+    "flex flex-col gap-2 md:grid md:gap-3 lg:gap-4",
+    "md:grid-cols-[repeat(var(--selectable-card-cols-md),minmax(0,1fr))]",
+    "lg:grid-cols-[repeat(var(--selectable-card-cols-lg),minmax(0,1fr))]",
+  ),
 };
 
 const selectableCardShellClasses = cn(
@@ -65,12 +81,25 @@ export const selectableCardAvailableClasses = "cursor-pointer";
  */
 export const selectableCardUnavailableClasses = "cursor-not-allowed [&>*:not(input)]:opacity-50";
 
-/** Picture slot — square in a grid card, a 40px thumbnail in a list row. */
-export const selectableCardMediaClasses: Record<SelectableCardLayout, string> = {
-  grid: "block aspect-square w-full overflow-hidden rounded-[var(--radius-card-body)] bg-muted-surface [&_img]:size-full [&_img]:object-cover",
-  list: "block size-10 shrink-0 overflow-hidden rounded-[var(--radius-surface-sm)] bg-muted-surface [&_img]:size-full [&_img]:object-cover",
-  responsive:
-    "block size-10 shrink-0 overflow-hidden rounded-[var(--radius-surface-sm)] bg-muted-surface md:aspect-square md:size-auto md:w-full md:rounded-[var(--radius-card-body)] [&_img]:size-full [&_img]:object-cover",
+/** A list row's thumbnail: `md` 40px (default) or `lg` 60px (a post picker, where the picture is how people tell posts apart). */
+export const selectableCardMediaSizes = ["md", "lg"] as const;
+
+export type SelectableCardMediaSize = (typeof selectableCardMediaSizes)[number];
+
+/** Picture slot — square in a grid card, a 40px or 60px thumbnail in a list row. */
+export const selectableCardMediaClasses: Record<SelectableCardLayout, Record<SelectableCardMediaSize, string>> = {
+  grid: {
+    md: "block aspect-square w-full overflow-hidden rounded-[var(--radius-card-body)] bg-muted-surface [&_img]:size-full [&_img]:object-cover",
+    lg: "block aspect-square w-full overflow-hidden rounded-[var(--radius-card-body)] bg-muted-surface [&_img]:size-full [&_img]:object-cover",
+  },
+  list: {
+    md: "block size-10 shrink-0 overflow-hidden rounded-[var(--radius-surface-sm)] bg-muted-surface [&_img]:size-full [&_img]:object-cover",
+    lg: "block size-15 shrink-0 overflow-hidden rounded-[var(--radius-surface-sm)] bg-muted-surface [&_img]:size-full [&_img]:object-cover",
+  },
+  responsive: {
+    md: "block size-10 shrink-0 overflow-hidden rounded-[var(--radius-surface-sm)] bg-muted-surface md:aspect-square md:size-auto md:w-full md:rounded-[var(--radius-card-body)] [&_img]:size-full [&_img]:object-cover",
+    lg: "block size-15 shrink-0 overflow-hidden rounded-[var(--radius-surface-sm)] bg-muted-surface md:aspect-square md:size-auto md:w-full md:rounded-[var(--radius-card-body)] [&_img]:size-full [&_img]:object-cover",
+  },
 };
 
 export const selectableCardTextClasses: Record<SelectableCardLayout, string> = {
@@ -99,9 +128,6 @@ export const selectableCardMarkSlotClasses: Record<SelectableCardLayout, { text:
 /** Unchecked corner — same 22px circle as Badge icon-only. Checked state swaps in Badge. */
 export const selectableCardMarkClasses = "block size-[1.375rem] rounded-full border border-border bg-surface";
 
-/** In a `responsive` group the number shows from `md` (grid) and the tick below it (list). */
-export const selectableCardNumberOnlyFromMdClasses = "max-md:hidden md:inline-flex";
-export const selectableCardTickOnlyBelowMdClasses = "inline-flex md:!hidden";
 
 /** The group's limit line, shown while `max` is reached. */
 export const selectableCardLimitClasses = "text-muted";

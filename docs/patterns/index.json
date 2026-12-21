@@ -259,6 +259,14 @@
       "source": "src/components/molecules/Card/Card.stories.tsx"
     },
     {
+      "id": "components-card-card--empty-slot",
+      "title": "Components/Card/Card",
+      "name": "Pattern — empty slot",
+      "file": "patterns/components-card-card--empty-slot.tsx",
+      "storybook": "?path=/story/components-card-card--empty-slot",
+      "source": "src/components/molecules/Card/Card.stories.tsx"
+    },
+    {
       "id": "components-card-card--glass",
       "title": "Components/Card/Card",
       "name": "Pattern — glass over a picture",
@@ -320,6 +328,14 @@
       "name": "Pattern — post picker with a limit",
       "file": "patterns/components-card-selectablecard--featured-post-picker.tsx",
       "storybook": "?path=/story/components-card-selectablecard--featured-post-picker",
+      "source": "src/components/molecules/SelectableCard/SelectableCard.stories.tsx"
+    },
+    {
+      "id": "components-card-selectablecard--featured-post-picker-full",
+      "title": "Components/Card/SelectableCard",
+      "name": "Pattern — featured post picker",
+      "file": "patterns/components-card-selectablecard--featured-post-picker-full.tsx",
+      "storybook": "?path=/story/components-card-selectablecard--featured-post-picker-full",
       "source": "src/components/molecules/SelectableCard/SelectableCard.stories.tsx"
     },
     {

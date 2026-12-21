@@ -1,0 +1,122 @@
+// @thewhatmatters/wmds@0.8.1 · Pattern — featured post picker
+// Storybook: Components/Card/SelectableCard → Pattern — featured post picker (?path=/story/components-card-selectablecard--featured-post-picker-full)
+// Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
+
+"use client";
+
+import { useState } from "react";
+import { ArrowDown, ArrowUp, X } from "lucide-react";
+import { Card, IconButton, SelectableCard } from "@thewhatmatters/wmds";
+
+export interface FeaturedPost {
+  id: string;
+  image: string;
+  /** What the picture shows, for screen readers. */
+  alt: string;
+  /** "Reel · Aug 24" */
+  kind: string;
+  reach: string;
+  likes: string;
+  saves: string;
+}
+
+export interface FeaturedPostsProps {
+  posts: FeaturedPost[];
+  /** Ids already featured, in kit order. */
+  initialPicks: string[];
+  onPicksChange: (ids: string[]) => void;
+}
+
+const limit = 6;
+
+export function FeaturedPosts({ posts, initialPicks, onPicksChange }: FeaturedPostsProps) {
+  const [picks, setPicks] = useState(initialPicks);
+  const byId = new Map(posts.map((post) => [post.id, post]));
+  const featured = picks.flatMap((id) => byId.get(id) ?? []);
+
+  function change(next: string[]) {
+    setPicks(next);
+    onPicksChange(next);
+  }
+
+  function move(index: number, by: -1 | 1) {
+    const next = [...picks];
+    const [id] = next.splice(index, 1);
+    next.splice(index + by, 0, id);
+    change(next);
+  }
+
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-8">
+      <section aria-labelledby="your-posts" className="flex min-w-0 flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 id="your-posts" className="type-heading-3">Your posts</h2>
+          <p className="type-supporting text-muted">Last 90 days, {posts.length} posts. Numbers are from Instagram.</p>
+        </div>
+        <SelectableCard.Group
+          label="Your posts"
+          layout="responsive"
+          columns={{ md: 3, lg: 4 }}
+          mediaSize="lg"
+          numbered
+          max={limit}
+          limitReason={`${picks.length} of ${limit}. Remove one to pick another.`}
+          values={picks}
+          onValuesChange={change}
+        >
+          {posts.map((post) => (
+            <SelectableCard
+              key={post.id}
+              value={post.id}
+              media={<img src={post.image} alt={post.alt} />}
+              title={`${post.reach} reach`}
+              description={
+                <>
+                  <span className="block">{post.likes} likes · {post.saves} saves</span>
+                  <span className="block">{post.kind}</span>
+                </>
+              }
+            />
+          ))}
+        </SelectableCard.Group>
+      </section>
+      <section aria-labelledby="featured" className="flex min-w-0 flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 id="featured" className="type-heading-3">Featured, {featured.length} of {limit}</h2>
+          <p className="type-supporting text-muted">Brands see these on your kit in this order.</p>
+        </div>
+        <ol className="flex flex-col gap-2">
+          {featured.map((post, index) => (
+            <li key={post.id}>
+              <Card variant="outlined" padding="md" className="flex-row items-center gap-3 py-2">
+                <span className="type-supporting w-4 text-muted tabular-nums">{index + 1}</span>
+                <img src={post.image} alt="" className="size-10 shrink-0 rounded-[var(--radius-surface-sm)] object-cover" />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="type-label">{post.kind}</span>
+                  <span className="type-supporting text-muted">{post.reach} reach</span>
+                </span>
+                {/* No move past the ends: the button isn't there (Buttons rule U6), its place is kept. */}
+                {index > 0 ? (
+                  <IconButton role="ghost" size="sm" aria-label={`Move ${post.kind} up`} icon={<ArrowUp />} onClick={() => move(index, -1)} />
+                ) : (
+                  <span className="size-9 shrink-0" aria-hidden="true" />
+                )}
+                {index < featured.length - 1 ? (
+                  <IconButton role="ghost" size="sm" aria-label={`Move ${post.kind} down`} icon={<ArrowDown />} onClick={() => move(index, 1)} />
+                ) : (
+                  <span className="size-9 shrink-0" aria-hidden="true" />
+                )}
+                <IconButton role="ghost" size="sm" aria-label={`Remove ${post.kind}`} icon={<X />} onClick={() => change(picks.filter((id) => id !== post.id))} />
+              </Card>
+            </li>
+          ))}
+        </ol>
+        {featured.length < limit ? (
+          <Card variant="dashed" padding="md" className="min-h-15 items-center justify-center">
+            <p className="type-supporting">Pick up to {limit - featured.length} more</p>
+          </Card>
+        ) : null}
+      </section>
+    </div>
+  );
+}

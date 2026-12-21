@@ -116,6 +116,7 @@ const meta = {
 | **Inset knobs** | Layout cards: \`--card-inset\` (default 16px) on the root sets the side inset of **Card.Header**, **Card.Footer**, a **Card.Body** occupant on \`cardLayoutBodyOccupantInsetXClasses\`, and **Card.Media**'s text inset (a \`divided\` **Stat.Group** follows it); \`--card-media-gap\` (default 12px) is the space under a **Card.Media** with a part after it. Set them in \`className\` (\`xl:[--card-inset:1.5rem]\`). See **Reference — inset knobs** |
 | **Muted** | \`Card variant="muted"\` — a quiet fill: the page's muted background, a hairline edge, no shadow; a \`surface\` panel inside stands out. Copy **Pattern — muted (a quiet cell)** |
 | **Simple** | \`Card padding="md"\` — flat padded block (no sections) |
+| **Empty slot** | \`Card variant="dashed"\` — a dashed \`border-control\` edge, no fill, no shadow, muted text: a place still to fill ("Pick up to 2 more") beside filled cards. Not a control. Copy **Pattern — empty slot** |
 | **Glass** | \`Card variant="glass"\` — a frosted pane over a picture, a video or a canvas: the surface colour at part strength over a blur of what's behind. Knobs \`--card-glass-tint\` (default 70% in light themes, 88% in dark) and \`--card-glass-blur\` (default 12px). Copy **Pattern — glass over a picture** |
 
 Default \`variant="surface"\` and \`variant="outlined"\` both use **\`shadow-soft-card\`** on layout cards — elevation comes from the shadow, not a stroke. Default \`shape="rounded"\` uses \`--radius-card-shell\`; use \`shape="flush"\` only when a parent owns outer radius.
@@ -1177,6 +1178,52 @@ export function BentoCell() {
     const media = visual.getBoundingClientRect();
     await expect(Math.round(box.bottom - media.bottom)).toBe(0);
     await expect(Math.round(media.left - box.left)).toBe(0);
+  },
+};
+
+export const EmptySlot: Story = {
+  name: "Pattern — empty slot",
+  parameters: withStoryCopySource(
+    {
+      wmdsLayout: "padded",
+      docs: {
+        description: {
+          story:
+            "`variant=\"dashed\"` marks a place still to fill under a list of filled cards: a dashed `border-control` edge (3:1 on the page), no fill, no shadow, the muted ink. It is not a control: its words say what fills it (\"Pick up to 2 more\") and the action that does is elsewhere on the page. Leave it out once every place is filled.",
+        },
+      },
+    },
+    `
+import { Card } from "@thewhatmatters/wmds";
+
+export interface PicksLeftProps {
+  /** How many more can be picked. */
+  left: number;
+}
+
+export function PicksLeft({ left }: PicksLeftProps) {
+  if (left <= 0) return null;
+  return (
+    <Card variant="dashed" padding="md" className="min-h-15 max-w-sm items-center justify-center">
+      <p className="type-supporting">Pick up to {left} more</p>
+    </Card>
+  );
+}
+    `,
+  ),
+  render: () => (
+    <Card variant="dashed" padding="md" className="min-h-15 max-w-sm items-center justify-center" data-testid="slot">
+      <p className="type-supporting">Pick up to 2 more</p>
+    </Card>
+  ),
+  play: async ({ canvasElement }) => {
+    const slot = canvasElement.querySelector<HTMLElement>("[data-testid='slot']")!;
+    const style = getComputedStyle(slot);
+    await expect(style.borderTopStyle).toBe("dashed");
+    await expect(style.borderTopWidth).toBe("1px");
+    await expect(style.boxShadow).toBe("none");
+    await expect(style.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    await expect(Math.round(slot.getBoundingClientRect().height)).toBe(60);
   },
 };
 

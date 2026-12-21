@@ -1,7 +1,12 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor } from "storybook/test";
-import { SelectableCard, type SelectableCardLayout } from "./SelectableCard";
+import {
+  SelectableCard,
+  type SelectableCardColumns,
+  type SelectableCardLayout,
+  type SelectableCardMediaSize,
+} from "./SelectableCard";
 
 /**
  * Browser interaction tests for SelectableCard — run via `npm run test:interactions`.
@@ -25,13 +30,27 @@ const viewports = {
 
 const posts = ["Bread", "Patio", "Room", "Dish"] as const;
 
-function Picker({ layout = "grid", initial = [] as string[], disabledLast = false }: { layout?: SelectableCardLayout; initial?: string[]; disabledLast?: boolean }) {
+function Picker({
+  layout = "grid",
+  initial = [] as string[],
+  disabledLast = false,
+  columns,
+  mediaSize,
+}: {
+  layout?: SelectableCardLayout;
+  initial?: string[];
+  disabledLast?: boolean;
+  columns?: SelectableCardColumns;
+  mediaSize?: SelectableCardMediaSize;
+}) {
   const [picks, setPicks] = useState<string[]>(initial);
   return (
     <div className="w-full max-w-3xl">
       <SelectableCard.Group
         label="Your posts"
         layout={layout}
+        columns={columns}
+        mediaSize={mediaSize}
         numbered
         max={2}
         limitReason={`${picks.length} of 2. Remove one to pick another.`}
@@ -123,7 +142,7 @@ export const DisabledWithReason: Story = {
 };
 
 export const ResponsiveListOnPhone: Story = {
-  name: "responsive is a list with a tick on a phone and a numbered grid on desktop",
+  name: "responsive is a numbered list on a phone and a numbered grid on desktop",
   globals: { viewport: { value: "phone390", isRotated: false } },
   parameters: { viewport: { options: viewports } },
   render: () => <Picker layout="responsive" initial={["Room", "Bread"]} />,
@@ -135,11 +154,9 @@ export const ResponsiveListOnPhone: Story = {
     expect(card.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     const picture = card.querySelector("img")!.parentElement!;
     expect(picture.getBoundingClientRect().width).toBe(40);
-    // The tick shows, not the number; the order is still read.
+    // The pick number shows in the row's mark, as in the grid; the order is read too.
     const mark = card.querySelector("[aria-hidden]")!;
-    const visible = [...mark.children].filter((child) => getComputedStyle(child).display !== "none");
-    expect(visible).toHaveLength(1);
-    expect(visible[0]!.textContent).toBe("");
+    expect(mark.textContent).toBe("2");
     expect(bread).toHaveAccessibleDescription("1k reach Pick 2");
   },
 };
@@ -155,7 +172,52 @@ export const ResponsiveGridOnDesktop: Story = {
     const picture = card.querySelector("img")!.parentElement!.getBoundingClientRect();
     expect(Math.abs(picture.width - picture.height)).toBeLessThan(1);
     const mark = card.querySelector("[aria-hidden]")!;
-    const visible = [...mark.children].filter((child) => getComputedStyle(child).display !== "none");
-    expect(visible[0]!.textContent).toBe("2");
+    expect(mark.textContent).toBe("2");
+  },
+};
+
+const columnCount = (canvasElement: HTMLElement) => {
+  const grid = canvasElement.querySelector<HTMLElement>("[data-columns]")!;
+  return getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length;
+};
+
+export const DefaultColumns: Story = {
+  name: "a grid is three columns at lg by default",
+  globals: { viewport: { value: "desktop1280", isRotated: false } },
+  parameters: { viewport: { options: viewports } },
+  render: () => <Picker />,
+  play: async ({ canvasElement }) => {
+    expect(columnCount(canvasElement)).toBe(3);
+  },
+};
+
+export const FourColumnsAtLg: Story = {
+  name: "columns sets four at lg, and the phone stays a list",
+  globals: { viewport: { value: "desktop1280", isRotated: false } },
+  parameters: { viewport: { options: viewports } },
+  render: () => <Picker layout="responsive" columns={{ md: 3, lg: 4 }} />,
+  play: async ({ canvasElement }) => {
+    expect(columnCount(canvasElement)).toBe(4);
+    const cards = [...canvasElement.querySelectorAll("label")].map((card) => card.getBoundingClientRect());
+    // One row of four, the same width.
+    expect(new Set(cards.map((box) => Math.round(box.top))).size).toBe(1);
+    expect(new Set(cards.map((box) => Math.round(box.width))).size).toBe(1);
+  },
+};
+
+export const LargeListThumbnail: Story = {
+  name: "mediaSize lg gives a list row a 60px thumbnail beside the pick number",
+  globals: { viewport: { value: "phone390", isRotated: false } },
+  parameters: { viewport: { options: viewports } },
+  render: () => <Picker layout="list" mediaSize="lg" initial={["Room", "Bread"]} />,
+  play: async ({ canvas }) => {
+    const card = canvas.getByRole("checkbox", { name: "Room post" }).closest("label")!;
+    const picture = card.querySelector("img")!.parentElement!.getBoundingClientRect();
+    expect(picture.width).toBe(60);
+    expect(picture.height).toBe(60);
+    expect(card.querySelector("[aria-hidden]")!.textContent).toBe("1");
+    // An unpicked row keeps the empty circle.
+    const patio = canvas.getByRole("checkbox", { name: "Patio post" }).closest("label")!;
+    expect(patio.querySelector("[aria-hidden]")!.textContent).toBe("");
   },
 };
