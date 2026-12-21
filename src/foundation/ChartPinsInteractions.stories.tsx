@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor } from "storybook/test";
-import { CalloutEdgesReference, PostPinsDemo } from "../components/organisms/Chart/chartPinsStory";
+import { CalloutEdgesReference, PostPinsDemo, WeeklyPinsDemo } from "../components/organisms/Chart/chartPinsStory";
 import { Chart } from "../components/organisms/Chart/Chart";
 import { chartBarSeriesEntry, type ChartSeriesConfig } from "../lib/chartTheme";
 
@@ -275,5 +275,53 @@ export const ReservedPinRow: Story = {
     await expect(tops(pinned!)).toEqual(tops(empty!));
     const tallest = Math.min(...tops(empty!).map(Number));
     await expect(tallest).toBeGreaterThanOrEqual(34);
+  },
+};
+
+/** `pinMode="dot"`: wide weekly slots still take 6px dots, no pictures or badges, and only the dot's row is kept free. */
+export const WeeklyDotPins: Story = {
+  render: () => (
+    <div className="flex flex-col gap-4">
+      <WeeklyPinsDemo />
+      <div className="w-[40rem]">
+        <Chart.Cartesian data={plainData} config={plainConfig} animate="none" pin={() => null} aria-label="Auto pins" />
+      </div>
+      <div className="w-[40rem]">
+        <Chart.Cartesian
+          data={plainData}
+          config={plainConfig}
+          animate="none"
+          pin={() => null}
+          pinMode="dot"
+          aria-label="Dot pins"
+        />
+      </div>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await chartReady(canvasElement, 3);
+    const weekly = canvasElement.querySelector<SVGSVGElement>("svg[aria-label^='Reach per week']")!;
+    const slot = weekly.querySelector<SVGRectElement>("[data-bar-slot='0']")!;
+    await expect(Number(slot.getAttribute("width")) + 2).toBeGreaterThan(28);
+    const layer = weekly.parentElement!.querySelector<HTMLElement>("[data-chart-pins]")!;
+    await expect(layer).toHaveAttribute("data-chart-pins", "dot");
+    const dots = [...layer.querySelectorAll<HTMLElement>("[data-chart-pin]")];
+    await expect(dots).toHaveLength(7);
+    for (const dot of dots) {
+      await expect(Math.round(dot.getBoundingClientRect().width)).toBe(6);
+    }
+    await expect(layer.querySelector("[data-chart-pin-image], [data-chart-pin-fallback]")).toBeNull();
+    await expect(layer).not.toHaveTextContent("3");
+
+    // The dot's row (10px) is kept free, not the picture's (34px).
+    const tallest = (label: string) =>
+      Math.min(
+        ...[...canvasElement.querySelectorAll<SVGRectElement>(`svg[aria-label='${label}'] [data-chart-bars] rect`)].map(
+          (bar) => Number(bar.getAttribute("y")),
+        ),
+      );
+    await expect(tallest("Auto pins")).toBeGreaterThanOrEqual(34);
+    await expect(tallest("Dot pins")).toBeGreaterThanOrEqual(10);
+    await expect(tallest("Dot pins")).toBeLessThan(tallest("Auto pins"));
   },
 };

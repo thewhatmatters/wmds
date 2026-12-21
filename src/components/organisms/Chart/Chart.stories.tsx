@@ -49,7 +49,7 @@ import {
 } from "./chartCardBodyStateStory";
 import { DailyBarsDemo, WeeklyBarsDemo } from "./chartBarsStory";
 import { BarMaxWidthReference, PostRateBarsDemo, PostReachBarsDemo } from "./chartPostBarsStory";
-import { CalloutEdgesReference, PostPinsDemo } from "./chartPinsStory";
+import { CalloutEdgesReference, PostPinsDemo, WeeklyPinsDemo } from "./chartPinsStory";
 import { CompareToPreviousPeriodDemo } from "./chartReferenceSeriesStory";
 import { DailyCountsDemo, dailyCountsData } from "./chartDailyCountsStory";
 import { PostingActivityDemo } from "./chartCalendarHeatmapStory";
@@ -2141,6 +2141,20 @@ export const CalloutContent: Story = {
     },
   },
   render: () => <PostPinsDemo customCallout />,
+};
+
+export const WeeklyPinsDots: Story = {
+  name: "Reference — weekly bars with dot pins",
+  globals: lockedViewportGlobals("desktop"),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "13 weekly bars over 90 days with `pinMode=\"dot\"`: each week is far wider than 28px, but every posting week takes the 6px dot, as on a phone, and the plot keeps only the dot's pin row free. The default `\"auto\"` would draw pictures here.",
+      },
+    },
+  },
+  render: () => <WeeklyPinsDemo />,
 };
 
 export const PostPinsPhone: Story = {

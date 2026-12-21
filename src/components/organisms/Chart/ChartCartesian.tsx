@@ -87,6 +87,7 @@ import {
   chartCartesianPinSize,
   type ChartCartesianPin,
   type ChartCartesianPinMode,
+  type ChartCartesianPinModeOption,
   type ChartCartesianPinType,
   type ChartCartesianRect,
 } from "./chartCartesianPins";
@@ -183,12 +184,14 @@ export type {
   ChartCartesianCalloutSide,
   ChartCartesianPin,
   ChartCartesianPinMode,
+  ChartCartesianPinModeOption,
   ChartCartesianPinType,
   ChartCartesianRect,
 } from "./chartCartesianPins";
 export {
   chartCartesianCalloutPlacement,
   chartCartesianPinMode,
+  chartCartesianPinModes,
   chartCartesianPinPictureMinSlot,
   chartCartesianPinReserve,
   chartCartesianPinTypes,
@@ -282,6 +285,11 @@ export interface ChartCartesianProps {
    */
   pin?: (point: ChartCartesianPoint) => ChartCartesianPin | null;
   /**
+   * How pins draw: `"auto"` (default — a picture on slots 28px and wider, a dot below) or `"dot"` (always the 6px dot,
+   * whatever the width — weekly bars over 90 days or a year), which also keeps only the dot's pin row free.
+   */
+  pinMode?: ChartCartesianPinModeOption;
+  /**
    * Bar charts — the index in `data` of a point whose tooltip stays open as a callout (the standout day). It sits
    * beside that bar on the side with more room (above it when neither side fits), inside the plot, over as few pins as
    * it can, and never over that bar; above a bar it clears every bar. Where no place leaves the bars clear (a narrow
@@ -333,6 +341,7 @@ function ChartCartesianInner({
   tooltipLabel,
   tooltipLines,
   pin,
+  pinMode: pinModeOption = "auto",
   calloutIndex,
   calloutMinWidth = 640,
   calloutContent,
@@ -359,7 +368,7 @@ function ChartCartesianInner({
     configKeys: Object.keys(config),
   }).filter((key) => !isChartBarSeries(config[key]));
   const barSlotWidth = hasBars ? chartCartesianBarSlotWidth(innerWidth, data.length) : 0;
-  const pinMode: ChartCartesianPinMode | null = hasBars && pin != null ? chartCartesianPinMode(barSlotWidth) : null;
+  const pinMode: ChartCartesianPinMode | null = hasBars && pin != null ? chartCartesianPinMode(barSlotWidth, pinModeOption) : null;
   // The pin row's height stays free above the top value whenever `pin` is set — not only once pins arrive.
   const pinReserve = pinMode != null ? Math.min(innerHeight / 2, chartCartesianPinReserve(pinMode)) : 0;
   /** The point whose tooltip the chart's tooltip layer has open, if any — the callout gives way to it. */
@@ -567,6 +576,7 @@ export function ChartCartesian({
   tooltipLabel,
   tooltipLines,
   pin,
+  pinMode,
   calloutIndex,
   calloutMinWidth,
   calloutContent,
@@ -613,6 +623,7 @@ export function ChartCartesian({
               tooltipLabel={tooltipLabel}
               tooltipLines={tooltipLines}
               pin={pin}
+              pinMode={pinMode}
               calloutIndex={calloutIndex}
               calloutMinWidth={calloutMinWidth}
               calloutContent={calloutContent}

@@ -205,3 +205,50 @@ export function CalloutEdgesReference() {
     </div>
   );
 }
+
+/** Storybook-only — **Reference — weekly bars with dot pins**: 13 weeks over 90 days, `pinMode="dot"` at any width. */
+const weeklyConfig: ChartSeriesConfig = { reach: chartBarSeriesEntry("Daily reach added up") };
+
+/** Posts per week, by index (the top post's picture is never drawn as a dot). */
+const weeklyPosts: Record<number, Post[]> = { 1: [dish], 3: [patio, room], 4: [hero], 7: [reveal, dish, room], 8: [patio], 11: [broken], 12: [note] };
+
+const weeklyData: ChartCartesianPoint[] = Array.from({ length: 13 }, (_, index) => ({
+  date: new Date(2026, 5, 8 + index * 7),
+  reach: index === 7 ? 30700 : Math.round(14000 + Math.sin(index) * 4200 + index * 600),
+  week: index,
+}));
+
+export function WeeklyPinsDemo() {
+  const postsIn = (point: ChartCartesianPoint) => weeklyPosts[point.week as number] ?? [];
+  return (
+    <Card variant="outlined" bodyTerminal className="w-full max-w-5xl">
+      <Card.Header start={<h2 className={cardTitleClasses}>Reach per week</h2>} />
+      <Card.Body>
+        <div className={`flex flex-col gap-3 ${cardLayoutBodyOccupantPadYClasses} ${cardLayoutBodyOccupantInsetXClasses}`}>
+          <Chart.Cartesian
+            data={weeklyData}
+            config={weeklyConfig}
+            periodKind="quarter"
+            minHeight={240}
+            animate="none"
+            verticalGrid={false}
+            xTickFormat={(date) => dayFormat.format(date)}
+            barTone={(point) => (point.week === 7 ? "emphasis" : point.week === 12 ? "pending" : "default")}
+            pointLabel={(point) => {
+              const count = postsIn(point).length;
+              const posts = count > 0 ? `, ${count} ${count === 1 ? "post" : "posts"}` : "";
+              return `Week of ${dayFormat.format(point.date)}, ${compact.format(point.reach as number)} daily reach added up${posts}`;
+            }}
+            pin={(point) => {
+              const [top] = postsIn(point);
+              return top != null ? { src: top.src, alt: top.caption, count: postsIn(point).length, type: top.type } : null;
+            }}
+            pinMode="dot"
+            aria-label="Reach per week over 90 days. Pins mark the weeks you posted. Best week Jul 27, 30,700."
+          />
+          <Chart.Legend config={weeklyConfig} />
+        </div>
+      </Card.Body>
+    </Card>
+  );
+}

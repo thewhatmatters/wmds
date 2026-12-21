@@ -20,6 +20,11 @@ export type ChartCartesianPin = {
 /** `picture` (a 24px thumbnail) on slots of 28px and wider; `dot` (6px) on narrower ones. */
 export type ChartCartesianPinMode = "picture" | "dot";
 
+/** `pinMode` on **Chart.Cartesian**: `auto` (a picture from 28px slots, a dot below) or `dot` (always a dot). */
+export const chartCartesianPinModes = ["auto", "dot"] as const;
+
+export type ChartCartesianPinModeOption = (typeof chartCartesianPinModes)[number];
+
 /** The narrowest bar slot, in px, that takes a picture pin — narrower slots take a dot. */
 export const chartCartesianPinPictureMinSlot = 28;
 
@@ -35,8 +40,9 @@ export const chartCartesianPinGap = 4;
 /** How far a picture pin's count badge rises above the picture, in px. */
 export const chartCartesianPinBadgeRise = 6;
 
-export function chartCartesianPinMode(slotWidth: number): ChartCartesianPinMode {
-  return slotWidth >= chartCartesianPinPictureMinSlot ? "picture" : "dot";
+/** How pins draw at a slot width — `option` `"dot"` always draws dots. */
+export function chartCartesianPinMode(slotWidth: number, option: ChartCartesianPinModeOption = "auto"): ChartCartesianPinMode {
+  return option === "dot" ? "dot" : slotWidth >= chartCartesianPinPictureMinSlot ? "picture" : "dot";
 }
 
 export function chartCartesianPinSize(mode: ChartCartesianPinMode): number {

@@ -17,6 +17,11 @@ describe("chartCartesianPinMode", () => {
     expect(chartCartesianPinMode(27.9)).toBe("dot");
   });
 
+  it("draws dots at any width with pinMode dot", () => {
+    expect(chartCartesianPinMode(75, "dot")).toBe("dot");
+    expect(chartCartesianPinMode(75, "auto")).toBe("picture");
+  });
+
   it("reserves the gap, the pin and the badge's rise", () => {
     expect(chartCartesianPinReserve("picture")).toBe(34);
     expect(chartCartesianPinReserve("dot")).toBe(10);
