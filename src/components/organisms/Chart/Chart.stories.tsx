@@ -2214,6 +2214,34 @@ export const PreviousPeriodTicksPhone: Story = {
   render: () => <PreviousTicksDemo />,
 };
 
+export const InverseCalloutMonoTicks: Story = {
+  name: "Reference — inverse callout and mono ticks",
+  globals: lockedViewportGlobals("desktop"),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`calloutTone=\"inverse\"` sets the standout post's callout (`calloutContent`) on an ink panel with 12px corners and a soft shadow; inside it `text-fg` is the surface colour and `text-muted` the surface at 80%, so the content — a thumbnail, a bold caption and one line — needs no colours of its own. `tickFont=\"mono\"` sets both axes' tick labels in the mono face at 11px (\"6K\", \"Aug 5\"). Both default to the sans tooltip panel and caption ticks.",
+      },
+    },
+  },
+  render: () => <PreviousTicksDemo inverseCallout monoTicks />,
+};
+
+export const InverseCalloutMonoTicksPhone: Story = {
+  name: "Reference — inverse callout and mono ticks on a phone",
+  globals: lockedViewportGlobals("mobile"),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "The same charts at 390px: mono ticks on both axes. The chart is narrower than `calloutMinWidth`, so the callout is not shown; a tap opens a day's tooltip.",
+      },
+    },
+  },
+  render: () => <PreviousTicksDemo inverseCallout monoTicks />,
+};
+
 export const CalloutEdges: Story = {
   name: "Reference — callout near the edges",
   globals: lockedViewportGlobals("desktop"),

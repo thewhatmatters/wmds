@@ -102,8 +102,11 @@ import {
   chartCartesianNoDataPillSlotClasses,
   chartCartesianSvgClasses,
   chartCartesianAxisTickLabelClasses,
+  chartCartesianAxisTickLabelMonoClasses,
   chartCartesianBarSlotClasses,
   chartCartesianCalloutClasses,
+  chartCartesianCalloutInverseClasses,
+  chartCartesianCalloutInversePanelClasses,
   chartCartesianPinBadgeClasses,
   chartCartesianPinDotClasses,
   chartCartesianPinFallbackClasses,
@@ -177,6 +180,16 @@ export {
 } from "./chartCartesianSeries";
 
 export type { ChartCartesianBarTone } from "./chartCartesianBars";
+
+/** `calloutTone` on **Chart.Cartesian**: `default` (the tooltip's panel) or `inverse` (an ink panel). */
+export const chartCartesianCalloutTones = ["default", "inverse"] as const;
+
+export type ChartCartesianCalloutTone = (typeof chartCartesianCalloutTones)[number];
+
+/** `tickFont` on **Chart.Cartesian**: `sans` (the caption face) or `mono` (the mono face at 11px). */
+export const chartCartesianTickFonts = ["sans", "mono"] as const;
+
+export type ChartCartesianTickFont = (typeof chartCartesianTickFonts)[number];
 export {
   chartCartesianBarGap,
   chartCartesianBarTones,
@@ -315,6 +328,18 @@ export interface ChartCartesianProps {
    * the default callout: put what it says in text by the chart.
    */
   calloutContent?: (point: ChartCartesianPoint) => ReactNode;
+  /**
+   * The callout's panel when `calloutContent` is set: `"default"` (the tooltip's panel) or `"inverse"` — an ink panel
+   * with 12px corners and a soft shadow (`--shadow-chart-callout`), where `text-fg` is the surface colour and
+   * `text-muted` the surface at 80%, so the content needs no colours of its own (a bold caption, a thumbnail and one
+   * line). Without `calloutContent` the callout keeps the tooltip's panel. Default `"default"`.
+   */
+  calloutTone?: ChartCartesianCalloutTone;
+  /**
+   * Axis tick labels' face: `"sans"` (default, the caption face) or `"mono"` — the mono face at 11px, tabular, in the
+   * same muted ink ("6K", "Aug 5"). Both axes.
+   */
+  tickFont?: ChartCartesianTickFont;
   className?: ChartCartesianLayoutClassName;
   children?: ReactNode;
 }
@@ -355,6 +380,8 @@ function ChartCartesianInner({
   calloutIndex,
   calloutMinWidth = 640,
   calloutContent,
+  calloutTone = "default",
+  tickFont = "sans",
   children,
   TooltipInPortal,
 }: ChartCartesianProps & {
@@ -477,6 +504,7 @@ function ChartCartesianInner({
       barMaxWidth,
       barGap,
       barRadius,
+      tickFont,
       tooltipLabel,
       tooltipLines,
       pin: pinMode != null ? pin : undefined,
@@ -489,6 +517,7 @@ function ChartCartesianInner({
       barGap,
       barMaxWidth,
       barRadius,
+      tickFont,
       tooltipLabel,
       tooltipLines,
       barKeys,
@@ -560,6 +589,7 @@ function ChartCartesianInner({
         index={chartCartesianCalloutIndex(data, hasBars ? calloutIndex : null, width, calloutMinWidth)}
         hidden={activeTooltipIndex != null}
         content={calloutContent}
+        tone={calloutTone}
       />
     </ChartCartesianProvider>
   );
@@ -594,6 +624,8 @@ export function ChartCartesian({
   calloutIndex,
   calloutMinWidth,
   calloutContent,
+  calloutTone,
+  tickFont,
   className,
   children,
   "aria-label": ariaLabel = "Time series chart",
@@ -642,6 +674,8 @@ export function ChartCartesian({
               calloutIndex={calloutIndex}
               calloutMinWidth={calloutMinWidth}
               calloutContent={calloutContent}
+              calloutTone={calloutTone}
+              tickFont={tickFont}
               TooltipInPortal={TooltipInPortal}
             >
               {children}
@@ -711,7 +745,7 @@ function barChartXTickValues(
 }
 
 export function ChartCartesianAxisBottom() {
-  const { data, xScale, xAccessor, innerHeight, innerWidth, periodKind, xTickFormat, xTickValues, hasBars } =
+  const { data, xScale, xAccessor, innerHeight, innerWidth, periodKind, xTickFormat, xTickValues, hasBars, tickFont } =
     useChartCartesian();
   const tickValues = xTickValues ?? (hasBars ? barChartXTickValues(data, xAccessor, innerWidth) : undefined);
   const lastPoint = data[data.length - 1];
@@ -747,14 +781,14 @@ export function ChartCartesianAxisBottom() {
               ? "end"
               : "middle",
         dy: 4,
-        className: chartCartesianAxisTickLabelClasses,
+        className: tickFont === "mono" ? chartCartesianAxisTickLabelMonoClasses : chartCartesianAxisTickLabelClasses,
       })}
     />
   );
 }
 
 export function ChartCartesianAxisLeft() {
-  const { yScale, yTickFormat } = useChartCartesian();
+  const { yScale, yTickFormat, tickFont } = useChartCartesian();
 
   return (
     <AxisLeft
@@ -775,7 +809,7 @@ export function ChartCartesianAxisLeft() {
         textAnchor: "end",
         dx: -4,
         dy: 3,
-        className: chartCartesianAxisTickLabelClasses,
+        className: tickFont === "mono" ? chartCartesianAxisTickLabelMonoClasses : chartCartesianAxisTickLabelClasses,
       })}
     />
   );
@@ -1914,10 +1948,12 @@ function ChartCartesianCallout({
   index,
   hidden,
   content,
+  tone = "default",
 }: {
   index: number | null;
   hidden: boolean;
   content?: (point: ChartCartesianPoint) => ReactNode;
+  tone?: ChartCartesianCalloutTone;
 }) {
   const {
     data,
@@ -1944,6 +1980,7 @@ function ChartCartesianCallout({
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const point = index != null ? data[index] : undefined;
   const custom = point != null && content != null ? content(point) : undefined;
+  const inverse = tone === "inverse" && content != null;
   const hasRows =
     point != null &&
     (content != null
@@ -2004,7 +2041,7 @@ function ChartCartesianCallout({
     <div
       ref={setPanel}
       aria-hidden
-      className={chartCartesianCalloutClasses}
+      className={inverse ? cn(chartCartesianCalloutClasses, chartCartesianCalloutInverseClasses) : chartCartesianCalloutClasses}
       style={{
         left: placement?.left ?? 0,
         top: placement?.top ?? 0,
@@ -2014,7 +2051,12 @@ function ChartCartesianCallout({
       data-callout-side={placement?.side ?? (size != null ? "none" : undefined)}
     >
       {content != null ? (
-        <div className={chartTooltipPanelClasses} style={{ maxWidth: innerWidth }} data-callout-content="">
+        <div
+          className={inverse ? chartCartesianCalloutInversePanelClasses : chartTooltipPanelClasses}
+          style={{ maxWidth: innerWidth }}
+          data-callout-content=""
+          data-callout-tone={tone}
+        >
           {custom}
         </div>
       ) : (

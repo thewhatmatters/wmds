@@ -169,6 +169,7 @@
   --shadow-inset-highlight: inset 0 1px 0 rgb(255 255 255 / 14%);
   --shadow-inset-well: var(--shadow-inset-well);
   --shadow-chart-pin: var(--shadow-chart-pin);
+  --shadow-chart-callout: var(--shadow-chart-callout);
 
   /* Motion — Astryx tiers (see motion.css) */
   --duration-fast-min: var(--duration-fast-min);

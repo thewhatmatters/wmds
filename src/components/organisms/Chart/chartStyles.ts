@@ -221,6 +221,9 @@ export const chartCartesianSvgClasses = "block max-w-full overflow-visible selec
 /** SVG axis tick labels — caption scale + tabular figures (Lieflat hairline / F3). */
 export const chartCartesianAxisTickLabelClasses = `${typographyClass("caption")} tabular-nums`;
 
+/** `tickFont="mono"` — axis tick labels in the mono face at 11px ("6K", "Aug 5"), tabular, in the same muted ink. */
+export const chartCartesianAxisTickLabelMonoClasses = "font-mono tabular-nums";
+
 /** Vertical crosshair at hovered x — SVG line in Cartesian plots. */
 export const chartTooltipCrosshairLineClasses = "pointer-events-none stroke-border [stroke-width:1px]";
 
@@ -339,3 +342,21 @@ export const chartCartesianPinBadgeClasses = "absolute -top-1.5 -end-1.5 flex";
 
 /** The callout — a tooltip panel held open beside the standout bar. Decorative: the pointer passes through it. */
 export const chartCartesianCalloutClasses = "pointer-events-none absolute z-[2]";
+
+/**
+ * `calloutTone="inverse"` on the callout's positioned box — captures the ink and the surface before the panel inside
+ * remaps the text roles, so the panel can fill with the ink and its content reads `text-fg` / `text-muted` on it.
+ */
+export const chartCartesianCalloutInverseClasses =
+  "[--chart-callout-ink:var(--color-text-primary)] [--chart-callout-on-ink:var(--color-background-surface)]";
+
+/**
+ * The inverse callout panel — ink fill, 12px corners, a soft shadow (`--shadow-chart-callout`). Inside, `text-fg`
+ * is the surface colour and `text-muted` the surface at 80%, so the app's content needs no colours of its own.
+ */
+export const chartCartesianCalloutInversePanelClasses = cn(
+  "pointer-events-none w-max rounded-xl py-2 ps-2 pe-3.5 shadow-chart-callout",
+  "bg-(--chart-callout-ink) text-(--chart-callout-on-ink)",
+  "[--color-text-primary:var(--chart-callout-on-ink)]",
+  "[--color-text-secondary:color-mix(in_srgb,var(--chart-callout-on-ink)_80%,transparent)]",
+);

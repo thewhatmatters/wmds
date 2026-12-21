@@ -153,3 +153,43 @@ export const PreviousTicksPhone: Story = {
     await expect(canvasElement.querySelector("[data-chart-pins]")).toHaveAttribute("data-chart-pins", "dot");
   },
 };
+
+/** `calloutTone="inverse"`: the callout is an ink panel; its text reads in the surface colour; ticks in the mono face. */
+export const InverseCalloutMonoTicks: Story = {
+  render: () => <PreviousTicksDemo inverseCallout monoTicks />,
+  play: async ({ canvasElement }) => {
+    await chartReady(canvasElement, 2);
+    const panel = await waitFor(() => {
+      const element = canvasElement.querySelector<HTMLElement>("[data-callout-content]");
+      expect(element).not.toBeNull();
+      return element!;
+    });
+    await expect(panel).toHaveAttribute("data-callout-tone", "inverse");
+    const card = panel.closest("section")!;
+    const ink = getComputedStyle(card.querySelector("h2")!).color;
+    await expect(getComputedStyle(panel).backgroundColor).toBe(ink);
+    await expect(getComputedStyle(panel.querySelector("p")!).color).not.toBe(ink);
+    await expect(getComputedStyle(panel).borderTopLeftRadius).toBe("12px");
+    await expect(getComputedStyle(panel).boxShadow).not.toBe("none");
+
+    for (const chart of canvasElement.querySelectorAll<SVGSVGElement>("svg[role='group']")) {
+      const labels = [...chart.querySelectorAll<SVGTextElement>(".visx-axis-tick text")];
+      await expect(labels.length).toBeGreaterThan(4);
+      for (const label of labels) {
+        await expect(getComputedStyle(label).fontFamily.toLowerCase()).toMatch(/mono/);
+      }
+    }
+    await expect(canvasElement.textContent).toContain("6K");
+  },
+};
+
+/** Defaults unchanged: the callout keeps the tooltip panel and the ticks keep the sans caption face. */
+export const DefaultCalloutAndTicks: Story = {
+  render: () => <PreviousTicksDemo />,
+  play: async ({ canvasElement }) => {
+    await chartReady(canvasElement, 2);
+    const label = canvasElement.querySelector<SVGTextElement>(".visx-axis-tick text")!;
+    await expect(getComputedStyle(label).fontFamily.toLowerCase()).not.toMatch(/mono/);
+    await expect(canvasElement.querySelector("[data-callout-tone='inverse']")).toBeNull();
+  },
+};
