@@ -68,6 +68,19 @@ describe("chartCartesianCalloutPlacement", () => {
     expect(placed).toEqual({ left: 40, top: 42, side: "above" });
   });
 
+  it("gives no place when above would cover another bar", () => {
+    const narrow = { left: 40, top: 0, width: 240, height: 260 };
+    const tallNeighbour = { left: 100, top: 20, width: 24, height: 240 };
+    expect(
+      chartCartesianCalloutPlacement({
+        plot: narrow,
+        bar: { left: 60, top: 150, width: 24, height: 110 },
+        panel,
+        bars: [tallNeighbour],
+      }),
+    ).toBeNull();
+  });
+
   it("gives no place when above would cover the bar", () => {
     const narrow = { left: 40, top: 0, width: 240, height: 260 };
     expect(

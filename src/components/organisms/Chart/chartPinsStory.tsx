@@ -56,6 +56,9 @@ export type PostPinsDemoProps = {
   callout?: number;
   /** Chart width below which there is no callout (default the chart's 640). */
   calloutMinWidth?: number;
+  /** A fixed y range — a scale shared with another chart. */
+  yDomain?: [number, number];
+  minHeight?: number;
   title?: string;
   className?: string;
 };
@@ -77,6 +80,8 @@ export function PostPinsDemo({
   best = days === 30 ? 19 : 3,
   callout = best,
   calloutMinWidth,
+  yDomain,
+  minHeight = 280,
   title = "Reach per day",
   className = "w-full max-w-5xl",
 }: PostPinsDemoProps) {
@@ -121,7 +126,8 @@ export function PostPinsDemo({
             config={config}
             seriesKeys={["reach", "previous"]}
             periodKind="month"
-            minHeight={280}
+            minHeight={minHeight}
+            yDomain={yDomain}
             animate="none"
             verticalGrid={false}
             barTone={barTone}
@@ -146,7 +152,14 @@ export function CalloutEdgesReference() {
     { best: 28, title: "Standout day near the end" },
   ];
   const narrow: PostPinsDemoProps[] = [
-    { days: 7, callout: 2, calloutMinWidth: 0, title: "No room beside it: above the bar", className: "w-full" },
+    {
+      days: 7,
+      calloutMinWidth: 0,
+      yDomain: [0, 20000],
+      minHeight: 360,
+      title: "No room beside it: above the bar",
+      className: "w-full",
+    },
     { days: 7, calloutMinWidth: 0, title: "No room beside or above: no callout", className: "w-full" },
   ];
   // Each card in its own named section, so their headers are not page banners.

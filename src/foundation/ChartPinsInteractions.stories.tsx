@@ -43,6 +43,26 @@ function overlaps(a: ReturnType<typeof rectOf>, b: ReturnType<typeof rectOf>) {
   return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 }
 
+/** A shown callout never overlaps its chart's standout (ink) bar, nor its own bar and pin. */
+async function expectCalloutsClearStandout(callouts: HTMLElement[]) {
+  for (const callout of callouts) {
+    if (callout.style.visibility === "hidden") {
+      continue;
+    }
+    const chart = callout.parentElement!;
+    const box = rectOf(callout);
+    const index = callout.dataset.chartCallout;
+    const guarded = [
+      ...chart.querySelectorAll("[data-chart-bars] [data-bar-tone='emphasis']"),
+      ...chart.querySelectorAll(`[data-chart-bars] [data-bar-index='${index}'], [data-chart-pin='${index}']`),
+    ];
+    await expect(guarded.length).toBeGreaterThan(0);
+    for (const element of guarded) {
+      await expect(overlaps(box, rectOf(element))).toBe(false);
+    }
+  }
+}
+
 /** Wide days: picture pins 4px above their bars, the badge from 2 posts, the glyph for a failed picture; not stops. */
 export const PicturePins: Story = {
   render: () => <PostPinsDemo />,
@@ -132,6 +152,7 @@ export const CalloutHandsOver: Story = {
     const ownPin = rectOf(canvasElement.querySelector("[data-chart-pin='19']")!);
     await expect(overlaps(box, bar)).toBe(false);
     await expect(overlaps(box, ownPin)).toBe(false);
+    await expectCalloutsClearStandout([callout]);
     for (const pin of canvasElement.querySelectorAll("[data-chart-pin]")) {
       await expect(overlaps(box, rectOf(pin))).toBe(false);
     }
@@ -162,12 +183,16 @@ export const CalloutEdges: Story = {
       expect(callouts.map((callout) => callout.dataset.calloutSide)).toEqual(["end", "start", "above", "none"]),
     );
     await expect(callouts[3]!.style.visibility).toBe("hidden");
+    await expectCalloutsClearStandout(callouts);
+
+    // Above: entirely over the bar's pin, clear of every bar, inside the plot.
     const above = rectOf(callouts[2]!);
     const card = callouts[2]!.closest("[data-narrow-chart]")!;
-    const bar = rectOf(card.querySelector("[data-chart-bars] [data-bar-index='2']")!);
-    const pin = rectOf(card.querySelector("[data-chart-pin='2']")!);
+    const pin = rectOf(card.querySelector("[data-chart-pin='3']")!);
     await expect(above.bottom).toBeLessThanOrEqual(pin.top);
-    await expect(overlaps(above, bar)).toBe(false);
+    for (const bar of card.querySelectorAll("[data-chart-bars] rect")) {
+      await expect(overlaps(above, rectOf(bar))).toBe(false);
+    }
     const svg = rectOf(card.querySelector("svg[role='group']")!);
     await expect(above.left).toBeGreaterThanOrEqual(svg.left);
     await expect(above.right).toBeLessThanOrEqual(svg.right);

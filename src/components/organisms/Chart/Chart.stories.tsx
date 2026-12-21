@@ -2164,7 +2164,7 @@ export const CalloutEdges: Story = {
     docs: {
       description: {
         story:
-          "The callout takes the side with more room: the second day's goes after its bar, the second-last day's before it. On a narrow chart (here `calloutMinWidth={0}` at 26rem) neither side fits, so it sits above the bar, shifted to stay inside the plot. When there is no room above either (the tallest bar on a narrow chart) no place leaves the bar clear, so there is no callout.",
+          "The callout takes the side with more room: the second day's goes after its bar, the second-last day's before it. On a narrow chart (here `calloutMinWidth={0}` at 26rem) neither side fits, so it sits above the bar — entirely above every bar, shifted to stay inside the plot; this one has room because its scale is fixed (`yDomain={[0, 20000]}`, shared with another chart). When there is no room above (the tallest bar on its own scale) no place leaves the bars clear, so there is no callout.",
       },
     },
   },

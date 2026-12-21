@@ -283,7 +283,8 @@ export interface ChartCartesianProps {
   /**
    * Bar charts — the index in `data` of a point whose tooltip stays open as a callout (the standout day). It sits
    * beside that bar on the side with more room (above it when neither side fits), inside the plot, over as few pins as
-   * it can, and never over that bar — where no place leaves the bar clear (a narrow chart, a tall bar) there is none. Hovering or focusing another bar replaces it; it comes back when that tooltip closes. Screen readers skip
+   * it can, and never over that bar; above a bar it clears every bar. Where no place leaves the bars clear (a narrow
+   * chart, a tall bar) there is none. Hovering or focusing another bar replaces it; it comes back when that tooltip closes. Screen readers skip
    * it — repeat what it says in text by the chart.
    */
   calloutIndex?: number | null;
@@ -1796,6 +1797,16 @@ function ChartCartesianCallout({ index, hidden }: { index: number | null; hidden
           },
           panel: size,
           obstacles: pins.filter((placement) => placement.index !== index).map((placement) => placement.rect),
+          bars: data.map((other) => {
+            const otherTop = barTopY(other, barKeys, yScale, yAccessor, innerHeight);
+            const otherCenter = margin.left + (xScale(xAccessor(other)) ?? 0);
+            return {
+              left: otherCenter - (barWidth * barKeys.length) / 2,
+              top: margin.top + otherTop,
+              width: barWidth * barKeys.length,
+              height: Math.max(0, innerHeight - otherTop),
+            };
+          }),
         })
       : null;
 

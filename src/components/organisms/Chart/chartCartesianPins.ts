@@ -78,8 +78,8 @@ function clamp(value: number, min: number, max: number): number {
 /**
  * Where a callout panel goes: beside its bar on the side with more room, never over that bar, at the height that
  * covers the fewest pins (closest to the bar's top among equals) — pins sit under it only when there is no other
- * place. When neither side fits it goes above the bar, centred and shifted to stay inside `plot`. When that does not
- * fit either, `null`: there is no place that leaves the bar uncovered, so no callout. `bar` is the column the panel
+ * place. When neither side fits it goes above the bar, centred and shifted to stay inside `plot`, entirely clear of
+ * every bar in `bars`. When that does not fit either, `null`: no place leaves the bars uncovered, so no callout. `bar` is the column the panel
  * must not cover (its pin included).
  */
 export function chartCartesianCalloutPlacement({
@@ -87,12 +87,15 @@ export function chartCartesianCalloutPlacement({
   bar,
   panel,
   obstacles = [],
+  bars = [],
   gap = chartCartesianCalloutGap,
 }: {
   plot: ChartCartesianRect;
   bar: ChartCartesianRect;
   panel: { width: number; height: number };
   obstacles?: ChartCartesianRect[];
+  /** Every bar's box — above a bar, the panel must clear all of them, not only its own. */
+  bars?: ChartCartesianRect[];
   gap?: number;
 }): ChartCartesianCalloutPlacement | null {
   const plotRight = plot.left + plot.width;
@@ -130,8 +133,10 @@ export function chartCartesianCalloutPlacement({
 
   const left = clamp(bar.left + bar.width / 2 - panel.width / 2, plot.left, plotRight - panel.width);
   const top = bar.top - gap - panel.height;
-  // Above the bar only when it fits under the plot's top; anywhere else it would cover the bar, so there is none.
-  return top >= plot.top ? { left, top, side: "above" } : null;
+  // Above only when it fits under the plot's top and clears every bar; anywhere else it would cover one — none.
+  const box = { left, top, width: panel.width, height: panel.height };
+  const clear = top >= plot.top && !overlaps(box, bar) && !bars.some((other) => overlaps(box, other));
+  return clear ? { left, top, side: "above" } : null;
 }
 
 /** The index of the point a `calloutIndex` names, or `null` when it is out of range or the chart is too narrow. */
