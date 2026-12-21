@@ -193,12 +193,12 @@ import "@thewhatmatters/wmds/styles.css";
 
 Toggle on any ancestor — same token names, values from `colors.css`.
 
-## Kit themes (soft, paper, studio, report)
+## Kit themes (soft, paper, studio, report, pitchkit)
 
 Fixed looks for a page an app's user chooses (the PitchKit kit), set the same way, on `<html>` or on the page's own wrapper:
 
 ```tsx
-<div data-theme={kitTheme /* "soft" | "paper" | "studio" | "report" */} className="bg-body text-fg">
+<div data-theme={kitTheme /* "soft" | "paper" | "studio" | "report" | "pitchkit" */} className="bg-body text-fg">
 ```
 
 | `data-theme` | Scheme | Look |
@@ -207,8 +207,9 @@ Fixed looks for a page an app's user chooses (the PitchKit kit), set the same wa
 | `paper` | light | Soft's warm paper, display steps in Geist Serif at regular weight, and a dark card (`Card tone="inverse"`, `Band tone="inverse"`) in the warm ink `#2a241c`, not the WhatMatters navy. |
 | `studio` | dark | Deep ink page, filled cards with no stroke and a 20px corner, amber actions and marks. `Card tone="field"` is an amber card with an ink button. Every dark value it doesn't set (status, chart, shadows) comes from `dark`. |
 | `report` | light | Flat white page, square surfaces ruled by a hairline (no shadows), ink actions, one red accent: `--color-brand` and the first chart colour (`border-brand` for a rule over a card). Display steps in Geist Mono at regular weight. |
+| `pitchkit` | light | The default kit: the WMDS light page (`#f8f8f8`) and ink (`#171717`, muted `#404040`), white cards on a 1px hairline with no shadow and a 20px corner, the slate primary (`#39485c`) for actions, bars and chart marks (also `--color-brand` and the first chart colour), display steps in Geist Serif at regular weight. Light only. |
 
-A kit theme replaces light or dark: it does not follow the viewer's setting. Same token names, so no component takes a `className` to re-theme. On a wrapper, every mixed role of `paper`, `studio` and `report` (the field, the brand tint, hovers) is worked out again from the theme's values; these three own their palette, so brand-kit knobs set on `:root` don't reach inside them. `soft` behaves as before. See **Foundations → Themes**.
+A kit theme replaces light or dark: it does not follow the viewer's setting. Same token names, so no component takes a `className` to re-theme. On a wrapper, every mixed role of `paper`, `studio`, `report` and `pitchkit` (the field, the brand tint, hovers) is worked out again from the theme's values; these four own their palette, so brand-kit knobs set on `:root` don't reach inside them. `soft` behaves as before. See **Foundations → Themes**.
 
 ## Grid spine (page layout)
 

@@ -3,7 +3,8 @@
  * Light defaults on :root; dark swaps the same names under [data-theme="dark"].
  * PitchKit kit appearance also uses [data-theme="soft"] — same role names, warmer paper.
  * PitchKit kit themes: [data-theme="paper"] (soft's paper, warm ink dark card, Geist Serif display),
- * [data-theme="studio"] (deep ink, amber; a dark theme) and [data-theme="report"] (flat white, square, one red).
+ * [data-theme="studio"] (deep ink, amber; a dark theme), [data-theme="report"] (flat white, square, one red) and
+ * [data-theme="pitchkit"] (the default kit: the WMDS light page, white cards on a hairline, slate, Geist Serif display).
  * Reference: https://astryx.atmeta.com/docs/color
  *
  * Surface hierarchy: body → surface → card → popover.
@@ -11,7 +12,7 @@
  * Brand actions: primary / on-primary (WhatMatters — separate from accent).
  */
 /*
- * Kit themes (paper, studio, report) list here too, first, so a kit theme set on any element (a page wrapper, not
+ * Kit themes (paper, studio, report, pitchkit) list here too, first, so a kit theme set on any element (a page wrapper, not
  * only <html>) re-derives every role that is mixed from another (`--color-field` from the primary, the brand tint,
  * the skeleton…) from its own values. Without it those mixes are worked out once on :root, with the light primary,
  * and the wrapper inherits the result: an amber studio field card painted slate (PitchKit, 2026-12-11). Their own
@@ -21,6 +22,7 @@
 [data-theme="paper"],
 [data-theme="studio"],
 [data-theme="report"],
+[data-theme="pitchkit"],
 :root,
 [data-theme="light"] {
   /* Native UI (scrollbars, form controls, autofill) follows the theme. */
@@ -484,6 +486,56 @@
   --font-display: var(--font-family-code);
   --font-display-weight: 400;
   --font-display-tracking: -0.02em;
+}
+
+/**
+ * Pitchkit — the default PitchKit kit theme (Product Designer's spec, Randy 2026-12-20): the WMDS light page and ink,
+ * white cards on a 1px hairline with no shadow and a 20px corner, the slate primary for actions, bars and chart marks,
+ * and Geist Serif display steps (as Paper). Light only. Every role is set here, not read from the brand-kit page
+ * colour knobs, so a kit theme owns its palette on any wrapper, as the other kit themes do.
+ */
+[data-theme="pitchkit"] {
+  color-scheme: light;
+  --color-background-body: #f8f8f8;
+  --color-background-surface: #ffffff;
+  --color-background-card: #ffffff;
+  --color-background-popover: #ffffff;
+  --color-background-muted: #f8f8f8;
+
+  --color-text-primary: #171717;
+  /* 10.4:1 on the surface, 9.8:1 on the page. */
+  --color-text-secondary: #404040;
+  --color-text-placeholder: #6e6e6e;
+  --color-text-disabled: #b3b3b3;
+  --color-text-accent: #262626;
+
+  --color-accent: #262626;
+  /* Chips, the avatar, bar tracks. */
+  --color-accent-muted: #ebebeb;
+  --color-on-accent: #ffffff;
+
+  /* The card stroke and the rules between rows. */
+  --color-border: #ebe9e6;
+  --color-border-emphasized: #d9d9d9;
+  --color-border-control: #8c8c8c;
+  --color-fill-selected: #eeeeee;
+
+  /* Slate: 9.3:1 on the surface, 7.8:1 on the fill track; its ink 8.9:1 on it. */
+  --color-primary: #39485c;
+  --color-on-primary: #fafafa;
+  /* One accent: the slate marks charts, meters and the brand tint, not the WhatMatters navy. */
+  --color-brand: #39485c;
+  --color-on-brand: #fafafa;
+  --color-chart-categorical-1: #39485c;
+
+  /* Cards: a 1px hairline in place of the shadow, 20px corners. */
+  --radius-surface: 20px;
+  --shadow-soft-card: 0 0 0 1px var(--color-border);
+
+  /* Geist Serif ships one weight. */
+  --font-display: var(--font-serif);
+  --font-display-weight: 400;
+  --font-display-tracking: -0.015em;
 }
 
 /**
