@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.7.0 · Marketing hero with gallery intro
+// @thewhatmatters/wmds@0.8.0 · Marketing hero with gallery intro
 // Storybook: Components/HeroTileStack → Marketing hero with gallery intro (?path=/story/components-herotilestack--marketing-hero-with-gallery-intro)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

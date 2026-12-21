@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.7.0 · Pattern — on a navy field
+// @thewhatmatters/wmds@0.8.0 · Pattern — on a navy field
 // Storybook: Components/CopyField → Pattern — on a navy field (?path=/story/components-copyfield--on-navy)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

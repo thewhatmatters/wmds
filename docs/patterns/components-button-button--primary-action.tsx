@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.7.0 · Pattern — primary action
+// @thewhatmatters/wmds@0.8.0 · Pattern — primary action
 // Storybook: Components/Button/Button → Pattern — primary action (?path=/story/components-button-button--primary-action)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
