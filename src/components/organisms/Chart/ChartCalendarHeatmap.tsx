@@ -101,6 +101,9 @@ const subscribePhone = (onChange: () => void) => {
 const readPhone = () => window.matchMedia(phoneQuery).matches;
 const readPhoneOnServer = () => false;
 
+/** Space between the day label and the grid, in px. */
+const tooltipGap = 6;
+
 const formatDay = (date: string, locale?: string, options: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" }) =>
   new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 
@@ -142,8 +145,11 @@ export function ChartCalendarHeatmap({
   const gridRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
+  // A tap (touch or pen) focuses the day too, but on touch nothing may cover the grid: the tap
+  // picks the week and the line under the grid says it. Keyboard and mouse focus show the label.
+  const touchFocus = useRef(false);
   const tableId = useId();
-  const [tip, setTip] = useState<{ left: number; top: number } | null>(null);
+  const [tip, setTip] = useState<{ left: number; top: number; below: boolean } | null>(null);
   const [ring, setRing] = useState<CSSProperties | null>(null);
 
   const weekText = weekLabel ?? ((week: ChartCalendarHeatmapWeek) => `Week of ${formatDay(week.start, locale)}`);
@@ -154,7 +160,9 @@ export function ChartCalendarHeatmap({
   const shownCell = shown != null ? model.cells.find((cell) => cell.date === shown) : undefined;
   const selectedIndex = selectedWeek != null ? model.weeks.findIndex((week) => week?.start === selectedWeek) : -1;
 
-  // Place the label over the shown day and keep it inside the frame; place the week ring.
+  // Place the label above the whole grid (month row included), never over the squares, centred on
+  // the shown day's column and kept inside the frame; flip it under the grid only when the
+  // viewport has no room above. Place the week ring.
   useLayoutEffect(() => {
     const frame = frameRef.current;
     const grid = gridRef.current;
@@ -167,7 +175,10 @@ export function ChartCalendarHeatmap({
         const half = (tooltipRef.current?.offsetWidth ?? 0) / 2;
         const centre = box.left - frameBox.left + box.width / 2;
         const left = Math.min(Math.max(centre, half), Math.max(half, frameBox.width - half));
-        setTip({ left, top: box.top - frameBox.top - 6 });
+        const gridBox = grid.getBoundingClientRect();
+        const height = tooltipRef.current?.offsetHeight ?? 0;
+        const below = frameBox.top - height - tooltipGap < 0;
+        setTip({ left, top: below ? gridBox.bottom - frameBox.top + tooltipGap : -tooltipGap, below });
       }
     } else setTip(null);
     if (selectedIndex >= 0) {
@@ -189,7 +200,7 @@ export function ChartCalendarHeatmap({
 
   const weekCount = model.weeks.length;
   const style = {
-    "--chart-calendar-color": chartStroke(tone),
+    "--chart-calendar-tone": chartStroke(tone),
     "--chart-calendar-weeks": weekCount,
   } as CSSProperties;
 
@@ -240,6 +251,12 @@ export function ChartCalendarHeatmap({
           aria-label={ariaLabel}
           className={chartCalendarGridClasses}
           onPointerLeave={() => setHovered(null)}
+          onPointerDown={(event) => {
+            touchFocus.current = event.pointerType === "touch" || event.pointerType === "pen";
+          }}
+          onKeyDownCapture={() => {
+            touchFocus.current = false;
+          }}
         >
           {rows.map((row, weekday) => (
             <div key={weekday} role="row" className="contents">
@@ -259,7 +276,8 @@ export function ChartCalendarHeatmap({
                     style={{ gridColumn: cell.week + 1, gridRow: weekday + 1 }}
                     onFocus={() => {
                       setActive(cell.date);
-                      setFocused(cell.date);
+                      setFocused(touchFocus.current ? null : cell.date);
+                      touchFocus.current = false;
                     }}
                     onBlur={() => setFocused((current) => (current === cell.date ? null : current))}
                     onPointerEnter={(event) => {
@@ -281,7 +299,9 @@ export function ChartCalendarHeatmap({
           <div
             ref={tooltipRef}
             aria-hidden
-            className={cn(chartCalendarTooltipClasses, chartTooltipPanelClasses, "min-w-0")}
+            data-slot="chart-calendar-tooltip"
+            data-side={tip?.below ? "bottom" : "top"}
+            className={cn(chartCalendarTooltipClasses, !tip?.below && "-translate-y-full", chartTooltipPanelClasses, "min-w-0")}
             style={{ left: tip?.left ?? 0, top: tip?.top ?? 0, visibility: tip ? "visible" : "hidden" }}
           >
             <span className={cn(chartTooltipLabelClasses, "mb-0 block")}>{dayLabel(shownCell)}</span>

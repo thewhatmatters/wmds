@@ -76,8 +76,9 @@ export const KeyboardAndNames: Story = {
     // The focused day draws a visible ring.
     expect(getComputedStyle(last).outlineStyle).toBe("solid");
     expect(getComputedStyle(last).outlineWidth).toBe("2px");
+    expect(getComputedStyle(last).outlineOffset).toBe("0px");
     // The hover / focus label says the same words.
-    await waitFor(() => expect(canvasElement.querySelector(".-translate-y-full")?.textContent).toBe("0 posts on Aug 29"));
+    await waitFor(() => expect(canvasElement.querySelector('[data-slot="chart-calendar-tooltip"]')?.textContent).toBe("0 posts on Aug 29"));
     await userEvent.keyboard("{ArrowLeft}");
     expect(canvas.getByRole("gridcell", { name: "0 posts on Aug 22" })).toHaveFocus();
     await userEvent.keyboard("{ArrowUp}");
@@ -156,5 +157,78 @@ export const ReducedMotion: Story = {
     const cell = canvas.getByRole("gridcell", { name: "6 posts on Aug 21" });
     // The only motion is the fast colour change on a cell; it carries motion-reduce:transition-none.
     expect(cell.className).toContain("motion-reduce:transition-none");
+  },
+};
+
+const tooltipOf = (canvasElement: HTMLElement) => canvasElement.querySelector<HTMLElement>('[data-slot="chart-calendar-tooltip"]');
+const intersects = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+export const TouchTapShowsNoLabel: Story = {
+  name: "on touch a tap shows no day label: it picks the week and the line under the grid says it",
+  globals: { viewport: { value: "phone390", isRotated: false } },
+  parameters: { viewport: { options: viewports } },
+  render: () => <Harness phoneStart="2026-08-02" />,
+  play: async ({ canvas, canvasElement }) => {
+    const cell = canvas.getByRole("gridcell", { name: "6 posts on Aug 21" });
+    await userEvent.pointer([{ keys: "[TouchA]", target: cell }]);
+    await waitFor(() => expect(weekLine(canvasElement)).toBe("Week of Aug 16 · 10 posts"));
+    expect(cell).toHaveAttribute("aria-selected", "true");
+    // Nothing covers the grid: no label at all, even with the day focused.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(tooltipOf(canvasElement)).toBeNull();
+    // A second tap on another day moves the week; still no label.
+    await userEvent.pointer([{ keys: "[TouchA]", target: canvas.getByRole("gridcell", { name: "2 posts on Aug 3" }) }]);
+    await waitFor(() => expect(weekLine(canvasElement)).toBe("Week of Aug 2 · 2 posts"));
+    expect(tooltipOf(canvasElement)).toBeNull();
+  },
+};
+
+async function expectLabelOffGrid(canvasElement: HTMLElement, text: string) {
+  await waitFor(() => {
+    const tip = tooltipOf(canvasElement);
+    expect(tip?.textContent).toBe(text);
+    expect(tip?.style.visibility).toBe("visible");
+  });
+  const tip = tooltipOf(canvasElement)!.getBoundingClientRect();
+  const grid = canvasElement.querySelector('[role="grid"]')!.getBoundingClientRect();
+  expect(intersects(tip, grid)).toBe(false);
+  // Above the grid unless the viewport has no room there.
+  if (tooltipOf(canvasElement)!.dataset.side === "top") expect(tip.bottom).toBeLessThanOrEqual(grid.top);
+  else expect(tip.top).toBeGreaterThanOrEqual(grid.bottom);
+}
+
+export const FinePointerLabelOffGrid: Story = {
+  name: "with a mouse or the keyboard the day label sits above the grid, never over the squares",
+  globals: { viewport: { value: "desktop1280", isRotated: false } },
+  parameters: { viewport: { options: viewports } },
+  render: () => (
+    <div className="pt-24">
+      <Harness />
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.hover(canvas.getByRole("gridcell", { name: "6 posts on Aug 21" }));
+    await expectLabelOffGrid(canvasElement, "6 posts on Aug 21");
+    await userEvent.unhover(canvas.getByRole("grid"));
+    await userEvent.tab();
+    await userEvent.keyboard("{ArrowUp}{ArrowUp}{ArrowUp}");
+    await expectLabelOffGrid(canvasElement, "0 posts on Aug 26");
+    // The last day, in the bottom row: the label still clears every square.
+    await userEvent.keyboard("{Control>}{End}{/Control}");
+    await expectLabelOffGrid(canvasElement, "0 posts on Aug 29");
+  },
+};
+
+export const PhoneWidthKeyboardLabelOffGrid: Story = {
+  name: "keyboard focus at phone width follows the desktop rule; flips under the grid with no room above",
+  globals: { viewport: { value: "phone390", isRotated: false } },
+  parameters: { viewport: { options: viewports } },
+  render: () => <Harness phoneStart="2026-08-02" />,
+  play: async ({ canvasElement }) => {
+    await userEvent.tab();
+    await userEvent.keyboard("{ArrowLeft}");
+    await expectLabelOffGrid(canvasElement, "0 posts on Aug 22");
+    // The story sits at the top of the frame, so there is no room above: the label goes under.
+    expect(tooltipOf(canvasElement)!.dataset.side).toBe("bottom");
   },
 };

@@ -3,7 +3,17 @@ import { motionTransition } from "../../../lib/motion";
 import { typographyClass } from "../../../lib/typography";
 import type { ChartCalendarHeatmapLevel } from "./chartCalendarHeatmapModel";
 
-export const chartCalendarRootClasses = "flex w-full min-w-0 flex-col gap-3";
+/**
+ * `--chart-calendar-color` is the top level. In light it is the tone itself; in dark themes (dark,
+ * studio) the tone sits too close to the card, so the top level is lifted toward the text colour
+ * and the five steps spread apart.
+ */
+export const chartCalendarRootClasses = cn(
+  "flex w-full min-w-0 flex-col gap-3",
+  "[--chart-calendar-color:var(--chart-calendar-tone)]",
+  "[[data-theme=dark]_&]:[--chart-calendar-color:color-mix(in_oklab,var(--chart-calendar-tone),var(--color-fg)_50%)]",
+  "[[data-theme=studio]_&]:[--chart-calendar-color:color-mix(in_oklab,var(--chart-calendar-tone),var(--color-fg)_50%)]",
+);
 
 /**
  * Columns are weeks, rows the seven days. Cells are square (`aspect-square`) and share the width,
@@ -23,9 +33,13 @@ export const chartCalendarMonthLabelClasses = "absolute top-0 whitespace-nowrap 
 export const chartCalendarGridClasses =
   "grid w-full grid-cols-[repeat(var(--chart-calendar-weeks),minmax(0,1fr))] grid-rows-[repeat(7,auto)] gap-[var(--chart-calendar-gap)] [--chart-calendar-gap:2px] md:[--chart-calendar-gap:3px]";
 
+/**
+ * Day focus: a 2px outline in the focus-ring colour flush outside the day (0–2px), so it never
+ * overlaps the picked week's outline, which is drawn 2–4px outside the column in the text colour.
+ */
 export const chartCalendarCellClasses = cn(
   "block aspect-square w-full cursor-pointer rounded-[2px] outline-none",
-  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-focus-ring",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-0 focus-visible:outline-focus-ring",
   "transition-[background-color] motion-reduce:transition-none",
   motionTransition("fast"),
 );
@@ -57,8 +71,11 @@ export const chartCalendarLegendScaleClasses = "flex items-center gap-[3px]";
 
 export const chartCalendarLegendSwatchClasses = "block size-3 rounded-[2px]";
 
-/** Hover / focus label — the chart tooltip's panel, one line. */
-export const chartCalendarTooltipClasses = "pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap";
+/**
+ * Hover / keyboard-focus label — the chart tooltip's panel, one line, above the grid (under it
+ * when the viewport has no room above); never over the squares.
+ */
+export const chartCalendarTooltipClasses = "pointer-events-none absolute z-10 -translate-x-1/2 whitespace-nowrap";
 
 export const chartCalendarTableVisibleClasses = cn(
   "w-full border-collapse text-start",
