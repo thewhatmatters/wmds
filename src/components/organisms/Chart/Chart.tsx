@@ -22,6 +22,7 @@ import { ChartRankedBars } from "./ChartRankedBars";
 import { ChartUnitGrid } from "./ChartUnitGrid";
 import { ChartDistributionStrip } from "./ChartDistributionStrip";
 import { ChartHeatmap } from "./ChartHeatmap";
+import { ChartCalendarHeatmap } from "./ChartCalendarHeatmap";
 import {
   chartSegmentedBarSpringConfig,
   type ChartSegmentedBarAnimate,
@@ -436,6 +437,7 @@ export const Chart = Object.assign(ChartFrameRoot, {
   UnitGrid: ChartUnitGrid,
   DistributionStrip: ChartDistributionStrip,
   Heatmap: ChartHeatmap,
+  CalendarHeatmap: ChartCalendarHeatmap,
   Loading: ChartLoading,
   Cartesian: Object.assign(ChartCartesian, {
     Grid: ChartCartesianGrid,
@@ -488,7 +490,17 @@ export type {
   ChartCartesianProps,
   ChartCartesianYDomain,
 } from "./ChartCartesian";
-export { ChartLoading, ChartLegend, ChartRankedBars, ChartUnitGrid, ChartDistributionStrip, ChartHeatmap, ChartTooltipContent };
+export { ChartLoading, ChartLegend, ChartRankedBars, ChartUnitGrid, ChartDistributionStrip, ChartHeatmap, ChartCalendarHeatmap, ChartTooltipContent };
+export { buildCalendarHeatmap, calendarHeatmapLevel, chartCalendarHeatmapDefaultThresholds } from "./ChartCalendarHeatmap";
+export type {
+  ChartCalendarHeatmapDay,
+  ChartCalendarHeatmapLabels,
+  ChartCalendarHeatmapLayoutClassName,
+  ChartCalendarHeatmapLevel,
+  ChartCalendarHeatmapProps,
+  ChartCalendarHeatmapThresholds,
+  ChartCalendarHeatmapWeek,
+} from "./ChartCalendarHeatmap";
 export type { ChartLoadingLayoutClassName, ChartLoadingProps } from "./ChartLoading";
 export type { ChartLegendProps, ChartLegendLayoutClassName, ChartLegendVariant } from "./ChartLegend";
 export type {

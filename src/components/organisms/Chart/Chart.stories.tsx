@@ -51,6 +51,7 @@ import { DailyBarsDemo, WeeklyBarsDemo } from "./chartBarsStory";
 import { BarMaxWidthReference, PostRateBarsDemo, PostReachBarsDemo } from "./chartPostBarsStory";
 import { CompareToPreviousPeriodDemo } from "./chartReferenceSeriesStory";
 import { DailyCountsDemo, dailyCountsData } from "./chartDailyCountsStory";
+import { PostingActivityDemo } from "./chartCalendarHeatmapStory";
 
 const kpiMetaClasses = `${typographyClass("caption")} text-muted`;
 
@@ -255,6 +256,7 @@ Dashboard visualizations on **visx v4** — WMDS owns the **shell**; patterns ow
 | **Unit composition** | \`Chart.UnitGrid\` — exact part-to-whole units, typically 100 | Yes |
 | **Distribution strip** | \`Chart.DistributionStrip\` — independent entity values + reference | Yes |
 | **Heatmap** | \`Chart.Heatmap\` — row × column intensity matrix | Yes |
+| **Calendar heatmap** | \`Chart.CalendarHeatmap\` — one square per day, weeks as columns, five stepped shades, month labels, a legend and a table of weeks | Yes |
 | **Cartesian** | \`Chart.Cartesian\` + \`Chart.Cartesian.Area\` — daily / multi-series history | Yes |
 
 **Tooltip + legend** — **ADR-0015**. Hover Cartesian plots, UnitGrid cells, DistributionStrip marks, or Heatmap cells for the shared frosted tooltip. **Chart.Legend** uses the same \`ChartSeriesConfig\` / \`chartSeriesColor\` palette (**ADR-0013**). **SegmentedBar** has no tooltip.
@@ -2101,5 +2103,74 @@ export const CartesianCurveReference: Story = {
         </figure>
       ))}
     </div>
+  ),
+};
+
+export const PostingActivity: Story = {
+  name: "Pattern — posting activity",
+  render: () => <PostingActivityDemo />,
+  parameters: withStoryCopySource(
+    {
+      wmdsLayout: "padded",
+      docs: {
+        description: {
+          story:
+            "**Chart.CalendarHeatmap** — one square per day, weeks as columns, months along the top only, five stepped shades with a legend whose words come from the app (\"No posts\" … \"4 or more a day\"). The title carries the number, so shade never carries the meaning alone. Every day is a grid cell named in words (\"3 posts on Aug 20\"): Tab reaches the grid once, arrows move by day (Up / Down) and week (Left / Right), Home / End go along the row, PageUp / PageDown four weeks; hover or focus shows the same words. A press, tap, Enter or Space picks the day's week (`onWeekSelect`) — squares are too small to tap one by one on a phone — and the line under the grid says it. `phoneStart` shows the last 6 months below `md`. A table of weeks carries the same numbers for screen readers (`table=\"visible\"` shows it). Nothing moves, so reduced motion has nothing to stop; the shade change on a new range is the fast colour tier and is off under reduced motion.",
+        },
+      },
+    },
+    `
+"use client";
+
+import { useState } from "react";
+import { Card, Chart, cardTitleClasses, type ChartCalendarHeatmapDay, type ChartCalendarHeatmapWeek } from "@thewhatmatters/wmds";
+
+export interface PostingActivityProps {
+  /** Posts per day, YYYY-MM-DD, bucketed in the creator's time zone. */
+  days: ChartCalendarHeatmapDay[];
+  /** A year ago (desktop) and six months ago (phone), and the last day. */
+  start: string;
+  phoneStart: string;
+  end: string;
+}
+
+const shortDate = (date: string) =>
+  new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(\`\${date}T00:00:00Z\`));
+const posts = (count: number) => \`\${count} \${count === 1 ? "post" : "posts"}\`;
+
+export function PostingActivity({ days, start, phoneStart, end }: PostingActivityProps) {
+  const [week, setWeek] = useState<ChartCalendarHeatmapWeek | null>(null);
+  const total = days.reduce((sum, day) => sum + day.value, 0);
+
+  return (
+    <Card variant="outlined" padding="md" className="w-full max-w-4xl">
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 className={cardTitleClasses}>{posts(total)} in the last year</h2>
+          <p className="type-supporting text-muted">About {Math.round(total / 52)} a week · from Instagram</p>
+        </div>
+        <Chart.CalendarHeatmap
+          aria-label="Posts per day in the last year"
+          days={days}
+          start={start}
+          phoneStart={phoneStart}
+          end={end}
+          locale="en-US"
+          dayLabel={(day) => \`\${posts(day.value)} on \${shortDate(day.date)}\`}
+          levelLabels={["No posts", "1 post a day", "2 posts a day", "3 posts a day", "4 or more a day"]}
+          weekLabel={(item) => \`Week of \${shortDate(item.start)}\`}
+          weekTotalLabel={(item) => posts(item.total)}
+          labels={{ tableWeek: "Week", tableTotal: "Posts" }}
+          selectedWeek={week?.start ?? null}
+          onWeekSelect={setWeek}
+        />
+        <p className="type-supporting text-muted" aria-live="polite">
+          {week ? \`Week of \${shortDate(week.start)} · \${posts(week.total)}\` : "Tap or press a day to see its week"}
+        </p>
+      </div>
+    </Card>
+  );
+}
+`,
   ),
 };

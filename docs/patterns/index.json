@@ -427,6 +427,14 @@
       "source": "src/components/organisms/Chart/Chart.stories.tsx"
     },
     {
+      "id": "components-chart--posting-activity",
+      "title": "Components/Chart",
+      "name": "Pattern — posting activity",
+      "file": "patterns/components-chart--posting-activity.tsx",
+      "storybook": "?path=/story/components-chart--posting-activity",
+      "source": "src/components/organisms/Chart/Chart.stories.tsx"
+    },
+    {
       "id": "components-chart--ranked-audience-breakdown",
       "title": "Components/Chart",
       "name": "Pattern — ranked audience breakdown",
