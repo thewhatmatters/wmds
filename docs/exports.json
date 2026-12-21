@@ -987,6 +987,7 @@
         "docs": "?path=/docs/components-card-selectablecard--docs"
       },
       "patterns": [
+        "components-card-selectablecard--featured-post-picker",
         "components-card-selectablecard--selectable-cards-pattern"
       ]
     },

@@ -315,6 +315,14 @@
       "source": "src/components/molecules/Card/Card.stories.tsx"
     },
     {
+      "id": "components-card-selectablecard--featured-post-picker",
+      "title": "Components/Card/SelectableCard",
+      "name": "Pattern — post picker with a limit",
+      "file": "patterns/components-card-selectablecard--featured-post-picker.tsx",
+      "storybook": "?path=/story/components-card-selectablecard--featured-post-picker",
+      "source": "src/components/molecules/SelectableCard/SelectableCard.stories.tsx"
+    },
+    {
       "id": "components-card-selectablecard--selectable-cards-pattern",
       "title": "Components/Card/SelectableCard",
       "name": "Pattern — selectable cards",
