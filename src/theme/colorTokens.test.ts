@@ -129,6 +129,11 @@ describe("colour tokens", () => {
     expect(pitchkit).not.toMatch(/--color-(on-)?paper/);
   });
 
+  it("studio's inverse card reads: its own light ink on the navy surface, not the amber's dark ink", () => {
+    expect(token(STUDIO, "on-brand-surface")).toBe("#f3f0ea");
+    expect(contrastRatio(token(STUDIO, "on-brand-surface"), token(LIGHT, "brand-surface"))).toBeGreaterThanOrEqual(7);
+  });
+
   it("a field's placeholder on a band is the band's muted ink, never the faint disabled mix", () => {
     const tones = block(colors, '[data-tone="inverse"],\n[data-tone="field"] {');
     expect(tones).toContain("--color-text-placeholder: var(--tone-muted);");

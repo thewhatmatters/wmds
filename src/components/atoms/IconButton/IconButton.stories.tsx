@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { Pencil, Plus, Settings, ThumbsDown, ThumbsUp, Trash2, Wrench, X } from "lucide-react";
+import { Card, cardTitleClasses } from "../../molecules/Card/Card";
+import { Band } from "../Band/Band";
 import { IconButton, buttonRoles } from "./IconButton";
 import { iconButtonToolbarGroupClasses } from "./iconButtonStyles";
 
@@ -193,6 +195,59 @@ export const MutedOnSurfaces: Story = {
           <span className="type-supporting text-muted">{item.name}</span>
           <IconButton tone="muted" icon={<Pencil />} aria-label={`Edit on ${item.name.toLowerCase()}`} />
           <IconButton icon={<Pencil />} aria-label={`Edit on ${item.name.toLowerCase()}, default tone`} />
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+const inverseSurfaceThemes = [
+  { theme: "light", label: "Light" },
+  { theme: "dark", label: "Dark" },
+  { theme: "paper", label: "Paper" },
+  { theme: "studio", label: "Studio" },
+  { theme: "report", label: "Report" },
+  { theme: "pitchkit", label: "Pitchkit" },
+] as const;
+
+export const MutedOnInverseSurfaces: Story = {
+  name: "Reference — muted tone on inverse surfaces",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "The muted pencil takes its ink from the surface it sits on: an inverse card (Paper's dark Rates card), a field card (Studio's amber Rates card), an inverse **Band** and a `data-theme=\"dark\"` scope, in each theme. It is the surface's muted text colour, a step under its own ink, and holds at least 3:1 against each.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex flex-col gap-3">
+      {inverseSurfaceThemes.map(({ theme, label }) => (
+        <div key={theme} data-theme={theme} className="grid gap-3 bg-body p-4 text-fg md:grid-cols-2 lg:grid-cols-4">
+          <Card variant="outlined" tone="inverse" padding="md">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className={cardTitleClasses}>{label} · inverse card</h3>
+              <IconButton tone="muted" icon={<Pencil />} aria-label={`Edit rates, ${label} inverse card`} />
+            </div>
+          </Card>
+          <Card variant="outlined" tone="field" padding="md">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className={cardTitleClasses}>{label} · field card</h3>
+              <IconButton tone="muted" icon={<Pencil />} aria-label={`Edit rates, ${label} field card`} />
+            </div>
+          </Card>
+          <div className="min-w-0 overflow-hidden rounded-[var(--radius-surface-sm)]">
+            <Band tone="inverse" spacing="none" as="div" className="h-full">
+              <div className="col-span-full flex items-center justify-between gap-2 py-4">
+                <span className="type-supporting">{label} · inverse band</span>
+                <IconButton tone="muted" icon={<Pencil />} aria-label={`Edit, ${label} inverse band`} />
+              </div>
+            </Band>
+          </div>
+          <div data-theme="dark" className="flex items-center justify-between gap-2 rounded-[var(--radius-surface-sm)] bg-body p-4 text-fg">
+            <span className="type-supporting">{label} · dark scope</span>
+            <IconButton tone="muted" icon={<Pencil />} aria-label={`Edit, ${label} dark scope`} />
+          </div>
         </div>
       ))}
     </div>

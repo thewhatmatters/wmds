@@ -422,6 +422,12 @@
   --color-elevation-edge: rgb(243 240 234 / 12%);
   --color-elevation-surface: rgb(27 32 41 / 94%);
 
+  /*
+   * The inverse card and band keep the navy surface, with studio's own light ink on it. Unset, the ink followed
+   * the on-brand role (the amber's dark ink, #1d1406), and every text on an inverse card was about 1.2:1.
+   */
+  --color-on-brand-surface: #f3f0ea;
+
   /* Amber: 10.4:1 on the page, and its ink 10.3:1 on it. */
   --color-primary: #f2b46d;
   --color-on-primary: #1d1406;

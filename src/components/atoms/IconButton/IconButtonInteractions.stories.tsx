@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Pencil } from "lucide-react";
 import { expect } from "storybook/test";
+import { Band } from "../Band/Band";
+import { Card } from "../../molecules/Card/Card";
 import { IconButton } from "./IconButton";
 
 /**
@@ -93,7 +95,7 @@ export const MutedToneRestAndStates: Story = {
   },
 };
 
-const themes = ["light", "dark", "soft", "paper", "studio", "report"] as const;
+const themes = ["light", "dark", "soft", "paper", "studio", "report", "pitchkit"] as const;
 const surfaces = [
   { name: "page", attrs: {}, className: "bg-body" },
   { name: "card", attrs: {}, className: "bg-surface" },
@@ -128,12 +130,64 @@ export const MutedToneContrast: Story = {
       }
     }
     console.info(`[IconButton muted contrast]\n${rows.join("\n")}`);
-    // Non-text contrast (WCAG 1.4.11): the glyph holds 3:1 against every surface. Known gap, not this
-    // tone's: in studio an inverse card pairs studio's dark on-brand ink with the navy surface, so all
-    // its text (fg and muted alike) is about 1.2:1 — a theme fix of its own.
-    for (const [name, ratio] of ratios) {
-      if (name === "studio inverse card") continue;
-      expect(ratio, name).toBeGreaterThanOrEqual(3);
+    // Non-text contrast (WCAG 1.4.11): the glyph holds 3:1 against every surface.
+    for (const [name, ratio] of ratios) expect(ratio, name).toBeGreaterThanOrEqual(3);
+  },
+};
+
+/** The surfaces a muted pencil sits on that are not the page's own: each takes its colour from its scope. */
+const inverseSurfaces = [
+  { name: "inverse card", render: (child: React.ReactNode) => <Card variant="outlined" tone="inverse" padding="md">{child}</Card> },
+  { name: "field card", render: (child: React.ReactNode) => <Card variant="outlined" tone="field" padding="md">{child}</Card> },
+  { name: "inverse band", render: (child: React.ReactNode) => <Band tone="inverse" spacing="none">{child}</Band> },
+  {
+    name: "dark scope",
+    render: (child: React.ReactNode) => (
+      <div data-theme="dark" className="bg-body p-4 text-fg">
+        {child}
+      </div>
+    ),
+  },
+] as const;
+
+export const MutedToneOnInverseSurfaces: Story = {
+  render: () => (
+    <div className="grid gap-2">
+      {themes.map((theme) => (
+        <div key={theme} data-theme={theme} className="flex flex-wrap gap-2 bg-body p-2 text-fg">
+          {inverseSurfaces.map((surface) => (
+            <div key={surface.name}>
+              {surface.render(<IconButton tone="muted" icon={<Pencil />} aria-label={`${theme} ${surface.name}`} />)}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const rows: string[] = [];
+    const ratios: Array<[string, number]> = [];
+    for (const theme of themes) {
+      for (const surface of inverseSurfaces) {
+        const button = canvas.getByRole("button", { name: `${theme} ${surface.name}` });
+        const background = rgb(surfaceColor(button.parentElement!));
+        const ink = rgb(getComputedStyle(button).color, toHex(background));
+        const ratio = contrast(ink, background);
+        rows.push(`${theme} / ${surface.name}: ${toHex(ink)} on ${toHex(background)} = ${ratio.toFixed(2)}`);
+        ratios.push([`${theme} ${surface.name}`, ratio]);
+      }
+    }
+    console.info(`[IconButton muted contrast, inverse surfaces]\n${rows.join("\n")}`);
+    // The glyph takes the surface's own muted ink (the tone's or the scope's), so it holds 3:1 on each.
+    for (const [name, ratio] of ratios) expect(ratio, name).toBeGreaterThanOrEqual(3);
+    // Still the quiet look: the muted ink, a step under the surface's own text.
+    for (const theme of themes) {
+      const button = canvas.getByRole("button", { name: `${theme} inverse card` });
+      const ink = document.createElement("span");
+      ink.className = "text-fg";
+      button.after(ink);
+      expect(getComputedStyle(button).color, theme).not.toBe(getComputedStyle(ink).color);
+      ink.remove();
     }
   },
 };
