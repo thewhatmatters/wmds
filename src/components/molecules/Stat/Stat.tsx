@@ -58,6 +58,7 @@ import {
   statDividedGroupCornerClasses,
   statDividedLabelClasses,
   statDividedLoadingLabelBarClasses,
+  statDividedLoadingLinesClasses,
   statDividedLoadingSecondLineClasses,
   statLabelClassesFor,
   statDividedLoadingKnownBarsClasses,
@@ -206,7 +207,8 @@ export interface StatGroupProps extends Omit<HTMLAttributes<HTMLDivElement>, "ch
    */
   variant?: StatGroupVariant;
   /**
-   * `divided` rows: how many lines under the figure each loading cell holds — `1` (default) or `2`, or per width
+   * `divided` rows: how many lines under the figure each loading cell holds — `1` (default), `2`, or `0` (none: a
+   * tile whose loaded form has no line under the figure; set it on that **Stat** / **Stat.Tab**), or per width
    * (`{ base: 2, lg: 1 }`: two below lg, one from lg). Set it to the most lines the loaded row's line under the figure
    * takes at that width (a context that wraps), so the loading row is the loaded row's height and Refresh does not
    * move the page. Cells in a visual row always share the tallest one's height.
@@ -215,15 +217,24 @@ export interface StatGroupProps extends Omit<HTMLAttributes<HTMLDivElement>, "ch
   className?: StatLayoutClassName;
 }
 
-/** Lines under the figure a loading `divided` cell holds: one number, or per width (`base` below lg, `lg` from lg). */
-export type StatGroupLoadingLines = 1 | 2 | { base?: 1 | 2; lg?: 1 | 2 };
+/**
+ * Lines under the figure a loading `divided` cell holds: one number, or per width (`base` below lg, `lg` from lg).
+ * `0` holds none — for a tile whose loaded form has no line under the figure.
+ */
+export type StatGroupLoadingLines = 0 | 1 | 2 | { base?: 0 | 1 | 2; lg?: 0 | 1 | 2 };
 
 /** The custom properties a `divided` cell's second loading line reads (`statDividedLoadingSecondLineClasses`). */
 function statLoadingLineVars(loadingLines: StatGroupLoadingLines): CSSProperties {
   const lines = typeof loadingLines === "number" ? { base: loadingLines, lg: loadingLines } : loadingLines;
+  const base = lines.base ?? 1;
+  const lg = lines.lg ?? lines.base ?? 1;
   return {
-    "--stat-line-2": (lines.base ?? 1) === 2 ? "flex" : "none",
-    "--stat-line-2-lg": (lines.lg ?? lines.base ?? 1) === 2 ? "flex" : "none",
+    "--stat-line-2": base === 2 ? "flex" : "none",
+    "--stat-line-2-lg": lg === 2 ? "flex" : "none",
+    // Only a `0` sets the first line's variables, so every other cell's inline style stays as it was.
+    ...(base === 0 || lg === 0
+      ? { "--stat-line-1": base === 0 ? "none" : "flex", "--stat-line-1-lg": lg === 0 ? "none" : "flex" }
+      : {}),
   } as CSSProperties;
 }
 
@@ -284,7 +295,7 @@ function StatLoadingContent({
             </span>
           </div>
         ) : (
-        <div className="flex flex-col">
+        <div className={statDividedLoadingLinesClasses}>
           <div className={cn(line, statLoadingLineClasses)}>
             <Skeleton width="40%" height="0.75em" radius="inner" index={index + 2} />
           </div>
