@@ -1081,6 +1081,13 @@ export {
   type ToastRecord,
   type ToastTone,
 } from "./components/organisms/Toast/Toast";
+export {
+  chartCartesianBarGap,
+  chartCartesianBarWidth,
+  chartCartesianReferencePoints,
+  chartCartesianSplitTooltipLines,
+  chartCartesianTooltipLineTexts,
+} from "./components/organisms/Chart/ChartCartesian";
 export type {
   ChartCartesianAnimate,
   ChartCartesianBarTone,
@@ -1094,6 +1101,8 @@ export type {
   ChartCartesianNoDataProp,
   ChartCartesianPoint,
   ChartCartesianProps,
+  ChartCartesianTooltipLines,
+  ChartCartesianTooltipLinesResult,
   ChartCartesianYDomain,
 } from "./components/organisms/Chart/ChartCartesian";
 export type { ChartSegmentedBarAnimate } from "./components/organisms/Chart/chartSegmentedBarMotion";
@@ -1115,6 +1124,7 @@ export {
   chartCategoricalCount,
   chartCategoricalPalette,
   chartFormatAxisValue,
+  chartFormatSeriesValue,
   chartFormatTooltipLabel,
   chartFormatTooltipValue,
   chartNormalizePeriodData,
@@ -1122,6 +1132,7 @@ export {
   chartReferenceDashArray,
   chartResolveMissingLabel,
   chartReferenceSeriesEntry,
+  chartSeriesBarFills,
   chartSeriesColor,
   chartSeriesConfigFromKeys,
   chartSeriesConfigFromTone,
@@ -1134,6 +1145,7 @@ export {
   resolveChartPeriodDayCount,
   resolvePeriodSegmentPreset,
   resolvePeriodSegments,
+  type ChartSeriesBarFill,
   type ChartSeriesConfig,
   type ChartSeriesConfigDelta,
   type ChartSeriesConfigEntry,

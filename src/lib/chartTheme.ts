@@ -622,6 +622,11 @@ export const chartSeriesVariants = ["default", "reference", "bar"] as const;
 
 export type ChartSeriesVariant = (typeof chartSeriesVariants)[number];
 
+/** Bar series fill — `bar` (the bar grey, default) or `series` (the entry's `color`). */
+export const chartSeriesBarFills = ["bar", "series"] as const;
+
+export type ChartSeriesBarFill = (typeof chartSeriesBarFills)[number];
+
 /** A Cartesian point as `missingLabel` sees it — the same shape as `ChartCartesianPoint`. */
 export type ChartSeriesMissingLabelPoint = {
   date: Date;
@@ -666,6 +671,23 @@ export type ChartSeriesConfigEntry = {
    * returns `null` / `undefined` to drop the row at that point. Cartesian only.
    */
   missingLabel?: ChartSeriesMissingLabel;
+  /**
+   * Bar series — the bars' fill: `"bar"` (default, the bar grey; `color` is ignored) or `"series"` (`color`, the
+   * way a line takes it — legend and tooltip marks follow). `barTone` `emphasis` stays the ink; `pending` outlines
+   * in `color`. Cartesian only.
+   */
+  barFill?: ChartSeriesBarFill;
+  /**
+   * Tooltip value text for this series — `(value) => \`${value.toFixed(1)}%\`` reads a rate as "6.1%". Default:
+   * locale digits, two decimals at most. Also used in each bar's accessible name. Missing values keep `missingLabel`.
+   */
+  valueFormat?: (value: number) => string;
+  /**
+   * Reference series — run the dashed line to both edges of the plot, level with its first and last values (a
+   * median or a pooled rate across every bar; a single point draws a full-width line). Default: the line runs
+   * between its first and last points only. Cartesian only.
+   */
+  extendToEdges?: boolean;
   /** Tabular legend — mono value, already formatted ("1,569"). */
   value?: string;
   /** Tabular legend — whole percent ("46%"). */
@@ -698,13 +720,22 @@ export function chartSeriesDisplayColor(entry: ChartSeriesConfigEntry | undefine
   if (isChartReferenceSeries(entry)) {
     return chartUiTokens.reference;
   }
-  return isChartBarSeries(entry) ? chartUiTokens.bar : entry.color;
+  return isChartBarSeries(entry) && entry.barFill !== "series" ? chartUiTokens.bar : entry.color;
 }
 
-/** A bar series entry — `{ label, color: the bar grey, variant: "bar" }` plus optional `missingLabel`. */
+/** Tooltip text for a series value — the entry's `valueFormat`, else `chartFormatTooltipValue`. */
+export function chartFormatSeriesValue(entry: ChartSeriesConfigEntry | undefined, value: number): string {
+  return entry?.valueFormat != null ? entry.valueFormat(value) : chartFormatTooltipValue(value);
+}
+
+/**
+ * A bar series entry — `{ label, color: the bar grey, variant: "bar" }` plus optional `missingLabel`, `valueFormat`,
+ * and `barFill: "series"` with a `color` (bars in a series colour).
+ */
 export function chartBarSeriesEntry(
   label: string,
-  options?: Pick<ChartSeriesConfigEntry, "missingLabel">,
+  options?: Pick<ChartSeriesConfigEntry, "missingLabel" | "barFill" | "valueFormat"> &
+    Partial<Pick<ChartSeriesConfigEntry, "color">>,
 ): ChartSeriesConfigEntry {
   return { label, color: chartUiTokens.bar, variant: "bar", ...options };
 }
@@ -712,7 +743,7 @@ export function chartBarSeriesEntry(
 /** A reference series entry — `{ label, color: muted, variant: "reference" }` plus optional `dateKey` / `missingLabel`. */
 export function chartReferenceSeriesEntry(
   label: string,
-  options?: Pick<ChartSeriesConfigEntry, "dateKey" | "missingLabel">,
+  options?: Pick<ChartSeriesConfigEntry, "dateKey" | "missingLabel" | "valueFormat" | "extendToEdges">,
 ): ChartSeriesConfigEntry {
   return { label, color: chartUiTokens.reference, variant: "reference", ...options };
 }
@@ -837,7 +868,7 @@ export function chartTooltipItemsFromConfig(
         key,
         label: entry.label,
         color: chartSeriesDisplayColor(entry),
-        value: typeof raw === "number" ? chartFormatTooltipValue(raw) : raw,
+        value: typeof raw === "number" ? chartFormatSeriesValue(entry, raw) : raw,
         ...(isChartReferenceSeries(entry) ? { indicator: "dashed" as const } : {}),
         ...(isChartBarSeries(entry) ? { indicator: "square" as const } : {}),
       };
@@ -874,6 +905,7 @@ export const chartTheme = {
   chartFormatPercent,
   chartFormatTooltipLabel,
   chartFormatTooltipValue,
+  chartFormatSeriesValue,
   chartSeriesConfigFromKeys,
   chartSeriesConfigFromTone,
   chartTooltipItemsFromConfig,

@@ -1,7 +1,7 @@
 import {
+  chartFormatSeriesValue,
   chartFormatTooltipLabel,
   chartResolveMissingLabel,
-  chartFormatTooltipValue,
   chartSeriesDisplayColor,
   isChartBarSeries,
   isChartReferenceSeries,
@@ -9,7 +9,12 @@ import {
   type ChartSeriesConfig,
   type ChartTooltipItem,
 } from "../../../lib/chartTheme";
-import type { ChartCartesianPoint } from "./chartCartesianContext";
+import { isValidElement } from "react";
+import type {
+  ChartCartesianPoint,
+  ChartCartesianTooltipLines,
+  ChartCartesianTooltipLinesResult,
+} from "./chartCartesianContext";
 import { isChartCartesianSeriesDefined } from "./chartCartesianGaps";
 
 /**
@@ -48,7 +53,8 @@ export function chartCartesianSeriesDate(
 
 /**
  * Tooltip rows at one point. A defined value shows formatted; a missing value shows the entry's `missingLabel` —
- * the string, or what the function returns for this point (row marked `missing`) — or drops the row without one. A `dateKey` adds the series' own date as `detail`.
+ * the string, or what the function returns for this point (row marked `missing`) — or drops the row without one. A
+ * defined value reads through the entry's `valueFormat` when it has one. A `dateKey` adds the series' own date as `detail`.
  * Reference rows come last, with the dashed mark and the muted colour.
  */
 export function chartCartesianTooltipItems({
@@ -85,7 +91,7 @@ export function chartCartesianTooltipItems({
       key,
       label: entry.label,
       color: chartSeriesDisplayColor(entry),
-      value: defined ? chartFormatTooltipValue(yAccessor(point, key)) : missingLabel!,
+      value: defined ? chartFormatSeriesValue(entry, yAccessor(point, key)) : missingLabel!,
       ...(reference ? { indicator: "dashed" as const } : {}),
       ...(isChartBarSeries(entry) ? { indicator: "square" as const } : {}),
       ...(date != null ? { detail: chartFormatTooltipLabel(date, periodKind) } : {}),
@@ -113,3 +119,68 @@ export function chartTooltipClampShift(start: number, width: number, min: number
   return 0;
 }
 
+
+/** `tooltipLines`' result split into the block above the rows (`start`) and the block under them (`end`). */
+export function chartCartesianSplitTooltipLines(result: ChartCartesianTooltipLinesResult): {
+  start: ChartCartesianTooltipLines;
+  end: ChartCartesianTooltipLines;
+} {
+  if (result == null || typeof result === "string" || Array.isArray(result) || isValidElement(result)) {
+    return { start: null, end: result as ChartCartesianTooltipLines };
+  }
+  const blocks = result as { start?: ChartCartesianTooltipLines; end?: ChartCartesianTooltipLines };
+  return { start: blocks.start ?? null, end: blocks.end ?? null };
+}
+
+/** The text lines in a block, empty strings dropped — an element block has none (name it with `pointLabel`). */
+export function chartCartesianTooltipLineTexts(lines: ChartCartesianTooltipLines): string[] {
+  if (typeof lines === "string") {
+    return lines === "" ? [] : [lines];
+  }
+  if (Array.isArray(lines)) {
+    return (lines as readonly string[]).filter((line) => typeof line === "string" && line !== "");
+  }
+  return [];
+}
+
+/**
+ * A reference line's plotted points in px: one per data point (`y` null where the value is missing). With
+ * `extendToEdges`, the line also starts at the plot's left edge level with its first value and ends at the right
+ * edge level with its last — so a single value, or a line between bar centres, spans the whole plot.
+ */
+export function chartCartesianReferencePoints({
+  data,
+  extendToEdges,
+  innerWidth,
+  x,
+  y,
+  defined,
+}: {
+  data: ChartCartesianPoint[];
+  extendToEdges: boolean;
+  innerWidth: number;
+  x: (point: ChartCartesianPoint) => number;
+  y: (point: ChartCartesianPoint) => number;
+  defined: (point: ChartCartesianPoint) => boolean;
+}): { x: number; y: number | null }[] {
+  const points = data.map((point) => ({ x: x(point), y: defined(point) ? y(point) : null }));
+  if (!extendToEdges) {
+    return points;
+  }
+  const plotted = points.filter((point) => point.y != null);
+  if (plotted.length === 0) {
+    return points;
+  }
+  const first = plotted[0]!;
+  const last = plotted[plotted.length - 1]!;
+  // Only defined points, so a gap inside the line doesn't break it — a reference that spans the plot is one line.
+  const line = [...plotted];
+  // Skip an edge point that would sit on the first / last point (a curve can't take two points at one x).
+  if (first.x > 0.5) {
+    line.unshift({ x: 0, y: first.y });
+  }
+  if (last.x < innerWidth - 0.5) {
+    line.push({ x: innerWidth, y: last.y });
+  }
+  return line;
+}
