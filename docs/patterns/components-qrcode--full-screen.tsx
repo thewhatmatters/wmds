@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.6.8 · Pattern — full-screen code
+// @thewhatmatters/wmds@0.6.9 · Pattern — full-screen code
 // Storybook: Components/QrCode → Pattern — full-screen code (?path=/story/components-qrcode--full-screen)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

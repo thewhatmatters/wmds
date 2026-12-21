@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.6.8 · Pattern — city search
+// @thewhatmatters/wmds@0.6.9 · Pattern — city search
 // Storybook: Components/Combobox → Pattern — city search (?path=/story/components-combobox--server-search)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

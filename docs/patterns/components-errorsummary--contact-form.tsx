@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.6.8 · Pattern — form with an error summary
+// @thewhatmatters/wmds@0.6.9 · Pattern — form with an error summary
 // Storybook: Components/ErrorSummary → Pattern — form with an error summary (?path=/story/components-errorsummary--contact-form)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
