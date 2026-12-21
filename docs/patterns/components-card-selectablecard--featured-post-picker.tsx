@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.6.8 · Pattern — post picker with a limit
+// @thewhatmatters/wmds@0.6.9 · Pattern — post picker with a limit
 // Storybook: Components/Card/SelectableCard → Pattern — post picker with a limit (?path=/story/components-card-selectablecard--featured-post-picker)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

@@ -7,6 +7,29 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.6.9
+
+**Chart.CalendarHeatmap: the day label on an opaque surface.**
+
+- **Chart.CalendarHeatmap**: the day label now sits on the solid popover surface, with the chart tooltip's border and shadow, so the month labels it covers no longer show through. The other chart tooltips stay translucent.
+
+**IconButton: `tone="muted"` for an always-visible edit pencil.**
+
+- **IconButton** `tone` (`default` / `muted`, new, ghost role only). `muted` draws the glyph in the secondary text colour (`--color-text-secondary`, the grey of a card's sub text) at rest. Hover and press use the usual ghost fills and turn the glyph to the ink. Focus, the pressed toggle state and disabled are unchanged. Existing IconButtons are unchanged.
+- The muted glyph holds at least 3:1 against the page, a card and an inverse card in light, dark, soft, paper and report, and against the page and a card in studio.
+- New **Components/Button/IconButton → Pattern — muted edit pencil** and **Reference — muted tone on surfaces**.
+- New type `IconButtonTone`.
+
+**Kit themes: `pitchkit`, the default PitchKit kit.**
+
+- **`[data-theme="pitchkit"]`** (new kit theme, light only): the WMDS light page `#f8f8f8` and white surfaces, ink `#171717` and muted `#6a6a6a` (lighter than light's `#404040`), the fill `#ebebeb`, white cards on a 1px `#e5e5e5` hairline with no shadow and a 20px corner (`--radius-surface`), the slate primary `#39485c` with `#fafafa` on it, also as `--color-brand` and `--color-chart-categorical-1` (bars, meters and chart marks), and display steps in Geist Serif at regular weight, as Paper. Set on `<html>` or on a wrapper; like the other kit themes it re-derives its mixed roles (hovers, the brand tint, the field, the skeleton) on that wrapper and owns its palette, so the page-colour knobs set on `:root` don't reach inside it.
+- **Foundations → Themes**: **Reference — Pitchkit kit page** and **Reference — Pitchkit beside Paper**, a sample kit at 1440 and 390.
+
+### Consumer actions
+
+- None. For an edit pencil that is always on screen, set `tone="muted"` on a ghost `IconButton`.
+- None. To use it, set `data-theme="pitchkit"` on the kit's page wrapper.
+
 ## 0.6.8
 
 **Chart.CalendarHeatmap: a year of daily activity as a grid of days.**
