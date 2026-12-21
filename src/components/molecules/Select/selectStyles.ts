@@ -41,7 +41,8 @@ export const selectShellClasses: Record<SelectSize, string> = {
   lg: cn(
     "relative flex w-full min-w-0 items-center rounded-[var(--radius-control)] border border-border-control bg-surface shadow-raised",
     inputSoloRadiusClasses.lg,
-    "min-h-12",
+    // A fixed height, as sm and md: under `min-h-12` the trigger's `h-full` didn't resolve and only a 16px band took a press.
+    "h-12",
     selectShellFocusClasses,
   ),
 };
@@ -68,6 +69,13 @@ export const selectTriggerInnerClasses: Record<SelectSize, string> = {
 };
 
 export const selectTriggerLabelClasses = "min-w-0 flex-1 truncate";
+
+/** The selected option's `start` (icon) before the label — the menu row's start slot, sized to the trigger. */
+export const selectTriggerStartClasses: Record<SelectSize, string> = {
+  sm: "-me-0.5 flex shrink-0 items-center text-muted [&>svg]:size-3.5 [&>svg]:shrink-0 [&>svg]:stroke-current",
+  md: "-me-0.5 flex shrink-0 items-center text-muted [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:stroke-current",
+  lg: "-me-0.5 flex shrink-0 items-center text-muted [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:stroke-current",
+};
 
 /** The empty choice ("Select…"): the same ink as an Input's placeholder, readable at 4.5:1. `text-disabled` failed contrast. */
 export const selectTriggerPlaceholderClasses = "text-placeholder";

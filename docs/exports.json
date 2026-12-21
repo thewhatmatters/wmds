@@ -990,7 +990,9 @@
         "title": "Components/Select",
         "docs": "?path=/docs/components-select--docs"
       },
-      "patterns": []
+      "patterns": [
+        "components-select--bottom-bar"
+      ]
     },
     {
       "name": "SelectableCard",

@@ -1,8 +1,9 @@
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { Dropdown } from "../Dropdown/Dropdown";
 import { useDropdownMenu } from "../Dropdown/useDropdownMenu";
 import { cn } from "../../../lib/cn";
+import { dropdownMenuPlacement, readDropdownViewport } from "../Dropdown/dropdownMenuPosition";
 import { measureSelectMenuStyle } from "./selectMenuPosition";
 import {
   selectDescriptionClasses,
@@ -20,6 +21,7 @@ import {
   selectTriggerInnerClasses,
   selectTriggerLabelClasses,
   selectTriggerPlaceholderClasses,
+  selectTriggerStartClasses,
   type SelectSize,
 } from "./selectStyles";
 import { fieldWidthStyle, type FieldWidth } from "../../atoms/Input/fieldWidth";
@@ -91,12 +93,12 @@ const selectWidthChrome: Record<SelectSize, string> = {
   lg: "3.5rem + 2px",
 };
 
-function findOptionLabel(options: SelectOption[], value: string | undefined): string | undefined {
+function findOption(options: SelectOption[], value: string | undefined): SelectOption | undefined {
   if (value == null) {
     return undefined;
   }
 
-  return options.find((option) => option.value === value)?.label;
+  return options.find((option) => option.value === value);
 }
 
 /**
@@ -136,7 +138,9 @@ export function Select({
 
   assertSelectA11y({ label, "aria-label": ariaLabel, options });
 
-  const selectedLabel = findOptionLabel(options, value);
+  const selectedOption = findOption(options, value);
+  const selectedLabel = selectedOption?.label;
+  const menuNode = useRef<HTMLUListElement | null>(null);
 
   function commitValue(nextValue: string) {
     if (!isControlled) {
@@ -155,12 +159,31 @@ export function Select({
     triggerRef,
     focus: "trigger",
     initialIndex: options.findIndex((option) => option.value === value),
-    measure: () => (shellRef.current == null ? null : measureSelectMenuStyle(shellRef.current, options)),
+    measure: () => {
+      const shell = shellRef.current;
+      if (shell == null) return null;
+      // The border (1px a side) is outside scrollHeight.
+      const content = menuNode.current != null ? menuNode.current.scrollHeight + 2 : null;
+      // Below the trigger, or above it when the list doesn't fit below (a bar fixed to the bottom of a phone).
+      return {
+        ...measureSelectMenuStyle(shell, options),
+        ...dropdownMenuPlacement(shell.getBoundingClientRect(), readDropdownViewport(), content),
+      };
+    },
     onChoose: (index) => {
       const option = options[index];
       if (option != null) selectValue(option.value);
     },
   });
+
+  // Place the list again once its rows are drawn: its height decides above or below.
+  const menuOpen = menu.open;
+  const reposition = menu.reposition;
+  const menuMeasured = menu.menuStyle != null;
+  useLayoutEffect(() => {
+    if (menuOpen) reposition();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-measure when the list is drawn or its rows change, not on every render
+  }, [menuOpen, menuMeasured, options.length]);
 
   const native = nativeProp ?? (name != null || autoComplete != null);
   if (native && options.some((option) => option.start != null || option.end != null)) {
@@ -224,6 +247,12 @@ export function Select({
           }}
           className={selectTriggerInnerClasses[size]}
         >
+          {/* The selected option's icon before its label, as in its row; the label names it. */}
+          {selectedOption?.start != null ? (
+            <span className={selectTriggerStartClasses[size]} aria-hidden data-slot="select-trigger-start">
+              {selectedOption.start}
+            </span>
+          ) : null}
           <span
             className={cn(
               selectTriggerLabelClasses,
@@ -245,7 +274,18 @@ export function Select({
         </button>
       </div>
       {menu.open && menu.menuStyle != null ? (
-        <Dropdown.Menu {...menu.menuProps} role="listbox" aria-labelledby={controlId}>
+        <Dropdown.Menu
+          {...menu.menuProps}
+          {...{
+            ref: (node: HTMLUListElement | null) => {
+              menu.menuProps.ref(node);
+              menuNode.current = node;
+            },
+          }}
+          data-side={menu.menuStyle.bottom != null ? "top" : "bottom"}
+          role="listbox"
+          aria-labelledby={controlId}
+        >
           {options.map((option, index) => {
             const isSelected = option.value === value;
 
