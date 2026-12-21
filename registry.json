@@ -796,6 +796,38 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-chart--post-rate-bars",
+      "type": "registry:block",
+      "title": "Chart — rate per post",
+      "description": "Show code for Storybook Components/Chart → Pattern — rate per post.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-chart--post-rate-bars.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
+      "name": "components-chart--post-reach-bars",
+      "type": "registry:block",
+      "title": "Chart — bars per post",
+      "description": "Show code for Storybook Components/Chart → Pattern — bars per post.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-chart--post-reach-bars.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-chart--post-reach-distribution",
       "type": "registry:block",
       "title": "Chart — distribution strip",

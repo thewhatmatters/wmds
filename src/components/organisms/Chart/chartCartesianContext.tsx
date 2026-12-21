@@ -1,6 +1,6 @@
 import type { UseTooltipInPortal } from "@visx/tooltip";
 import type { ScaleLinear, ScaleTime } from "@visx/vendor/d3-scale";
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, type ReactElement, type ReactNode } from "react";
 import type {
   ChartPeriodKind,
   ChartSeriesConfig,
@@ -63,7 +63,23 @@ export type ChartCartesianContextValue = {
   barTone?: (point: ChartCartesianPoint, key: string) => ChartCartesianBarTone;
   /** Each bar's accessible name. */
   pointLabel?: (point: ChartCartesianPoint) => string;
+  /** Widest a bar draws, in px (each bar centred on its slot). */
+  barMaxWidth?: number;
+  /** Fixed gap between bars in px, in place of the default. */
+  barGap?: number;
+  /** Tooltip header text — default the point's date. */
+  tooltipLabel?: (point: ChartCartesianPoint) => string;
+  /** Extra tooltip lines per point. */
+  tooltipLines?: (point: ChartCartesianPoint) => ChartCartesianTooltipLinesResult;
 };
+
+/** One block of extra tooltip lines: text, several lines of text, or a small element. */
+export type ChartCartesianTooltipLines = string | readonly string[] | ReactElement | null | undefined;
+
+/** What `tooltipLines` returns: lines under the rows, or `{ start, end }` — above the rows and under them. */
+export type ChartCartesianTooltipLinesResult =
+  | ChartCartesianTooltipLines
+  | { start?: ChartCartesianTooltipLines; end?: ChartCartesianTooltipLines };
 
 const ChartCartesianContext = createContext<ChartCartesianContextValue | null>(null);
 

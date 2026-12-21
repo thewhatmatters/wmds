@@ -48,6 +48,7 @@ import {
   type ChartCardBodyState,
 } from "./chartCardBodyStateStory";
 import { DailyBarsDemo, WeeklyBarsDemo } from "./chartBarsStory";
+import { BarMaxWidthReference, PostRateBarsDemo, PostReachBarsDemo } from "./chartPostBarsStory";
 import { CompareToPreviousPeriodDemo } from "./chartReferenceSeriesStory";
 import { DailyCountsDemo, dailyCountsData } from "./chartDailyCountsStory";
 
@@ -1768,6 +1769,235 @@ export const WeeklyBars: Story = {
   name: "Reference — weekly bars",
   globals: lockedViewportGlobals("desktop"),
   render: () => <WeeklyBarsDemo />,
+};
+
+export const PostReachBars: Story = {
+  name: "Pattern — bars per post",
+  globals: lockedViewportGlobals("desktop"),
+  render: () => <PostReachBarsDemo />,
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "One bar per post, oldest first. Each post takes a slot (the x date is only its place); its own date rides along on the point and comes back through `tooltipLabel` (the tooltip header and the start of each bar's name) and `xTickFormat`. `barFill: \"series\"` on the bar series draws the bars in the series `color` (legend and tooltip follow); the default stays the bar grey. `barMaxWidth={48}` keeps a few posts from drawing as wide blocks (each bar stays centred on its slot) and `barGap={2}` sets a fixed 2px gap. The dashed median is a reference series with `extendToEdges`, so it runs the whole plot. `tooltipLines` adds the post's type and caption above the value and \"1.2x typical\" under it; text lines also join each bar's name. Keyboard, touch and Escape work as on **Pattern — daily bars**.",
+        },
+      },
+    },
+    `
+import {
+  Card,
+  Chart,
+  cardLayoutBodyOccupantInsetXClasses,
+  cardLayoutBodyOccupantPadYClasses,
+  cardTitleClasses,
+  chartBarSeriesEntry,
+  chartReferenceSeriesEntry,
+  chartSeriesColor,
+  type ChartCartesianPoint,
+  type ChartSeriesConfig,
+} from "@thewhatmatters/wmds";
+
+type Post = { postedAt: Date; type: string; caption: string; reach: number; interactions: number };
+
+const posts: Post[] = [
+  { postedAt: new Date(2026, 6, 2), type: "Reel", caption: "Morning light on the new studio", reach: 9800, interactions: 610 },
+  { postedAt: new Date(2026, 6, 9), type: "Photo", caption: "Three things we learned from", reach: 11200, interactions: 540 },
+  { postedAt: new Date(2026, 6, 14), type: "Carousel", caption: "Before and after: the kitchen", reach: 14600, interactions: 1020 },
+  { postedAt: new Date(2026, 6, 20), type: "Reel", caption: "A day with the install crew", reach: 21400, interactions: 1480 },
+  { postedAt: new Date(2026, 6, 27), type: "Photo", caption: "Our favourite tile this season", reach: 8300, interactions: 390 },
+  { postedAt: new Date(2026, 7, 3), type: "Carousel", caption: "How we plan a small bathroom", reach: 12900, interactions: 880 },
+  { postedAt: new Date(2026, 7, 10), type: "Reel", caption: "Timelapse: one wall, one day", reach: 10400, interactions: 700 },
+  { postedAt: new Date(2026, 7, 14), type: "Photo", caption: "Meet Ana, our new designer", reach: 7600, interactions: 520 },
+  { postedAt: new Date(2026, 7, 21), type: "Carousel", caption: "Five questions to ask a builder", reach: 13800, interactions: 760 },
+  { postedAt: new Date(2026, 7, 26), type: "Reel", caption: "The reveal you asked for", reach: 18900, interactions: 1310 },
+  { postedAt: new Date(2026, 7, 31), type: "Photo", caption: "Samples on the table", reach: 9100, interactions: 450 },
+  { postedAt: new Date(2026, 8, 3), type: "Carousel", caption: "What a week of rain taught us", reach: 11900, interactions: 690 },
+];
+
+/** One slot per post, oldest first: the x position is the slot, the post's own date rides along as \`postedAt\`. */
+const data: ChartCartesianPoint[] = posts.map((post, index) => ({
+  date: new Date(2026, 0, 1 + index),
+  postedAt: post.postedAt,
+  post: index,
+  reach: post.reach,
+  rate: (post.interactions / post.reach) * 100,
+}));
+
+const sortedReach = posts.map((post) => post.reach).sort((a, b) => a - b);
+const typical = (sortedReach[5]! + sortedReach[6]!) / 2;
+const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+const dayFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+
+const postAt = (point: ChartCartesianPoint) => posts[point.post as number]!;
+const postedAt = (point: ChartCartesianPoint) => dayFormat.format(postAt(point).postedAt);
+const slotDate = (date: Date) => dayFormat.format(posts[data.findIndex((point) => point.date.getTime() === date.getTime())]!.postedAt);
+
+const reachConfig: ChartSeriesConfig = {
+  reach: chartBarSeriesEntry("Reach per post", { barFill: "series", color: chartSeriesColor(0) }),
+  typical: chartReferenceSeriesEntry(\`Typical (median), \${compact.format(typical)}\`, {
+    extendToEdges: true,
+    valueFormat: (value) => compact.format(value),
+  }),
+};
+
+export function PostReachBars() {
+  return (
+    <Card variant="outlined" bodyTerminal className="w-full max-w-4xl">
+      <Card.Header start={<h2 className={cardTitleClasses}>Reach per post</h2>} />
+      <Card.Body>
+        <div className={\`flex flex-col gap-3 \${cardLayoutBodyOccupantPadYClasses} \${cardLayoutBodyOccupantInsetXClasses}\`}>
+          <Chart.Cartesian
+            data={data.map((point) => ({ ...point, typical }))}
+            config={reachConfig}
+            seriesKeys={["reach", "typical"]}
+            minHeight={280}
+            animate="none"
+            verticalGrid={false}
+            barMaxWidth={48}
+            barGap={2}
+            xTickFormat={slotDate}
+            tooltipLabel={postedAt}
+            tooltipLines={(point) => ({
+              start: [postAt(point).type, postAt(point).caption],
+              end: \`\${(postAt(point).reach / typical).toFixed(1)}x typical\`,
+            })}
+            aria-label={\`Reach for each of 12 posts, Jul 2 to Sep 3. Typical (median) \${compact.format(typical)}.\`}
+          />
+          <Chart.Legend config={reachConfig} keys={["reach", "typical"]} />
+        </div>
+      </Card.Body>
+    </Card>
+  );
+}
+`,
+  ),
+};
+
+export const PostRateBars: Story = {
+  name: "Pattern — rate per post",
+  globals: lockedViewportGlobals("desktop"),
+  render: () => <PostRateBarsDemo />,
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "The same posts as a rate. `valueFormat` on a series entry sets its tooltip text (here a one-decimal percent, 6.1%) and the value in each bar's name; `yTickFormat` labels the axis. The dashed line is the pooled rate (all interactions over all reach), named in the legend — not the average of the bars, so it can sit off their middle. `tooltipLines` `end` takes a list: one line each.",
+        },
+      },
+    },
+    `
+import {
+  Card,
+  Chart,
+  cardLayoutBodyOccupantInsetXClasses,
+  cardLayoutBodyOccupantPadYClasses,
+  cardTitleClasses,
+  chartBarSeriesEntry,
+  chartReferenceSeriesEntry,
+  chartSeriesColor,
+  type ChartCartesianPoint,
+  type ChartSeriesConfig,
+} from "@thewhatmatters/wmds";
+
+type Post = { postedAt: Date; type: string; caption: string; reach: number; interactions: number };
+
+const posts: Post[] = [
+  { postedAt: new Date(2026, 6, 2), type: "Reel", caption: "Morning light on the new studio", reach: 9800, interactions: 610 },
+  { postedAt: new Date(2026, 6, 9), type: "Photo", caption: "Three things we learned from", reach: 11200, interactions: 540 },
+  { postedAt: new Date(2026, 6, 14), type: "Carousel", caption: "Before and after: the kitchen", reach: 14600, interactions: 1020 },
+  { postedAt: new Date(2026, 6, 20), type: "Reel", caption: "A day with the install crew", reach: 21400, interactions: 1480 },
+  { postedAt: new Date(2026, 6, 27), type: "Photo", caption: "Our favourite tile this season", reach: 8300, interactions: 390 },
+  { postedAt: new Date(2026, 7, 3), type: "Carousel", caption: "How we plan a small bathroom", reach: 12900, interactions: 880 },
+  { postedAt: new Date(2026, 7, 10), type: "Reel", caption: "Timelapse: one wall, one day", reach: 10400, interactions: 700 },
+  { postedAt: new Date(2026, 7, 14), type: "Photo", caption: "Meet Ana, our new designer", reach: 7600, interactions: 520 },
+  { postedAt: new Date(2026, 7, 21), type: "Carousel", caption: "Five questions to ask a builder", reach: 13800, interactions: 760 },
+  { postedAt: new Date(2026, 7, 26), type: "Reel", caption: "The reveal you asked for", reach: 18900, interactions: 1310 },
+  { postedAt: new Date(2026, 7, 31), type: "Photo", caption: "Samples on the table", reach: 9100, interactions: 450 },
+  { postedAt: new Date(2026, 8, 3), type: "Carousel", caption: "What a week of rain taught us", reach: 11900, interactions: 690 },
+];
+
+/** One slot per post, oldest first: the x position is the slot, the post's own date rides along as \`postedAt\`. */
+const data: ChartCartesianPoint[] = posts.map((post, index) => ({
+  date: new Date(2026, 0, 1 + index),
+  postedAt: post.postedAt,
+  post: index,
+  reach: post.reach,
+  rate: (post.interactions / post.reach) * 100,
+}));
+
+const pooledRate =
+  (posts.reduce((sum, post) => sum + post.interactions, 0) / posts.reduce((sum, post) => sum + post.reach, 0)) * 100;
+
+const dayFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+const percent = (value: number) => \`\${value.toFixed(1)}%\`;
+
+const postAt = (point: ChartCartesianPoint) => posts[point.post as number]!;
+const postedAt = (point: ChartCartesianPoint) => dayFormat.format(postAt(point).postedAt);
+const slotDate = (date: Date) => dayFormat.format(posts[data.findIndex((point) => point.date.getTime() === date.getTime())]!.postedAt);
+
+const rateConfig: ChartSeriesConfig = {
+  rate: chartBarSeriesEntry("Engagement rate per post", {
+    barFill: "series",
+    color: chartSeriesColor(0),
+    valueFormat: percent,
+  }),
+  pooled: chartReferenceSeriesEntry(\`All 12 posts together, \${percent(pooledRate)}\`, {
+    extendToEdges: true,
+    valueFormat: percent,
+  }),
+};
+
+export function PostRateBars() {
+  return (
+    <Card variant="outlined" bodyTerminal className="w-full max-w-4xl">
+      <Card.Header start={<h2 className={cardTitleClasses}>Engagement rate per post</h2>} />
+      <Card.Body>
+        <div className={\`flex flex-col gap-3 \${cardLayoutBodyOccupantPadYClasses} \${cardLayoutBodyOccupantInsetXClasses}\`}>
+          <Chart.Cartesian
+            data={data.map((point) => ({ ...point, pooled: pooledRate }))}
+            config={rateConfig}
+            seriesKeys={["rate", "pooled"]}
+            minHeight={280}
+            animate="none"
+            verticalGrid={false}
+            barMaxWidth={48}
+            barGap={2}
+            yTickFormat={(value) => \`\${value}%\`}
+            xTickFormat={slotDate}
+            tooltipLabel={postedAt}
+            tooltipLines={(point) => ({
+              start: [postAt(point).type, postAt(point).caption],
+              end: [
+                \`\${postAt(point).interactions.toLocaleString("en-US")} interactions\`,
+                \`\${postAt(point).reach.toLocaleString("en-US")} reach\`,
+              ],
+            })}
+            aria-label={\`Engagement rate for each of 12 posts, Jul 2 to Sep 3. All 12 posts together \${percent(pooledRate)}.\`}
+          />
+          <Chart.Legend config={rateConfig} keys={["rate", "pooled"]} />
+        </div>
+      </Card.Body>
+    </Card>
+  );
+}
+`,
+  ),
+};
+
+export const BarMaxWidth: Story = {
+  name: "Reference — bar max width",
+  globals: lockedViewportGlobals("desktop"),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`barMaxWidth={48}` `barGap={2}` at 1, 2, 12 and 120 bars. One and two posts sit in a row padded with empty slots on both sides (`null` values), so they stay centred in the plot; `xTickValues` lists the posts only, so an empty slot draws no label (and the last post's label stays centred on its bar). With more posts the default ticks pick evenly spaced posts. The median is on the posts only; `extendToEdges` runs it across the plot, even from one post, and `noData={false}` keeps the empty slots unhatched. A bar narrower than its slot is centred on it. At 120 the slot sets the width and the gap stays 2px (less on a narrow phone, leaving each bar 1px at least).",
+      },
+    },
+  },
+  render: () => <BarMaxWidthReference />,
 };
 
 export const DailyCountsWithMissingDays: Story = {

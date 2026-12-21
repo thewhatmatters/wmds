@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type HTMLAttributes } from "react";
+import { useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import type { ChartTooltipIndicator, ChartTooltipItem } from "../../../lib/chartTheme";
 import { cn } from "../../../lib/cn";
 import { ChartReferenceDash } from "./ChartReferenceDash";
@@ -10,6 +10,9 @@ import {
   chartTooltipNameStackedClasses,
   chartTooltipDetailClasses,
   chartTooltipLabelClasses,
+  chartTooltipLinesClasses,
+  chartTooltipLinesEndClasses,
+  chartTooltipLinesStartClasses,
   chartTooltipListClasses,
   chartTooltipNameClasses,
   chartTooltipPanelClasses,
@@ -29,6 +32,10 @@ export interface ChartTooltipContentProps extends HTMLAttributes<HTMLDivElement>
   indicator?: ChartTooltipIndicator;
   hideLabel?: boolean;
   hideIndicator?: boolean;
+  /** Extra lines under the header, above the series rows — muted caption text (a post's type, its caption start). */
+  start?: ReactNode;
+  /** Extra lines under the series rows — muted caption text ("1.2x typical"). */
+  end?: ReactNode;
   className?: ChartTooltipContentLayoutClassName;
 }
 
@@ -42,6 +49,8 @@ export function ChartTooltipContent({
   indicator = "dot",
   hideLabel = false,
   hideIndicator = false,
+  start,
+  end,
   className,
   ...props
 }: ChartTooltipContentProps) {
@@ -68,6 +77,11 @@ export function ChartTooltipContent({
     <div {...props} className={cn(chartTooltipPanelClasses, className)}>
       {label != null && !hideLabel ? (
         <p className={chartTooltipLabelClasses}>{label}</p>
+      ) : null}
+      {start != null ? (
+        <div className={cn(chartTooltipLinesClasses, chartTooltipLinesStartClasses)} data-tooltip-lines="start">
+          {start}
+        </div>
       ) : null}
       <ul ref={listRef} className={cn(chartTooltipListClasses, "m-0 list-none p-0")}>
         {items.map((item) => {
@@ -114,6 +128,11 @@ export function ChartTooltipContent({
           );
         })}
       </ul>
+      {end != null ? (
+        <div className={cn(chartTooltipLinesClasses, chartTooltipLinesEndClasses)} data-tooltip-lines="end">
+          {end}
+        </div>
+      ) : null}
     </div>
   );
 }

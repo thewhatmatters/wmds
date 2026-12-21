@@ -395,6 +395,22 @@
       "source": "src/components/organisms/Chart/Chart.stories.tsx"
     },
     {
+      "id": "components-chart--post-rate-bars",
+      "title": "Components/Chart",
+      "name": "Pattern — rate per post",
+      "file": "patterns/components-chart--post-rate-bars.tsx",
+      "storybook": "?path=/story/components-chart--post-rate-bars",
+      "source": "src/components/organisms/Chart/Chart.stories.tsx"
+    },
+    {
+      "id": "components-chart--post-reach-bars",
+      "title": "Components/Chart",
+      "name": "Pattern — bars per post",
+      "file": "patterns/components-chart--post-reach-bars.tsx",
+      "storybook": "?path=/story/components-chart--post-reach-bars",
+      "source": "src/components/organisms/Chart/Chart.stories.tsx"
+    },
+    {
       "id": "components-chart--post-reach-distribution",
       "title": "Components/Chart",
       "name": "Pattern — distribution strip",

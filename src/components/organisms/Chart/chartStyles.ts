@@ -185,6 +185,14 @@ export const chartTooltipDetailClasses = "tabular-nums";
 /** Name cell when a row's date does not fit beside its label — the date drops to its own line. */
 export const chartTooltipNameStackedClasses = "flex flex-col";
 
+/** Extra tooltip lines (`tooltipLines`) — the caption step in the muted colour; long text wraps at the panel width. */
+export const chartTooltipLinesClasses = `${typographyClass("caption")} flex min-w-0 flex-col text-muted`;
+
+/** Lines above the rows (under the header) and below them. */
+export const chartTooltipLinesStartClasses = "mb-1";
+
+export const chartTooltipLinesEndClasses = "mt-1";
+
 /** A missing value's `missingLabel` ("Not reported yet") — text, not a figure. */
 export const chartTooltipMissingValueClasses = `${typographyClass("caption")} shrink-0 text-right text-muted whitespace-nowrap`;
 
