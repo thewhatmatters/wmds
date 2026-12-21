@@ -6,6 +6,13 @@ import {
   PostReachBarsDemo,
 } from "../components/organisms/Chart/chartPostBarsStory";
 import { DailyBarsDemo } from "../components/organisms/Chart/chartBarsStory";
+import { Chart } from "../components/organisms/Chart/Chart";
+import {
+  chartBarSeriesEntry,
+  chartReferenceSeriesEntry,
+  chartSeriesColor,
+  type ChartSeriesConfig,
+} from "../lib/chartTheme";
 
 /**
  * Chart.Cartesian bar options — `barFill: "series"`, `barMaxWidth`, `barGap`, `tooltipLabel`, `tooltipLines`,
@@ -170,5 +177,65 @@ export const DefaultsUnchanged: Story = {
     await expect(barWidth).toBeCloseTo(slotWidth - Math.min(8, Math.max(1, slotWidth * 0.15)), 5);
     const labels = [...chart.querySelectorAll<SVGTextElement>(".visx-axis-bottom text")];
     await expect(labels.at(-1)!.getAttribute("text-anchor")).toBe("end");
+  },
+};
+
+const unpaddedConfig: ChartSeriesConfig = {
+  reach: chartBarSeriesEntry("Reach per post", { barFill: "series", color: chartSeriesColor(0) }),
+  typical: chartReferenceSeriesEntry("Typical (median)", { extendToEdges: true }),
+};
+
+/** One and two posts with no padding: 48px bars centred on their slots, the median edge to edge, no extra stops. */
+export const UnpaddedFewPostsFullWidthReference: Story = {
+  render: () => (
+    <div className="flex w-[720px] flex-col gap-6">
+      {[1, 2].map((count) => (
+        <div key={count} data-count={count}>
+          <button type="button">{`Before ${count}`}</button>
+          <Chart.Cartesian
+            data={Array.from({ length: count }, (_, index) => ({
+              date: new Date(2026, 0, 1 + index),
+              reach: 9000 + index * 3000,
+              typical: 10500,
+            }))}
+            config={unpaddedConfig}
+            seriesKeys={["reach", "typical"]}
+            minHeight={180}
+            animate="none"
+            barMaxWidth={48}
+            barGap={2}
+            aria-label={`Reach for ${count} posts`}
+          />
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    await chartReady(canvasElement, 2);
+    for (const count of [1, 2]) {
+      const chart = canvasElement.querySelector<SVGSVGElement>(`[data-count="${count}"] svg[role='group']`)!;
+      await expect(chart.querySelectorAll("[data-bar-slot]")).toHaveLength(count);
+      await expect(chart.querySelectorAll("[tabindex]")).toHaveLength(count);
+      const slotRects = [...chart.querySelectorAll<SVGRectElement>("[data-bar-slot]")];
+      const plotLeft = Number(slotRects[0]!.getAttribute("x")) - 1;
+      const last = slotRects.at(-1)!;
+      const plotRight = Number(last.getAttribute("x")) - 1 + Number(last.getAttribute("width")) + 2;
+      for (let index = 0; index < count; index++) {
+        const { slotCentre, barCentre, barWidth } = barGeometry(chart, index);
+        await expect(barWidth).toBe(48);
+        await expect(Math.abs(slotCentre - barCentre)).toBeLessThan(0.01);
+      }
+      const line = chart.querySelector<SVGPathElement>("[data-series-variant='reference']")!.getBBox();
+      await expect(Math.abs(line.x - plotLeft)).toBeLessThan(0.5);
+      await expect(Math.abs(line.x + line.width - plotRight)).toBeLessThan(0.5);
+
+      // The keyboard reaches the posts only; Tab leaves after them.
+      await userEvent.click(canvas.getByRole("button", { name: `Before ${count}` }));
+      await userEvent.tab();
+      await expect(document.activeElement?.getAttribute("data-bar-slot")).toBe("0");
+      await userEvent.keyboard("{End}");
+      await expect(document.activeElement?.getAttribute("data-bar-slot")).toBe(String(count - 1));
+      await userEvent.keyboard("{Escape}");
+    }
   },
 };
