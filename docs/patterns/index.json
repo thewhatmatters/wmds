@@ -811,6 +811,14 @@
       "source": "src/components/molecules/IndexList/IndexList.stories.tsx"
     },
     {
+      "id": "components-inlineedit--kit-text",
+      "title": "Components/InlineEdit",
+      "name": "Pattern — kit text edited in place",
+      "file": "patterns/components-inlineedit--kit-text.tsx",
+      "storybook": "?path=/story/components-inlineedit--kit-text",
+      "source": "src/components/atoms/InlineEdit/InlineEdit.stories.tsx"
+    },
+    {
       "id": "components-intakeconfirmation--booked-pattern",
       "title": "Components/IntakeConfirmation",
       "name": "Pattern — booked",

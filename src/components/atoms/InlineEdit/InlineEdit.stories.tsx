@@ -1,0 +1,277 @@
+import { useState } from "react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { storyMetaDocsDefaults, withStoryCopySource } from "../../../lib/storyCopySource";
+import { typographyClass } from "../../../lib/typography";
+import { InlineEdit, type InlineEditState } from "./InlineEdit";
+
+const intro =
+  "I make slow food videos from a small kitchen in Austin: one dish, one pan, no music.";
+
+const meta = {
+  title: "Components/InlineEdit",
+  component: InlineEdit,
+  tags: ["autodocs"],
+  ...storyMetaDocsDefaults(),
+  argTypes: {
+    onSave: { control: false },
+    onStateChange: { control: false },
+    onSaved: { control: false },
+    labels: { control: false },
+    message: { control: "text" },
+    status: { control: "inline-radio", options: [undefined, "error"] },
+  },
+  args: {
+    value: intro,
+    label: "Intro",
+    multiline: true,
+    target: 160,
+    maxLength: 280,
+    onSave: () => undefined,
+  },
+  parameters: {
+    wmdsLayout: "padded",
+    docs: {
+      description: {
+        component: `
+## Usage
+
+Text on a page that edits in place and **keeps its own type** — the face, size, weight, line height and colour of the element around it. At rest it is the text. Hover and keyboard focus show a well; a press or Enter opens a borderless field in the same type with the focus ring; Enter or leaving saves; Escape puts the text back. Focus returns to the text after Enter or Escape.
+
+One atom, not a variant of **Input** or **TextArea**: those are boxed fields with their own type step, status band and label; this one owns no type at all and adds a read state, so it shares nothing with their shells.
+
+| Pattern | Props |
+|---------|--------|
+| **Edit in place** | \`value\` + \`onSave(next)\` + \`label\` (names the field: "Intro") |
+| **Paragraph** | \`multiline\` — wraps and grows; Enter saves, Shift+Enter starts a new line |
+| **Hard limit** | \`maxLength\` — past it the field turns to the error tone and won't save until it fits |
+| **Soft target** | \`target\` — past it the counter turns to the warning tone; it still saves |
+| **Counter** | shows from 80% of \`target\` (else \`maxLength\`): "84 of 160"; past \`maxLength\` it counts against it: "293 of 280" |
+| **Saving** | return a promise from \`onSave\`: the field is busy until it settles; a rejection keeps it open with the typed text |
+| **App status** | \`onStateChange\` (\`idle\` · \`editing\` · \`saving\` · \`error\`), \`onSaved\`; \`status="error"\` + \`message\` |
+| **Empty** | \`placeholder\` — muted, so there is something to press: "Add an intro" |
+
+## Anatomy
+
+\`\`\`
+InlineEdit (span, data-state)
+├── read — button: "Intro: " (screen readers) + the text; well on hover / focus; 44px on touch
+│   └── hint — "Press Enter to edit" (description)
+├── field — input, or textarea when multiline; same type, ring, no border
+├── foot — message (start) · counter "84 of 160" (end), supporting step
+└── live region — "Over 160. It still saves." once, when the text crosses a limit
+\`\`\`
+
+## Best practices
+
+- **Do** put the type on the element around it: \`<h1 className="type-display-2"><InlineEdit … /></h1>\`. **InlineEdit** sets no size of its own.
+- **Do** set \`target\` under \`maxLength\` when you want short text but must not cut what people already wrote.
+- **Do** show "Saving…" and "Saved" somewhere steady (a status bar) from \`onStateChange\`; the field only shows busy.
+- **Do** keep the text after a failed save: reject the promise and pass \`status="error"\` + \`message\`.
+- **Don't** use it for a form — that's **Field** + **Input** / **TextArea**. Don't use it for numbers people can't change; render those as text.
+- **Don't** restyle it with \`className\` — layout only.
+        `.trim(),
+      },
+    },
+  },
+} satisfies Meta<typeof InlineEdit>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const statusWords: Record<InlineEditState, string> = {
+  idle: "Click any text on your kit to change it",
+  editing: "Click any text on your kit to change it",
+  saving: "Saving…",
+  error: "Couldn't save. Try again",
+};
+
+export const KitText: Story = {
+  name: "Pattern — kit text edited in place",
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "A name, an intro paragraph and a reply note, each in its own type. The intro aims for 160 characters (warning past it, still saves) under a hard 280; the reply note stops at 120. A status line reads the states. Saves take 600ms here.",
+        },
+      },
+    },
+    `
+"use client";
+
+import { useState } from "react";
+import { InlineEdit, type InlineEditState } from "@thewhatmatters/wmds";
+
+export interface KitTextProps {
+  name: string;
+  intro: string;
+  replyNote: string;
+  /** Persist one field. Reject to keep the field open with what was typed. */
+  save: (field: "name" | "intro" | "replyNote", value: string) => Promise<void>;
+}
+
+const statusWords: Record<InlineEditState, string> = {
+  idle: "Click any text on your kit to change it",
+  editing: "Click any text on your kit to change it",
+  saving: "Saving…",
+  error: "Couldn't save. Try again",
+};
+
+export function KitText({ name, intro, replyNote, save }: KitTextProps) {
+  const [values, setValues] = useState({ name, intro, replyNote });
+  const [status, setStatus] = useState("Click any text on your kit to change it");
+
+  function saveField(field: "name" | "intro" | "replyNote") {
+    return async (next: string) => {
+      await save(field, next);
+      setValues((current) => ({ ...current, [field]: next }));
+    };
+  }
+
+  return (
+    <div className="flex max-w-[40rem] flex-col gap-6">
+      <h1 className="type-display-3 text-fg">
+        <InlineEdit label="Name" value={values.name} maxLength={40} onSave={saveField("name")} onStateChange={(state) => setStatus(statusWords[state])} onSaved={() => setStatus("Saved")} />
+      </h1>
+      <div className="type-lead text-fg">
+        <InlineEdit
+          label="Intro"
+          placeholder="Add an intro"
+          multiline
+          target={160}
+          maxLength={280}
+          value={values.intro}
+          onSave={saveField("intro")}
+          onStateChange={(state) => setStatus(statusWords[state])}
+          onSaved={() => setStatus("Saved")}
+        />
+      </div>
+      <div className="type-body text-muted">
+        <InlineEdit
+          label="Reply note"
+          placeholder="Add a reply note"
+          multiline
+          maxLength={120}
+          value={values.replyNote}
+          onSave={saveField("replyNote")}
+          onStateChange={(state) => setStatus(statusWords[state])}
+          onSaved={() => setStatus("Saved")}
+        />
+      </div>
+      <p role="status" className="type-supporting text-muted">
+        {status}
+      </p>
+    </div>
+  );
+}
+`,
+  ),
+  render: function KitTextRender() {
+    const [values, setValues] = useState({ name: "Maya Okafor", intro, replyNote: "" });
+    const [status, setStatus] = useState(statusWords.idle);
+    function saveField(field: keyof typeof values) {
+      return async (next: string) => {
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        setValues((current) => ({ ...current, [field]: next }));
+      };
+    }
+    return (
+      <div className="flex max-w-[40rem] flex-col gap-6">
+        <h1 className="type-display-3 text-fg">
+          <InlineEdit label="Name" value={values.name} maxLength={40} onSave={saveField("name")} onStateChange={(state) => setStatus(statusWords[state])} onSaved={() => setStatus("Saved")} />
+        </h1>
+        <div className="type-lead text-fg">
+          <InlineEdit
+            label="Intro"
+            placeholder="Add an intro"
+            multiline
+            target={160}
+            maxLength={280}
+            value={values.intro}
+            onSave={saveField("intro")}
+            onStateChange={(state) => setStatus(statusWords[state])}
+            onSaved={() => setStatus("Saved")}
+          />
+        </div>
+        <div className="type-body text-muted">
+          <InlineEdit
+            label="Reply note"
+            placeholder="Add a reply note"
+            multiline
+            maxLength={120}
+            value={values.replyNote}
+            onSave={saveField("replyNote")}
+            onStateChange={(state) => setStatus(statusWords[state])}
+            onSaved={() => setStatus("Saved")}
+          />
+        </div>
+        <p role="status" className={typographyClass("caption")}>
+          {status}
+        </p>
+      </div>
+    );
+  },
+};
+
+const longIntro =
+  "I make slow food videos from a small kitchen in Austin: one dish, one pan, no music. Most weeks I cook from the farmers market on Saturday, and the videos go up on Sunday night with the full recipe in the caption.";
+
+export const States: Story = {
+  name: "States — counter, target, limit, error",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Opened fields (press to open): near the target (muted counter), past the soft target (warning, still saves), past the hard limit (error, won't save), and a failed save with the app's message.",
+      },
+    },
+  },
+  render: function StatesRender() {
+    const [a, setA] = useState(intro + " Recipes every Sunday, and a live cook-along on the first Friday.");
+    const [b, setB] = useState(longIntro);
+    const [c, setC] = useState(longIntro + longIntro.slice(0, 80));
+    return (
+      <div className="flex max-w-[40rem] flex-col gap-8">
+        {([
+          ["Near the target", a, setA],
+          ["Past the target", b, setB],
+          ["Past the limit", c, setC],
+        ] as const).map(([name, value, set]) => (
+          <section key={name} className="flex flex-col gap-2">
+            <p className={typographyClass("eyebrow")}>{name}</p>
+            <div className="type-lead text-fg">
+              <InlineEdit label={name} multiline target={160} maxLength={280} value={value} onSave={set} />
+            </div>
+          </section>
+        ))}
+        <section className="flex flex-col gap-2">
+          <p className={typographyClass("eyebrow")}>Failed save</p>
+          <div className="type-body text-fg">
+            <InlineEdit label="Reply note" multiline maxLength={120} value="Replies within two days." status="error" message="Couldn't save. Try again." onSave={() => Promise.reject(new Error("offline"))} />
+          </div>
+        </section>
+      </div>
+    );
+  },
+};
+
+export const InThemes: Story = {
+  name: "In kit themes",
+  parameters: {
+    docs: { description: { story: "The same intro inside `paper`, `studio` and `report`. The well and ring are the theme's own tokens; the type is the page's." } },
+  },
+  render: function InThemesRender() {
+    const [value, setValue] = useState(intro);
+    return (
+      <div className="grid gap-4 md:grid-cols-3">
+        {(["paper", "studio", "report"] as const).map((theme) => (
+          <div key={theme} data-theme={theme} className="rounded-[var(--radius-surface-sm)] bg-body p-6 text-fg">
+            <div className="type-lead">
+              <InlineEdit label={`Intro on ${theme}`} multiline target={160} maxLength={280} value={value} onSave={setValue} />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  },
+};
