@@ -142,6 +142,18 @@ export {
   type ProseTone,
 } from "./components/atoms/Prose/Prose";
 export {
+  QrCode,
+  qrCodeDefaultQuietZone,
+  qrCodeDefaultSize,
+  qrCodeModuleCount,
+  qrCodePath,
+  qrCodeSvgMarkup,
+  type QrCodeLayoutClassName,
+  type QrCodeModules,
+  type QrCodeProps,
+  type QrCodeSvgMarkupOptions,
+} from "./components/atoms/QrCode/QrCode";
+export {
   Radio,
   radioSizes,
   type RadioLayoutClassName,
