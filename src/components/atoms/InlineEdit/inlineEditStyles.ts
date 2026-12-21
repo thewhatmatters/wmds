@@ -17,18 +17,26 @@ const wellBox =
 
 export const inlineEditRootClasses = "block min-w-0";
 
-/** Read state: plain text at rest; the well and a text cursor on hover; a ring on keyboard focus. */
+/**
+ * Read state: plain text at rest and on hover; the well and a ring on keyboard focus. Hovering
+ * changes nothing unless `hoverHint` adds {@link inlineEditReadHoverClasses}.
+ */
 export const inlineEditReadClasses = cn(
-  "relative block max-w-none cursor-text text-start whitespace-pre-wrap break-words",
+  // The ordinary arrow: hovering shows nothing. Important, so a page's global `button { cursor:
+  // pointer }` (unlayered, as in Storybook) can't turn it into a hand.
+  "relative block max-w-none !cursor-default text-start whitespace-pre-wrap break-words",
   inheritType,
   wellBox,
-  "bg-transparent hover:bg-ghost-hover focus-visible:bg-ghost-hover",
+  "bg-transparent focus-visible:bg-ghost-hover",
   "outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
   // Phones: no hover, so each block's tap area is at least 44px tall — an invisible layer centred
   // on it, so nothing moves and the field opens with its text in the same place.
   "pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:top-1/2 pointer-coarse:after:min-h-11 pointer-coarse:after:h-full pointer-coarse:after:-translate-y-1/2 pointer-coarse:after:content-['']",
   focusRingTransitionClasses,
 );
+
+/** `hoverHint`: the well and a text cursor on hover. Colour only — the box is the same, so nothing moves. */
+export const inlineEditReadHoverClasses = "!cursor-text hover:bg-ghost-hover";
 
 /** Empty value: the placeholder in the muted ink, so the owner sees where to type. */
 export const inlineEditPlaceholderClasses = "text-muted";

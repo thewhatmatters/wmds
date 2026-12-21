@@ -20,6 +20,7 @@ import {
   inlineEditMessageTones,
   inlineEditPlaceholderClasses,
   inlineEditReadClasses,
+  inlineEditReadHoverClasses,
   inlineEditRootClasses,
 } from "./inlineEditStyles";
 
@@ -77,6 +78,11 @@ export interface InlineEditProps {
   onSaved?: (value: string) => void;
   /** Text can't be edited (read state only, no well, no button). */
   readOnly?: boolean;
+  /**
+   * Show the well and a text cursor on hover, as a hint that the text can be edited. Default
+   * `false`: hovering changes nothing; the focus ring and the editing state are the same either way.
+   */
+  hoverHint?: boolean;
   labels?: InlineEditLabels;
   className?: InlineEditLayoutClassName;
 }
@@ -107,6 +113,7 @@ export function InlineEdit({
   onStateChange,
   onSaved,
   readOnly = false,
+  hoverHint = false,
   labels: labelsProp,
   className,
 }: InlineEditProps) {
@@ -311,7 +318,7 @@ export function InlineEdit({
           <button
             ref={readRef}
             type="button"
-            className={inlineEditReadClasses}
+            className={cn(inlineEditReadClasses, hoverHint && inlineEditReadHoverClasses)}
             aria-describedby={[hintId, message != null ? messageId : null].filter(Boolean).join(" ")}
             onClick={open}
           >

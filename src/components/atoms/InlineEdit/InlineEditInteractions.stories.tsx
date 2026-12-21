@@ -285,3 +285,31 @@ export const EscapeRestoresExactly: Story = {
     expect((canvas.getByRole("textbox", { name: "Intro" }) as HTMLTextAreaElement).value).toBe("Line one.\nLine two.");
   },
 };
+
+/** Hover changes nothing by default; `hoverHint` adds only colour and the text cursor, never a box change. */
+export const HoverHintIsOptIn: Story = {
+  render: () => (
+    <div className="flex max-w-[36rem] flex-col gap-6">
+      <div className="type-lead text-fg">
+        <InlineEdit label="Plain" value="Hover changes nothing." onSave={() => undefined} />
+      </div>
+      <div className="type-lead text-fg">
+        <InlineEdit label="Hinted" hoverHint value="Hover shows the well." onSave={() => undefined} />
+      </div>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const plain = canvas.getByRole("button", { name: /^Plain:/ });
+    const hinted = canvas.getByRole("button", { name: /^Hinted:/ });
+    // Default: no hover rule at all, and the ordinary cursor.
+    expect([...plain.classList].some((name) => name.startsWith("hover:"))).toBe(false);
+    expect(getComputedStyle(plain).cursor).toBe("default");
+    expect(getComputedStyle(plain).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    // hoverHint: the well on hover and the text cursor.
+    expect(hinted.classList.contains("hover:bg-ghost-hover")).toBe(true);
+    expect(getComputedStyle(hinted).cursor).toBe("text");
+    // Same box either way: the hint adds no size, padding or margin.
+    const keys = ["paddingTop", "paddingBottom", "paddingLeft", "paddingRight", "marginTop", "marginLeft", "borderTopWidth"] as const;
+    for (const key of keys) expect(getComputedStyle(hinted)[key]).toBe(getComputedStyle(plain)[key]);
+  },
+};

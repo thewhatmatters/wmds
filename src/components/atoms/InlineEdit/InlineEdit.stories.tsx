@@ -36,7 +36,7 @@ const meta = {
         component: `
 ## Usage
 
-Text on a page that edits in place and **keeps its own type** — the face, size, weight, line height and colour of the element around it. At rest it is the text. Hover and keyboard focus show a well; a press or Enter opens a borderless field in the same type with the focus ring; Enter or leaving saves; Escape puts the text back. Focus returns to the text after Enter or Escape.
+Text on a page that edits in place and **keeps its own type** — the face, size, weight, line height and colour of the element around it. At rest and on hover it is the text. Keyboard focus shows a well and the focus ring; a press or Enter opens a borderless field in the same type with the focus ring; Enter or leaving saves; Escape puts the text back. Focus returns to the text after Enter or Escape.
 
 One atom, not a variant of **Input** or **TextArea**: those are boxed fields with their own type step, status band and label; this one owns no type at all and adds a read state, so it shares nothing with their shells.
 
@@ -50,12 +50,13 @@ One atom, not a variant of **Input** or **TextArea**: those are boxed fields wit
 | **Saving** | return a promise from \`onSave\`: the field is busy until it settles; a rejection keeps it open with the typed text and says "Couldn't save. Try again." (live) |
 | **App status** | \`onStateChange\` (\`idle\` · \`editing\` · \`saving\` · \`error\`), \`onSaved\`; \`status="error"\` + \`message\` |
 | **Empty** | \`placeholder\` — muted, so there is something to press: "Add an intro" |
+| **Hover hint (optional)** | \`hoverHint\` — the well and a text cursor on hover. Off by default: hovering changes nothing, so tell people what they can edit some other way |
 
 ## Anatomy
 
 \`\`\`
 InlineEdit (span, data-state)
-├── read — button: "Intro: " (screen readers) + the text; well on hover / focus; 44px on touch
+├── read — button: "Intro: " (screen readers) + the text; well on keyboard focus (and on hover with \`hoverHint\`); 44px on touch
 │   └── hint — "Press Enter to edit" (description)
 ├── field — input, or textarea when multiline; same type, ring, no border
 ├── foot — message (start) · counter "84 of 160" (end), supporting step
@@ -277,6 +278,26 @@ export const FailedSave: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: /^Reply note:/ }));
     await userEvent.keyboard("{Backspace}, often the same evening.{Enter}");
+  },
+};
+
+export const HoverHint: Story = {
+  name: "Hover hint — the well on hover",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`hoverHint` shows the well and a text cursor while the pointer is over the text. Off by default; turn it on only where hovering is how people expect to find editing. The box is the same either way, so nothing moves.",
+      },
+    },
+  },
+  render: function HoverHintRender() {
+    const [value, setValue] = useState(intro);
+    return (
+      <div className="max-w-[40rem] type-lead text-fg">
+        <InlineEdit label="Intro" multiline maxLength={160} hoverHint value={value} onSave={setValue} />
+      </div>
+    );
   },
 };
 
