@@ -305,3 +305,24 @@ export const chartCartesianBarSlotClasses =
 
 /** The placed panel inside the zero-width anchor keeps its own width, so its percentage translates still flip it. */
 export const chartTooltipPlacementWidthClasses = "w-max";
+
+/** HTML layer over a bar chart for its pins — decorative, never in the way of the pointer. */
+export const chartCartesianPinsOverlayClasses = "pointer-events-none absolute inset-0 z-[1]";
+
+/** A picture pin — 24px with a 2px ring in the plot's surface colour, so it reads over the grid and a neighbour bar. */
+export const chartCartesianPinPictureClasses = "absolute flex size-6 rounded-md bg-surface p-0.5";
+
+export const chartCartesianPinImageClasses = "size-full rounded-sm object-cover";
+
+/** A pin whose picture is missing or failed — the post type's glyph on a grey square. */
+export const chartCartesianPinFallbackClasses =
+  "flex size-full items-center justify-center rounded-sm bg-muted-surface text-muted [&_svg]:size-3";
+
+/** A pin on a narrow slot — a 6px dot in the secondary ink. */
+export const chartCartesianPinDotClasses = "absolute size-1.5 rounded-full bg-muted";
+
+/** A picture pin's count badge, over its top-end corner. */
+export const chartCartesianPinBadgeClasses = "absolute -top-1.5 -end-1.5 flex";
+
+/** The callout — a tooltip panel held open beside the standout bar. Decorative: the pointer passes through it. */
+export const chartCartesianCalloutClasses = "pointer-events-none absolute z-[2]";

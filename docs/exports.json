@@ -201,6 +201,7 @@
         "components-chart--cartesian-no-data-gaps",
         "components-chart--compare-to-previous-period",
         "components-chart--daily-bars",
+        "components-chart--daily-bars-with-post-pins",
         "components-chart--daily-counts-with-missing-days",
         "components-chart--occupancy-history-in-card",
         "components-chart--occupancy-in-card",

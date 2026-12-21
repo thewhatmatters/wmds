@@ -379,6 +379,14 @@
       "source": "src/components/organisms/Chart/Chart.stories.tsx"
     },
     {
+      "id": "components-chart--daily-bars-with-post-pins",
+      "title": "Components/Chart",
+      "name": "Pattern — daily bars with post pins",
+      "file": "patterns/components-chart--daily-bars-with-post-pins.tsx",
+      "storybook": "?path=/story/components-chart--daily-bars-with-post-pins",
+      "source": "src/components/organisms/Chart/Chart.stories.tsx"
+    },
+    {
       "id": "components-chart--daily-counts-with-missing-days",
       "title": "Components/Chart",
       "name": "Pattern — daily counts with missing days",
