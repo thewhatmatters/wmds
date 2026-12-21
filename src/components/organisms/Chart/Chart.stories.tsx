@@ -50,7 +50,7 @@ import {
 import { DailyBarsDemo, WeeklyBarsDemo } from "./chartBarsStory";
 import { BarMaxWidthReference, PostRateBarsDemo, PostReachBarsDemo } from "./chartPostBarsStory";
 import { CalloutEdgesReference, PostPinsDemo, WeeklyPinsDemo } from "./chartPinsStory";
-import { PreviousTicksDemo } from "./chartTicksStory";
+import { BarsWithoutAxesDemo, PreviousTicksDemo } from "./chartTicksStory";
 import { CompareToPreviousPeriodDemo } from "./chartReferenceSeriesStory";
 import { DailyCountsDemo, dailyCountsData } from "./chartDailyCountsStory";
 import { PostingActivityDemo } from "./chartCalendarHeatmapStory";
@@ -2240,6 +2240,20 @@ export const InverseCalloutMonoTicksPhone: Story = {
     },
   },
   render: () => <PreviousTicksDemo inverseCallout monoTicks />,
+};
+
+export const BarsWithoutAxes: Story = {
+  name: "Reference — bars without axes",
+  globals: lockedViewportGlobals("mobile"),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`axes=\"none\"` drops the grid and both axes' labels and keeps a 1px baseline in the border colour under the bars; the plot has no side margins, so the bars run edge to edge. For a phone card where the figures sit in text beside the chart. Tooltips, the keyboard and pins work as on any bar chart.",
+      },
+    },
+  },
+  render: () => <BarsWithoutAxesDemo />,
 };
 
 export const CalloutEdges: Story = {

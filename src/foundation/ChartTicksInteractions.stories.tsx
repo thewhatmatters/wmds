@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
 import { Chart } from "../components/organisms/Chart/Chart";
-import { PreviousTicksDemo } from "../components/organisms/Chart/chartTicksStory";
+import { BarsWithoutAxesDemo, PreviousTicksDemo } from "../components/organisms/Chart/chartTicksStory";
 import { chartBarSeriesEntry, chartReferenceSeriesEntry, type ChartSeriesConfig } from "../lib/chartTheme";
 
 /**
@@ -38,6 +38,7 @@ const data = [
   { date: new Date(2026, 7, 3), reach: 100, previous: 50 },
   { date: new Date(2026, 7, 4), reach: 60, previous: null },
   { date: new Date(2026, 7, 5), reach: 30, previous: 70 },
+  { date: new Date(2026, 7, 6), reach: 20, previous: 0 },
 ];
 
 /** Bottom edge on the value, bar width + 2 centred on the bar, surface on the ink bar, none pending or missing. */
@@ -81,6 +82,16 @@ export const TickGeometry: Story = {
     await expect(ticks[2]).toHaveAttribute("data-reference-tick-tone", "surface");
     await expect(ticks[0]!.getAttribute("fill")).toBe("var(--color-text-primary)");
     await expect(ticks[2]!.getAttribute("fill")).toBe("var(--color-background-surface)");
+
+    // A previous value of 0 draws no tick, but the tooltip still shows it.
+    await expect(canvasElement.querySelector("[data-reference-tick='5']")).toBeNull();
+    canvasElement.querySelector<SVGRectElement>("[data-bar-slot='5']")!.focus();
+    await waitFor(() => {
+      const row = [...document.querySelectorAll("[data-tooltip-name]")].find((name) =>
+        name.textContent?.includes("Previous period"),
+      );
+      expect(row?.closest("li")?.textContent).toMatch(/0$/);
+    });
   },
 };
 
@@ -191,5 +202,26 @@ export const DefaultCalloutAndTicks: Story = {
     const label = canvasElement.querySelector<SVGTextElement>(".visx-axis-tick text")!;
     await expect(getComputedStyle(label).fontFamily.toLowerCase()).not.toMatch(/mono/);
     await expect(canvasElement.querySelector("[data-callout-tone='inverse']")).toBeNull();
+  },
+};
+
+/** `axes="none"`: no grid or labels, a 1px baseline under the bars, bars from edge to edge of the plot. */
+export const AxesNone: Story = {
+  globals: mobile,
+  render: () => <BarsWithoutAxesDemo />,
+  play: async ({ canvasElement }) => {
+    await chartReady(canvasElement);
+    const chart = canvasElement.querySelector<SVGSVGElement>("svg[role='group']")!;
+    await expect(chart.querySelectorAll(".visx-axis-tick, .visx-rows, .visx-columns")).toHaveLength(0);
+    const baseline = chart.querySelector<SVGLineElement>("[data-chart-baseline]")!;
+    await expect(baseline).toHaveAttribute("stroke", "var(--color-border)");
+    const svgBox = chart.getBoundingClientRect();
+    const bars = [...chart.querySelectorAll("[data-chart-bars] [data-bar-index]")].map((bar) => bar.getBoundingClientRect());
+    await expect(bars).toHaveLength(30);
+    // Edge to edge: the first bar starts and the last ends within one bar gap of the SVG's sides.
+    await expect(bars[0]!.left - svgBox.left).toBeLessThanOrEqual(3);
+    await expect(svgBox.right - bars[29]!.right).toBeLessThanOrEqual(3);
+    // Bars stand on the baseline: its 1px stroke is centred half a pixel under their bottom edge.
+    await expect(baseline.getBoundingClientRect().top - bars[3]!.bottom).toBeCloseTo(0.5, 1);
   },
 };

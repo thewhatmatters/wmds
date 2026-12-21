@@ -164,3 +164,43 @@ export function PreviousTicksDemo({ inverseCallout = false, monoTicks = false }:
     </div>
   );
 }
+
+const phoneConfig: ChartSeriesConfig = {
+  reach: chartBarSeriesEntry("Reach per day", { barFill: "series", color: barColor }),
+};
+
+/** Storybook-only — **Reference — bars without axes**: the phone card, `axes="none"`, the standout post under it. */
+export function BarsWithoutAxesDemo() {
+  const best = dailyData[dailyBest]!;
+  return (
+    <section aria-label="Reach per day" className="w-full max-w-sm">
+      <Card variant="outlined" padding="md" className="w-full">
+        <div className="flex flex-col gap-3">
+          <Chart.Cartesian
+            data={dailyData}
+            config={phoneConfig}
+            seriesKeys={["reach"]}
+            periodKind="month"
+            minHeight={150}
+            animate="none"
+            axes="none"
+            barGap={3}
+            barRadius={2}
+            barTone={(point) => (point.day === dailyBest ? "emphasis" : "default")}
+            pointLabel={(point) => `${dayFormat.format(point.date)}, ${compact.format(point.reach as number)} reached`}
+            aria-label="Reach per day over 30 days. Best day Aug 24, 6,400 reached, 3 times typical."
+          />
+          <div className="flex items-center gap-3">
+            <img src="/sample/media-patio.svg" alt="" className="size-10 shrink-0 rounded-lg object-cover" />
+            <div className="flex min-w-0 flex-col">
+              <p className={`${typographyClass("ui-label")} font-semibold`}>Breakfast tacos under $4</p>
+              <p className={`${typographyClass("caption")} tabular-nums`}>
+                {dayFormat.format(best.date)} · {compact.format(best.reach as number)} reached, 3× typical
+              </p>
+            </div>
+          </div>
+        </div>
+      </Card>
+    </section>
+  );
+}

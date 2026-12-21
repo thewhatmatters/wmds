@@ -186,6 +186,14 @@ export const chartCartesianCalloutTones = ["default", "inverse"] as const;
 
 export type ChartCartesianCalloutTone = (typeof chartCartesianCalloutTones)[number];
 
+/** `axes` on **Chart.Cartesian**: `default` (grid and both axes' labels) or `none` (a 1px baseline only). */
+export const chartCartesianAxesModes = ["default", "none"] as const;
+
+export type ChartCartesianAxes = (typeof chartCartesianAxesModes)[number];
+
+/** Plot margins with `axes="none"` — the bars run edge to edge, the 1px baseline sits in the bottom margin. */
+const CARTESIAN_NO_AXES_MARGIN = { top: 0, right: 0, bottom: 1, left: 0 };
+
 /** `tickFont` on **Chart.Cartesian**: `sans` (the caption face) or `mono` (the mono face at 11px). */
 export const chartCartesianTickFonts = ["sans", "mono"] as const;
 
@@ -340,6 +348,12 @@ export interface ChartCartesianProps {
    * same muted ink ("6K", "Aug 5"). Both axes.
    */
   tickFont?: ChartCartesianTickFont;
+  /**
+   * `"default"` — the grid and both axes' labels. `"none"` — no grid and no labels, only a 1px baseline in the border
+   * colour under the plot, and no side margins, so bars run edge to edge (a phone card where the figures sit in text
+   * beside the chart). Tooltips, keyboard and pins are unchanged. Only the default composition (no `children`).
+   */
+  axes?: ChartCartesianAxes;
   className?: ChartCartesianLayoutClassName;
   children?: ReactNode;
 }
@@ -382,6 +396,7 @@ function ChartCartesianInner({
   calloutContent,
   calloutTone = "default",
   tickFont = "sans",
+  axes = "default",
   children,
   TooltipInPortal,
 }: ChartCartesianProps & {
@@ -392,7 +407,7 @@ function ChartCartesianInner({
   TooltipInPortal: ReturnType<typeof useTooltipInPortal>["TooltipInPortal"];
 }) {
   const keys = seriesKeys ?? Object.keys(config);
-  const margin = chartCartesianMargins[variant ?? "hero"];
+  const margin = axes === "none" ? CARTESIAN_NO_AXES_MARGIN : chartCartesianMargins[variant ?? "hero"];
   const innerWidth = Math.max(0, width - margin.left - margin.right);
   const innerHeight = Math.max(0, height - margin.top - margin.bottom);
   const noDataResolved = resolveChartCartesianNoData(noData);
@@ -572,12 +587,28 @@ function ChartCartesianInner({
         <Group left={margin.left} top={margin.top}>
           {children ?? (
             <>
-              <ChartCartesianGrid />
+              {axes === "none" ? null : <ChartCartesianGrid />}
               <ChartCartesianNoData />
               <ChartCartesianBarSeries />
               <ChartCartesianAreaSeries />
-              <ChartCartesianAxisLeft />
-              <ChartCartesianAxisBottom />
+              {axes === "none" ? (
+                <line
+                  x1={0}
+                  x2={innerWidth}
+                  y1={innerHeight + 0.5}
+                  y2={innerHeight + 0.5}
+                  stroke={chartUiTokens.grid}
+                  strokeWidth={1}
+                  shapeRendering="crispEdges"
+                  aria-hidden
+                  data-chart-baseline=""
+                />
+              ) : (
+                <>
+                  <ChartCartesianAxisLeft />
+                  <ChartCartesianAxisBottom />
+                </>
+              )}
               <ChartCartesianTooltipLayer />
             </>
           )}
@@ -626,6 +657,7 @@ export function ChartCartesian({
   calloutContent,
   calloutTone,
   tickFont,
+  axes,
   className,
   children,
   "aria-label": ariaLabel = "Time series chart",
@@ -676,6 +708,7 @@ export function ChartCartesian({
               calloutContent={calloutContent}
               calloutTone={calloutTone}
               tickFont={tickFont}
+              axes={axes}
               TooltipInPortal={TooltipInPortal}
             >
               {children}
@@ -1059,7 +1092,9 @@ export function ChartCartesianAreaSeries() {
           const groupWidth = barWidth * barKeys.length;
           const baseline = Math.min(innerHeight, Math.max(0, yScale(0) ?? innerHeight));
           const ticks = data.map((point, index) => {
-            if (!seriesDefined(point)) {
+            // A previous value of 0 draws no tick, like a missing one: zero ticks on the baseline read as a broken
+            // dashed axis. The tooltip still shows the 0.
+            if (!seriesDefined(point) || yAccessor(point, key) === 0) {
               return null;
             }
             const bars = barKeys.flatMap((barKey) => {
@@ -1351,7 +1386,12 @@ function columnTopY(
     return barTop;
   }
   const tickTops = seriesKeys
-    .filter((key) => isChartReferenceTickSeries(config[key]) && isChartCartesianSeriesDefined(point, key, yAccessor))
+    .filter(
+      (key) =>
+        isChartReferenceTickSeries(config[key]) &&
+        isChartCartesianSeriesDefined(point, key, yAccessor) &&
+        yAccessor(point, key) !== 0,
+    )
     .map((key) => yScale(yAccessor(point, key)) - chartCartesianReferenceTickHeight);
   return Math.min(barTop, ...tickTops);
 }

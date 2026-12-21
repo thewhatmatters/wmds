@@ -1106,6 +1106,7 @@ export {
   type ToastTone,
 } from "./components/organisms/Toast/Toast";
 export {
+  chartCartesianAxesModes,
   chartCartesianBarGap,
   chartCartesianBarWidth,
   chartCartesianCalloutPlacement,
@@ -1122,6 +1123,7 @@ export {
 } from "./components/organisms/Chart/ChartCartesian";
 export type {
   ChartCartesianAnimate,
+  ChartCartesianAxes,
   ChartCartesianBarTone,
   ChartCartesianCalloutPlacement,
   ChartCartesianCalloutSide,
