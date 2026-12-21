@@ -43,6 +43,28 @@ function ThemeBar({ place }: { place: "bottom" | "top" }) {
   );
 }
 
+/** The min-height the stylesheet gives `pointer-coarse:min-h-11` under (pointer: coarse). */
+function coarseRowMinHeight(): string | null {
+  const visit = (rules: CSSRuleList, coarse: boolean): string | null => {
+    for (const rule of Array.from(rules)) {
+      if (rule instanceof CSSStyleRule && coarse && rule.selectorText.includes("pointer-coarse\\:min-h-11")) {
+        return rule.style.getPropertyValue("min-height").trim();
+      }
+      if (rule instanceof CSSGroupingRule) {
+        const inCoarse = coarse || (rule instanceof CSSMediaRule && rule.conditionText.includes("pointer: coarse"));
+        const found = visit(rule.cssRules, inCoarse);
+        if (found != null) return found;
+      }
+    }
+    return null;
+  };
+  for (const sheet of Array.from(document.styleSheets)) {
+    const found = visit(sheet.cssRules, false);
+    if (found != null) return found;
+  }
+  return null;
+}
+
 async function opensAboveInBottomBar(canvasElement: HTMLElement) {
   const trigger = within(canvasElement).getByRole("combobox", { name: "Kit theme" });
   // The bar sits 24px above the bottom of the screen, and the whole pill takes a press.
@@ -60,6 +82,12 @@ async function opensAboveInBottomBar(canvasElement: HTMLElement) {
   expect(listBox.bottom).toBeGreaterThan(triggerBox.top - 12);
   expect(listBox.top).toBeGreaterThanOrEqual(0);
   expect(listBox.right).toBeLessThanOrEqual(window.innerWidth);
+  // On a touch screen every option is at least 44px tall (the Dropdown touch rule): the rows carry it, and
+  // the stylesheet holds it under (pointer: coarse). This browser has a mouse, so the rule is checked, not applied.
+  for (const option of within(list).getAllByRole("option")) {
+    expect(option.className).toContain("pointer-coarse:min-h-11");
+  }
+  expect(coarseRowMinHeight()).toBe("calc(var(--spacing) * 11)");
   // Every row shows: six options fit in the room above.
   expect(list.scrollHeight).toBeLessThanOrEqual(list.clientHeight + 1);
 
