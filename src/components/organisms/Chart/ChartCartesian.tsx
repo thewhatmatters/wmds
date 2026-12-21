@@ -39,6 +39,7 @@ import {
   chartUiTokens,
   isChartBarSeries,
   isChartReferenceSeries,
+  isChartReferenceTickSeries,
   type ChartPeriodKind,
   type ChartSeriesConfig,
   type ChartVariant,
@@ -46,8 +47,11 @@ import {
 import {
   chartCartesianBarDomain,
   chartCartesianBarKeys,
+  chartCartesianBarPath,
   chartCartesianBarSlotWidth,
   chartCartesianBarWidth,
+  chartCartesianReferenceTick,
+  chartCartesianReferenceTickHeight,
   type ChartCartesianBarTone,
 } from "./chartCartesianBars";
 import {
@@ -265,6 +269,11 @@ export interface ChartCartesianProps {
   /** Bar charts — a fixed gap between bars, in px. Default: 15% of the slot, 1 to 8px. */
   barGap?: number;
   /**
+   * Bar charts — the radius of each bar's top corners, in px (`3` rounds them; the baseline end stays square). Never
+   * more than half the bar's width or its height. Default: square corners.
+   */
+  barRadius?: number;
+  /**
    * Tooltip header — default the point's date (`periodKind`'s format). Return a post's own date, or a category, when
    * the x position is only a slot. Also opens each bar's accessible name.
    */
@@ -278,7 +287,7 @@ export interface ChartCartesianProps {
   tooltipLines?: (point: ChartCartesianPoint) => ChartCartesianTooltipLinesResult;
   /**
    * Bar charts — a pin over a day's bar (a post that day): return `{ src, alt, count, type }`, or `null` for none. On
-   * slots 28px and wider a 24px picture in a 2px surface ring, 4px above the bar, with a count badge from 2; narrower
+   * slots 28px and wider a 28px picture in a 2px surface ring (7px corners, a soft shadow), 4px above the bar, with a count badge from 2; narrower
    * slots a 6px dot. A missing or failed picture shows the `type` glyph on a grey square. Pins are not tab stops and
    * screen readers skip them — say the posts in `pointLabel`. The plot keeps the pin row's height free whenever `pin`
    * is set, so nothing moves when pins or pictures arrive.
@@ -338,6 +347,7 @@ function ChartCartesianInner({
   pointLabel,
   barMaxWidth,
   barGap,
+  barRadius,
   tooltipLabel,
   tooltipLines,
   pin,
@@ -361,12 +371,13 @@ function ChartCartesianInner({
   const noDataResolved = resolveChartCartesianNoData(noData);
   const barKeys = chartCartesianBarKeys(keys, config);
   const hasBars = barKeys.length > 0;
-  // A missing bar is blank, never hatched: bar series leave the automatic gap runs (noData.ranges still hatch).
+  // A missing bar is blank, never hatched: bar series leave the automatic gap runs (noData.ranges still hatch), and so
+  // does a tick series over bars (a missing previous value is no tick).
   const gapKeys = resolveChartCartesianGapKeys({
     mode: noDataResolved.mode,
     seriesKeys: keys,
     configKeys: Object.keys(config),
-  }).filter((key) => !isChartBarSeries(config[key]));
+  }).filter((key) => !isChartBarSeries(config[key]) && !(hasBars && isChartReferenceTickSeries(config[key])));
   const barSlotWidth = hasBars ? chartCartesianBarSlotWidth(innerWidth, data.length) : 0;
   const pinMode: ChartCartesianPinMode | null = hasBars && pin != null ? chartCartesianPinMode(barSlotWidth, pinModeOption) : null;
   // The pin row's height stays free above the top value whenever `pin` is set — not only once pins arrive.
@@ -465,6 +476,7 @@ function ChartCartesianInner({
       pointLabel,
       barMaxWidth,
       barGap,
+      barRadius,
       tooltipLabel,
       tooltipLines,
       pin: pinMode != null ? pin : undefined,
@@ -476,6 +488,7 @@ function ChartCartesianInner({
       pinMode,
       barGap,
       barMaxWidth,
+      barRadius,
       tooltipLabel,
       tooltipLines,
       barKeys,
@@ -573,6 +586,7 @@ export function ChartCartesian({
   pointLabel,
   barMaxWidth,
   barGap,
+  barRadius,
   tooltipLabel,
   tooltipLines,
   pin,
@@ -620,6 +634,7 @@ export function ChartCartesian({
               pointLabel={pointLabel}
               barMaxWidth={barMaxWidth}
               barGap={barGap}
+              barRadius={barRadius}
               tooltipLabel={tooltipLabel}
               tooltipLines={tooltipLines}
               pin={pin}
@@ -892,6 +907,7 @@ export function ChartCartesianBarSeries() {
     barTone,
     barMaxWidth,
     barGap,
+    barRadius,
     xScale,
     yScale,
     xAccessor,
@@ -903,6 +919,7 @@ export function ChartCartesianBarSeries() {
   if (barKeys.length === 0 || barSlotWidth <= 0) {
     return null;
   }
+  const rounded = barRadius != null && Number.isFinite(barRadius) && barRadius > 0;
 
   const barWidth = chartCartesianBarWidth(barSlotWidth, barKeys.length, { maxWidth: barMaxWidth, gap: barGap });
   const groupWidth = barWidth * barKeys.length;
@@ -935,6 +952,23 @@ export function ChartCartesianBarSeries() {
             "data-bar-tone": tone,
             "data-bar-index": index,
           };
+          if (rounded) {
+            const { x: px, y: py, width: pw, height: ph, ...pathProps } = rectProps;
+            const d = chartCartesianBarPath(px, py, pw, ph, barRadius);
+            return animateEnter ? (
+              <motion.path
+                key={`${key}-${index}`}
+                d={d}
+                {...pathProps}
+                style={{ transformBox: "fill-box", transformOrigin: "bottom" }}
+                initial={{ scaleY: 0 }}
+                animate={{ scaleY: 1 }}
+                transition={chartCartesianAreaEnterTransition}
+              />
+            ) : (
+              <path key={`${key}-${index}`} d={d} {...pathProps} />
+            );
+          }
           return animateEnter ? (
             <motion.rect
               key={`${key}-${index}`}
@@ -967,6 +1001,12 @@ export function ChartCartesianAreaSeries() {
     curve,
     hasBars,
     innerWidth,
+    innerHeight,
+    barKeys,
+    barSlotWidth,
+    barTone,
+    barMaxWidth,
+    barGap,
   } = useChartCartesian();
   const areaPreset = chartAreaPresets[variant];
   const curveFactory = cartesianCurveFactories[curve];
@@ -980,6 +1020,68 @@ export function ChartCartesianAreaSeries() {
         const gradientId = `wmds-area-${chartUid}-${key.replace(/[^a-z0-9]/gi, "")}`;
         const seriesDefined = (point: ChartCartesianPoint) =>
           isChartCartesianSeriesDefined(point, key, yAccessor);
+        if (isChartReferenceTickSeries(entry) && hasBars && barSlotWidth > 0) {
+          const barWidth = chartCartesianBarWidth(barSlotWidth, barKeys.length, { maxWidth: barMaxWidth, gap: barGap });
+          const groupWidth = barWidth * barKeys.length;
+          const baseline = Math.min(innerHeight, Math.max(0, yScale(0) ?? innerHeight));
+          const ticks = data.map((point, index) => {
+            if (!seriesDefined(point)) {
+              return null;
+            }
+            const bars = barKeys.flatMap((barKey) => {
+              if (!isChartCartesianSeriesDefined(point, barKey, yAccessor)) {
+                return [];
+              }
+              const valueY = yScale(yAccessor(point, barKey)) ?? baseline;
+              return [
+                {
+                  tone: barTone?.(point, barKey) ?? "default",
+                  top: Math.min(valueY, baseline),
+                  bottom: Math.max(valueY, baseline),
+                },
+              ];
+            });
+            const tick = chartCartesianReferenceTick({
+              center: xScale(xAccessor(point)) ?? 0,
+              groupWidth,
+              valueY: yScale(yAccessor(point, key)) ?? baseline,
+              bars,
+            });
+            return tick == null ? null : (
+              <rect
+                key={index}
+                x={tick.x}
+                y={tick.y}
+                width={tick.width}
+                height={tick.height}
+                rx={tick.height / 2}
+                fill={tick.surface ? chartUiTokens.referenceCasing : chartUiTokens.referenceTick}
+                data-reference-tick={index}
+                data-reference-tick-tone={tick.surface ? "surface" : "ink"}
+              />
+            );
+          });
+          return (
+            <Group key={key}>
+              {animateEnter ? (
+                <motion.g
+                  aria-hidden
+                  data-series-variant="reference"
+                  data-series-mark="tick"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={chartCartesianAreaEnterTransition}
+                >
+                  {ticks}
+                </motion.g>
+              ) : (
+                <g aria-hidden data-series-variant="reference" data-series-mark="tick">
+                  {ticks}
+                </g>
+              )}
+            </Group>
+          );
+        }
         if (isChartReferenceSeries(entry)) {
           const referencePoints = chartCartesianReferencePoints({
             data,
@@ -1188,6 +1290,38 @@ function barTopY(
   return tops.length > 0 ? Math.min(...tops) : baseline;
 }
 
+/**
+ * Y of the top of a point's column — its bars, or a previous-period tick (`mark: "tick"`) drawn above them — so a pin,
+ * the tooltip and the callout stay clear of the tick. `barTop` is `barTopY` for the point.
+ */
+function columnTopY(
+  point: ChartCartesianPoint,
+  barTop: number,
+  {
+    config,
+    seriesKeys,
+    barKeys,
+    barTone,
+    yScale,
+    yAccessor,
+  }: {
+    config: ChartSeriesConfig;
+    seriesKeys: string[];
+    barKeys: string[];
+    barTone?: (point: ChartCartesianPoint, key: string) => ChartCartesianBarTone;
+    yScale: (value: number) => number;
+    yAccessor: (point: ChartCartesianPoint, key: string) => number;
+  },
+): number {
+  if (barKeys.length === 0 || barKeys.some((key) => barTone?.(point, key) === "pending")) {
+    return barTop;
+  }
+  const tickTops = seriesKeys
+    .filter((key) => isChartReferenceTickSeries(config[key]) && isChartCartesianSeriesDefined(point, key, yAccessor))
+    .map((key) => yScale(yAccessor(point, key)) - chartCartesianReferenceTickHeight);
+  return Math.min(barTop, ...tickTops);
+}
+
 /** Y of the top of a point's pin (its count badge included) in plot px, or `null` when the point has no pin. */
 function pinTopY(
   pinValue: ChartCartesianPin | null | undefined,
@@ -1240,6 +1374,7 @@ export function ChartCartesianTooltipLayer() {
     tooltipLabel,
     tooltipLines,
     barKeys,
+    barTone,
     pin,
     pinMode,
     onTooltipIndexChange,
@@ -1249,10 +1384,12 @@ export function ChartCartesianTooltipLayer() {
   const anchorYFor = useCallback(
     (point: ChartCartesianPoint) => {
       const anchor = resolveTooltipAnchorY(point, seriesKeys, yScale, yAccessor, innerHeight);
-      const pinTop = pinTopY(pin?.(point), pinMode, barTopY(point, barKeys, yScale, yAccessor, innerHeight));
+      const barTop = barTopY(point, barKeys, yScale, yAccessor, innerHeight);
+      const columnTop = columnTopY(point, barTop, { config, seriesKeys, barKeys, barTone, yScale, yAccessor });
+      const pinTop = pinTopY(pin?.(point), pinMode, columnTop);
       return pinTop != null ? Math.min(anchor, pinTop) : anchor;
     },
-    [barKeys, innerHeight, pin, pinMode, seriesKeys, yAccessor, yScale],
+    [barKeys, barTone, config, innerHeight, pin, pinMode, seriesKeys, yAccessor, yScale],
   );
 
   /** The tooltip header for a point — `tooltipLabel`, else its date. */
@@ -1681,7 +1818,7 @@ type PinPlacement = { index: number; pin: ChartCartesianPin; rect: ChartCartesia
 
 /** Every pin's box in the chart host's px (its count badge left out). */
 function usePinPlacements(): PinPlacement[] {
-  const { data, pin, pinMode, barKeys, xScale, xAccessor, yScale, yAccessor, innerHeight, margin } =
+  const { data, config, seriesKeys, pin, pinMode, barKeys, barTone, xScale, xAccessor, yScale, yAccessor, innerHeight, margin } =
     useChartCartesian();
   return useMemo(() => {
     if (pin == null || pinMode == null) {
@@ -1695,6 +1832,7 @@ function usePinPlacements(): PinPlacement[] {
         return;
       }
       const barTop = barTopY(point, barKeys, yScale, yAccessor, innerHeight);
+      const tickTop = columnTopY(point, barTop, { config, seriesKeys, barKeys, barTone, yScale, yAccessor });
       const center = xScale(xAccessor(point)) ?? 0;
       placements.push({
         index,
@@ -1702,14 +1840,29 @@ function usePinPlacements(): PinPlacement[] {
         barTop,
         rect: {
           left: margin.left + center - size / 2,
-          top: margin.top + barTop - chartCartesianPinGap - size,
+          top: margin.top + tickTop - chartCartesianPinGap - size,
           width: size,
           height: size,
         },
       });
     });
     return placements;
-  }, [barKeys, data, innerHeight, margin.left, margin.top, pin, pinMode, xAccessor, xScale, yAccessor, yScale]);
+  }, [
+    barKeys,
+    barTone,
+    config,
+    data,
+    innerHeight,
+    margin.left,
+    margin.top,
+    pin,
+    pinMode,
+    seriesKeys,
+    xAccessor,
+    xScale,
+    yAccessor,
+    yScale,
+  ]);
 }
 
 /**
@@ -1773,6 +1926,7 @@ function ChartCartesianCallout({
     yAccessor,
     periodKind,
     barKeys,
+    barTone,
     barSlotWidth,
     barMaxWidth,
     barGap,
@@ -1817,7 +1971,8 @@ function ChartCartesianCallout({
 
   const center = margin.left + (xScale(xAccessor(point)) ?? 0);
   const barWidth = chartCartesianBarWidth(barSlotWidth, barKeys.length, { maxWidth: barMaxWidth, gap: barGap });
-  const barTop = barTopY(point, barKeys, yScale, yAccessor, innerHeight);
+  const tickOptions = { config, seriesKeys, barKeys, barTone, yScale, yAccessor };
+  const barTop = columnTopY(point, barTopY(point, barKeys, yScale, yAccessor, innerHeight), tickOptions);
   const columnTop = pinTopY(pin?.(point), pinMode, barTop) ?? barTop;
   const columnWidth = Math.max(barWidth * barKeys.length, pinMode != null ? chartCartesianPinSize(pinMode) : 0);
   const placement =
@@ -1833,7 +1988,7 @@ function ChartCartesianCallout({
           panel: size,
           obstacles: pins.filter((placement) => placement.index !== index).map((placement) => placement.rect),
           bars: data.map((other) => {
-            const otherTop = barTopY(other, barKeys, yScale, yAccessor, innerHeight);
+            const otherTop = columnTopY(other, barTopY(other, barKeys, yScale, yAccessor, innerHeight), tickOptions);
             const otherCenter = margin.left + (xScale(xAccessor(other)) ?? 0);
             return {
               left: otherCenter - (barWidth * barKeys.length) / 2,

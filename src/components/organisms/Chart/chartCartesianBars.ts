@@ -68,3 +68,56 @@ export function chartCartesianBarWidth(
   const maxWidth = options?.maxWidth;
   return maxWidth != null && Number.isFinite(maxWidth) && maxWidth > 0 ? Math.max(1, Math.min(width, maxWidth)) : width;
 }
+
+/**
+ * SVG path for a bar with its top corners rounded by `radius` px (capped at half the width and at the height); the
+ * baseline end stays square. `radius` 0 or less is a plain rectangle.
+ */
+export function chartCartesianBarPath(x: number, y: number, width: number, height: number, radius: number): string {
+  const w = Math.max(0, width);
+  const h = Math.max(0, height);
+  const r = Math.max(0, Math.min(radius, w / 2, h));
+  if (r <= 0) {
+    return `M${x},${y}H${x + w}V${y + h}H${x}Z`;
+  }
+  return (
+    `M${x},${y + h}V${y + r}A${r},${r} 0 0 1 ${x + r},${y}H${x + w - r}` +
+    `A${r},${r} 0 0 1 ${x + w},${y + r}V${y + h}Z`
+  );
+}
+
+/** A reference tick's height in px (`mark: "tick"`). */
+export const chartCartesianReferenceTickHeight = 2;
+
+/** How far a reference tick runs past each side of its bar group, in px. */
+export const chartCartesianReferenceTickOverhang = 1;
+
+/** One bar under a reference tick — its tone and its top and bottom in plot px. */
+export type ChartCartesianTickBar = { tone: ChartCartesianBarTone; top: number; bottom: number };
+
+/**
+ * Where a reference tick draws on one slot, or `null` for none (a pending bar in the slot). `valueY` is the reference
+ * value's y; the tick's bottom edge sits on it. The tick is the bar group's width plus 1px each side. `surface` is
+ * true where it crosses an ink (`emphasis`) bar, so it draws in the surface colour there.
+ */
+export function chartCartesianReferenceTick({
+  center,
+  groupWidth,
+  valueY,
+  bars,
+}: {
+  center: number;
+  groupWidth: number;
+  valueY: number;
+  bars: ChartCartesianTickBar[];
+}): { x: number; y: number; width: number; height: number; surface: boolean } | null {
+  if (bars.some((bar) => bar.tone === "pending")) {
+    return null;
+  }
+  const height = chartCartesianReferenceTickHeight;
+  const width = Math.max(height * 2, groupWidth + chartCartesianReferenceTickOverhang * 2);
+  const y = valueY - height;
+  const middle = y + height / 2;
+  const surface = bars.some((bar) => bar.tone === "emphasis" && middle >= bar.top && middle <= bar.bottom);
+  return { x: center - width / 2, y, width, height, surface };
+}

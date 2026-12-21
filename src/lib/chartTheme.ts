@@ -77,6 +77,11 @@ export const chartUiTokens = {
   barPendingFill: "color-mix(in srgb, var(--color-border-control) 24%, transparent)",
   /** The casing under a reference line drawn over bars, so its dashes read where they cross a bar. */
   referenceCasing: "var(--color-background-surface)",
+  /**
+   * A reference series drawn as ticks (`mark: "tick"`) — the text colour; on an ink bar the tick takes
+   * `referenceCasing` (the surface) so it shows.
+   */
+  referenceTick: "var(--color-text-primary)",
 } as const;
 
 /** Dash on a pending bar's outline. */
@@ -602,7 +607,7 @@ export function chartFormatPercent(value: number, max: number): string {
 }
 
 /** Indicator style for tooltip rows — shadcn Chart parity (ADR-0015). */
-export const chartTooltipIndicators = ["dot", "line", "dashed", "square"] as const;
+export const chartTooltipIndicators = ["dot", "line", "dashed", "square", "tick"] as const;
 
 export type ChartTooltipIndicator = (typeof chartTooltipIndicators)[number];
 
@@ -621,6 +626,14 @@ export type ChartSeriesConfigDelta = {
 export const chartSeriesVariants = ["default", "reference", "bar"] as const;
 
 export type ChartSeriesVariant = (typeof chartSeriesVariants)[number];
+
+/**
+ * How a reference series draws — `line` (default, the dashed line) or `tick` (bar charts: a 2px ink tick across each
+ * bar at that bar's reference value; legend and tooltip show the tick).
+ */
+export const chartSeriesReferenceMarks = ["line", "tick"] as const;
+
+export type ChartSeriesReferenceMark = (typeof chartSeriesReferenceMarks)[number];
 
 /** Bar series fill — `bar` (the bar grey, default) or `series` (the entry's `color`). */
 export const chartSeriesBarFills = ["bar", "series"] as const;
@@ -688,6 +701,14 @@ export type ChartSeriesConfigEntry = {
    * between its first and last points only. Cartesian only.
    */
   extendToEdges?: boolean;
+  /**
+   * Reference series — `"line"` (default, the dashed line) or `"tick"`: on a bar chart, a 2px tick with round ends in
+   * the text colour across each bar (1px past both sides), its bottom edge at the bar's reference value — the previous
+   * period on each bar. On an ink (`emphasis`) bar the tick draws in the surface colour where it crosses the bar; a
+   * `pending` bar and a missing value draw none. The legend and tooltip key is the tick. A chart without bars draws
+   * the dashed line. Cartesian only.
+   */
+  mark?: ChartSeriesReferenceMark;
   /** Tabular legend — mono value, already formatted ("1,569"). */
   value?: string;
   /** Tabular legend — whole percent ("46%"). */
@@ -704,6 +725,11 @@ export function isChartReferenceSeries(entry: ChartSeriesConfigEntry | undefined
   return entry?.variant === "reference";
 }
 
+/** True for a reference entry drawn as ticks (`mark: "tick"`). */
+export function isChartReferenceTickSeries(entry: ChartSeriesConfigEntry | undefined): boolean {
+  return isChartReferenceSeries(entry) && entry?.mark === "tick";
+}
+
 /** True for a `variant: "bar"` entry. */
 export function isChartBarSeries(entry: ChartSeriesConfigEntry | undefined): boolean {
   return entry?.variant === "bar";
@@ -718,9 +744,14 @@ export function chartSeriesDisplayColor(entry: ChartSeriesConfigEntry | undefine
     return chartUiTokens.axis;
   }
   if (isChartReferenceSeries(entry)) {
-    return chartUiTokens.reference;
+    return entry.mark === "tick" ? chartUiTokens.referenceTick : chartUiTokens.reference;
   }
   return isChartBarSeries(entry) && entry.barFill !== "series" ? chartUiTokens.bar : entry.color;
+}
+
+/** The tooltip and legend key of a reference series — the tick it draws, else the dash. */
+export function chartReferenceIndicator(entry: ChartSeriesConfigEntry | undefined): "dashed" | "tick" {
+  return isChartReferenceTickSeries(entry) ? "tick" : "dashed";
 }
 
 /** Tooltip text for a series value — the entry's `valueFormat`, else `chartFormatTooltipValue`. */
@@ -740,10 +771,13 @@ export function chartBarSeriesEntry(
   return { label, color: chartUiTokens.bar, variant: "bar", ...options };
 }
 
-/** A reference series entry — `{ label, color: muted, variant: "reference" }` plus optional `dateKey` / `missingLabel`. */
+/**
+ * A reference series entry — `{ label, color: muted, variant: "reference" }` plus optional `dateKey` / `missingLabel`,
+ * `valueFormat`, `extendToEdges` and `mark: "tick"` (a tick on each bar).
+ */
 export function chartReferenceSeriesEntry(
   label: string,
-  options?: Pick<ChartSeriesConfigEntry, "dateKey" | "missingLabel" | "valueFormat" | "extendToEdges">,
+  options?: Pick<ChartSeriesConfigEntry, "dateKey" | "missingLabel" | "valueFormat" | "extendToEdges" | "mark">,
 ): ChartSeriesConfigEntry {
   return { label, color: chartUiTokens.reference, variant: "reference", ...options };
 }
@@ -832,7 +866,7 @@ export type ChartTooltipItem = {
   label: string;
   value: string | number;
   color: string;
-  /** Mark for this row — `dashed` draws the reference series' dashed line; overrides the panel's `indicator`. */
+  /** Mark for this row — `dashed` draws the reference series' dashed line, `tick` its tick; overrides the panel's `indicator`. */
   indicator?: ChartTooltipIndicator;
   /** Secondary text after the label — the series' own date. */
   detail?: string;
@@ -869,7 +903,7 @@ export function chartTooltipItemsFromConfig(
         label: entry.label,
         color: chartSeriesDisplayColor(entry),
         value: typeof raw === "number" ? chartFormatSeriesValue(entry, raw) : raw,
-        ...(isChartReferenceSeries(entry) ? { indicator: "dashed" as const } : {}),
+        ...(isChartReferenceSeries(entry) ? { indicator: chartReferenceIndicator(entry) } : {}),
         ...(isChartBarSeries(entry) ? { indicator: "square" as const } : {}),
       };
     });

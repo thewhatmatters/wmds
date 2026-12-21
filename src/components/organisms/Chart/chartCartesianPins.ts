@@ -17,7 +17,7 @@ export type ChartCartesianPin = {
   type?: ChartCartesianPinType;
 };
 
-/** `picture` (a 24px thumbnail) on slots of 28px and wider; `dot` (6px) on narrower ones. */
+/** `picture` (a 28px thumbnail) on slots of 28px and wider; `dot` (6px) on narrower ones. */
 export type ChartCartesianPinMode = "picture" | "dot";
 
 /** `pinMode` on **Chart.Cartesian**: `auto` (a picture from 28px slots, a dot below) or `dot` (always a dot). */
@@ -29,7 +29,7 @@ export type ChartCartesianPinModeOption = (typeof chartCartesianPinModes)[number
 export const chartCartesianPinPictureMinSlot = 28;
 
 /** A picture pin's outer size in px — the 2px surface ring included. */
-export const chartCartesianPinPictureSize = 24;
+export const chartCartesianPinPictureSize = 28;
 
 /** A dot pin's size in px. */
 export const chartCartesianPinDotSize = 6;

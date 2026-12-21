@@ -3,6 +3,7 @@ import {
   chartSeriesDisplayColor,
   isChartBarSeries,
   isChartReferenceSeries,
+  isChartReferenceTickSeries,
   type ChartSeriesConfig,
   type ChartSeriesConfigDelta,
   type ChartSeriesConfigEntry,
@@ -15,6 +16,7 @@ import {
   chartLegendLabelClasses,
   chartLegendSwatchClasses,
   chartLegendSwatchSquareClasses,
+  chartLegendSwatchTickClasses,
   chartLegendTabularClasses,
   chartLegendTabularDeltaClasses,
   chartLegendTabularItemClasses,
@@ -48,6 +50,17 @@ function deltaClass(delta: ChartSeriesConfigDelta | undefined): string {
 
 /** Swatch — a dot, a square for a bar series, or for a reference series the dash it draws (so the key reads without colour). */
 function ChartLegendSwatch({ entry }: { entry: ChartSeriesConfigEntry }) {
+  if (isChartReferenceTickSeries(entry)) {
+    return (
+      <span
+        className={chartLegendSwatchTickClasses}
+        style={{ backgroundColor: chartSeriesDisplayColor(entry) }}
+        data-series-variant="reference"
+        data-series-mark="tick"
+        aria-hidden
+      />
+    );
+  }
   if (isChartReferenceSeries(entry)) {
     return (
       <ChartReferenceDash color={chartSeriesDisplayColor(entry)} data-series-variant="reference" />

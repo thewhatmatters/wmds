@@ -77,7 +77,7 @@ export const PicturePins: Story = {
 
     for (const pin of pins) {
       const box = pin.getBoundingClientRect();
-      await expect(Math.round(box.width)).toBe(24);
+      await expect(Math.round(box.width)).toBe(28);
       const bar = canvasElement.querySelector(`[data-chart-bars] [data-bar-index="${pin.dataset.chartPin}"]`)!;
       await expect(Math.round(bar.getBoundingClientRect().top - box.bottom)).toBe(4);
     }
@@ -274,7 +274,7 @@ export const ReservedPinRow: Story = {
       [...chart.querySelectorAll<SVGRectElement>("[data-chart-bars] rect")].map((bar) => bar.getAttribute("y"));
     await expect(tops(pinned!)).toEqual(tops(empty!));
     const tallest = Math.min(...tops(empty!).map(Number));
-    await expect(tallest).toBeGreaterThanOrEqual(34);
+    await expect(tallest).toBeGreaterThanOrEqual(38);
   },
 };
 
@@ -313,14 +313,14 @@ export const WeeklyDotPins: Story = {
     await expect(layer.querySelector("[data-chart-pin-image], [data-chart-pin-fallback]")).toBeNull();
     await expect(layer).not.toHaveTextContent("3");
 
-    // The dot's row (10px) is kept free, not the picture's (34px).
+    // The dot's row (10px) is kept free, not the picture's (38px).
     const tallest = (label: string) =>
       Math.min(
         ...[...canvasElement.querySelectorAll<SVGRectElement>(`svg[aria-label='${label}'] [data-chart-bars] rect`)].map(
           (bar) => Number(bar.getAttribute("y")),
         ),
       );
-    await expect(tallest("Auto pins")).toBeGreaterThanOrEqual(34);
+    await expect(tallest("Auto pins")).toBeGreaterThanOrEqual(38);
     await expect(tallest("Dot pins")).toBeGreaterThanOrEqual(10);
     await expect(tallest("Dot pins")).toBeLessThan(tallest("Auto pins"));
   },

@@ -50,6 +50,7 @@ import {
 import { DailyBarsDemo, WeeklyBarsDemo } from "./chartBarsStory";
 import { BarMaxWidthReference, PostRateBarsDemo, PostReachBarsDemo } from "./chartPostBarsStory";
 import { CalloutEdgesReference, PostPinsDemo, WeeklyPinsDemo } from "./chartPinsStory";
+import { PreviousTicksDemo } from "./chartTicksStory";
 import { CompareToPreviousPeriodDemo } from "./chartReferenceSeriesStory";
 import { DailyCountsDemo, dailyCountsData } from "./chartDailyCountsStory";
 import { PostingActivityDemo } from "./chartCalendarHeatmapStory";
@@ -2012,7 +2013,7 @@ export const DailyBarsWithPostPins: Story = {
       docs: {
         description: {
           story:
-            "Daily bars with a pin over each day you posted, and the standout day's tooltip held open as a callout. `pin(point)` returns `{ src, alt, count, type }` (or `null`): on days 28px wide and more a 24px picture in a 2px surface ring sits 4px above the bar, with a count badge from 2 posts; on narrower days (30 days on a phone) a 6px dot. A picture that is missing or fails to load shows the post type's glyph (`image`, `video`, `carousel`, `text`) on a grey square. The plot keeps the pin row's height free whenever `pin` is set, so nothing moves while pictures load. Pins are not tab stops and screen readers skip them: say the posts in `pointLabel`. `calloutIndex` keeps one day's tooltip open beside its bar, on the side with more room, never over that bar, and over as few pins as it can; when neither side fits it goes above the bar and stays inside the plot, and when that does not fit either there is none. Hovering or focusing another bar replaces it, and it comes back when that tooltip closes. Below `calloutMinWidth` (default 640px of chart) there is none, so phones show no callout. Screen readers skip it too: put what it says in text by the chart.",
+            "Daily bars with a pin over each day you posted, and the standout day's tooltip held open as a callout. `pin(point)` returns `{ src, alt, count, type }` (or `null`): on days 28px wide and more a 28px picture in a 2px surface ring (7px corners, a soft shadow) sits 4px above the bar, with a count badge from 2 posts; on narrower days (30 days on a phone) a 6px dot. A picture that is missing or fails to load shows the post type's glyph (`image`, `video`, `carousel`, `text`) on a grey square. The plot keeps the pin row's height free whenever `pin` is set, so nothing moves while pictures load. Pins are not tab stops and screen readers skip them: say the posts in `pointLabel`. `calloutIndex` keeps one day's tooltip open beside its bar, on the side with more room, never over that bar, and over as few pins as it can; when neither side fits it goes above the bar and stays inside the plot, and when that does not fit either there is none. Hovering or focusing another bar replaces it, and it comes back when that tooltip closes. Below `calloutMinWidth` (default 640px of chart) there is none, so phones show no callout. Screen readers skip it too: put what it says in text by the chart.",
         },
       },
     },
@@ -2183,6 +2184,34 @@ export const PostPinsPhoneWeek: Story = {
     },
   },
   render: () => <PostPinsDemo days={7} />,
+};
+
+export const PreviousPeriodTicks: Story = {
+  name: "Reference — previous period as ticks",
+  globals: lockedViewportGlobals("desktop"),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "30 daily bars and 13 weekly bars with the previous period as a tick on each bar: `chartReferenceSeriesEntry(label, { mark: \"tick\" })`. The tick is 2px tall with round ends, the bar's width plus 1px each side, in the text colour, and its bottom edge sits at the bar's previous value — inside the bar when the period beat it, above when it fell short. On the ink (`emphasis`) bar it draws in the surface colour where it crosses the bar; a `pending` bar (the day or week still coming in) and a missing previous value (the first day) draw none. The legend and tooltip key is the tick. The bars take the primary colour at 50% (`barFill: \"series\"`, `color: \"color-mix(in srgb, var(--color-primary) 50%, transparent)\"`) and `barRadius={3}` rounds their top corners. Pins are 28px pictures (2px surface ring, 7px corners, soft shadow) on days 28px and wider, dots below.",
+      },
+    },
+  },
+  render: () => <PreviousTicksDemo />,
+};
+
+export const PreviousPeriodTicksPhone: Story = {
+  name: "Reference — previous period as ticks on a phone",
+  globals: lockedViewportGlobals("mobile"),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "The same charts at 390px: the same rule, each tick the bar's width plus 1px each side, so it scales with the bar. 30 days give dot pins.",
+      },
+    },
+  },
+  render: () => <PreviousTicksDemo />,
 };
 
 export const CalloutEdges: Story = {
