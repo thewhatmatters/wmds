@@ -860,6 +860,22 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-chart--posting-activity",
+      "type": "registry:block",
+      "title": "Chart — posting activity",
+      "description": "Show code for Storybook Components/Chart → Pattern — posting activity.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-chart--posting-activity.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-chart--ranked-audience-breakdown",
       "type": "registry:block",
       "title": "Chart — ranked audience breakdown",

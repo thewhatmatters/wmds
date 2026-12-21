@@ -66,7 +66,7 @@ export const componentCatalog: readonly ComponentCatalogEntry[] = [
   { name: "SectionCaption", category: "Content", title: "Components/SectionCaption", description: "Small uppercase mono caption over a page column, on a rule, with an optional action." },
 
   // Data visualization
-  { name: "Chart", category: "Data visualization", title: "Components/Chart", description: "visx-based charts: capacity bars, segmented rings, ranked bars, unit grids, heatmaps, time series, and a stat column." },
+  { name: "Chart", category: "Data visualization", title: "Components/Chart", description: "visx-based charts: capacity bars, segmented rings, ranked bars, unit grids, heatmaps, a calendar of daily activity, time series, and a stat column." },
   { name: "Meter", category: "Data visualization", title: "Components/Meter", description: "One thin bar for a static measure in a known range (a share, a score, a level), sized for table cells, rows and cards." },
   { name: "Stat", category: "Data visualization", title: "Components/Stat", description: "At-a-glance metric with label, value, optional trend, a hero size with a visible vs line, an optional detail line, a tile, plain or ruled frame, and Stat.Tab tiles that switch a panel." },
 
