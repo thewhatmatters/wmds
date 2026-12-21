@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.6.7 · Pattern — headerless media
+// @thewhatmatters/wmds@0.6.8 · Pattern — headerless media
 // Storybook: Components/Card/Card → Pattern — headerless media (?path=/story/components-card-card--headerless-media)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

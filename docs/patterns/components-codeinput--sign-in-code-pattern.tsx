@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.6.7 · Pattern — sign-in code
+// @thewhatmatters/wmds@0.6.8 · Pattern — sign-in code
 // Storybook: Components/CodeInput → Pattern — sign-in code (?path=/story/components-codeinput--sign-in-code-pattern)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
