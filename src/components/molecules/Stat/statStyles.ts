@@ -169,6 +169,13 @@ export const statDividedLoadingKnownBarsClasses =
   "absolute inset-0 [mask-image:repeating-linear-gradient(to_bottom,transparent_0_calc((1lh_-_0.75em)/2),#000_0_calc((1lh_+_0.75em)/2),transparent_0_1lh)]";
 
 /**
+ * The lines under the figure while loading — shown (a column) unless `loadingLines` is `0` at that width
+ * (`--stat-line-1` below lg, `--stat-line-1-lg` from lg; unset means shown).
+ */
+export const statDividedLoadingLinesClasses =
+  "flex-col [display:var(--stat-line-1,flex)] lg:[display:var(--stat-line-1-lg,var(--stat-line-1,flex))]";
+
+/**
  * The second line under the figure while loading, shown when **Stat.Group** `loadingLines` is 2 at that width
  * (`--stat-line-2` below lg, `--stat-line-2-lg` from lg).
  */

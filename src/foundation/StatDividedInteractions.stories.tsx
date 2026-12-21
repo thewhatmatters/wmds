@@ -31,6 +31,7 @@ function DividedCard({
   wide = false,
   wraps = false,
   knownText = true,
+  noLines = false,
   cardClassName,
 }: {
   loading?: boolean;
@@ -49,6 +50,11 @@ function DividedCard({
   knownText?: boolean;
   /** Knobs on the **Card** (`--card-inset`, `--card-media-gap`). */
   cardClassName?: string;
+  /**
+   * Followers and Engagement (the second 2×2 row below lg) have no line under the figure, loaded or loading;
+   * loading, they say so with `loadingLines={0}`.
+   */
+  noLines?: boolean;
 }) {
   const [metric, setMetric] = useState("reach");
   // The artboard copy; `narrow`: a 24-character line that wraps in a 144px cell (320) and not at 390.
@@ -68,6 +74,7 @@ function DividedCard({
       ? "+612 since the 1st of the month"
       : "+612 in this period";
   const line = (text: string) => (loading && !knownText ? undefined : text);
+  const lineless = (text: string) => (noLines ? undefined : line(text));
   return (
     <Card variant="outlined" as="section" aria-label={`${name} card`} data-card={name} className={cardClassName}>
       <Card.Media>
@@ -82,8 +89,8 @@ function DividedCard({
         >
           <Stat.Tab size="xl" tabValue="reach" label="Daily reach" value="61.4K" context={line(reach)} contextTone="success" loadingLines={wraps === "tile" ? { base: 2, lg: 1 } : undefined} action={info("daily reach")} loading={loading} />
           <Stat size="xl" label="Typical reach" value="11.2K" context={line(app ? "median of 2 posts, newest Apr 2024" : "+9% vs previous")} contextTone="success" action={info("typical reach")} loading={loading} />
-          <Stat.Tab size="xl" tabValue="followers" label="Followers" value="18,412" context={line(followers)} contextTone="success" action={info("followers")} loading={loading} />
-          <Stat size="xl" label="Engagement" value="6.1%" context={line(app ? "2 posts, newest Apr 2024" : "−0.4 pts vs previous")} contextTone="destructive" action={info("engagement")} loading={loading} />
+          <Stat.Tab size="xl" tabValue="followers" label="Followers" value="18,412" context={lineless(followers)} contextTone="success" loadingLines={noLines ? 0 : undefined} action={info("followers")} loading={loading} />
+          <Stat size="xl" label="Engagement" value="6.1%" context={lineless(app ? "2 posts, newest Apr 2024" : "−0.4 pts vs previous")} contextTone="destructive" loadingLines={noLines ? 0 : undefined} action={info("engagement")} loading={loading} />
         </Stat.Group>
       </Card.Media>
       <Card.Header start={<h2 className="type-label text-fg">Reach per day</h2>} />
@@ -615,6 +622,45 @@ export const LoadingFallbackRowAligned: Story = {
       canvas.getByRole("group", { name: "Loaded metrics" }),
       16,
     );
+  },
+};
+
+export const LoadingNoLineRow: Story = {
+  name: "loadingLines 0: a 2×2 row whose tiles have no line under the figure loads at the loaded row's height",
+  globals: { viewport: { value: "mobile", isRotated: false } },
+  render: () => (
+    <div className="flex flex-col gap-8">
+      <DividedCard noLines knownText={false} loading name="Loading metrics" />
+      <DividedCard noLines name="Loaded metrics" />
+      <DividedCard knownText={false} loading name="Default loading metrics" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const loading = canvas.getByRole("group", { name: "Loading metrics" });
+    const loaded = canvas.getByRole("group", { name: "Loaded metrics" });
+    const cells = (group: HTMLElement) =>
+      [...group.querySelectorAll<HTMLElement>("[role='tab'], article")].sort((a, b) => {
+        const ra = a.getBoundingClientRect();
+        const rb = b.getBoundingClientRect();
+        return ra.top - rb.top || ra.left - rb.left;
+      });
+    const loadingCells = cells(loading);
+    const loadedCells = cells(loaded);
+    expect(loadingCells).toHaveLength(4);
+    // Below lg the row is two by two; the second row has no lines, so it is shorter than the first, loaded and loading.
+    expect(loadingCells[2]!.getBoundingClientRect().top).toBeGreaterThan(loadingCells[0]!.getBoundingClientRect().top);
+    expect(loadedCells[2]!.getBoundingClientRect().height).toBeLessThan(loadedCells[0]!.getBoundingClientRect().height - 8);
+    expect(Math.abs(loading.getBoundingClientRect().height - loaded.getBoundingClientRect().height)).toBeLessThanOrEqual(1);
+    loadingCells.forEach((cell, index) => {
+      expect(Math.abs(cell.getBoundingClientRect().height - loadedCells[index]!.getBoundingClientRect().height)).toBeLessThanOrEqual(1);
+    });
+    // The lineless cells draw two bars (label, figure); the others three.
+    const visibleBars = (cell: HTMLElement) =>
+      [...cell.querySelectorAll<HTMLElement>(".wmds-skeleton-host")].filter((el) => el.getClientRects().length > 0).length;
+    expect(loadingCells.map(visibleBars)).toEqual([3, 3, 2, 2]);
+    // Default (no loadingLines): every cell still holds one line, as before.
+    const defaults = cells(canvas.getByRole("group", { name: "Default loading metrics" }));
+    expect(defaults.map(visibleBars)).toEqual([3, 3, 3, 3]);
   },
 };
 
