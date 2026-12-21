@@ -18,5 +18,6 @@ describe("color-scheme", () => {
     // Studio shares the dark rule; report is a light kit theme.
     expect(css).toContain('[data-theme="studio"],\n[data-theme="dark"] {');
     expect(ruleBody('[data-theme="report"]')).toContain("color-scheme: light;");
+    expect(ruleBody('[data-theme="pitchkit"]')).toContain("color-scheme: light;");
   });
 });

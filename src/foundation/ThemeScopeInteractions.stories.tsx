@@ -35,6 +35,14 @@ export const KitThemesOnAWrapper: Story = {
       <div data-theme="report" data-testid="report" className="bg-body p-4">
         <Button role="primary">Email Noor</Button>
       </div>
+      <div data-theme="pitchkit" data-testid="pitchkit" className="bg-body p-4 [--color-paper:#f4ecd8]">
+        <Card>
+          <Card.Body>
+            <p className="text-muted">Pitchkit</p>
+            <Button role="primary">Pitch Noor</Button>
+          </Card.Body>
+        </Card>
+      </div>
     </div>
   ),
   play: async ({ canvas }) => {
@@ -46,5 +54,14 @@ export const KitThemesOnAWrapper: Story = {
     expect(background(canvas.getByTestId("paper").firstElementChild!)).toBe("rgb(42, 36, 28)");
     // Report: the ink primary.
     expect(background(canvas.getByRole("button", { name: "Email Noor" }))).toBe("rgb(18, 18, 18)");
+    // Pitchkit: its own page even under a brand-kit paper, a white layout card on a hairline with a 20px corner, slate.
+    const pitchkit = canvas.getByTestId("pitchkit");
+    expect(background(pitchkit)).toBe("rgb(248, 248, 248)");
+    const card = pitchkit.firstElementChild!;
+    expect(background(card)).toBe("rgb(255, 255, 255)");
+    expect(getComputedStyle(card).borderTopLeftRadius).toBe("20px");
+    expect(getComputedStyle(card).boxShadow).toMatch(/rgb\(229, 229, 229\) 0px 0px 0px 1px$/);
+    expect(getComputedStyle(canvas.getByText("Pitchkit")).color).toBe("rgb(106, 106, 106)");
+    expect(background(canvas.getByRole("button", { name: "Pitch Noor" }))).toBe("rgb(57, 72, 92)");
   },
 };

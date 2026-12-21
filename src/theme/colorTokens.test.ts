@@ -19,6 +19,7 @@ const SOFT = '[data-theme="soft"] {';
 const PAPER = '[data-theme="paper"] {';
 const STUDIO = '[data-theme="studio"] {';
 const REPORT = '[data-theme="report"] {';
+const PITCHKIT = '[data-theme="pitchkit"] {';
 
 describe("colour tokens", () => {
   it("never mixes above 100% (the browser drops the whole declaration)", () => {
@@ -27,7 +28,7 @@ describe("colour tokens", () => {
     }
   });
 
-  for (const [name, scope] of [["light", LIGHT], ["dark", DARK], ["studio", STUDIO], ["report", REPORT]] as const) {
+  for (const [name, scope] of [["light", LIGHT], ["dark", DARK], ["studio", STUDIO], ["report", REPORT], ["pitchkit", PITCHKIT]] as const) {
     it(`secondary fill separates from the body and the surface (${name})`, () => {
       const fill = token(scope, "accent-muted");
       expect(fill).not.toBe("");
@@ -36,7 +37,7 @@ describe("colour tokens", () => {
     });
   }
 
-  for (const [name, scope] of [["light", LIGHT], ["dark", DARK], ["soft", SOFT], ["studio", STUDIO], ["report", REPORT]] as const) {
+  for (const [name, scope] of [["light", LIGHT], ["dark", DARK], ["soft", SOFT], ["studio", STUDIO], ["report", REPORT], ["pitchkit", PITCHKIT]] as const) {
     it(`a field's placeholder reads at 4.5:1 on the body, the surface and the muted fill (${name})`, () => {
       const ink = token(scope, "text-placeholder");
       expect(ink).not.toBe("");
@@ -50,7 +51,7 @@ describe("colour tokens", () => {
     });
   }
 
-  for (const [name, scope] of [["studio", STUDIO], ["report", REPORT]] as const) {
+  for (const [name, scope] of [["studio", STUDIO], ["report", REPORT], ["pitchkit", PITCHKIT]] as const) {
     it(`kit theme text, actions and the accent read on its page (${name})`, () => {
       for (const ground of ["background-body", "background-surface", "background-muted"]) {
         for (const ink of ["text-primary", "text-secondary"]) {
@@ -77,12 +78,12 @@ describe("colour tokens", () => {
   });
 
   it("a kit theme on any element re-derives the mixed roles from its own values (light block lists every kit theme)", () => {
-    expect(colors).toContain('[data-theme="paper"],\n[data-theme="studio"],\n[data-theme="report"],\n:root,\n[data-theme="light"] {');
-    expect(state).toContain('[data-theme="paper"],\n[data-theme="report"],\n:root,\n[data-theme="light"] {');
+    expect(colors).toContain('[data-theme="paper"],\n[data-theme="studio"],\n[data-theme="report"],\n[data-theme="pitchkit"],\n:root,\n[data-theme="light"] {');
+    expect(state).toContain('[data-theme="paper"],\n[data-theme="report"],\n[data-theme="pitchkit"],\n:root,\n[data-theme="light"] {');
     // The field, the brand tint and the skeleton are mixes in the light block, so they follow a wrapper's theme.
     expect(block(colors, LIGHT)).toContain("--color-field: var(--color-primary);");
     // Each kit block comes after the light and dark blocks, so its own values win.
-    for (const kit of [SOFT, PAPER, STUDIO, REPORT]) expect(colors.indexOf(kit)).toBeGreaterThan(colors.indexOf(DARK));
+    for (const kit of [SOFT, PAPER, STUDIO, REPORT, PITCHKIT]) expect(colors.indexOf(kit)).toBeGreaterThan(colors.indexOf(DARK));
   });
 
   it("paper shares soft's page, and its dark card (inverse tone) is the warm ink at AA; soft keeps the navy", () => {
@@ -92,6 +93,40 @@ describe("colour tokens", () => {
     const surface = token(PAPER, "brand-surface");
     expect(surface).toBe("#2a241c");
     expect(contrastRatio(token(PAPER, "on-brand-surface"), surface)).toBeGreaterThanOrEqual(7);
+  });
+
+  it("pitchkit is the light page with its own palette: muted at AA, slate marks on the fill track, success at AA, serif display, a hairline card", () => {
+    const surface = token(PITCHKIT, "background-surface");
+    const body = token(PITCHKIT, "background-body");
+    const fill = token(PITCHKIT, "accent-muted");
+    const primary = token(PITCHKIT, "primary");
+    // The spec's values, the WMDS light ones.
+    expect([body, surface, token(PITCHKIT, "text-primary"), token(PITCHKIT, "text-secondary"), fill, primary]).toEqual([
+      "#f8f8f8",
+      "#ffffff",
+      "#171717",
+      "#6a6a6a",
+      "#ebebeb",
+      "#39485c",
+    ]);
+    expect(token(PITCHKIT, "on-primary")).toBe("#fafafa");
+    expect(token(LIGHT, "success")).toBe("#007004");
+    // A bar in the primary on its fill track (WCAG 1.4.11), and the follower gain in success on a card.
+    expect(contrastRatio(primary, fill)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(token(LIGHT, "success"), surface)).toBeGreaterThanOrEqual(textContrastMinimum);
+    // Muted copy reads at AA on every ground it sits on, the fill (chips, tracks) included.
+    for (const ground of [surface, body, fill]) {
+      expect(contrastRatio(token(PITCHKIT, "text-secondary"), ground)).toBeGreaterThanOrEqual(textContrastMinimum);
+    }
+    // The second half of the kit sentence reads lighter than the first.
+    expect(contrastRatio(token(PITCHKIT, "text-secondary"), surface)).toBeLessThan(contrastRatio(token(PITCHKIT, "text-primary"), surface));
+    const pitchkit = block(colors, PITCHKIT);
+    expect(pitchkit).toContain("color-scheme: light;");
+    expect(pitchkit).toContain("--font-display: var(--font-serif);");
+    expect(pitchkit).toContain("--radius-surface: 20px;");
+    expect(pitchkit).toContain("--shadow-soft-card: 0 0 0 1px var(--color-border);");
+    // It owns its palette: no brand-kit page knob reaches inside it.
+    expect(pitchkit).not.toMatch(/--color-(on-)?paper/);
   });
 
   it("a field's placeholder on a band is the band's muted ink, never the faint disabled mix", () => {
