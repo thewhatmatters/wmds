@@ -17,6 +17,7 @@ import {
   iconButtonInsetFocusClasses,
   iconButtonInsetHitClasses,
   iconButtonInsetIconSizeClasses,
+  iconButtonMutedToneClasses,
   iconButtonPressedClasses,
   iconButtonShapeClass,
 } from "./iconButtonStyles";
@@ -29,6 +30,8 @@ export type IconButtonInsetSize = "sm" | "md" | "lg";
 /** Layout-only — not for colors, borders, or typography overrides. */
 export type IconButtonLayoutClassName = string;
 
+export type IconButtonTone = "default" | "muted";
+
 export interface IconButtonProps
   extends Omit<
     ButtonHTMLAttributes<HTMLButtonElement>,
@@ -40,6 +43,11 @@ export interface IconButtonProps
   "aria-label": string;
   /** Action role. Default: `ghost` (toolbars). FAB pattern forces `primary`. */
   role?: ButtonRole;
+  /**
+   * Glyph colour of the `ghost` role. `muted`: the secondary text colour at rest (an always-visible
+   * edit pencil), the ink on hover and press. Default `default`. Ghost only; not with `fab`.
+   */
+  tone?: IconButtonTone;
   /** Toolbar / FAB size — or inset dismiss tier when `inset` is set. Default: `md`. */
   size?: IconButtonSize | IconButtonInsetSize;
   /** Inset dismiss — compact hit target for chip innards; `size` uses sm | md | lg inset scale. */
@@ -81,8 +89,11 @@ export interface IconButtonProps
 }
 
 function assertIconButtonPattern(
-  props: Pick<IconButtonProps, "fab" | "role" | "render" | "inset" | "pressed">,
+  props: Pick<IconButtonProps, "fab" | "role" | "render" | "inset" | "pressed" | "tone">,
 ) {
+  if (props.tone === "muted" && (props.fab || (props.role != null && props.role !== "ghost"))) {
+    console.warn("[WMDS IconButton] `tone=\"muted\"` is for the ghost role — omit `role` and `fab`.");
+  }
   if (props.fab && props.role != null && props.role !== "primary") {
     console.warn("[WMDS IconButton] `fab` uses primary role — omit `role` or set `primary`.");
   }
@@ -103,6 +114,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
     icon,
     "aria-label": ariaLabel,
     role: roleProp,
+    tone = "default",
     size = "md",
     inset = false,
     title,
@@ -126,7 +138,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
   },
   ref,
 ) {
-  assertIconButtonPattern({ fab, role: roleProp, render, inset, pressed });
+  assertIconButtonPattern({ fab, role: roleProp, render, inset, pressed, tone });
 
   const role = fab ? "primary" : (roleProp ?? "ghost");
   const isDisabled = disabled || loading;
@@ -151,7 +163,11 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
   const classNameMerged = cn(
     buttonBaseClasses,
     "justify-center",
-    pressed === true ? iconButtonPressedClasses : buttonRoleClasses[role],
+    pressed === true
+      ? iconButtonPressedClasses
+      : tone === "muted" && role === "ghost"
+        ? iconButtonMutedToneClasses
+        : buttonRoleClasses[role],
     hitClass,
     iconButtonShapeClass,
     inset && iconButtonInsetFocusClasses,
@@ -194,6 +210,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
           "aria-disabled": isDisabled ? true : undefined,
           "data-disabled": isDisabled ? "" : undefined,
           "data-role": role,
+          "data-tone": tone === "muted" ? "muted" : undefined,
           "data-size": size,
           "data-pattern": fab ? "fab" : inset ? "inset" : "icon",
           "data-loading": loading || undefined,
@@ -228,6 +245,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
           form,
           style: ariaExpanded && role === "ghost" ? iconButtonExpandedStyle : undefined,
           "data-role": role,
+          "data-tone": tone === "muted" ? "muted" : undefined,
           "data-size": size,
           "data-pattern": fab ? "fab" : inset ? "inset" : "icon",
           "data-loading": loading || undefined,

@@ -57,6 +57,7 @@ export {
   type IconButtonLayoutClassName,
   type IconButtonProps,
   type IconButtonSize,
+  type IconButtonTone,
 } from "./components/atoms/IconButton/IconButton";
 export {
   fieldWidths,
