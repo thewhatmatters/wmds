@@ -89,9 +89,15 @@ export function badgeSurfaceClasses(variant: BadgeVariant, emphasis: BadgeEmphas
   return emphasis === "muted" ? badgeMutedClasses[variant] : badgeSolidClasses[variant];
 }
 
-/** Mono uppercase label — the same face, size, and tracking as **Button** `mono`. `!` beats the sans medium shell. */
-export const badgeMonoClasses =
-  "!font-mono !text-[length:var(--font-size-sm)] !font-normal !uppercase !tracking-[0.12em]";
+/**
+ * Mono uppercase label, per size. `md` is the face, size and tracking of **Button** `mono` (12px); `sm` is one
+ * step under (10px, `--font-size-xs`) so mono caps in the 20px pill read at the weight of a plain `sm` label —
+ * at 12px with the 0.12em tracking they looked a size up. `!` beats the sans medium shell.
+ */
+export const badgeMonoClasses: Record<BadgeSize, string> = {
+  sm: "!font-mono !text-[length:var(--font-size-xs)] !font-normal !uppercase !tracking-[0.12em]",
+  md: "!font-mono !text-[length:var(--font-size-sm)] !font-normal !uppercase !tracking-[0.12em]",
+};
 
 /**
  * A badge composed onto a link (`render`): an underline on hover, the hairline darkens on an

@@ -58,7 +58,7 @@ export interface BadgeProps {
    * transparent fill, for author and category tags.
    */
   emphasis?: BadgeEmphasis;
-  /** Mono uppercase label — the same face and tracking as **Button** `mono`. Label patterns only. */
+  /** Mono uppercase label with 0.12em tracking. `md` is 12px (as **Button** `mono`); `sm` is 10px, one step under, so it sits in the 20px pill at the weight of a plain label. Label patterns only. */
   mono?: boolean;
   /**
    * Compose the badge onto another element (Base UI `render`) — `render={<a href="/blog?topic=guides" />}`
@@ -220,7 +220,7 @@ export function Badge({
             ? badgeAvatarLabelSizeClasses[size]
             : badgeLabelSizeClasses[size],
         !isStatus && isIconLabel && badgeIconGapClasses[size],
-        mono && badgeMonoClasses,
+        mono && badgeMonoClasses[size],
         render != null && badgeInteractiveClasses,
         render != null && emphasis === "outline" && badgeInteractiveOutlineClasses,
         className,
