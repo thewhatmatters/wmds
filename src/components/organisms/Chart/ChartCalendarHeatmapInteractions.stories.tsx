@@ -183,52 +183,81 @@ export const TouchTapShowsNoLabel: Story = {
   },
 };
 
-async function expectLabelOffGrid(canvasElement: HTMLElement, text: string) {
+/** A card-like surface around the chart, with an optional title right above it. */
+function OnSurface({ title, phoneStart, roomAbove }: { title?: boolean; phoneStart?: string; roomAbove?: boolean }) {
+  return (
+    <div className={roomAbove ? "pt-24" : undefined}>
+      <div data-testid="surface" className="rounded-[var(--radius-card-shell)] bg-surface p-4">
+        {title ? <p className="mb-4 type-body text-fg">477 posts in the last year</p> : null}
+        <Harness phoneStart={phoneStart} />
+      </div>
+    </div>
+  );
+}
+
+/** The label is clear of the squares and centred on the shown day's column, held 8px inside the surface. */
+async function expectLabelOnColumn(canvasElement: HTMLElement, cellName: string, text: string) {
   await waitFor(() => {
     const tip = tooltipOf(canvasElement);
     expect(tip?.textContent).toBe(text);
     expect(tip?.style.visibility).toBe("visible");
   });
-  const tip = tooltipOf(canvasElement)!.getBoundingClientRect();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const tipElement = tooltipOf(canvasElement)!;
+  const tip = tipElement.getBoundingClientRect();
   const grid = canvasElement.querySelector('[role="grid"]')!.getBoundingClientRect();
+  const surface = canvasElement.querySelector('[data-testid="surface"]')!.getBoundingClientRect();
+  const cell = canvasElement.querySelector(`[role="gridcell"][aria-label="${cellName}"]`)!.getBoundingClientRect();
   expect(intersects(tip, grid)).toBe(false);
-  // Above the grid unless the viewport has no room there.
-  if (tooltipOf(canvasElement)!.dataset.side === "top") expect(tip.bottom).toBeLessThanOrEqual(grid.top);
-  else expect(tip.top).toBeGreaterThanOrEqual(grid.bottom);
+  if (tipElement.dataset.side === "bottom") expect(tip.top).toBeGreaterThanOrEqual(grid.bottom);
+  else expect(tip.bottom).toBeLessThanOrEqual(grid.top);
+  const half = tip.width / 2;
+  const expected = Math.min(Math.max(cell.left + cell.width / 2, surface.left + 8 + half), surface.right - 8 - half);
+  expect(Math.abs(tip.left + half - expected)).toBeLessThan(1);
+  expect(tip.left).toBeGreaterThanOrEqual(surface.left + 7.5);
+  expect(tip.right).toBeLessThanOrEqual(surface.right + -7.5);
+  return tipElement.dataset.side;
 }
 
 export const FinePointerLabelOffGrid: Story = {
-  name: "with a mouse or the keyboard the day label sits above the grid, never over the squares",
+  name: "with a mouse or the keyboard the day label sits over the day's column, clear of the squares and the title",
   globals: { viewport: { value: "desktop1280", isRotated: false } },
   parameters: { viewport: { options: viewports } },
-  render: () => (
-    <div className="pt-24">
-      <Harness />
-    </div>
-  ),
+  render: () => <OnSurface title roomAbove />,
   play: async ({ canvas, canvasElement }) => {
-    await userEvent.hover(canvas.getByRole("gridcell", { name: "6 posts on Aug 21" }));
-    await expectLabelOffGrid(canvasElement, "6 posts on Aug 21");
+    // Middle column, by mouse.
+    await userEvent.hover(canvas.getByRole("gridcell", { name: "0 posts on Jul 16" }));
+    // No title text above the middle: the label sits in the band above the month labels.
+    expect(await expectLabelOnColumn(canvasElement, "0 posts on Jul 16", "0 posts on Jul 16")).toBe("top");
     await userEvent.unhover(canvas.getByRole("grid"));
+    // Far right, by keyboard: the latest day.
     await userEvent.tab();
-    await userEvent.keyboard("{ArrowUp}{ArrowUp}{ArrowUp}");
-    await expectLabelOffGrid(canvasElement, "0 posts on Aug 26");
-    // The last day, in the bottom row: the label still clears every square.
-    await userEvent.keyboard("{Control>}{End}{/Control}");
-    await expectLabelOffGrid(canvasElement, "0 posts on Aug 29");
+    await expectLabelOnColumn(canvasElement, "0 posts on Aug 29", "0 posts on Aug 29");
+    // Far left: the first day of the range.
+    await userEvent.keyboard("{Control>}{Home}{/Control}");
+    // The title is right above the first columns, so the label keeps to the column and drops to
+    // just over the month labels, clear of the title's text.
+    expect(await expectLabelOnColumn(canvasElement, "0 posts on Jun 7", "0 posts on Jun 7")).toBe("months");
+    const title = canvasElement.querySelector('[data-testid="surface"] > p')!;
+    const range = document.createRange();
+    range.selectNodeContents(title);
+    const text = [...range.getClientRects()];
+    const tip = tooltipOf(canvasElement)!.getBoundingClientRect();
+    expect(text.some((line) => intersects(line, tip))).toBe(false);
   },
 };
 
 export const PhoneWidthKeyboardLabelOffGrid: Story = {
-  name: "keyboard focus at phone width follows the desktop rule; flips under the grid with no room above",
+  name: "keyboard focus at phone width follows the desktop rule: over the column, above the months when there is room",
   globals: { viewport: { value: "phone390", isRotated: false } },
   parameters: { viewport: { options: viewports } },
-  render: () => <Harness phoneStart="2026-08-02" />,
+  render: () => <OnSurface phoneStart="2026-08-02" roomAbove />,
   play: async ({ canvasElement }) => {
     await userEvent.tab();
-    await userEvent.keyboard("{ArrowLeft}");
-    await expectLabelOffGrid(canvasElement, "0 posts on Aug 22");
-    // The story sits at the top of the frame, so there is no room above: the label goes under.
-    expect(tooltipOf(canvasElement)!.dataset.side).toBe("bottom");
+    expect(await expectLabelOnColumn(canvasElement, "0 posts on Aug 29", "0 posts on Aug 29")).toBe("top");
+    await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
+    await expectLabelOnColumn(canvasElement, "0 posts on Aug 15", "0 posts on Aug 15");
+    await userEvent.keyboard("{Control>}{Home}{/Control}");
+    await expectLabelOnColumn(canvasElement, "0 posts on Aug 2", "0 posts on Aug 2");
   },
 };

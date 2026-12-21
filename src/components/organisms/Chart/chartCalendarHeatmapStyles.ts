@@ -72,10 +72,10 @@ export const chartCalendarLegendScaleClasses = "flex items-center gap-[3px]";
 export const chartCalendarLegendSwatchClasses = "block size-3 rounded-[2px]";
 
 /**
- * Hover / keyboard-focus label — the chart tooltip's panel, one line, above the grid (under it
- * when the viewport has no room above); never over the squares.
+ * Hover / keyboard-focus label — the chart tooltip's panel, one compact line (about 30px) so it
+ * fits between a card subtitle and the squares; placed by `placeTip`, never over the squares.
  */
-export const chartCalendarTooltipClasses = "pointer-events-none absolute z-10 -translate-x-1/2 whitespace-nowrap";
+export const chartCalendarTooltipClasses = "pointer-events-none absolute z-10 -translate-x-1/2 whitespace-nowrap !py-0.5";
 
 export const chartCalendarTableVisibleClasses = cn(
   "w-full border-collapse text-start",

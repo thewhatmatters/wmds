@@ -101,8 +101,79 @@ const subscribePhone = (onChange: () => void) => {
 const readPhone = () => window.matchMedia(phoneQuery).matches;
 const readPhoneOnServer = () => false;
 
-/** Space between the day label and the grid, in px. */
+/** Space between the day label and what it sits beside, in px. */
 const tooltipGap = 6;
+/** Space between the day label and the squares when it sits over the month labels, in px. */
+const monthsGap = 4;
+/** Space kept between the day label and the card's edges, in px. */
+const tooltipEdge = 8;
+
+type TipPlace = { left: number; top: number; side: "top" | "months" | "bottom" };
+
+/** The surface the chart sits on (its card): the nearest ancestor that paints a background or clips. */
+function surfaceBox(from: HTMLElement): DOMRect {
+  for (let node = from.parentElement; node && node !== document.body; node = node.parentElement) {
+    const style = getComputedStyle(node);
+    const paints = style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor !== "transparent";
+    if (paints || style.overflowX !== "visible") return node.getBoundingClientRect();
+  }
+  return new DOMRect(0, 0, document.documentElement.clientWidth, window.innerHeight);
+}
+
+type Box = { left: number; top: number; right: number; bottom: number };
+
+/**
+ * Whether text outside the chart (a card title or subtitle) lies under a box, in viewport px. Only
+ * the lines of text count, not the empty width of the block they sit in.
+ */
+function coversText(box: Box, root: HTMLElement) {
+  const overlaps = (rect: DOMRect) => rect.width > 0 && rect.left < box.right && box.left < rect.right && rect.top < box.bottom && box.top < rect.bottom;
+  const seen = new Set<Element>();
+  const range = document.createRange();
+  const steps = 6;
+  for (let i = 0; i <= steps; i += 1) {
+    for (const y of [box.top + 1, (box.top + box.bottom) / 2, box.bottom - 1]) {
+      for (const hit of document.elementsFromPoint(box.left + ((box.right - box.left) * i) / steps, y)) {
+        if (seen.has(hit) || root.contains(hit) || hit.contains(root)) continue;
+        seen.add(hit);
+        for (const node of hit.childNodes) {
+          if (node.nodeType !== Node.TEXT_NODE || !node.textContent?.trim()) continue;
+          range.selectNodeContents(node);
+          if ([...range.getClientRects()].some(overlaps)) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * The day label sits over the shown day's column, centred on it and held inside the card. Its
+ * place, first that fits: in the band above the month labels; when that would touch text above
+ * the chart (the card's title), just over the month labels; when the viewport has no room above,
+ * under the grid. Never over the squares.
+ */
+function placeTip(cell: HTMLElement, frame: HTMLElement, grid: HTMLElement, tip: HTMLDivElement | null): TipPlace {
+  const frameBox = frame.getBoundingClientRect();
+  const gridBox = grid.getBoundingClientRect();
+  const box = cell.getBoundingClientRect();
+  const surface = surfaceBox(frame);
+  const width = tip?.offsetWidth ?? 0;
+  const height = tip?.offsetHeight ?? 0;
+  const centre = box.left + box.width / 2;
+  const min = surface.left + tooltipEdge + width / 2;
+  const max = surface.right - tooltipEdge - width / 2;
+  const x = min <= max ? Math.min(Math.max(centre, min), max) : (surface.left + surface.right) / 2;
+  const left = x - frameBox.left;
+  const span = { left: x - width / 2, right: x + width / 2 };
+  const band = frameBox.top - tooltipGap - height;
+  if (band >= 0 && !coversText({ ...span, top: band, bottom: band + height }, frame)) {
+    return { left, top: band - frameBox.top, side: "top" };
+  }
+  const months = gridBox.top - monthsGap - height;
+  if (months >= 0) return { left, top: months - frameBox.top, side: "months" };
+  return { left, top: gridBox.bottom - frameBox.top + tooltipGap, side: "bottom" };
+}
 
 const formatDay = (date: string, locale?: string, options: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" }) =>
   new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
@@ -149,7 +220,7 @@ export function ChartCalendarHeatmap({
   // picks the week and the line under the grid says it. Keyboard and mouse focus show the label.
   const touchFocus = useRef(false);
   const tableId = useId();
-  const [tip, setTip] = useState<{ left: number; top: number; below: boolean } | null>(null);
+  const [tip, setTip] = useState<TipPlace | null>(null);
   const [ring, setRing] = useState<CSSProperties | null>(null);
 
   const weekText = weekLabel ?? ((week: ChartCalendarHeatmapWeek) => `Week of ${formatDay(week.start, locale)}`);
@@ -171,14 +242,7 @@ export function ChartCalendarHeatmap({
     if (shown != null) {
       const cell = grid.querySelector<HTMLElement>(`[data-date="${shown}"]`);
       if (cell) {
-        const box = cell.getBoundingClientRect();
-        const half = (tooltipRef.current?.offsetWidth ?? 0) / 2;
-        const centre = box.left - frameBox.left + box.width / 2;
-        const left = Math.min(Math.max(centre, half), Math.max(half, frameBox.width - half));
-        const gridBox = grid.getBoundingClientRect();
-        const height = tooltipRef.current?.offsetHeight ?? 0;
-        const below = frameBox.top - height - tooltipGap < 0;
-        setTip({ left, top: below ? gridBox.bottom - frameBox.top + tooltipGap : -tooltipGap, below });
+        setTip(placeTip(cell, frame, grid, tooltipRef.current));
       }
     } else setTip(null);
     if (selectedIndex >= 0) {
@@ -300,8 +364,8 @@ export function ChartCalendarHeatmap({
             ref={tooltipRef}
             aria-hidden
             data-slot="chart-calendar-tooltip"
-            data-side={tip?.below ? "bottom" : "top"}
-            className={cn(chartCalendarTooltipClasses, !tip?.below && "-translate-y-full", chartTooltipPanelClasses, "min-w-0")}
+            data-side={tip?.side ?? "top"}
+            className={cn(chartCalendarTooltipClasses, chartTooltipPanelClasses, "min-w-0")}
             style={{ left: tip?.left ?? 0, top: tip?.top ?? 0, visibility: tip ? "visible" : "hidden" }}
           >
             <span className={cn(chartTooltipLabelClasses, "mb-0 block")}>{dayLabel(shownCell)}</span>
