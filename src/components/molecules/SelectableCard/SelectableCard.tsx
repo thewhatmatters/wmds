@@ -12,29 +12,36 @@ import { typographyClass } from "../../../lib/typography";
 import {
   selectableCardAvailableClasses,
   selectableCardBodyClasses,
-  selectableCardContainerClasses,
+  selectableCardContainerClassesFor,
   selectableCardGroupClasses,
-  selectableCardLayoutClasses,
+  selectableCardItemClasses,
   selectableCardLimitClasses,
   selectableCardMarkClasses,
-  selectableCardMarkSlotClasses,
+  selectableCardMarkSlotClassesFor,
   selectableCardMediaClasses,
   selectableCardMediaTextInsetClasses,
-  selectableCardSelectedClasses,
+  selectableCardResponsiveRowMarkClasses,
+  selectableCardRowMarkClasses,
+  selectableCardStateBorderClasses,
   selectableCardTextClasses,
-  selectableCardUnselectedClasses,
   selectableCardToggleClasses,
   selectableCardUnavailableClasses,
   selectableCardDefaultColumns,
   selectableCardResponsiveDefaultColumns,
   type SelectableCardColumns,
   type SelectableCardLayout,
+  type SelectableCardListAppearance,
+  type SelectableCardMarkPosition,
   type SelectableCardMediaSize,
 } from "./selectableCardStyles";
 
 export {
   selectableCardLayouts,
+  selectableCardListAppearances,
+  selectableCardMarkPositions,
   selectableCardMediaSizes,
+  type SelectableCardListAppearance,
+  type SelectableCardMarkPosition,
   type SelectableCardColumns,
   type SelectableCardLayout,
   type SelectableCardMediaSize,
@@ -74,6 +81,8 @@ interface SelectableCardContextValue {
   layout: SelectableCardLayout;
   numbered: boolean;
   mediaSize: SelectableCardMediaSize;
+  markPosition: SelectableCardMarkPosition;
+  listAppearance: SelectableCardListAppearance;
   limitReached: boolean;
   limitId: string | undefined;
   orderLabel: (position: number) => string;
@@ -120,6 +129,17 @@ export interface SelectableCardGroupProps {
   columns?: SelectableCardColumns;
   /** A list row's thumbnail: `md` 40px (default) or `lg` 60px. Grid cards keep the square picture. */
   mediaSize?: SelectableCardMediaSize;
+  /**
+   * Where a grid card's mark sits: `end` (default, the top-end corner) or `start` (the top-start corner,
+   * over the picture — a post picker). List rows keep the mark at the row's end.
+   */
+  markPosition?: SelectableCardMarkPosition;
+  /**
+   * How list rows look (`list`, and `responsive` below `md`): `cards` (default — raised cards with a gap,
+   * a brand border when picked) or `rows` (flush rows on the page with a hairline between each and under
+   * the last; the pick shows in the mark alone).
+   */
+  listAppearance?: SelectableCardListAppearance;
   /** Most picks allowed. At the limit, unpicked cards turn unavailable: dimmed, still focusable, not pickable. */
   max?: number;
   /**
@@ -158,6 +178,8 @@ function SelectableCardGroup({
   numbered = false,
   columns,
   mediaSize = "md",
+  markPosition = "end",
+  listAppearance = "cards",
   max,
   limitReason,
   labels,
@@ -192,6 +214,8 @@ function SelectableCardGroup({
         layout,
         numbered,
         mediaSize,
+        markPosition,
+        listAppearance,
         limitReached,
         limitId: showLimit ? limitId : undefined,
         orderLabel: labels?.order ?? defaultOrderLabel,
@@ -213,7 +237,7 @@ function SelectableCardGroup({
           >
             {showLimit ? limitReason : null}
           </p>
-          <div className={selectableCardContainerClasses[layout]} style={columnStyle} data-columns={`${resolved.base} ${resolved.md} ${resolved.lg}`}>
+          <div className={selectableCardContainerClassesFor(layout, listAppearance)} style={columnStyle} data-columns={`${resolved.base} ${resolved.md} ${resolved.lg}`}>
             {children}
           </div>
         </div>
@@ -236,7 +260,7 @@ function SelectableCardItem({
   disabledReason,
   className,
 }: SelectableCardProps) {
-  const { values, onToggle, layout, numbered, mediaSize, limitReached, limitId, orderLabel } =
+  const { values, onToggle, layout, numbered, mediaSize, markPosition, listAppearance, limitReached, limitId, orderLabel } =
     useSelectableCardContext("SelectableCard");
   const titleId = useId();
   const descriptionId = useId();
@@ -260,7 +284,13 @@ function SelectableCardItem({
 
   let mark: ReactNode;
   if (!checked) {
-    mark = <span className={selectableCardMarkClasses} />;
+    const ring =
+      listAppearance !== "rows" || layout === "grid"
+        ? selectableCardMarkClasses
+        : layout === "list"
+          ? selectableCardRowMarkClasses
+          : selectableCardResponsiveRowMarkClasses;
+    mark = <span className={ring} />;
   } else if (numbered) {
     mark = number;
   } else {
@@ -270,8 +300,8 @@ function SelectableCardItem({
   return (
     <label
       className={cn(
-        selectableCardLayoutClasses[layout][hasMedia ? "media" : "text"],
-        checked ? selectableCardSelectedClasses : selectableCardUnselectedClasses,
+        selectableCardItemClasses({ layout, hasMedia, markPosition, listAppearance }),
+        selectableCardStateBorderClasses(checked, layout, listAppearance),
         unavailable ? selectableCardUnavailableClasses : selectableCardAvailableClasses,
         className,
       )}
@@ -306,7 +336,7 @@ function SelectableCardItem({
           </span>
         ) : null}
       </span>
-      <span className={selectableCardMarkSlotClasses[layout][hasMedia ? "media" : "text"]} aria-hidden>
+      <span className={selectableCardMarkSlotClassesFor(layout, markPosition)} aria-hidden>
         {mark}
       </span>
       {checked && numbered ? (

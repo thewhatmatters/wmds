@@ -5,6 +5,8 @@ import {
   SelectableCard,
   type SelectableCardColumns,
   type SelectableCardLayout,
+  type SelectableCardListAppearance,
+  type SelectableCardMarkPosition,
   type SelectableCardMediaSize,
 } from "./SelectableCard";
 
@@ -36,12 +38,16 @@ function Picker({
   disabledLast = false,
   columns,
   mediaSize,
+  markPosition,
+  listAppearance,
 }: {
   layout?: SelectableCardLayout;
   initial?: string[];
   disabledLast?: boolean;
   columns?: SelectableCardColumns;
   mediaSize?: SelectableCardMediaSize;
+  markPosition?: SelectableCardMarkPosition;
+  listAppearance?: SelectableCardListAppearance;
 }) {
   const [picks, setPicks] = useState<string[]>(initial);
   return (
@@ -51,6 +57,8 @@ function Picker({
         layout={layout}
         columns={columns}
         mediaSize={mediaSize}
+        markPosition={markPosition}
+        listAppearance={listAppearance}
         numbered
         max={2}
         limitReason={`${picks.length} of 2. Remove one to pick another.`}
@@ -219,5 +227,101 @@ export const LargeListThumbnail: Story = {
     // An unpicked row keeps the empty circle.
     const patio = canvas.getByRole("checkbox", { name: "Patio post" }).closest("label")!;
     expect(patio.querySelector("[aria-hidden]")!.textContent).toBe("");
+  },
+};
+
+const markInset = (card: HTMLElement) => {
+  const box = card.getBoundingClientRect();
+  const mark = card.querySelector<HTMLElement>("[aria-hidden]")!.getBoundingClientRect();
+  return { start: Math.round(mark.left - box.left), end: Math.round(box.right - mark.right), top: Math.round(mark.top - box.top) };
+};
+
+export const MarkAtEndByDefault: Story = {
+  name: "a grid card's mark sits in the top-end corner by default",
+  globals: { viewport: { value: "desktop1280", isRotated: false } },
+  parameters: { viewport: { options: viewports } },
+  render: () => <Picker initial={["Bread"]} />,
+  play: async ({ canvas }) => {
+    const card = canvas.getByRole("checkbox", { name: "Bread post" }).closest("label")!;
+    // 16px inside the 2px state border.
+    const inset = markInset(card);
+    expect(inset.end).toBe(18);
+    expect(inset.top).toBe(18);
+  },
+};
+
+export const MarkAtStart: Story = {
+  name: "markPosition start puts the pick number in the top-start corner, over the picture",
+  globals: { viewport: { value: "desktop1280", isRotated: false } },
+  parameters: { viewport: { options: viewports } },
+  render: () => <Picker layout="responsive" markPosition="start" initial={["Room", "Bread"]} />,
+  play: async ({ canvas }) => {
+    const card = canvas.getByRole("checkbox", { name: "Bread post" }).closest("label")!;
+    // 16px inside the 2px state border.
+    const inset = markInset(card);
+    expect(inset.start).toBe(18);
+    expect(inset.top).toBe(18);
+    expect(card.querySelector("[aria-hidden]")!.textContent).toBe("2");
+    // Over the picture: inside its box.
+    const picture = card.querySelector("img")!.parentElement!.getBoundingClientRect();
+    const mark = card.querySelector<HTMLElement>("[aria-hidden]")!.getBoundingClientRect();
+    expect(mark.left).toBeGreaterThan(picture.left);
+    expect(mark.top).toBeGreaterThan(picture.top);
+    expect(mark.right).toBeLessThan(picture.right);
+  },
+};
+
+export const FlushRowsOnPhone: Story = {
+  name: "listAppearance rows: flush rows with hairlines between and under the last, number at the end",
+  globals: { viewport: { value: "phone390", isRotated: false } },
+  parameters: { viewport: { options: viewports } },
+  render: () => <Picker layout="responsive" listAppearance="rows" mediaSize="lg" markPosition="start" initial={["Room", "Bread"]} />,
+  play: async ({ canvas, canvasElement }) => {
+    const cards = [...canvasElement.querySelectorAll<HTMLElement>("label")];
+    for (const card of cards) {
+      const style = getComputedStyle(card);
+      expect(style.boxShadow).toBe("none");
+      expect(style.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+      expect(style.borderTopWidth).toBe("0px");
+      expect(style.borderTopLeftRadius).toBe("0px");
+      expect(style.flexDirection).toBe("row");
+    }
+    // A hairline between rows, and one under the last (on the list).
+    const list = cards[0]!.parentElement!;
+    expect(getComputedStyle(list).borderBottomWidth).toBe("1px");
+    const gaps = cards.slice(1).map((card, index) => Math.round(card.getBoundingClientRect().top - cards[index]!.getBoundingClientRect().bottom));
+    expect(new Set(gaps)).toEqual(new Set([0]));
+    // One hairline colour between every pair of rows, picked or not (no state border on a row).
+    const hairlines = cards.slice(0, -1).map((card) => getComputedStyle(card));
+    for (const hairline of hairlines) {
+      expect(hairline.borderBottomWidth).toBe("1px");
+      expect(hairline.borderBottomColor).toBe(hairlines[0]!.borderBottomColor);
+    }
+    expect(hairlines[0]!.borderBottomColor).toBe(getComputedStyle(list).borderBottomColor);
+    // The empty circle on the page has the control edge, so it shows without a card under it.
+    const patio = canvas.getByRole("checkbox", { name: "Patio post" }).closest("label")!;
+    const circle = patio.querySelector<HTMLElement>("[aria-hidden] > span")!;
+    expect(circle.className).toContain("border-border-control");
+    // The rows run to the list's edges; the number sits at the end (markPosition is for the grid).
+    const bread = canvas.getByRole("checkbox", { name: "Bread post" }).closest("label")!;
+    expect(Math.round(bread.getBoundingClientRect().left)).toBe(Math.round(list.getBoundingClientRect().left));
+    expect(markInset(bread).end).toBeLessThanOrEqual(12);
+    expect(bread.querySelector("[aria-hidden]")!.textContent).toBe("2");
+    expect(bread.querySelector("img")!.parentElement!.getBoundingClientRect().width).toBe(60);
+  },
+};
+
+export const RowsBecomeCardsOnDesktop: Story = {
+  name: "listAppearance rows in a responsive group is the card grid from md",
+  globals: { viewport: { value: "desktop1280", isRotated: false } },
+  parameters: { viewport: { options: viewports } },
+  render: () => <Picker layout="responsive" listAppearance="rows" initial={["Bread"]} />,
+  play: async ({ canvas, canvasElement }) => {
+    const card = canvas.getByRole("checkbox", { name: "Bread post" }).closest("label")!;
+    const style = getComputedStyle(card);
+    expect(style.flexDirection).toBe("column");
+    expect(style.boxShadow).not.toBe("none");
+    expect(style.borderTopWidth).toBe("2px");
+    expect(getComputedStyle(canvasElement.querySelector("[data-columns]")!).borderBottomWidth).toBe("0px");
   },
 };

@@ -58,6 +58,8 @@ export function FeaturedPosts({ posts, initialPicks, onPicksChange }: FeaturedPo
           layout="responsive"
           columns={{ md: 3, lg: 4 }}
           mediaSize="lg"
+          markPosition="start"
+          listAppearance="rows"
           numbered
           max={limit}
           limitReason={`${picks.length} of ${limit}. Remove one to pick another.`}

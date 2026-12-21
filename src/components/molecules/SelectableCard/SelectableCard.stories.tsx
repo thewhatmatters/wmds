@@ -63,6 +63,8 @@ Multi-select card grid. Each card is a checkbox. Two columns on mobile, three fr
 | **A limit** | Group \`max\` + \`limitReason\` — at the limit, unpicked cards are unavailable (dimmed, still focusable) and the reason shows over the cards and is read on each |
 | **One option off** | \`disabled\` + \`disabledReason\` |
 | **Phone list** | Group \`layout="list"\` (rows with the mark at the end: a tick, or the pick number with \`numbered\`), or \`"responsive"\` — list below \`md\`, grid from \`md\` |
+| **Mark at the start** | Group \`markPosition="start"\` — a grid card's mark in the top-start corner, over the picture (a post picker); default \`end\` |
+| **Flush rows** | Group \`listAppearance="rows"\` — list rows (and \`responsive\` below \`md\`) flush on the page with a hairline between each and under the last; the pick shows in the mark alone; default \`cards\` |
 | **Columns** | Group \`columns\` — one number or \`{ base, md, lg }\`, each left out taking the one below; default \`{ base: 2, lg: 3 }\` (a \`responsive\` group: 3 from \`md\`) |
 | **Empty slot** | Not part of the group: a **Card** \`variant="dashed"\` beside the list of picks ("Pick up to 2 more") |
 
@@ -426,6 +428,8 @@ function FeaturedPosts({ posts, initialPicks, onPicksChange }: FeaturedPostsProp
           layout="responsive"
           columns={{ md: 3, lg: 4 }}
           mediaSize="lg"
+          markPosition="start"
+          listAppearance="rows"
           numbered
           max={limit}
           limitReason={`${picks.length} of ${limit}. Remove one to pick another.`}
@@ -497,7 +501,7 @@ export const FeaturedPostPickerFull: Story = {
       docs: {
         description: {
           story:
-            "PitchKit's featured posts. **Your posts** is a `responsive` group: a list of rows with 60px thumbnails (`mediaSize=\"lg\"`) and the pick number at the row's end on a phone, four columns from `lg` (`columns={{ md: 3, lg: 4 }}`). `numbered` puts each pick's place in its mark in both forms. **Featured** lists the picks in kit order with move and remove buttons (a move past the ends isn't offered), then a `Card variant=\"dashed\"` slot for the picks left. At six the slot goes and the unpicked posts say why they can't be picked.",
+            "PitchKit's featured posts. **Your posts** is a `responsive` group: a list of rows with 60px thumbnails (`mediaSize=\"lg\"`) and the pick number at the row's end on a phone, four columns from `lg` (`columns={{ md: 3, lg: 4 }}`). `numbered` puts each pick's place in its mark in both forms: over the picture's top-start corner in the grid (`markPosition=\"start\"`), at the end of flush rows with hairlines between on a phone (`listAppearance=\"rows\"`). **Featured** lists the picks in kit order with move and remove buttons (a move past the ends isn't offered), then a `Card variant=\"dashed\"` slot for the picks left. At six the slot goes and the unpicked posts say why they can't be picked.",
         },
       },
     },
@@ -558,6 +562,8 @@ export function FeaturedPosts({ posts, initialPicks, onPicksChange }: FeaturedPo
           layout="responsive"
           columns={{ md: 3, lg: 4 }}
           mediaSize="lg"
+          markPosition="start"
+          listAppearance="rows"
           numbered
           max={limit}
           limitReason={\`\${picks.length} of \${limit}. Remove one to pick another.\`}
