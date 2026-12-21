@@ -162,9 +162,11 @@ export const CounterTargetAndLimit: Story = {
     // Past the hard limit: error tone, the reason, aria-invalid, Enter doesn't save.
     await userEvent.keyboard("aaaa");
     expect(field).toHaveAttribute("aria-invalid", "true");
-    // Shown under the field (and announced once from a hidden live region).
-    expect(canvas.getAllByText("1 too long. Shorten it to save.")[0]).toBeVisible();
-    expect(field).toHaveAccessibleDescription("15 of 14 1 too long. Shorten it to save.");
+    // Said under the field in live text, once.
+    const tooLong = canvas.getByText("1 character too long. Shorten it to save.");
+    expect(tooLong).toBeVisible();
+    expect(tooLong).toHaveAttribute("aria-live", "polite");
+    expect(field).toHaveAccessibleDescription("15 of 14 1 character too long. Shorten it to save.");
     await userEvent.keyboard("{Enter}");
     expect(saves).not.toHaveBeenCalled();
     expect(field).toBeInTheDocument();
@@ -190,7 +192,96 @@ export const BusyAndFailedSave: Story = {
     const field = canvas.getByRole("textbox", { name: "Intro" }) as HTMLInputElement;
     expect(field.value).toBe("Slow food. Sundays.");
     expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(field).toHaveFocus();
     expect(root).not.toHaveAttribute("aria-busy");
+    // The failure is said under the open field, as live text, and describes the field.
+    const said = canvas.getByText("Couldn't save. Try again.");
+    expect(said).toHaveAttribute("aria-live", "polite");
+    expect(field).toHaveAccessibleDescription("Couldn't save. Try again.");
     await waitFor(() => expect(states).toEqual(["editing", "saving", "error"]));
+    // Escape after a failure: the saved text comes back, nothing is kept.
+    await userEvent.keyboard("{Escape}");
+    await canvas.findByRole("button", { name: "Intro: Slow food." });
+  },
+};
+
+const box = (element: Element) => element.getBoundingClientRect();
+const pad = (element: Element) => {
+  const style = getComputedStyle(element);
+  return [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft].map(parseFloat);
+};
+
+export const TextStaysPut: Story = {
+  name: "the text sits in the same place at rest and editing, with equal room on all four sides",
+  render: () => (
+    <div className="flex flex-col gap-10">
+      <Harness initial="Slow food from Austin." multiline maxLength={160} />
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const wrapper = canvasElement.querySelector('[data-testid="wrapper"]')!;
+    const read = canvas.getByRole("button", { name: /^Intro:/ });
+    const [rt, rr, rb, rl] = pad(read);
+    // Four equal insets at rest (the well), and the text's top-left at the wrapper's top-left.
+    expect(new Set([rt, rr, rb, rl]).size).toBe(1);
+    expect(rt).toBe(8);
+    const restText = { x: box(read).left + rl, y: box(read).top + rt };
+    const restHeight = box(read).height;
+    expect(Math.abs(restText.x - box(wrapper).left)).toBeLessThan(0.5);
+    expect(Math.abs(restText.y - box(wrapper).top)).toBeLessThan(0.5);
+
+    await userEvent.click(read);
+    const field = canvas.getByRole("textbox", { name: "Intro" });
+    const [ft, fr, fb, fl] = pad(field);
+    expect([ft, fr, fb, fl]).toEqual([rt, rr, rb, rl]);
+    const editText = { x: box(field).left + fl, y: box(field).top + ft };
+    expect(Math.abs(editText.x - restText.x)).toBeLessThan(0.5);
+    expect(Math.abs(editText.y - restText.y)).toBeLessThan(0.5);
+    // No extra room under the last line: the box is the text's lines plus the inset, top and bottom.
+    const lineHeight = parseFloat(getComputedStyle(field).lineHeight);
+    const contentHeight = box(field).height - ft - fb;
+    expect(Math.abs(contentHeight - lineHeight)).toBeLessThan(1);
+    expect(Math.abs(box(field).height - restHeight)).toBeLessThan(1);
+  },
+};
+
+export const LimitOnlyHasNoAmber: Story = {
+  name: "a field with only a limit counts from 80% in the muted tone, then turns to error — never amber",
+  render: () => <Harness initial={"a".repeat(7)} maxLength={10} />,
+  play: async ({ canvas }) => {
+    saves.mockClear();
+    await userEvent.click(canvas.getByRole("button", { name: /^Intro: a+$/ }));
+    const field = canvas.getByRole("textbox", { name: "Intro" });
+    expect(canvas.queryByText(/of 10/)).toBeNull();
+    await userEvent.keyboard("a");
+    const muted = getComputedStyle(canvas.getByText("8 of 10")).color;
+    await userEvent.keyboard("aa");
+    expect(getComputedStyle(canvas.getByText("10 of 10")).color).toBe(muted);
+    await userEvent.keyboard("aaa");
+    const counter = canvas.getByText("13 of 10");
+    const error = getComputedStyle(canvas.getByText("3 characters too long. Shorten it to save.")).color;
+    expect(getComputedStyle(counter).color).toBe(error);
+    expect(error).not.toBe(muted);
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(canvas.queryByText(/still saves/)).toBeNull();
+    await userEvent.keyboard("{Enter}");
+    expect(saves).not.toHaveBeenCalled();
+  },
+};
+
+export const EscapeRestoresExactly: Story = {
+  name: "Escape cancels and puts back the text exactly as it was, line breaks included",
+  render: () => <Harness initial={"Line one.\nLine two."} multiline />,
+  play: async ({ canvas }) => {
+    saves.mockClear();
+    await userEvent.click(canvas.getByRole("button", { name: /^Intro:/ }));
+    await userEvent.keyboard("{Backspace}{Backspace}{Backspace} changed{Shift>}{Enter}{/Shift}more");
+    await userEvent.keyboard("{Escape}");
+    expect(saves).not.toHaveBeenCalled();
+    const read = await canvas.findByRole("button", { name: /^Intro:/ });
+    expect(read.textContent).toBe("Intro: Line one.\nLine two.");
+    await waitFor(() => expect(read).toHaveFocus());
+    await userEvent.keyboard("{Enter}");
+    expect((canvas.getByRole("textbox", { name: "Intro" }) as HTMLTextAreaElement).value).toBe("Line one.\nLine two.");
   },
 };

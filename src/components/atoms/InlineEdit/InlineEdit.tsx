@@ -16,6 +16,7 @@ import {
   inlineEditCounterTones,
   inlineEditFieldClasses,
   inlineEditFootClasses,
+  inlineEditFootSpaceClasses,
   inlineEditMessageTones,
   inlineEditPlaceholderClasses,
   inlineEditReadClasses,
@@ -38,8 +39,10 @@ export interface InlineEditLabels {
   counter?: (count: number, limit: number) => string;
   /** Past the soft `target`, announced once. Default `(count, target) => \`Over ${target}. It still saves.\``. */
   overTarget?: (count: number, target: number) => string;
-  /** Past `maxLength`, shown and announced. Default `(over) => \`${over} too long. Shorten it to save.\``. */
+  /** Past `maxLength`, shown under the field (live). Default `(over) => \`${over} characters too long. Shorten it to save.\`` ("1 character" for one). */
   overMax?: (over: number) => string;
+  /** A rejected `onSave` with no `message` from the app. Default "Couldn't save. Try again." */
+  saveFailed?: string;
 }
 
 export interface InlineEditProps {
@@ -82,7 +85,8 @@ const defaultLabels: Required<InlineEditLabels> = {
   hint: "Press Enter to edit",
   counter: (count, limit) => `${count} of ${limit}`,
   overTarget: (_count, target) => `Over ${target}. It still saves.`,
-  overMax: (over) => `${over} too long. Shorten it to save.`,
+  overMax: (over) => `${over} ${over === 1 ? "character" : "characters"} too long. Shorten it to save.`,
+  saveFailed: "Couldn't save. Try again.",
 };
 
 /**
@@ -141,8 +145,8 @@ export function InlineEdit({
       return;
     }
     lastCrossed.current = crossed;
-    if (crossed === "max" && maxLength != null) setAnnouncement(labels.overMax(length - maxLength));
-    else if (crossed === "target" && target != null) setAnnouncement(labels.overTarget(length, target));
+    // Past the limit the message under the field is live and says it; past the target only the counter changes, so say it here.
+    if (crossed === "target" && target != null) setAnnouncement(labels.overTarget(length, target));
     else setAnnouncement("");
   }, [crossed, editing, length, maxLength, target, labels]);
 
@@ -246,8 +250,10 @@ export function InlineEdit({
   }
 
   const empty = value.length === 0;
-  const messageTone = status === "error" || count.overMax ? "error" : count.overTarget ? "warning" : "muted";
-  const shownMessage = count.overMax && maxLength != null && message == null ? labels.overMax(length - maxLength) : message;
+  const messageTone = status === "error" || failed || count.overMax ? "error" : count.overTarget ? "warning" : "muted";
+  // In the field: the length problem first (it blocks the save), else the app's message, else a failed save's own words.
+  const shownMessage =
+    count.overMax && maxLength != null ? labels.overMax(length - maxLength) : (message ?? (failed ? labels.saveFailed : undefined));
   const describedBy = [count.shown ? counterId : null, shownMessage != null ? messageId : null].filter(Boolean).join(" ") || undefined;
 
   return (
@@ -285,20 +291,20 @@ export function InlineEdit({
               onBlur={() => void commit(false)}
             />
           )}
-          {count.shown || shownMessage != null ? (
-            <span className={inlineEditFootClasses}>
-              {shownMessage != null ? (
-                <span id={messageId} className={inlineEditMessageTones[messageTone]}>
-                  {shownMessage}
-                </span>
-              ) : null}
+          {/* Always mounted while editing, so its live message is heard when it first appears. */}
+          {(
+            <span className={cn(inlineEditFootClasses, (count.shown || shownMessage != null) && inlineEditFootSpaceClasses)}>
+              {/* Live, so a failed save or a status the app sets while the field is open is heard. */}
+              <span id={messageId} aria-live="polite" className={inlineEditMessageTones[messageTone]}>
+                {shownMessage}
+              </span>
               {count.shown && count.limit != null ? (
                 <span id={counterId} className={cn(inlineEditCounterClasses, inlineEditCounterTones[count.tone])}>
                   {labels.counter(length, count.limit)}
                 </span>
               ) : null}
             </span>
-          ) : null}
+          )}
         </>
       ) : (
         <>
@@ -316,7 +322,7 @@ export function InlineEdit({
             {labels.hint}
           </span>
           {message != null ? (
-            <span className={inlineEditFootClasses}>
+            <span className={cn(inlineEditFootClasses, inlineEditFootSpaceClasses)}>
               <span id={messageId} className={inlineEditMessageTones[status === "error" ? "error" : "muted"]}>
                 {message}
               </span>

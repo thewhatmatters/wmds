@@ -8,22 +8,25 @@ import { focusRingTransitionClasses } from "../../../lib/motion";
 const inheritType = "[font:inherit] [letter-spacing:inherit] [text-transform:inherit] text-inherit";
 
 /**
- * The hover and focus well sits 6px outside the text on each side and 2px above and below
- * (negative margin, equal padding), so the words never move when it shows.
+ * The well and the field grow outward by the same inset on all four sides (`--inline-edit-inset`,
+ * default 8px): a negative margin and an equal padding, so the words sit exactly where they sat at
+ * rest and have equal room above, below and beside them. Same box at rest, on hover and editing.
  */
-const wellBox = "-mx-1.5 -my-0.5 px-1.5 py-0.5 rounded-[var(--radius-surface-sm)]";
+const wellBox =
+  "[--inline-edit-inset:0.5rem] -m-[var(--inline-edit-inset)] p-[var(--inline-edit-inset)] w-[calc(100%+2*var(--inline-edit-inset))] rounded-[var(--radius-surface-sm)]";
 
 export const inlineEditRootClasses = "block min-w-0";
 
 /** Read state: plain text at rest; the well and a text cursor on hover; a ring on keyboard focus. */
 export const inlineEditReadClasses = cn(
-  "block w-[calc(100%+0.75rem)] max-w-none cursor-text text-start whitespace-pre-wrap break-words",
+  "relative block max-w-none cursor-text text-start whitespace-pre-wrap break-words",
   inheritType,
   wellBox,
   "bg-transparent hover:bg-ghost-hover focus-visible:bg-ghost-hover",
   "outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-  // Phones: no hover, so each block is at least a 44px tap target, its text centred in it.
-  "pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center",
+  // Phones: no hover, so each block's tap area is at least 44px tall — an invisible layer centred
+  // on it, so nothing moves and the field opens with its text in the same place.
+  "pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:top-1/2 pointer-coarse:after:min-h-11 pointer-coarse:after:h-full pointer-coarse:after:-translate-y-1/2 pointer-coarse:after:content-['']",
   focusRingTransitionClasses,
 );
 
@@ -32,17 +35,20 @@ export const inlineEditPlaceholderClasses = "text-muted";
 
 /** Edit state: the same box as the read state, with the ring always on. No border, no fill change. */
 export const inlineEditFieldClasses = cn(
-  "block w-[calc(100%+0.75rem)] max-w-none resize-none overflow-hidden border-0 bg-ghost-hover",
+  "block max-w-none resize-none overflow-hidden border-0 bg-ghost-hover",
   inheritType,
   wellBox,
   "outline-none ring-2 ring-focus-ring",
   "aria-invalid:ring-error",
   "read-only:cursor-progress",
-  "[field-sizing:content] pointer-coarse:min-h-11",
+  "[field-sizing:content]",
 );
 
 /** Counter and message under the field, on the supporting step whatever the text's own size. */
-export const inlineEditFootClasses = "mt-1.5 flex items-start justify-between gap-3 type-supporting";
+export const inlineEditFootClasses = "flex items-start justify-between gap-3 type-supporting";
+
+/** Space over the foot: clears the 8px the field box reaches below the text, plus 4px. */
+export const inlineEditFootSpaceClasses = "mt-3";
 
 export const inlineEditCounterTones = {
   muted: "text-muted",

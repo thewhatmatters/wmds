@@ -1,5 +1,5 @@
 // Touch-target check in Chromium and WebKit with a coarse pointer: Popover's Close (anchored, and the
-// bottom Sheet below sm) and md Tab rows. Each control must answer elementFromPoint across a 44px box
+// bottom Sheet below sm), md Tab rows, and InlineEdit text blocks. Each control must answer elementFromPoint across a 44px box
 // centred on it. Usage: start Storybook, then `node scripts/check-touch-targets.mjs http://localhost:6006`.
 import { chromium, webkit } from "playwright";
 
@@ -94,6 +94,14 @@ for (const [engine, type] of [["chromium", chromium], ["webkit", webkit]]) {
     await editProfile.getByRole("textbox", { name: "Name" }).fill("Noor H.");
     for (const name of ["Close", "Save"]) {
       report(`${engine} ${width} Dialog bar "${name}"`, await hitBox(page, editProfile.getByRole("button", { name })));
+    }
+
+    await page.goto(story("components-inlineedit--kit-text"), { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: /^Name:/ }).waitFor();
+    // Each text block is its own tap target: the layer under a short line reaches 44px, the
+    // paragraph is taller than that already. Blocks stack, so only the height has to reach 44px.
+    for (const name of [/^Name:/, /^Intro:/, /^Reply note:/]) {
+      report(`${engine} ${width} InlineEdit ${name.source}`, await hitBox(page, page.getByRole("button", { name })), 0, 44);
     }
     await context.close();
   }

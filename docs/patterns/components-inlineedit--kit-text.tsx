@@ -43,8 +43,7 @@ export function KitText({ name, intro, replyNote, save }: KitTextProps) {
           label="Intro"
           placeholder="Add an intro"
           multiline
-          target={160}
-          maxLength={280}
+          maxLength={160}
           value={values.intro}
           onSave={saveField("intro")}
           onStateChange={(state) => setStatus(statusWords[state])}

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { userEvent } from "storybook/test";
 import { storyMetaDocsDefaults, withStoryCopySource } from "../../../lib/storyCopySource";
 import { typographyClass } from "../../../lib/typography";
 import { InlineEdit, type InlineEditState } from "./InlineEdit";
@@ -43,10 +44,10 @@ One atom, not a variant of **Input** or **TextArea**: those are boxed fields wit
 |---------|--------|
 | **Edit in place** | \`value\` + \`onSave(next)\` + \`label\` (names the field: "Intro") |
 | **Paragraph** | \`multiline\` — wraps and grows; Enter saves, Shift+Enter starts a new line |
-| **Hard limit** | \`maxLength\` — past it the field turns to the error tone and won't save until it fits |
-| **Soft target** | \`target\` — past it the counter turns to the warning tone; it still saves |
+| **Limit** | \`maxLength\` — past it the field turns to the error tone, says "13 characters too long. Shorten it to save." and won't save until it fits |
+| **Soft target (optional)** | \`target\` under \`maxLength\` — past it the counter turns to the warning tone and it still saves. Without it there is no warning step |
 | **Counter** | shows from 80% of \`target\` (else \`maxLength\`): "84 of 160"; past \`maxLength\` it counts against it: "293 of 280" |
-| **Saving** | return a promise from \`onSave\`: the field is busy until it settles; a rejection keeps it open with the typed text |
+| **Saving** | return a promise from \`onSave\`: the field is busy until it settles; a rejection keeps it open with the typed text and says "Couldn't save. Try again." (live) |
 | **App status** | \`onStateChange\` (\`idle\` · \`editing\` · \`saving\` · \`error\`), \`onSaved\`; \`status="error"\` + \`message\` |
 | **Empty** | \`placeholder\` — muted, so there is something to press: "Add an intro" |
 
@@ -64,7 +65,7 @@ InlineEdit (span, data-state)
 ## Best practices
 
 - **Do** put the type on the element around it: \`<h1 className="type-display-2"><InlineEdit … /></h1>\`. **InlineEdit** sets no size of its own.
-- **Do** set \`target\` under \`maxLength\` when you want short text but must not cut what people already wrote.
+- **Do** give each field one \`maxLength\`. Add a \`target\` under it only when you want short text but must not cut what people already wrote.
 - **Do** show "Saving…" and "Saved" somewhere steady (a status bar) from \`onStateChange\`; the field only shows busy.
 - **Do** keep the text after a failed save: reject the promise and pass \`status="error"\` + \`message\`.
 - **Don't** use it for a form — that's **Field** + **Input** / **TextArea**. Don't use it for numbers people can't change; render those as text.
@@ -92,7 +93,7 @@ export const KitText: Story = {
       docs: {
         description: {
           story:
-            "A name, an intro paragraph and a reply note, each in its own type. The intro aims for 160 characters (warning past it, still saves) under a hard 280; the reply note stops at 120. A status line reads the states. Saves take 600ms here.",
+            "A name, an intro paragraph and a reply note, each in its own type, each with one limit: name 40, intro 160, reply note 120. The counter shows from 80% of the limit; past it the field turns to the error tone and doesn't save. A status line reads the states. Saves take 600ms here.",
         },
       },
     },
@@ -138,8 +139,7 @@ export function KitText({ name, intro, replyNote, save }: KitTextProps) {
           label="Intro"
           placeholder="Add an intro"
           multiline
-          target={160}
-          maxLength={280}
+          maxLength={160}
           value={values.intro}
           onSave={saveField("intro")}
           onStateChange={(state) => setStatus(statusWords[state])}
@@ -185,8 +185,7 @@ export function KitText({ name, intro, replyNote, save }: KitTextProps) {
             label="Intro"
             placeholder="Add an intro"
             multiline
-            target={160}
-            maxLength={280}
+            maxLength={160}
             value={values.intro}
             onSave={saveField("intro")}
             onStateChange={(state) => setStatus(statusWords[state])}
@@ -217,41 +216,67 @@ const longIntro =
   "I make slow food videos from a small kitchen in Austin: one dish, one pan, no music. Most weeks I cook from the farmers market on Saturday, and the videos go up on Sunday night with the full recipe in the caption.";
 
 export const States: Story = {
-  name: "States — counter, target, limit, error",
+  name: "States — counter and limit",
   parameters: {
     docs: {
       description: {
         story:
-          "Opened fields (press to open): near the target (muted counter), past the soft target (warning, still saves), past the hard limit (error, won't save), and a failed save with the app's message.",
+          "Press a paragraph to open it. Near the limit: the counter from 80% (\"130 of 160\"). Past the limit: error edge and tone, \"N characters too long. Shorten it to save.\", and it doesn't save. The last one sets the optional soft `target` (160) under a hard 280: past the target the counter turns amber and the text still saves — leave `target` out and there is no amber step.",
       },
     },
   },
   render: function StatesRender() {
-    const [a, setA] = useState(intro + " Recipes every Sunday, and a live cook-along on the first Friday.");
-    const [b, setB] = useState(longIntro);
-    const [c, setC] = useState(longIntro + longIntro.slice(0, 80));
+    const [a, setA] = useState(intro + " Recipes every Sunday, and a live cook-along.");
+    const [c, setC] = useState(longIntro);
+    const [d, setD] = useState(longIntro);
     return (
       <div className="flex max-w-[40rem] flex-col gap-8">
-        {([
-          ["Near the target", a, setA],
-          ["Past the target", b, setB],
-          ["Past the limit", c, setC],
-        ] as const).map(([name, value, set]) => (
-          <section key={name} className="flex flex-col gap-2">
-            <p className={typographyClass("eyebrow")}>{name}</p>
-            <div className="type-lead text-fg">
-              <InlineEdit label={name} multiline target={160} maxLength={280} value={value} onSave={set} />
-            </div>
-          </section>
-        ))}
-        <section className="flex flex-col gap-2">
-          <p className={typographyClass("eyebrow")}>Failed save</p>
-          <div className="type-body text-fg">
-            <InlineEdit label="Reply note" multiline maxLength={120} value="Replies within two days." status="error" message="Couldn't save. Try again." onSave={() => Promise.reject(new Error("offline"))} />
+        <section className="flex flex-col gap-3">
+          <p className={typographyClass("eyebrow")}>Near the limit</p>
+          <div className="type-lead text-fg">
+            <InlineEdit label="Near the limit" multiline maxLength={160} value={a} onSave={setA} />
+          </div>
+        </section>
+        <section className="flex flex-col gap-3">
+          <p className={typographyClass("eyebrow")}>Past the limit</p>
+          <div className="type-lead text-fg">
+            <InlineEdit label="Past the limit" multiline maxLength={160} value={c} onSave={setC} />
+          </div>
+        </section>
+        <section className="flex flex-col gap-3">
+          <p className={typographyClass("eyebrow")}>Optional soft target</p>
+          <div className="type-lead text-fg">
+            <InlineEdit label="Past the target" multiline target={160} maxLength={280} value={d} onSave={setD} />
           </div>
         </section>
       </div>
     );
+  },
+};
+
+export const FailedSave: Story = {
+  name: "Failed save — the field stays open",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`onSave` rejects (offline here). The field stays open with what was typed, in the error tone, and \"Couldn't save. Try again.\" sits under it as live text. Nothing is lost: Enter tries again, Escape puts the saved text back. In a kit, the app's status bar carries the Try again button.",
+      },
+    },
+  },
+  render: function FailedSaveRender() {
+    return (
+      <div className="flex max-w-[40rem] flex-col gap-3">
+        <p className={typographyClass("eyebrow")}>Reply note</p>
+        <div className="type-body text-fg">
+          <InlineEdit label="Reply note" multiline maxLength={120} value="Replies within two days." onSave={() => Promise.reject(new Error("offline"))} />
+        </div>
+      </div>
+    );
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /^Reply note:/ }));
+    await userEvent.keyboard("{Backspace}, often the same evening.{Enter}");
   },
 };
 
@@ -267,7 +292,7 @@ export const InThemes: Story = {
         {(["paper", "studio", "report"] as const).map((theme) => (
           <div key={theme} data-theme={theme} className="rounded-[var(--radius-surface-sm)] bg-body p-6 text-fg">
             <div className="type-lead">
-              <InlineEdit label={`Intro on ${theme}`} multiline target={160} maxLength={280} value={value} onSave={setValue} />
+              <InlineEdit label={`Intro on ${theme}`} multiline maxLength={160} value={value} onSave={setValue} />
             </div>
           </div>
         ))}
