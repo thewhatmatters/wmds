@@ -173,6 +173,54 @@ export const CalloutHandsOver: Story = {
   },
 };
 
+/**
+ * `calloutContent` replaces the callout's body only: the callout shows the custom content (no header, no rows), sits
+ * beside the bar at its measured size, and hovering the standout bar still opens the full tooltip.
+ */
+export const CalloutCustomContent: Story = {
+  render: () => <PostPinsDemo customCallout />,
+  play: async ({ canvasElement }) => {
+    await chartReady(canvasElement);
+    const callout = canvasElement.querySelector<HTMLElement>("[data-chart-callout]")!;
+    await waitFor(() => expect(callout.style.visibility).toBe(""));
+    await expect(callout).toHaveAttribute("aria-hidden", "true");
+    const content = callout.querySelector<HTMLElement>("[data-callout-content]")!;
+    await expect(content.querySelector("[data-standout-callout] img")).not.toBeNull();
+    await expect(content).toHaveTextContent("The reveal you asked for");
+    await expect(content).toHaveTextContent("6,400 reached, 3.0x typical");
+    await expect(callout.querySelector("[data-tooltip-name]")).toBeNull();
+    await expect(callout).not.toHaveTextContent("Aug 24, 2026");
+
+    // Placed by its measured size: its end edge sits the 8px gap before the standout column.
+    await waitFor(() => expect(callout).toHaveAttribute("data-callout-side", "start"));
+    const box = rectOf(callout);
+    await expect(Math.round(box.right - box.left)).toBe(Math.round(content.getBoundingClientRect().width));
+    const pin = rectOf(canvasElement.querySelector("[data-chart-pin='19']")!);
+    const bar = rectOf(canvasElement.querySelector("[data-chart-bars] [data-bar-index='19']")!);
+    const columnLeft = Math.min(pin.left, bar.left);
+    await expect(Math.abs(columnLeft - 8 - box.right)).toBeLessThan(1.5);
+    await expectCalloutsClearStandout([callout]);
+    for (const other of canvasElement.querySelectorAll("[data-chart-pin]")) {
+      await expect(overlaps(box, rectOf(other))).toBe(false);
+    }
+
+    // Hovering the standout bar opens the full tooltip (header and rows); the callout gives way.
+    const hit = canvasElement.querySelector<SVGRectElement>("svg[role='group'] rect[fill='transparent']:not([data-bar-slot])")!;
+    await userEvent.pointer({
+      target: hit,
+      coords: { clientX: (bar.left + bar.right) / 2, clientY: (bar.top + bar.bottom) / 2 },
+    });
+    await waitFor(() => expect(tooltipPanel()).not.toBeNull());
+    const panel = tooltipPanel()!;
+    await expect(panel.querySelector("p")).toHaveTextContent("Aug 24, 2026");
+    await expect(panel).toHaveTextContent("Reach per day");
+    await expect(panel).toHaveTextContent("3.0x typical");
+    await expect(callout.style.visibility).toBe("hidden");
+    await userEvent.unhover(hit);
+    await waitFor(() => expect(callout.style.visibility).toBe(""));
+  },
+};
+
 /** Near the edges the callout takes the other side; with no room beside or above there is none. */
 export const CalloutEdges: Story = {
   render: () => <CalloutEdgesReference />,

@@ -12,6 +12,7 @@ import {
 import type { ChartCartesianBarTone } from "./chartCartesianBars";
 import type { ChartCartesianPoint } from "./chartCartesianContext";
 import type { ChartCartesianPin, ChartCartesianPinType } from "./chartCartesianPins";
+import { typographyClass } from "../../../lib/typography";
 import { Chart } from "./Chart";
 
 /** Storybook-only — live canvas for **Pattern — daily bars with post pins** and its references; Show code mirrors it. */
@@ -56,6 +57,8 @@ export type PostPinsDemoProps = {
   callout?: number;
   /** Chart width below which there is no callout (default the chart's 640). */
   calloutMinWidth?: number;
+  /** The callout shows its own content (thumbnail, caption, one line) in place of the tooltip. */
+  customCallout?: boolean;
   /** A fixed y range — a scale shared with another chart. */
   yDomain?: [number, number];
   minHeight?: number;
@@ -81,6 +84,7 @@ export function PostPinsDemo({
   callout = best,
   calloutMinWidth,
   yDomain,
+  customCallout = false,
   minHeight = 280,
   title = "Reach per day",
   className = "w-full max-w-5xl",
@@ -116,6 +120,26 @@ export function PostPinsDemo({
     };
   };
 
+  const calloutContent = (point: ChartCartesianPoint) => {
+    const [top] = postsOn(point);
+    if (top == null) {
+      return null;
+    }
+    return (
+      <div className="flex w-56 items-start gap-2.5" data-standout-callout="">
+        {top.src != null ? (
+          <img src={top.src} alt="" className="size-10 shrink-0 rounded-md object-cover" />
+        ) : null}
+        <div className="flex min-w-0 flex-col">
+          <p className={`${typographyClass("ui-label")} text-fg`}>{top.caption}</p>
+          <p className={`${typographyClass("caption")} text-muted`}>
+            {compact.format(point.reach as number)} reached, {((point.reach as number) / typical).toFixed(1)}x typical
+          </p>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <Card variant="outlined" bodyTerminal className={className}>
       <Card.Header start={<h2 className={cardTitleClasses}>{title}</h2>} />
@@ -136,6 +160,7 @@ export function PostPinsDemo({
             pin={pin}
             calloutIndex={callout}
             calloutMinWidth={calloutMinWidth}
+            calloutContent={customCallout ? calloutContent : undefined}
             aria-label={`Reach per day over ${days} days, with the previous period as a dashed line. Pins mark the days you posted. Best day ${dayFormat.format(data[best]!.date)}, 6,400 reached.`}
           />
           <Chart.Legend config={config} keys={["reach", "previous"]} />

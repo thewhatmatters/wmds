@@ -113,6 +113,7 @@ import {
   chartTooltipCrosshairLineClasses,
   chartTooltipAnchorClasses,
   chartTooltipPlacementWidthClasses,
+  chartTooltipPanelClasses,
   chartTooltipPortalClasses,
 } from "./chartStyles";
 import {
@@ -290,6 +291,13 @@ export interface ChartCartesianProps {
   calloutIndex?: number | null;
   /** The narrowest chart, in px, that shows the callout — below it there is none (phones). Default 640. */
   calloutMinWidth?: number;
+  /**
+   * The callout's own content — replaces the whole panel body (no date header, no series rows) inside the tooltip's
+   * panel; a thumbnail, a caption and a line. Placement uses its measured size. Hovering or focusing any bar, the
+   * callout's included, still shows the full tooltip. Return `null` for no callout. Hidden from screen readers like
+   * the default callout: put what it says in text by the chart.
+   */
+  calloutContent?: (point: ChartCartesianPoint) => ReactNode;
   className?: ChartCartesianLayoutClassName;
   children?: ReactNode;
 }
@@ -327,6 +335,7 @@ function ChartCartesianInner({
   pin,
   calloutIndex,
   calloutMinWidth = 640,
+  calloutContent,
   children,
   TooltipInPortal,
 }: ChartCartesianProps & {
@@ -528,6 +537,7 @@ function ChartCartesianInner({
       <ChartCartesianCallout
         index={chartCartesianCalloutIndex(data, hasBars ? calloutIndex : null, width, calloutMinWidth)}
         hidden={activeTooltipIndex != null}
+        content={calloutContent}
       />
     </ChartCartesianProvider>
   );
@@ -559,6 +569,7 @@ export function ChartCartesian({
   pin,
   calloutIndex,
   calloutMinWidth,
+  calloutContent,
   className,
   children,
   "aria-label": ariaLabel = "Time series chart",
@@ -604,6 +615,7 @@ export function ChartCartesian({
               pin={pin}
               calloutIndex={calloutIndex}
               calloutMinWidth={calloutMinWidth}
+              calloutContent={calloutContent}
               TooltipInPortal={TooltipInPortal}
             >
               {children}
@@ -1734,7 +1746,15 @@ function ChartCartesianPins() {
  * The callout (`calloutIndex` on **Chart.Cartesian**) — the standout day's tooltip panel held open beside its bar.
  * Hidden while the tooltip layer has a tooltip open; hidden from screen readers.
  */
-function ChartCartesianCallout({ index, hidden }: { index: number | null; hidden: boolean }) {
+function ChartCartesianCallout({
+  index,
+  hidden,
+  content,
+}: {
+  index: number | null;
+  hidden: boolean;
+  content?: (point: ChartCartesianPoint) => ReactNode;
+}) {
   const {
     data,
     config,
@@ -1758,8 +1778,12 @@ function ChartCartesianCallout({ index, hidden }: { index: number | null; hidden
   const [panel, setPanel] = useState<HTMLDivElement | null>(null);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const point = index != null ? data[index] : undefined;
+  const custom = point != null && content != null ? content(point) : undefined;
   const hasRows =
-    point != null && chartCartesianTooltipItems({ point, config, seriesKeys, yAccessor, periodKind }).length > 0;
+    point != null &&
+    (content != null
+      ? custom != null && custom !== false
+      : chartCartesianTooltipItems({ point, config, seriesKeys, yAccessor, periodKind }).length > 0);
 
   useLayoutEffect(() => {
     if (panel == null) {
@@ -1823,7 +1847,13 @@ function ChartCartesianCallout({ index, hidden }: { index: number | null; hidden
       data-chart-callout={index}
       data-callout-side={placement?.side ?? (size != null ? "none" : undefined)}
     >
-      <ChartCartesianTooltipPanel point={point} />
+      {content != null ? (
+        <div className={chartTooltipPanelClasses} style={{ maxWidth: innerWidth }} data-callout-content="">
+          {custom}
+        </div>
+      ) : (
+        <ChartCartesianTooltipPanel point={point} />
+      )}
     </div>
   );
 }

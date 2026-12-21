@@ -2129,6 +2129,20 @@ export function DailyBarsWithPostPins() {
   ),
 };
 
+export const CalloutContent: Story = {
+  name: "Reference — callout with its own content",
+  globals: lockedViewportGlobals("desktop"),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`calloutContent(point)` replaces the callout's whole panel body — here the top post's thumbnail, its caption and one line — with no date header or series rows. It is placed by its measured size, by the same rules. Hovering or focusing any bar, the standout included, still shows the full tooltip.",
+      },
+    },
+  },
+  render: () => <PostPinsDemo customCallout />,
+};
+
 export const PostPinsPhone: Story = {
   name: "Reference — post pins on a phone",
   globals: lockedViewportGlobals("mobile"),
