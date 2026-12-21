@@ -9,10 +9,13 @@ import { chartBarSeriesEntry, chartReferenceSeriesEntry, type ChartSeriesConfig 
 import type { ChartCartesianBarTone } from "./chartCartesianBars";
 import type { ChartCartesianPoint } from "./chartCartesianContext";
 import type { ChartCartesianPin } from "./chartCartesianPins";
+import { typographyClass } from "../../../lib/typography";
 import { Chart } from "./Chart";
 
 /** Storybook-only — live canvas for **Reference — previous period as ticks**. */
 const compact = new Intl.NumberFormat("en-US");
+/** Axis values as the briefing draws them — "6K". */
+const short = new Intl.NumberFormat("en-US", { notation: "compact" });
 const dayFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
 
 /** The bars' fill — the primary colour at 50%. */
@@ -79,8 +82,32 @@ function TicksCard({ title, children }: { title: string; children: ReactNode }) 
   );
 }
 
+export type PreviousTicksDemoProps = {
+  /** The standout day's post as an ink callout (`calloutTone="inverse"`) — the briefing's look. */
+  inverseCallout?: boolean;
+  /** Axis ticks in the mono face (`tickFont="mono"`). */
+  monoTicks?: boolean;
+};
+
+/** The standout post, as the inverse callout shows it: thumbnail, bold caption, one line. */
+function StandoutPost({ point }: { point: ChartCartesianPoint }) {
+  return (
+    <div className="flex items-center gap-2.5" data-standout-callout="">
+      <img src="/sample/media-patio.svg" alt="" className="size-9 shrink-0 rounded-lg object-cover" />
+      <div className="flex min-w-0 flex-col">
+        <p className={`${typographyClass("ui-label")} font-semibold`}>Five breakfast tacos under $4</p>
+        <p className={`${typographyClass("caption")} tabular-nums`}>
+          Reel · {dayFormat.format(point.date)} · {compact.format(point.reach as number)} reached, 3× typical
+        </p>
+      </div>
+    </div>
+  );
+}
+
 /** Storybook-only — 30 daily bars and 13 weekly bars, the previous period as a tick on each bar. */
-export function PreviousTicksDemo() {
+export function PreviousTicksDemo({ inverseCallout = false, monoTicks = false }: PreviousTicksDemoProps) {
+  const tickFont = monoTicks ? "mono" : undefined;
+  const yTickFormat = monoTicks ? (value: number) => short.format(value) : undefined;
   const pin = (point: ChartCartesianPoint): ChartCartesianPin | null => {
     const count = dailyPosts[point.day as number];
     return count != null ? { src: "/sample/media-dish.svg", alt: "", count, type: "image" } : null;
@@ -99,6 +126,11 @@ export function PreviousTicksDemo() {
           barTone={dailyTone}
           barRadius={3}
           pin={pin}
+          tickFont={tickFont}
+          yTickFormat={yTickFormat}
+          calloutIndex={inverseCallout ? dailyBest : undefined}
+          calloutContent={inverseCallout ? (point) => <StandoutPost point={point} /> : undefined}
+          calloutTone={inverseCallout ? "inverse" : undefined}
           pointLabel={(point) => {
             const count = dailyPosts[point.day as number] ?? 0;
             const posts = count > 0 ? `, ${count} ${count === 1 ? "post" : "posts"}` : "";
@@ -118,6 +150,8 @@ export function PreviousTicksDemo() {
           animate="none"
           verticalGrid={false}
           xTickFormat={(date) => dayFormat.format(date)}
+          tickFont={tickFont}
+          yTickFormat={yTickFormat}
           barTone={weeklyTone}
           barRadius={3}
           pointLabel={(point) =>
@@ -128,5 +162,45 @@ export function PreviousTicksDemo() {
         <Chart.Legend config={weeklyConfig} keys={["reach", "previous"]} />
       </TicksCard>
     </div>
+  );
+}
+
+const phoneConfig: ChartSeriesConfig = {
+  reach: chartBarSeriesEntry("Reach per day", { barFill: "series", color: barColor }),
+};
+
+/** Storybook-only — **Reference — bars without axes**: the phone card, `axes="none"`, the standout post under it. */
+export function BarsWithoutAxesDemo() {
+  const best = dailyData[dailyBest]!;
+  return (
+    <section aria-label="Reach per day" className="w-full max-w-sm">
+      <Card variant="outlined" padding="md" className="w-full">
+        <div className="flex flex-col gap-3">
+          <Chart.Cartesian
+            data={dailyData}
+            config={phoneConfig}
+            seriesKeys={["reach"]}
+            periodKind="month"
+            minHeight={150}
+            animate="none"
+            axes="none"
+            barGap={3}
+            barRadius={2}
+            barTone={(point) => (point.day === dailyBest ? "emphasis" : "default")}
+            pointLabel={(point) => `${dayFormat.format(point.date)}, ${compact.format(point.reach as number)} reached`}
+            aria-label="Reach per day over 30 days. Best day Aug 24, 6,400 reached, 3 times typical."
+          />
+          <div className="flex items-center gap-3">
+            <img src="/sample/media-patio.svg" alt="" className="size-10 shrink-0 rounded-lg object-cover" />
+            <div className="flex min-w-0 flex-col">
+              <p className={`${typographyClass("ui-label")} font-semibold`}>Breakfast tacos under $4</p>
+              <p className={`${typographyClass("caption")} tabular-nums`}>
+                {dayFormat.format(best.date)} · {compact.format(best.reach as number)} reached, 3× typical
+              </p>
+            </div>
+          </div>
+        </div>
+      </Card>
+    </section>
   );
 }

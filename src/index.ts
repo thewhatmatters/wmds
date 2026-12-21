@@ -1106,9 +1106,11 @@ export {
   type ToastTone,
 } from "./components/organisms/Toast/Toast";
 export {
+  chartCartesianAxesModes,
   chartCartesianBarGap,
   chartCartesianBarWidth,
   chartCartesianCalloutPlacement,
+  chartCartesianCalloutTones,
   chartCartesianPinMode,
   chartCartesianPinModes,
   chartCartesianPinPictureMinSlot,
@@ -1116,13 +1118,16 @@ export {
   chartCartesianPinTypes,
   chartCartesianReferencePoints,
   chartCartesianSplitTooltipLines,
+  chartCartesianTickFonts,
   chartCartesianTooltipLineTexts,
 } from "./components/organisms/Chart/ChartCartesian";
 export type {
   ChartCartesianAnimate,
+  ChartCartesianAxes,
   ChartCartesianBarTone,
   ChartCartesianCalloutPlacement,
   ChartCartesianCalloutSide,
+  ChartCartesianCalloutTone,
   ChartCartesianCurve,
   ChartCartesianDefinedSegment,
   ChartCartesianGapBand,
@@ -1138,6 +1143,7 @@ export type {
   ChartCartesianPoint,
   ChartCartesianProps,
   ChartCartesianRect,
+  ChartCartesianTickFont,
   ChartCartesianTooltipLines,
   ChartCartesianTooltipLinesResult,
   ChartCartesianYDomain,

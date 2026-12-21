@@ -70,6 +70,8 @@ export type ChartCartesianContextValue = {
   barGap?: number;
   /** Corner radius of each bar's top corners in px (default square). */
   barRadius?: number;
+  /** Axis tick labels' face — `sans` (default) or `mono`. */
+  tickFont?: "sans" | "mono";
   /** Tooltip header text — default the point's date. */
   tooltipLabel?: (point: ChartCartesianPoint) => string;
   /** Extra tooltip lines per point. */
