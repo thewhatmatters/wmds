@@ -593,7 +593,10 @@ export {
 export { usStateOptions } from "./components/molecules/Select/usStateOptions";
 export {
   SelectableCard,
+  selectableCardLayouts,
   type SelectableCardGroupProps,
+  type SelectableCardLabels,
+  type SelectableCardLayout,
   type SelectableCardLayoutClassName,
   type SelectableCardProps,
 } from "./components/molecules/SelectableCard/SelectableCard";
