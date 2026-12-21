@@ -7,6 +7,25 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.8.1
+
+**IconButton muted tone on inverse surfaces; Studio's inverse card ink.**
+
+- **Kit themes, `studio`**: an inverse card or band (`Card tone="inverse"`, `Band tone="inverse"`) now sets studio's own light ink `#f3f0ea` on the navy surface (`--color-on-brand-surface`). It took the amber's dark ink before, so all text there, the muted pencil included, was about 1.2:1; it is now 7.5:1 for muted text.
+- **IconButton** `tone="muted"`: checked on every surface it can sit on, in light, dark, soft, paper, studio, report and pitchkit: inverse card, field card, inverse band and a `data-theme="dark"` scope. The glyph is the surface's muted ink and holds at least 3:1 on each (7.5:1 or more). New **Components/Button/IconButton → Reference — muted tone on inverse surfaces**.
+
+**Select: opens above the trigger when it doesn't fit below, and shows the chosen option's icon.**
+
+- **Select**: the list opens above the trigger when it doesn't fit below and there is more room above — a bar fixed to the bottom of a phone screen, a field at the bottom of a dialog. It never runs past the visible viewport (it stops above an on-screen keyboard and scrolls inside). This is the placement **Combobox** has had since 0.6.1, now shared through **Dropdown**. Keyboard and focus are unchanged: focus stays on the trigger, ↓ / ↑ move, Enter picks, Escape closes.
+- **Select**: the trigger shows the selected option's `start` (its icon) before the label, as in its row. Decorative (`aria-hidden`): the label names the choice. Options without `start` show the label alone.
+- **Select** `size="lg"`: the shell is a fixed 48px (`h-12`, was `min-h-12`), so the whole pill takes a press; before, only a 16px band of the trigger did.
+- New **Components/Select → Pattern — theme picker in a bottom bar** (`KitThemeBar`).
+
+### Consumer actions
+
+- None. A pencil on Paper's inverse Rates card or Studio's field Rates card can use `tone="muted"`: 8.32:1 and 9.98:1.
+- A Select near the bottom of the screen opens upward on its own. Drop any workaround that rendered the chosen option's icon beside a Select.
+
 ## 0.8.0
 
 **Chart.Cartesian: the previous period as a tick on each bar, rounded bars, and 28px post pins.**

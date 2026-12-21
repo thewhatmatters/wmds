@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.8.0 · Pattern — FAQ (reading, long questions)
+// @thewhatmatters/wmds@0.8.1 · Pattern — FAQ (reading, long questions)
 // Storybook: Components/Accordion → Pattern — FAQ (reading, long questions) (?path=/story/components-accordion--faq-reading)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
