@@ -61,6 +61,7 @@ export const componentCatalog: readonly ComponentCatalogEntry[] = [
   { name: "Kbd", category: "Content", title: "Components/Kbd", description: "One physical keycap; compose several for a shortcut." },
   { name: "LogView", category: "Content", title: "Components/LogView", description: "Scrolling log with a line count, copy, and follow." },
   { name: "Media", category: "Content", title: "Components/Media", description: "A picture in a fixed-ratio frame with a crop point, an optional caption and source tag, and a tinted fallback." },
+  { name: "QrCode", category: "Content", title: "Components/QrCode", description: "A QR code drawn from a module matrix, dark on white with a quiet zone in every theme." },
   { name: "Prose", category: "Content", title: "Components/Prose", description: "Long-form article text set from plain HTML, with a reading measure." },
   { name: "SectionCaption", category: "Content", title: "Components/SectionCaption", description: "Small uppercase mono caption over a page column, on a rule, with an optional action." },
 

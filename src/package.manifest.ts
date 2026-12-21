@@ -18,6 +18,7 @@ const atoms = [
   "Media",
   "Meter",
   "Prose",
+  "QrCode",
   "Radio",
   "RiveHand",
   "SectionCaption",

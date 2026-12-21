@@ -849,6 +849,20 @@
       ]
     },
     {
+      "name": "QrCode",
+      "tier": "atom",
+      "category": "Content",
+      "summary": "A QR code drawn from a module matrix, dark on white with a quiet zone in every theme.",
+      "storybook": {
+        "title": "Components/QrCode",
+        "docs": "?path=/docs/components-qrcode--docs"
+      },
+      "patterns": [
+        "components-qrcode--full-screen",
+        "components-qrcode--share-kit"
+      ]
+    },
+    {
       "name": "Radio",
       "tier": "atom",
       "category": "Form controls",

@@ -2162,6 +2162,39 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-qrcode--full-screen",
+      "type": "registry:block",
+      "title": "QrCode — full-screen code",
+      "description": "Show code for Storybook Components/QrCode → Pattern — full-screen code.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-qrcode--full-screen.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
+      "name": "components-qrcode--share-kit",
+      "type": "registry:block",
+      "title": "QrCode — share QR with save",
+      "description": "Show code for Storybook Components/QrCode → Pattern — share QR with save.",
+      "dependencies": [
+        "@thewhatmatters/wmds",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-qrcode--share-kit.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-radio-radiogroup--default",
       "type": "registry:block",
       "title": "RadioGroup — vertical",

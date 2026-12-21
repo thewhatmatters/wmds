@@ -1067,6 +1067,22 @@
       "source": "src/components/atoms/Prose/Prose.stories.tsx"
     },
     {
+      "id": "components-qrcode--full-screen",
+      "title": "Components/QrCode",
+      "name": "Pattern — full-screen code",
+      "file": "patterns/components-qrcode--full-screen.tsx",
+      "storybook": "?path=/story/components-qrcode--full-screen",
+      "source": "src/components/atoms/QrCode/QrCode.stories.tsx"
+    },
+    {
+      "id": "components-qrcode--share-kit",
+      "title": "Components/QrCode",
+      "name": "Pattern — share QR with save",
+      "file": "patterns/components-qrcode--share-kit.tsx",
+      "storybook": "?path=/story/components-qrcode--share-kit",
+      "source": "src/components/atoms/QrCode/QrCode.stories.tsx"
+    },
+    {
       "id": "components-radio-radiogroup--default",
       "title": "Components/Radio/RadioGroup",
       "name": "Pattern — vertical",
