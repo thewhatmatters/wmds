@@ -160,3 +160,45 @@ export function measureDropdownMenuStyle(
     minWidth: widthMode === "content" ? contentWidth : triggerWidth,
   };
 }
+
+/** The default menu height (Tailwind `max-h-60`), and the least it shrinks to: two rows. */
+const menuMaxHeightPx = 240;
+const menuMinHeightPx = 96;
+
+/** Space kept between the menu and the edge of the visible viewport. */
+const menuViewportMarginPx = 8;
+
+export type DropdownViewport = { top: number; bottom: number; layoutHeight: number };
+
+/**
+ * Where a listbox goes and how tall it may be (**Select**, **Combobox**). Below the anchor by default;
+ * above it when the list doesn't fit below and there is more room above (a field near the bottom of a
+ * dialog, a bar fixed to the bottom of a phone screen). Never past the visible viewport, so on a phone it
+ * ends above the on-screen keyboard and scrolls inside (the visual viewport shrinks when the keyboard
+ * opens). `contentHeight` is the list's natural height, once it has rendered.
+ */
+export function dropdownMenuPlacement(
+  anchor: { top: number; bottom: number },
+  viewport: DropdownViewport,
+  contentHeight: number | null,
+): CSSProperties {
+  const below = viewport.bottom - anchor.bottom - dropdownMenuOffsetPx - menuViewportMarginPx;
+  const above = anchor.top - viewport.top - dropdownMenuOffsetPx - menuViewportMarginPx;
+  const wanted = Math.min(menuMaxHeightPx, contentHeight ?? menuMaxHeightPx);
+  const clamp = (room: number) => Math.max(menuMinHeightPx, Math.min(menuMaxHeightPx, Math.floor(room)));
+  if (below < wanted && above > below) {
+    // Anchored by its bottom edge just above the anchor, so a short list sits against it.
+    return { top: "auto", bottom: viewport.layoutHeight - anchor.top + dropdownMenuOffsetPx, maxHeight: clamp(above) };
+  }
+  return { maxHeight: clamp(below) };
+}
+
+/** The visible viewport (less an on-screen keyboard) in layout-viewport coordinates. */
+export function readDropdownViewport(): DropdownViewport {
+  const viewport = window.visualViewport;
+  return {
+    top: viewport?.offsetTop ?? 0,
+    bottom: viewport != null ? viewport.offsetTop + viewport.height : window.innerHeight,
+    layoutHeight: window.innerHeight,
+  };
+}

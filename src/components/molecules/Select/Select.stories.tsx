@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { Apple, Banana, Citrus, ChevronDown } from "lucide-react";
+import { Apple, Banana, Citrus, ChevronDown, FileText, Feather, LayoutGrid, Moon, Sun } from "lucide-react";
+import { Button } from "../../atoms/Button/Button";
+import { withStoryCopySource } from "../../../lib/storyCopySource";
+import { lockedViewportStory } from "../../../lib/viewports";
 import { ButtonIcon } from "../../atoms/Button/ButtonIcon";
 import { Dropdown } from "../Dropdown/Dropdown";
 import { Select, selectSizes, type SelectOption } from "./Select";
@@ -53,14 +56,16 @@ Input-matched **pill trigger** + floating **listbox** panel — rounded menu, in
 | **With label** | \`label\`, optional \`description\` — forms |
 | **Controlled** | \`value\` + \`onValueChange\` |
 | **Uncontrolled** | \`defaultValue\` |
-| **Rich options** | \`options[].start\` / \`options[].end\` — **Dropdown.Item** slots (icons, shortcuts) |
+| **Rich options** | \`options[].start\` / \`options[].end\` — **Dropdown.Item** slots (icons, shortcuts); the trigger shows the selected option's \`start\` before its label |
+| **Bottom bar** | Nothing to set: the list opens above the trigger when it doesn't fit below |
 
 **Sizes:** \`sm\` | \`md\` (default) | \`lg\` — align with **Input** and **Foundations → Cluster**.
 
 ## Anatomy
 
 - **Trigger** — outer **shell** (border, shadow, fixed height) + inner transparent button; trailing **caret** (\`ChevronDown\` in fixed slot); **inset** focus ring on shell
-- **Menu** — **Dropdown.Menu** — \`rounded-2xl\` surface, **2px** inset (\`p-0.5\`)
+- **Leading icon** — the selected option's \`start\`, before the label (decorative: the label names the choice)
+- **Menu** — **Dropdown.Menu** — \`rounded-2xl\` surface, **2px** inset (\`p-0.5\`); below the trigger, or above it when the list doesn't fit below and there is more room above (never past the visible viewport; it scrolls inside)
 - **Option** — **Dropdown.Item** — \`start\` | label | \`end\`; **selected** → check in end; **active** → hover/keyboard fill only
 
 ## Best practices
@@ -68,7 +73,7 @@ Input-matched **pill trigger** + floating **listbox** panel — rounded menu, in
 - **Do** use a dropdown for 7 or more answers, alphabetical unless they have a natural order. Up to 6: **RadioGroup** or **CheckboxGroup**. Never a dropdown for yes/no (Dropdowns C7).
 - **Do** let form Selects be native (the default with \`name\` or \`autoComplete\`, or pass \`native\`): the phone's own picker, type-to-jump, and autofill (C8). Keep the custom listbox for toolbars, filters and menus with icons or counts.
 - **Do** use \`size="sm"\` beside **Chip sm** / **IconButton xs** in Card headers.
-- **Do** pass stable \`value\` strings — \`label\` is trigger copy; \`start\` / \`end\` are menu-only.
+- **Do** pass stable \`value\` strings — \`label\` is trigger copy; \`start\` shows before it, \`end\` is menu-only.
 - **Do** read **Components/Dropdown** for row anatomy before custom menus.
 - **Don't** restyle the menu with \`className\` — layout width/margin only on the root.
         `.trim(),
@@ -150,7 +155,7 @@ export const RichOptions: Story = {
     docs: {
       description: {
         story:
-          "**`options[].start`** / **`options[].end`** map to **Dropdown.Item** slots — icons, counts, keyboard shortcuts. Trigger shows **`label`** only.",
+          "**`options[].start`** / **`options[].end`** map to **Dropdown.Item** slots — icons, counts, keyboard shortcuts. The trigger shows the selected option's **`start`** before its **`label`**.",
       },
     },
   },
@@ -290,4 +295,85 @@ export const Sizes: Story = {
       </div>
     );
   },
+};
+
+const bottomBarCode = `
+"use client";
+
+import { FileText, Feather, LayoutGrid, Moon, Sun } from "lucide-react";
+import { Button, Select, type SelectOption } from "@thewhatmatters/wmds";
+
+const kitThemes: SelectOption[] = [
+  { value: "pitchkit", label: "PitchKit", start: <LayoutGrid strokeWidth={2} /> },
+  { value: "soft", label: "Soft", start: <Sun strokeWidth={2} /> },
+  { value: "paper", label: "Paper", start: <Feather strokeWidth={2} /> },
+  { value: "studio", label: "Studio", start: <Moon strokeWidth={2} /> },
+  { value: "report", label: "Report", start: <FileText strokeWidth={2} /> },
+];
+
+export interface KitThemeBarProps {
+  theme: string;
+  onThemeChange: (theme: string) => void;
+  onShare: () => void;
+}
+
+export function KitThemeBar({ theme, onThemeChange, onShare }: KitThemeBarProps) {
+  return (
+    <div className="fixed inset-x-4 bottom-6 z-40 mx-auto flex max-w-md items-center gap-2">
+      <Select
+        aria-label="Kit theme"
+        className="min-w-0 flex-1"
+        options={kitThemes}
+        value={theme}
+        onValueChange={onThemeChange}
+      />
+      <Button onClick={onShare}>Share</Button>
+    </div>
+  );
+}
+`;
+
+const kitThemes: SelectOption[] = [
+  { value: "pitchkit", label: "PitchKit", start: <LayoutGrid strokeWidth={2} /> },
+  { value: "soft", label: "Soft", start: <Sun strokeWidth={2} /> },
+  { value: "paper", label: "Paper", start: <Feather strokeWidth={2} /> },
+  { value: "studio", label: "Studio", start: <Moon strokeWidth={2} /> },
+  { value: "report", label: "Report", start: <FileText strokeWidth={2} /> },
+];
+
+const phoneStory = lockedViewportStory("mobile");
+
+export const BottomBar: Story = {
+  name: "Pattern — theme picker in a bottom bar",
+  globals: phoneStory.globals,
+  render: function BottomBarRender() {
+    const [theme, setTheme] = useState("pitchkit");
+
+    return (
+      <div className="fixed inset-x-4 bottom-6 z-40 mx-auto flex max-w-md items-center gap-2">
+        <Select
+          aria-label="Kit theme"
+          className="min-w-0 flex-1"
+          options={kitThemes}
+          value={theme}
+          onValueChange={setTheme}
+        />
+        <Button onClick={() => undefined}>Share</Button>
+      </div>
+    );
+  },
+  parameters: withStoryCopySource(
+    {
+      ...phoneStory.parameters,
+      wmdsLayout: "fullscreen",
+      docs: {
+        ...phoneStory.parameters.docs,
+        description: {
+          story:
+            "A bar fixed 24px above the bottom of a phone screen. With no room under the trigger the list opens above it, against the trigger, and scrolls inside when it is taller than the room above. Keyboard and focus are the same either way: focus stays on the trigger, ↓ / ↑ move, Enter picks. The trigger shows the chosen theme's icon before its name.",
+        },
+      },
+    },
+    bottomBarCode,
+  ),
 };

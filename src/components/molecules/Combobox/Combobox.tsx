@@ -4,7 +4,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type ChangeEvent,
   type KeyboardEvent,
   type ReactNode,
@@ -16,8 +15,8 @@ import { useDelayedLoading } from "../../../lib/useDelayedLoading";
 import { IconButton } from "../../atoms/IconButton/IconButton";
 import { Input, type FieldWidth, type InputMessagePosition, type InputSize, type InputStatus } from "../../atoms/Input/Input";
 import { Dropdown } from "../Dropdown/Dropdown";
-import { measureDropdownMenuStyle } from "../Dropdown/dropdownMenuPosition";
-import { dropdownMenuClasses, dropdownMenuListClasses, dropdownMenuOffsetPx } from "../Dropdown/dropdownStyles";
+import { dropdownMenuPlacement, measureDropdownMenuStyle, readDropdownViewport } from "../Dropdown/dropdownMenuPosition";
+import { dropdownMenuClasses, dropdownMenuListClasses } from "../Dropdown/dropdownStyles";
 import { stepEnabled, useDropdownMenu } from "../Dropdown/useDropdownMenu";
 import { comboboxResultsMessage, filterComboboxOptions } from "./comboboxFilter";
 import { comboboxClearTapAreaClasses } from "./comboboxStyles";
@@ -138,44 +137,11 @@ export interface ComboboxProps {
   className?: ComboboxLayoutClassName;
 }
 
-/** The default menu height (Tailwind `max-h-60`), and the least it shrinks to: two rows. */
-const menuMaxHeightPx = 240;
-const menuMinHeightPx = 96;
-
-/** Space kept between the list and the edge of the visible viewport. */
-const menuViewportMarginPx = 8;
-
 /**
- * Where the list goes and how tall it may be. Below the field by default; above it when the list
- * doesn't fit below and there is more room above (a field near the bottom of a dialog). Never past
- * the visible viewport, so on a phone it ends above the on-screen keyboard and scrolls inside (the
- * visual viewport shrinks when the keyboard opens). `contentHeight` is the list's natural height,
- * once it has rendered.
+ * Where the list goes and how tall it may be: **Dropdown**'s shared placement (below by default, above
+ * the field when the list doesn't fit below and there is more room above, never past the visible viewport).
  */
-export function comboboxMenuPlacement(
-  anchor: { top: number; bottom: number },
-  viewport: { top: number; bottom: number; layoutHeight: number },
-  contentHeight: number | null,
-): CSSProperties {
-  const below = viewport.bottom - anchor.bottom - dropdownMenuOffsetPx - menuViewportMarginPx;
-  const above = anchor.top - viewport.top - dropdownMenuOffsetPx - menuViewportMarginPx;
-  const wanted = Math.min(menuMaxHeightPx, contentHeight ?? menuMaxHeightPx);
-  const clamp = (room: number) => Math.max(menuMinHeightPx, Math.min(menuMaxHeightPx, Math.floor(room)));
-  if (below < wanted && above > below) {
-    // Anchored by its bottom edge just above the field, so a short list sits against the field.
-    return { top: "auto", bottom: viewport.layoutHeight - anchor.top + dropdownMenuOffsetPx, maxHeight: clamp(above) };
-  }
-  return { maxHeight: clamp(below) };
-}
-
-function readViewport() {
-  const viewport = window.visualViewport;
-  return {
-    top: viewport?.offsetTop ?? 0,
-    bottom: viewport != null ? viewport.offsetTop + viewport.height : window.innerHeight,
-    layoutHeight: window.innerHeight,
-  };
-}
+export const comboboxMenuPlacement = dropdownMenuPlacement;
 
 /**
  * Searchable select — the **Input** pill with a search icon over a **Dropdown** listbox that narrows as
@@ -332,7 +298,7 @@ export function Combobox({
       const style = measureDropdownMenuStyle(anchor, []);
       // The border (1px a side) is outside scrollHeight.
       const content = menuNode.current != null ? menuNode.current.scrollHeight + 2 : null;
-      return { ...style, ...comboboxMenuPlacement(anchor.getBoundingClientRect(), readViewport(), content) };
+      return { ...style, ...dropdownMenuPlacement(anchor.getBoundingClientRect(), readDropdownViewport(), content) };
     },
     onChoose: (index) => {
       const option = shown[index];

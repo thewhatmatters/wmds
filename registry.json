@@ -2387,6 +2387,23 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-select--bottom-bar",
+      "type": "registry:block",
+      "title": "Select — theme picker in a bottom bar",
+      "description": "Show code for Storybook Components/Select → Pattern — theme picker in a bottom bar.",
+      "dependencies": [
+        "@thewhatmatters/wmds",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-select--bottom-bar.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-sheet--bottom-sheet",
       "type": "registry:block",
       "title": "Sheet — bottom sheet",
