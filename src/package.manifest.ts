@@ -12,6 +12,7 @@ const atoms = [
   "Button",
   "Checkbox",
   "IconButton",
+  "InlineEdit",
   "InlinePill",
   "Input",
   "Kbd",

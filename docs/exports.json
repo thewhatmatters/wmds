@@ -554,6 +554,19 @@
       ]
     },
     {
+      "name": "InlineEdit",
+      "tier": "atom",
+      "category": "Form controls",
+      "summary": "Text that edits in place in its own type: a well on hover, Enter or blur saves, Escape restores, a counter from 80% of the limit.",
+      "storybook": {
+        "title": "Components/InlineEdit",
+        "docs": "?path=/docs/components-inlineedit--docs"
+      },
+      "patterns": [
+        "components-inlineedit--kit-text"
+      ]
+    },
+    {
       "name": "InlinePill",
       "tier": "atom",
       "category": "Content",

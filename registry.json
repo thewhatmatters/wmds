@@ -1639,6 +1639,22 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-inlineedit--kit-text",
+      "type": "registry:block",
+      "title": "InlineEdit — kit text edited in place",
+      "description": "Show code for Storybook Components/InlineEdit → Pattern — kit text edited in place.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-inlineedit--kit-text.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-intakeconfirmation--booked-pattern",
       "type": "registry:block",
       "title": "IntakeConfirmation — booked",

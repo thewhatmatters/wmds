@@ -93,6 +93,7 @@ export const componentCatalog: readonly ComponentCatalogEntry[] = [
   { name: "ErrorSummary", category: "Form controls", title: "Components/ErrorSummary", description: "\"There's a problem\" at the top of a form after a failed submit: one link per error that focuses its field." },
   { name: "Field", category: "Form controls", title: "Components/Field", description: "Label and layout wrapper, vertical or horizontal." },
   { name: "FilterPanel", category: "Form controls", title: "Components/FilterPanel", description: "Checkbox filters for an index page: a side rail from tablet up and the same groups in a bottom Sheet on phones." },
+  { name: "InlineEdit", category: "Form controls", title: "Components/InlineEdit", description: "Text that edits in place in its own type: a well on hover, Enter or blur saves, Escape restores, a counter from 80% of the limit." },
   { name: "Input", category: "Form controls", title: "Components/Input", description: "Pill text field with optional icon, end badge, status, and loading." },
   { name: "IntakeForm", category: "Form controls", title: "Components/IntakeForm", description: "Contact details step of the Start a project flow." },
   { name: "Combobox", category: "Form controls", title: "Components/Combobox", description: "Searchable select: a field that narrows a long listbox, or searches the app's server, as you type." },

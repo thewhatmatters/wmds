@@ -120,6 +120,15 @@ export {
   type BandTone,
 } from "./components/atoms/Band/Band";
 export {
+  InlineEdit,
+  inlineEditCount,
+  type InlineEditCounterTone,
+  type InlineEditLabels,
+  type InlineEditLayoutClassName,
+  type InlineEditProps,
+  type InlineEditState,
+} from "./components/atoms/InlineEdit/InlineEdit";
+export {
   InlinePill,
   inlinePillPopInKeyframes,
   useInlinePillsPopIn,
