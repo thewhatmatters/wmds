@@ -25,7 +25,7 @@ import {
   chartCalendarTooltipClasses,
   chartCalendarWeekRingClasses,
 } from "./chartCalendarHeatmapStyles";
-import { chartExplorationEmptyClasses, chartTooltipLabelClasses, chartTooltipPanelClasses } from "./chartStyles";
+import { chartExplorationEmptyClasses, chartTooltipLabelClasses } from "./chartStyles";
 
 export {
   buildCalendarHeatmap,
@@ -365,7 +365,7 @@ export function ChartCalendarHeatmap({
             aria-hidden
             data-slot="chart-calendar-tooltip"
             data-side={tip?.side ?? "top"}
-            className={cn(chartCalendarTooltipClasses, chartTooltipPanelClasses, "min-w-0")}
+            className={chartCalendarTooltipClasses}
             style={{ left: tip?.left ?? 0, top: tip?.top ?? 0, visibility: tip ? "visible" : "hidden" }}
           >
             <span className={cn(chartTooltipLabelClasses, "mb-0 block")}>{dayLabel(shownCell)}</span>

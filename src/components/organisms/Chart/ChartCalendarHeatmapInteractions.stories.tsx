@@ -209,6 +209,10 @@ async function expectLabelOnColumn(canvasElement: HTMLElement, cellName: string,
   const surface = canvasElement.querySelector('[data-testid="surface"]')!.getBoundingClientRect();
   const cell = canvasElement.querySelector(`[role="gridcell"][aria-label="${cellName}"]`)!.getBoundingClientRect();
   expect(intersects(tip, grid)).toBe(false);
+  // Opaque: the month labels under it don't show through.
+  const fill = getComputedStyle(tipElement).backgroundColor;
+  expect(fill).toMatch(/^rgb\(/);
+  expect(getComputedStyle(tipElement).backdropFilter).toBe("none");
   if (tipElement.dataset.side === "bottom") expect(tip.top).toBeGreaterThanOrEqual(grid.bottom);
   else expect(tip.bottom).toBeLessThanOrEqual(grid.top);
   const half = tip.width / 2;
