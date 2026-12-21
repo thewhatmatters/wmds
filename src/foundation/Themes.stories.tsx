@@ -30,7 +30,7 @@ A theme is one \`data-theme\` value on \`<html>\` or on any wrapper (the roles m
 | \`paper\` | light | Soft's warm paper, display steps in Geist Serif at 400, and a dark card (\`Card tone=\"inverse\"\`) in the warm ink, not the navy. PitchKit kit theme **Paper**. |
 | \`studio\` | dark | Deep ink page, filled cards with no stroke and a 20px corner, one amber for actions, marks and the field (\`Card tone="field"\` is the amber rates card, with an ink button). Display steps set tight (\`--font-display-tracking: -0.03em\`). Takes every dark value it does not set (status, chart, shadows, hovers). |
 | \`report\` | light | Flat white page, square surfaces ruled by a hairline instead of a shadow, ink actions, one red accent (\`--color-brand\`, \`--color-chart-categorical-1\`). Display steps in Geist Mono at regular weight. |
-| \`pitchkit\` | light | The default PitchKit kit: the WMDS light page and ink (\`#404040\` muted), white cards on a 1px hairline with no shadow and a 20px corner, the slate primary for actions, bars and chart marks (\`--color-brand\`, \`--color-chart-categorical-1\`), display steps in Geist Serif at 400. Light only. |
+| \`pitchkit\` | light | The default PitchKit kit: the WMDS light page and ink (\`#6a6a6a\` muted), white cards on a 1px hairline with no shadow and a 20px corner, the slate primary for actions, bars and chart marks (\`--color-brand\`, \`--color-chart-categorical-1\`), display steps in Geist Serif at 400. Light only. |
 
 A kit theme is a fixed look the app picks; it does not follow the viewer's light or dark setting. The Storybook **Theme** toolbar switches every story between them.
         `.trim(),
@@ -163,7 +163,7 @@ export const Pitchkit: Story = {
     docs: {
       description: {
         story:
-          "A sample public kit in the default **Pitchkit** theme: one column on a phone, a 360px column beside the rest from 64rem. The kit sentence's second half is `text-muted` (#404040).",
+          "A sample public kit in the default **Pitchkit** theme: one column on a phone, a 360px column beside the rest from 64rem. The kit sentence's second half is `text-muted` (#6a6a6a).",
       },
     },
   },

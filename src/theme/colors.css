@@ -503,8 +503,12 @@
   --color-background-muted: #f8f8f8;
 
   --color-text-primary: #171717;
-  /* 10.4:1 on the surface, 9.8:1 on the page. */
-  --color-text-secondary: #404040;
+  /*
+   * A lighter muted than light's #404040, so the second half of the kit sentence reads as secondary (Psylocke,
+   * 2026-12-21): 5.4:1 on the surface, 5.1:1 on the page, 4.5:1 on the fill (chips, tracks). The placeholder stays a
+   * step lighter.
+   */
+  --color-text-secondary: #6a6a6a;
   --color-text-placeholder: #6e6e6e;
   --color-text-disabled: #b3b3b3;
   --color-text-accent: #262626;
@@ -514,8 +518,8 @@
   --color-accent-muted: #ebebeb;
   --color-on-accent: #ffffff;
 
-  /* The card stroke and the rules between rows. */
-  --color-border: #ebe9e6;
+  /* The card stroke and the rules between rows: a neutral grey, 1.26:1 on the surface and 1.19:1 on the page. */
+  --color-border: #e5e5e5;
   --color-border-emphasized: #d9d9d9;
   --color-border-control: #8c8c8c;
   --color-fill-selected: #eeeeee;

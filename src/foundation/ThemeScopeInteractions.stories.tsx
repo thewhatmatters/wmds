@@ -60,8 +60,8 @@ export const KitThemesOnAWrapper: Story = {
     const card = pitchkit.firstElementChild!;
     expect(background(card)).toBe("rgb(255, 255, 255)");
     expect(getComputedStyle(card).borderTopLeftRadius).toBe("20px");
-    expect(getComputedStyle(card).boxShadow).toMatch(/rgb\(235, 233, 230\) 0px 0px 0px 1px$/);
-    expect(getComputedStyle(canvas.getByText("Pitchkit")).color).toBe("rgb(64, 64, 64)");
+    expect(getComputedStyle(card).boxShadow).toMatch(/rgb\(229, 229, 229\) 0px 0px 0px 1px$/);
+    expect(getComputedStyle(canvas.getByText("Pitchkit")).color).toBe("rgb(106, 106, 106)");
     expect(background(canvas.getByRole("button", { name: "Pitch Noor" }))).toBe("rgb(57, 72, 92)");
   },
 };

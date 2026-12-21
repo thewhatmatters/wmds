@@ -91,7 +91,13 @@ function Section({ title, aside, children }: { title?: string; aside?: string; c
         />
       ) : null}
       <Card.Body>
-        <div className={`flex flex-col gap-4 ${cardLayoutBodyOccupantInsetXClasses} ${cardLayoutBodyOccupantPadYClasses}`}>
+        {/*
+          16px from the header's last line to the first row: the card's 12px header-to-body gap plus 4px here.
+          The body occupant's own top pad (cardLayoutBodyOccupantPadYClasses, 16px) is only for a headerless body.
+        */}
+        <div
+          className={`flex flex-col gap-4 ${cardLayoutBodyOccupantInsetXClasses} ${title ? "pt-1 pb-[16px]" : cardLayoutBodyOccupantPadYClasses}`}
+        >
           {children}
         </div>
       </Card.Body>

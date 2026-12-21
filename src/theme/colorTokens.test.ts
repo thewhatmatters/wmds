@@ -105,7 +105,7 @@ describe("colour tokens", () => {
       "#f8f8f8",
       "#ffffff",
       "#171717",
-      "#404040",
+      "#6a6a6a",
       "#ebebeb",
       "#39485c",
     ]);
@@ -114,6 +114,10 @@ describe("colour tokens", () => {
     // A bar in the primary on its fill track (WCAG 1.4.11), and the follower gain in success on a card.
     expect(contrastRatio(primary, fill)).toBeGreaterThanOrEqual(3);
     expect(contrastRatio(token(LIGHT, "success"), surface)).toBeGreaterThanOrEqual(textContrastMinimum);
+    // Muted copy reads at AA on every ground it sits on, the fill (chips, tracks) included.
+    for (const ground of [surface, body, fill]) {
+      expect(contrastRatio(token(PITCHKIT, "text-secondary"), ground)).toBeGreaterThanOrEqual(textContrastMinimum);
+    }
     // The second half of the kit sentence reads lighter than the first.
     expect(contrastRatio(token(PITCHKIT, "text-secondary"), surface)).toBeLessThan(contrastRatio(token(PITCHKIT, "text-primary"), surface));
     const pitchkit = block(colors, PITCHKIT);
