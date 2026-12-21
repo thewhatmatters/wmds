@@ -8,6 +8,7 @@ import type {
 } from "../../../lib/chartTheme";
 import type { ChartCartesianBarTone } from "./chartCartesianBars";
 import type { ChartCartesianGapBand } from "./chartCartesianGaps";
+import type { ChartCartesianPin, ChartCartesianPinMode } from "./chartCartesianPins";
 
 /** How lines join their points — `monotone` (default, smooth without overshoot) or `linear` (straight segments). */
 export type ChartCartesianCurve = "monotone" | "linear";
@@ -71,6 +72,12 @@ export type ChartCartesianContextValue = {
   tooltipLabel?: (point: ChartCartesianPoint) => string;
   /** Extra tooltip lines per point. */
   tooltipLines?: (point: ChartCartesianPoint) => ChartCartesianTooltipLinesResult;
+  /** A day's pin over its bar — set on bar charts only. */
+  pin?: (point: ChartCartesianPoint) => ChartCartesianPin | null;
+  /** How pins draw at this slot width — `null` without pins. */
+  pinMode?: ChartCartesianPinMode | null;
+  /** The tooltip layer reports the point it has open (`null` when closed), so the callout can give way. */
+  onTooltipIndexChange?: (index: number | null) => void;
 };
 
 /** One block of extra tooltip lines: text, several lines of text, or a small element. */

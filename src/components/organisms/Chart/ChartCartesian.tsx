@@ -10,6 +10,7 @@ import { resolveChartCartesianYDomain, type ChartCartesianYDomain } from "./char
 import { AreaClosed, LinePath } from "@visx/shape";
 import { line } from "@visx/vendor/d3-shape";
 import { useTooltip, useTooltipInPortal } from "@visx/tooltip";
+import { Clapperboard, GalleryHorizontalEnd, Image as ImageIcon, Type, type LucideIcon } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import {
   useCallback,
@@ -75,6 +76,21 @@ import {
   chartCartesianTooltipLineTexts,
   chartTooltipClampShift,
 } from "./chartCartesianSeries";
+import {
+  chartCartesianCalloutIndex,
+  chartCartesianCalloutPlacement,
+  chartCartesianPinBadgeCount,
+  chartCartesianPinBadgeRise,
+  chartCartesianPinGap,
+  chartCartesianPinMode,
+  chartCartesianPinReserve,
+  chartCartesianPinSize,
+  type ChartCartesianPin,
+  type ChartCartesianPinMode,
+  type ChartCartesianPinModeOption,
+  type ChartCartesianPinType,
+  type ChartCartesianRect,
+} from "./chartCartesianPins";
 import { ChartTooltipContent } from "./ChartTooltipContent";
 import {
   chartCartesianHostClasses,
@@ -83,6 +99,13 @@ import {
   chartCartesianSvgClasses,
   chartCartesianAxisTickLabelClasses,
   chartCartesianBarSlotClasses,
+  chartCartesianCalloutClasses,
+  chartCartesianPinBadgeClasses,
+  chartCartesianPinDotClasses,
+  chartCartesianPinFallbackClasses,
+  chartCartesianPinImageClasses,
+  chartCartesianPinPictureClasses,
+  chartCartesianPinsOverlayClasses,
   chartTooltipActiveDotClasses,
   chartTooltipAnchorAboveLeftClasses,
   chartTooltipAnchorAboveRightClasses,
@@ -91,6 +114,7 @@ import {
   chartTooltipCrosshairLineClasses,
   chartTooltipAnchorClasses,
   chartTooltipPlacementWidthClasses,
+  chartTooltipPanelClasses,
   chartTooltipPortalClasses,
 } from "./chartStyles";
 import {
@@ -154,6 +178,24 @@ export {
   chartCartesianBarTones,
   chartCartesianBarWidth,
 } from "./chartCartesianBars";
+
+export type {
+  ChartCartesianCalloutPlacement,
+  ChartCartesianCalloutSide,
+  ChartCartesianPin,
+  ChartCartesianPinMode,
+  ChartCartesianPinModeOption,
+  ChartCartesianPinType,
+  ChartCartesianRect,
+} from "./chartCartesianPins";
+export {
+  chartCartesianCalloutPlacement,
+  chartCartesianPinMode,
+  chartCartesianPinModes,
+  chartCartesianPinPictureMinSlot,
+  chartCartesianPinReserve,
+  chartCartesianPinTypes,
+} from "./chartCartesianPins";
 
 export type { ChartCartesianYDomain } from "./chartCartesianDomain";
 export { resolveChartCartesianYDomain } from "./chartCartesianDomain";
@@ -234,6 +276,36 @@ export interface ChartCartesianProps {
    * `pointLabel`). Return `null` for none.
    */
   tooltipLines?: (point: ChartCartesianPoint) => ChartCartesianTooltipLinesResult;
+  /**
+   * Bar charts — a pin over a day's bar (a post that day): return `{ src, alt, count, type }`, or `null` for none. On
+   * slots 28px and wider a 24px picture in a 2px surface ring, 4px above the bar, with a count badge from 2; narrower
+   * slots a 6px dot. A missing or failed picture shows the `type` glyph on a grey square. Pins are not tab stops and
+   * screen readers skip them — say the posts in `pointLabel`. The plot keeps the pin row's height free whenever `pin`
+   * is set, so nothing moves when pins or pictures arrive.
+   */
+  pin?: (point: ChartCartesianPoint) => ChartCartesianPin | null;
+  /**
+   * How pins draw: `"auto"` (default — a picture on slots 28px and wider, a dot below) or `"dot"` (always the 6px dot,
+   * whatever the width — weekly bars over 90 days or a year), which also keeps only the dot's pin row free.
+   */
+  pinMode?: ChartCartesianPinModeOption;
+  /**
+   * Bar charts — the index in `data` of a point whose tooltip stays open as a callout (the standout day). It sits
+   * beside that bar on the side with more room (above it when neither side fits), inside the plot, over as few pins as
+   * it can, and never over that bar; above a bar it clears every bar. Where no place leaves the bars clear (a narrow
+   * chart, a tall bar) there is none. Hovering or focusing another bar replaces it; it comes back when that tooltip closes. Screen readers skip
+   * it — repeat what it says in text by the chart.
+   */
+  calloutIndex?: number | null;
+  /** The narrowest chart, in px, that shows the callout — below it there is none (phones). Default 640. */
+  calloutMinWidth?: number;
+  /**
+   * The callout's own content — replaces the whole panel body (no date header, no series rows) inside the tooltip's
+   * panel; a thumbnail, a caption and a line. Placement uses its measured size. Hovering or focusing any bar, the
+   * callout's included, still shows the full tooltip. Return `null` for no callout. Hidden from screen readers like
+   * the default callout: put what it says in text by the chart.
+   */
+  calloutContent?: (point: ChartCartesianPoint) => ReactNode;
   className?: ChartCartesianLayoutClassName;
   children?: ReactNode;
 }
@@ -268,6 +340,11 @@ function ChartCartesianInner({
   barGap,
   tooltipLabel,
   tooltipLines,
+  pin,
+  pinMode: pinModeOption = "auto",
+  calloutIndex,
+  calloutMinWidth = 640,
+  calloutContent,
   children,
   TooltipInPortal,
 }: ChartCartesianProps & {
@@ -291,6 +368,11 @@ function ChartCartesianInner({
     configKeys: Object.keys(config),
   }).filter((key) => !isChartBarSeries(config[key]));
   const barSlotWidth = hasBars ? chartCartesianBarSlotWidth(innerWidth, data.length) : 0;
+  const pinMode: ChartCartesianPinMode | null = hasBars && pin != null ? chartCartesianPinMode(barSlotWidth, pinModeOption) : null;
+  // The pin row's height stays free above the top value whenever `pin` is set — not only once pins arrive.
+  const pinReserve = pinMode != null ? Math.min(innerHeight / 2, chartCartesianPinReserve(pinMode)) : 0;
+  /** The point whose tooltip the chart's tooltip layer has open, if any — the callout gives way to it. */
+  const [activeTooltipIndex, setActiveTooltipIndex] = useState<number | null>(null);
 
   const xScale = useMemo(
     () =>
@@ -309,10 +391,10 @@ function ChartCartesianInner({
     () =>
       scaleLinear<number>({
         domain: resolveChartCartesianYDomain(data, keys, yAccessor!, yDomain),
-        range: [innerHeight, 0],
+        range: [innerHeight, pinReserve],
         nice: true,
       }),
-    [data, innerHeight, keys, yAccessor, yDomain],
+    [data, innerHeight, keys, pinReserve, yAccessor, yDomain],
   );
 
   const gapBands = useMemo(
@@ -385,8 +467,13 @@ function ChartCartesianInner({
       barGap,
       tooltipLabel,
       tooltipLines,
+      pin: pinMode != null ? pin : undefined,
+      pinMode,
+      onTooltipIndexChange: setActiveTooltipIndex,
     }),
     [
+      pin,
+      pinMode,
       barGap,
       barMaxWidth,
       tooltipLabel,
@@ -455,6 +542,12 @@ function ChartCartesianInner({
         </Group>
       </motion.svg>
       <ChartCartesianNoDataPills />
+      <ChartCartesianPins />
+      <ChartCartesianCallout
+        index={chartCartesianCalloutIndex(data, hasBars ? calloutIndex : null, width, calloutMinWidth)}
+        hidden={activeTooltipIndex != null}
+        content={calloutContent}
+      />
     </ChartCartesianProvider>
   );
 }
@@ -482,6 +575,11 @@ export function ChartCartesian({
   barGap,
   tooltipLabel,
   tooltipLines,
+  pin,
+  pinMode,
+  calloutIndex,
+  calloutMinWidth,
+  calloutContent,
   className,
   children,
   "aria-label": ariaLabel = "Time series chart",
@@ -524,6 +622,11 @@ export function ChartCartesian({
               barGap={barGap}
               tooltipLabel={tooltipLabel}
               tooltipLines={tooltipLines}
+              pin={pin}
+              pinMode={pinMode}
+              calloutIndex={calloutIndex}
+              calloutMinWidth={calloutMinWidth}
+              calloutContent={calloutContent}
               TooltipInPortal={TooltipInPortal}
             >
               {children}
@@ -1070,6 +1173,51 @@ function resolveTooltipAnchorY(
   return Math.min(...definedKeys.map((key) => yScale(yAccessor(point, key))));
 }
 
+/** Y of the top of a point's bars (the baseline when it has none), in plot px. */
+function barTopY(
+  point: ChartCartesianPoint,
+  barKeys: string[],
+  yScale: (value: number) => number,
+  yAccessor: (point: ChartCartesianPoint, key: string) => number,
+  innerHeight: number,
+): number {
+  const baseline = Math.min(innerHeight, Math.max(0, yScale(0) ?? innerHeight));
+  const tops = barKeys
+    .filter((key) => isChartCartesianSeriesDefined(point, key, yAccessor))
+    .map((key) => Math.min(baseline, yScale(yAccessor(point, key))));
+  return tops.length > 0 ? Math.min(...tops) : baseline;
+}
+
+/** Y of the top of a point's pin (its count badge included) in plot px, or `null` when the point has no pin. */
+function pinTopY(
+  pinValue: ChartCartesianPin | null | undefined,
+  pinMode: ChartCartesianPinMode | null | undefined,
+  barTop: number,
+): number | null {
+  if (pinValue == null || pinMode == null) {
+    return null;
+  }
+  const badgeRise = pinMode === "picture" && chartCartesianPinBadgeCount(pinValue) != null ? chartCartesianPinBadgeRise : 0;
+  return barTop - chartCartesianPinGap - chartCartesianPinSize(pinMode) - badgeRise;
+}
+
+/** The tooltip panel for one point — the header, its rows and `tooltipLines`, as the tooltip and the callout draw it. */
+function ChartCartesianTooltipPanel({ point }: { point: ChartCartesianPoint }) {
+  const { config, seriesKeys, yAccessor, periodKind, innerWidth, xAccessor, tooltipLabel, tooltipLines } =
+    useChartCartesian();
+  const items = chartCartesianTooltipItems({ point, config, seriesKeys, yAccessor, periodKind });
+  const blocks = tooltipLines != null ? chartCartesianSplitTooltipLines(tooltipLines(point)) : null;
+  return (
+    <ChartTooltipContent
+      label={tooltipLabel != null ? tooltipLabel(point) : chartFormatTooltipLabel(xAccessor(point), periodKind)}
+      items={items}
+      start={renderTooltipLines(blocks?.start)}
+      end={renderTooltipLines(blocks?.end)}
+      style={{ maxWidth: innerWidth }}
+    />
+  );
+}
+
 export function ChartCartesianTooltipLayer() {
   const {
     data,
@@ -1091,7 +1239,21 @@ export function ChartCartesianTooltipLayer() {
     noDataLabel,
     tooltipLabel,
     tooltipLines,
+    barKeys,
+    pin,
+    pinMode,
+    onTooltipIndexChange,
   } = useChartCartesian();
+
+  /** Where the tooltip anchors on a point — over its pin when it has one, so the panel never covers the picture. */
+  const anchorYFor = useCallback(
+    (point: ChartCartesianPoint) => {
+      const anchor = resolveTooltipAnchorY(point, seriesKeys, yScale, yAccessor, innerHeight);
+      const pinTop = pinTopY(pin?.(point), pinMode, barTopY(point, barKeys, yScale, yAccessor, innerHeight));
+      return pinTop != null ? Math.min(anchor, pinTop) : anchor;
+    },
+    [barKeys, innerHeight, pin, pinMode, seriesKeys, yAccessor, yScale],
+  );
 
   /** The tooltip header for a point — `tooltipLabel`, else its date. */
   const headerFor = useCallback(
@@ -1137,7 +1299,7 @@ export function ChartCartesianTooltipLayer() {
       }
       lastSnapIndexRef.current = index;
       const x = xScale(xAccessor(datum)) ?? 0;
-      const anchorY = resolveTooltipAnchorY(datum, seriesKeys, yScale, yAccessor, innerHeight);
+      const anchorY = anchorYFor(datum);
       showTooltip({
         tooltipData: { point: datum, index },
         tooltipLeft: margin.left + x,
@@ -1145,10 +1307,10 @@ export function ChartCartesianTooltipLayer() {
       });
     },
     [
+      anchorYFor,
       config,
       data,
       hideTooltip,
-      innerHeight,
       margin.left,
       margin.top,
       periodKind,
@@ -1157,7 +1319,6 @@ export function ChartCartesianTooltipLayer() {
       xAccessor,
       xScale,
       yAccessor,
-      yScale,
     ],
   );
 
@@ -1332,16 +1493,15 @@ export function ChartCartesianTooltipLayer() {
         })
       : [];
 
-  const tooltipBlocks =
-    tooltipData != null && tooltipLines != null
-      ? chartCartesianSplitTooltipLines(tooltipLines(tooltipData.point))
-      : null;
-
   const crosshairX = tooltipData != null ? xScale(xAccessor(tooltipData.point)) ?? 0 : null;
-  const anchorY =
-    tooltipData != null
-      ? resolveTooltipAnchorY(tooltipData.point, seriesKeys, yScale, yAccessor, innerHeight)
-      : null;
+  const anchorY = tooltipData != null ? anchorYFor(tooltipData.point) : null;
+
+  // Tell the chart which point's tooltip is open, so a callout gives way while it is.
+  const openIndex = tooltipOpen && tooltipData != null && tooltipItems.length > 0 ? tooltipData.index : null;
+  useEffect(() => {
+    onTooltipIndexChange?.(openIndex);
+  }, [onTooltipIndexChange, openIndex]);
+  useEffect(() => () => onTooltipIndexChange?.(null), [onTooltipIndexChange]);
 
   /** Stable while snapped to one index — avoids flip thrash at thresholds. */
   const tooltipPlacement = useMemo(() => {
@@ -1479,18 +1639,233 @@ export function ChartCartesianTooltipLayer() {
         >
           <div className={cn(tooltipPlacement, chartTooltipPortalClasses, chartTooltipPlacementWidthClasses)}>
             <div ref={tooltipPanelRef} style={tooltipShift !== 0 ? { transform: `translateX(${tooltipShift}px)` } : undefined}>
-              <ChartTooltipContent
-                label={headerFor(tooltipData.point)}
-                items={tooltipItems}
-                start={renderTooltipLines(tooltipBlocks?.start)}
-                end={renderTooltipLines(tooltipBlocks?.end)}
-                style={{ maxWidth: innerWidth }}
-              />
+              <ChartCartesianTooltipPanel point={tooltipData.point} />
             </div>
           </div>
         </TooltipInPortal>
       ) : null}
     </>
+  );
+}
+
+const pinTypeIcons: Record<ChartCartesianPinType, LucideIcon> = {
+  image: ImageIcon,
+  video: Clapperboard,
+  carousel: GalleryHorizontalEnd,
+  text: Type,
+};
+
+/** One picture pin — the picture, or the post type's glyph on a grey square when it is missing or fails to load. */
+function ChartCartesianPinPicture({ pin: pinValue }: { pin: ChartCartesianPin }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const src = pinValue.src ?? null;
+  const Icon = pinTypeIcons[pinValue.type ?? "image"] ?? ImageIcon;
+  return src != null && src !== "" && failedSrc !== src ? (
+    <img
+      src={src}
+      alt={pinValue.alt ?? ""}
+      className={chartCartesianPinImageClasses}
+      decoding="async"
+      draggable={false}
+      onError={() => setFailedSrc(src)}
+      data-chart-pin-image=""
+    />
+  ) : (
+    <span className={chartCartesianPinFallbackClasses} data-chart-pin-fallback={pinValue.type ?? "image"}>
+      <Icon aria-hidden strokeWidth={2} />
+    </span>
+  );
+}
+
+type PinPlacement = { index: number; pin: ChartCartesianPin; rect: ChartCartesianRect; barTop: number };
+
+/** Every pin's box in the chart host's px (its count badge left out). */
+function usePinPlacements(): PinPlacement[] {
+  const { data, pin, pinMode, barKeys, xScale, xAccessor, yScale, yAccessor, innerHeight, margin } =
+    useChartCartesian();
+  return useMemo(() => {
+    if (pin == null || pinMode == null) {
+      return [];
+    }
+    const size = chartCartesianPinSize(pinMode);
+    const placements: PinPlacement[] = [];
+    data.forEach((point, index) => {
+      const pinValue = pin(point);
+      if (pinValue == null) {
+        return;
+      }
+      const barTop = barTopY(point, barKeys, yScale, yAccessor, innerHeight);
+      const center = xScale(xAccessor(point)) ?? 0;
+      placements.push({
+        index,
+        pin: pinValue,
+        barTop,
+        rect: {
+          left: margin.left + center - size / 2,
+          top: margin.top + barTop - chartCartesianPinGap - size,
+          width: size,
+          height: size,
+        },
+      });
+    });
+    return placements;
+  }, [barKeys, data, innerHeight, margin.left, margin.top, pin, pinMode, xAccessor, xScale, yAccessor, yScale]);
+}
+
+/**
+ * Pins over a bar chart's days (`pin` on **Chart.Cartesian**) — a picture 4px above the bar on slots 28px and wider,
+ * a dot on narrower ones. Decorative: hidden from screen readers and never a tab stop; the bar's name says the posts.
+ */
+function ChartCartesianPins() {
+  const { pinMode } = useChartCartesian();
+  const placements = usePinPlacements();
+  if (pinMode == null || placements.length === 0) {
+    return null;
+  }
+  return (
+    <div aria-hidden className={chartCartesianPinsOverlayClasses} data-chart-pins={pinMode}>
+      {placements.map(({ index, pin: pinValue, rect }) => {
+        const badge = pinMode === "picture" ? chartCartesianPinBadgeCount(pinValue) : null;
+        return pinMode === "picture" ? (
+          <span
+            key={index}
+            className={chartCartesianPinPictureClasses}
+            style={{ left: rect.left, top: rect.top }}
+            data-chart-pin={index}
+          >
+            <ChartCartesianPinPicture pin={pinValue} />
+            {badge != null ? (
+              <span className={chartCartesianPinBadgeClasses}>
+                <Badge variant="neutral" size="sm" count={badge} />
+              </span>
+            ) : null}
+          </span>
+        ) : (
+          <span
+            key={index}
+            className={chartCartesianPinDotClasses}
+            style={{ left: rect.left, top: rect.top }}
+            data-chart-pin={index}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * The callout (`calloutIndex` on **Chart.Cartesian**) — the standout day's tooltip panel held open beside its bar.
+ * Hidden while the tooltip layer has a tooltip open; hidden from screen readers.
+ */
+function ChartCartesianCallout({
+  index,
+  hidden,
+  content,
+}: {
+  index: number | null;
+  hidden: boolean;
+  content?: (point: ChartCartesianPoint) => ReactNode;
+}) {
+  const {
+    data,
+    config,
+    seriesKeys,
+    yAccessor,
+    periodKind,
+    barKeys,
+    barSlotWidth,
+    barMaxWidth,
+    barGap,
+    xScale,
+    xAccessor,
+    yScale,
+    innerWidth,
+    innerHeight,
+    margin,
+    pin,
+    pinMode,
+  } = useChartCartesian();
+  const pins = usePinPlacements();
+  const [panel, setPanel] = useState<HTMLDivElement | null>(null);
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const point = index != null ? data[index] : undefined;
+  const custom = point != null && content != null ? content(point) : undefined;
+  const hasRows =
+    point != null &&
+    (content != null
+      ? custom != null && custom !== false
+      : chartCartesianTooltipItems({ point, config, seriesKeys, yAccessor, periodKind }).length > 0);
+
+  useLayoutEffect(() => {
+    if (panel == null) {
+      setSize(null);
+      return;
+    }
+    const measure = () => setSize({ width: panel.offsetWidth, height: panel.offsetHeight });
+    measure();
+    if (typeof ResizeObserver === "undefined") {
+      return;
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, [panel]);
+
+  if (point == null || index == null || !hasRows || barKeys.length === 0) {
+    return null;
+  }
+
+  const center = margin.left + (xScale(xAccessor(point)) ?? 0);
+  const barWidth = chartCartesianBarWidth(barSlotWidth, barKeys.length, { maxWidth: barMaxWidth, gap: barGap });
+  const barTop = barTopY(point, barKeys, yScale, yAccessor, innerHeight);
+  const columnTop = pinTopY(pin?.(point), pinMode, barTop) ?? barTop;
+  const columnWidth = Math.max(barWidth * barKeys.length, pinMode != null ? chartCartesianPinSize(pinMode) : 0);
+  const placement =
+    size != null
+      ? chartCartesianCalloutPlacement({
+          plot: { left: margin.left, top: 0, width: innerWidth, height: margin.top + innerHeight },
+          bar: {
+            left: center - columnWidth / 2,
+            top: margin.top + columnTop,
+            width: columnWidth,
+            height: innerHeight - columnTop,
+          },
+          panel: size,
+          obstacles: pins.filter((placement) => placement.index !== index).map((placement) => placement.rect),
+          bars: data.map((other) => {
+            const otherTop = barTopY(other, barKeys, yScale, yAccessor, innerHeight);
+            const otherCenter = margin.left + (xScale(xAccessor(other)) ?? 0);
+            return {
+              left: otherCenter - (barWidth * barKeys.length) / 2,
+              top: margin.top + otherTop,
+              width: barWidth * barKeys.length,
+              height: Math.max(0, innerHeight - otherTop),
+            };
+          }),
+        })
+      : null;
+
+  return (
+    <div
+      ref={setPanel}
+      aria-hidden
+      className={chartCartesianCalloutClasses}
+      style={{
+        left: placement?.left ?? 0,
+        top: placement?.top ?? 0,
+        visibility: placement == null || hidden ? "hidden" : undefined,
+      }}
+      data-chart-callout={index}
+      data-callout-side={placement?.side ?? (size != null ? "none" : undefined)}
+    >
+      {content != null ? (
+        <div className={chartTooltipPanelClasses} style={{ maxWidth: innerWidth }} data-callout-content="">
+          {custom}
+        </div>
+      ) : (
+        <ChartCartesianTooltipPanel point={point} />
+      )}
+    </div>
   );
 }
 

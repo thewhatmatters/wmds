@@ -46,6 +46,11 @@ export interface CompositionAuditReport {
 /** Approved shell affordances — keep reasons in sync with Storybook Anatomy. */
 export const compositionShellExceptions: CompositionShellException[] = [
   {
+    file: "components/organisms/Chart/ChartCartesian.tsx",
+    ruleId: "lucide-import",
+    reason: "Chart.Cartesian owns the post-type glyphs (Image, Clapperboard, GalleryHorizontalEnd, Type) on a pin whose picture is missing or fails — decorative and aria-hidden, like the chart's marks.",
+  },
+  {
     file: "components/organisms/Carousel/Carousel.tsx",
     ruleId: "lucide-import",
     reason: "Carousel owns the Pause / Play glyphs on its autoplay control (IconButton): moving content must be stoppable (WCAG 2.2.2); and the ChevronLeft / ChevronRight glyphs on its `controls` (IconButton).",
