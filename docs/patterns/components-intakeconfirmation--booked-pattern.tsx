@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.7.0 · Pattern — booked
+// @thewhatmatters/wmds@0.8.0 · Pattern — booked
 // Storybook: Components/IntakeConfirmation → Pattern — booked (?path=/story/components-intakeconfirmation--booked-pattern)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

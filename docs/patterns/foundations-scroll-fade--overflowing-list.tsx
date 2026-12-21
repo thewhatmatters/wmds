@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.7.0 · Pattern — overflowing list
+// @thewhatmatters/wmds@0.8.0 · Pattern — overflowing list
 // Storybook: Foundations/Scroll fade → Pattern — overflowing list (?path=/story/foundations-scroll-fade--overflowing-list)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
