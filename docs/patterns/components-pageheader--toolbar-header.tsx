@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.6.6 · Pattern — toolbar header
+// @thewhatmatters/wmds@0.6.7 · Pattern — toolbar header
 // Storybook: Components/PageHeader → Pattern — toolbar header (?path=/story/components-pageheader--toolbar-header)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

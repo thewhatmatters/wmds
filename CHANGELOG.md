@@ -7,6 +7,52 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.6.7
+
+**Chart.Cartesian: bars in a series colour, a maximum bar width, and tooltip formatters — for one bar per post.**
+
+All opt-in; a chart that sets none of them draws exactly as before.
+
+- **Bar colour** — `barFill: "series"` on a bar series entry (`chartBarSeriesEntry(label, { barFill: "series", color })`) draws its bars in `color`, the way a line takes it; the legend and tooltip keys follow. Default `"bar"`: the bar grey. `barTone` `emphasis` stays the ink and `pending` outlines in the series colour. New `chartSeriesBarFills` and type `ChartSeriesBarFill`.
+- **Bar width** — `barMaxWidth` (px) on **Chart.Cartesian** caps each bar, centred on its slot, so one or two points don't draw as bars hundreds of px wide. `barGap` (px) fixes the gap between bars in place of the default (15% of the slot, 1–8px). A bar is never under 1px.
+- **Tooltip header** — `tooltipLabel(point)` replaces the date header (a post's own date when the x position is only a slot). It also opens each bar's default accessible name.
+- **Tooltip values** — `valueFormat(value)` on any series entry sets its tooltip text ("6.1%") and the value in each bar's default name. It is also used by `chartTooltipItemsFromConfig`. New `chartFormatSeriesValue(entry, value)`.
+- **Tooltip lines** — `tooltipLines(point)` adds muted caption lines: a string, a list of strings (one line each) or a small element, under the series rows; or `{ start, end }` for lines above the rows (a post's type, its caption) and under them ("1.2x typical"). Text lines join each bar's default name; an element does not, so say it in `pointLabel`. **ChartTooltipContent** takes the same blocks as `start` / `end`.
+- **Reference line across the plot** — `extendToEdges: true` on a reference entry (`chartReferenceSeriesEntry(label, { extendToEdges: true })`) runs the dashed line from the plot's left edge to its right, level with its first and last values. A single point draws a full-width line.
+- **Bar charts' last x label** — the last label is end-anchored only when it is the last point, at the plot's end. In a row padded with empty slots, the last listed label now stays centred on its bar. When the last label is the last point (every bar chart until now), it is unchanged.
+- Keyboard, touch and Escape behaviour are unchanged.
+- New **Components/Chart → Pattern — bars per post**, **Pattern — rate per post** and **Reference — bar max width** (1, 2, 12 and 120 bars).
+- New helper exports: `chartCartesianBarGap` and `chartCartesianBarWidth` (with `{ maxWidth, gap }`), `chartCartesianReferencePoints`, `chartCartesianSplitTooltipLines` and `chartCartesianTooltipLineTexts`. New types `ChartCartesianTooltipLines` and `ChartCartesianTooltipLinesResult`.
+
+**QrCode: a QR code drawn from a module matrix, dark on white in every theme.**
+
+- **QrCode** (new atom): pass the matrix your QR encoder returns (`modules`, `boolean[][]`, `true` for dark) and a `label` naming what it opens. It draws one SVG: black modules on a white field with a quiet zone (`quietZone`, default 4 modules), so it scans on a dark page and inside any kit theme. `size` is the drawn box in CSS pixels (default 160) or `"fill"` for the container's width. WMDS does not encode QR codes; the app does.
+- **`qrCodeSvgMarkup(modules, { size, quietZone, title })`** returns the same drawing as standalone SVG text, to draw on a canvas for a PNG "Save" or "Share image". `qrCodePath` and `qrCodeModuleCount` are exported too.
+- New **Components/QrCode → Pattern — share QR with save** and **Pattern — full-screen code**.
+
+**SelectableCard: pictures, pick numbers, a limit with its reason, and a phone list.**
+
+- **SelectableCard** `media`: a picture for the option (an `<img>` or **Media**) — square at the top of a grid card, a 40px thumbnail in a list row.
+- **SelectableCard.Group** `numbered`: a picked grid card shows its place in `values` (1, 2, 3…) in the corner instead of the tick. Screen readers hear "Pick 2" after the card's name (`labels.order` for other words). `values` is the pick order; a new pick goes to the end, and removing one renumbers the rest.
+- **SelectableCard.Group** `max` and `limitReason`: once `max` cards are picked, the others are dimmed and can't be picked, but stay in the tab order (`aria-disabled`). `limitReason` ("6 of 6. Remove one to pick another.") shows over the cards, is announced politely, and is read as each unavailable card's description.
+- **SelectableCard** `disabled` and `disabledReason`: one option that can't be picked, with its reason shown and read.
+- **SelectableCard.Group** `layout`: `grid` (default, unchanged), `list` (one row per option with a tick at its end, for a phone) and `responsive` (list below `md`, grid from `md`).
+- Fix: a picked card now shows its brand edge. Before, the unpicked card's transparent border outranked `border-brand`, so picked and unpicked cards looked the same apart from the tick.
+- `title` and `description` take any node. A text-only grid card otherwise looks as before.
+- New **Components/Card/SelectableCard → Pattern — post picker with a limit**.
+
+**Switch: `aria-disabled` shows a switch as unavailable while it stays focusable.**
+
+- **Switch**: a caller's `aria-disabled` (`true` or `"true"`) now reaches the input. Before, the Switch's own `aria-disabled` (set only while `loading`) replaced it, so it never reached the DOM. The switch stays in the tab order, so keyboard and screen reader users can reach it and hear why it is off. A click, Space or Enter doesn't change it, as with `readOnly`, and `onChange` is not called. It looks the same as `disabled` (dimmed track and label, not-allowed cursor). There is no spinner and no `aria-busy`. While it has keyboard focus its track is not dimmed, so the focus ring keeps its contrast; the label stays dimmed. Say why in `description` or your own `aria-describedby`; the Switch adds its description and message ids to yours. `disabled` and `loading` work as before. A switch without `aria-disabled`, or with `aria-disabled={false}`, is unchanged.
+- New **Components/Switch → Pattern — unavailable** shows an enabled switch, a `disabled` one and an `aria-disabled` one with its reason.
+
+### Consumer actions
+
+- None. For one bar per post, copy **Pattern — bars per post** or **Pattern — rate per post**.
+- None. To show a QR code, encode the link in the app and pass the matrix to **QrCode**; copy **Pattern — share QR with save**.
+- None. Existing groups are unchanged. For a numbered picture picker with a limit, copy **Pattern — post picker with a limit**.
+- None. To show a switch as unavailable but still reachable, pass `aria-disabled` and a `description` instead of `disabled`. Copy **Pattern — unavailable**.
+
 ## 0.6.6
 
 **Stat.Group: `variant="divided"` puts the metric row flush across the top of a Card, with tabs in any column; Stat: `contextTone` and `size="xl"`; Card: `--card-inset` and `--card-media-gap` knobs.**
