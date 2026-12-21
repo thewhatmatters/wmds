@@ -23,7 +23,7 @@ describe("chartCartesianPinMode", () => {
   });
 
   it("reserves the gap, the pin and the badge's rise", () => {
-    expect(chartCartesianPinReserve("picture")).toBe(34);
+    expect(chartCartesianPinReserve("picture")).toBe(38);
     expect(chartCartesianPinReserve("dot")).toBe(10);
   });
 

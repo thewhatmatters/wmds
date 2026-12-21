@@ -5,6 +5,7 @@ import { ChartReferenceDash } from "./ChartReferenceDash";
 import {
   chartTooltipIndicatorClasses,
   chartTooltipIndicatorSlotClasses,
+  chartTooltipIndicatorSlotTickClasses,
   chartTooltipIndicatorSlotStackedClasses,
   chartTooltipRowStackedClasses,
   chartTooltipNameStackedClasses,
@@ -60,7 +61,8 @@ export function ChartTooltipContent({
   /** Rows whose date dropped under the label because it did not fit beside it (panel capped by `maxWidth`). */
   const [stacked, setStacked] = useState<{ key: string; stacked: boolean }>({ key: "", stacked: false });
   const isStacked = hasDetail && stacked.key === detailKey && stacked.stacked;
-  const hasDashedRow = !hideIndicator && items.some((item) => item.indicator === "dashed");
+  const hasTickRow = !hideIndicator && items.some((item) => item.indicator === "tick");
+  const hasDashedRow = hasTickRow || (!hideIndicator && items.some((item) => item.indicator === "dashed"));
 
   useLayoutEffect(() => {
     if (!hasDetail || stacked.key === detailKey) {
@@ -102,7 +104,12 @@ export function ChartTooltipContent({
           return (
             <li key={item.key} className={cn(chartTooltipRowClasses, isStacked && chartTooltipRowStackedClasses)}>
               {hasDashedRow && mark != null ? (
-                <span className={cn(chartTooltipIndicatorSlotClasses, isStacked && chartTooltipIndicatorSlotStackedClasses)}>
+                <span
+                  className={cn(
+                    hasTickRow ? chartTooltipIndicatorSlotTickClasses : chartTooltipIndicatorSlotClasses,
+                    isStacked && chartTooltipIndicatorSlotStackedClasses,
+                  )}
+                >
                   {mark}
                 </span>
               ) : (

@@ -68,6 +68,8 @@ export type ChartCartesianContextValue = {
   barMaxWidth?: number;
   /** Fixed gap between bars in px, in place of the default. */
   barGap?: number;
+  /** Corner radius of each bar's top corners in px (default square). */
+  barRadius?: number;
   /** Tooltip header text — default the point's date. */
   tooltipLabel?: (point: ChartCartesianPoint) => string;
   /** Extra tooltip lines per point. */

@@ -1,0 +1,132 @@
+import type { ReactNode } from "react";
+import {
+  Card,
+  cardLayoutBodyOccupantInsetXClasses,
+  cardLayoutBodyOccupantPadYClasses,
+  cardTitleClasses,
+} from "../../molecules/Card/Card";
+import { chartBarSeriesEntry, chartReferenceSeriesEntry, type ChartSeriesConfig } from "../../../lib/chartTheme";
+import type { ChartCartesianBarTone } from "./chartCartesianBars";
+import type { ChartCartesianPoint } from "./chartCartesianContext";
+import type { ChartCartesianPin } from "./chartCartesianPins";
+import { Chart } from "./Chart";
+
+/** Storybook-only — live canvas for **Reference — previous period as ticks**. */
+const compact = new Intl.NumberFormat("en-US");
+const dayFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+
+/** The bars' fill — the primary colour at 50%. */
+const barColor = "color-mix(in srgb, var(--color-primary) 50%, transparent)";
+
+const dailyConfig: ChartSeriesConfig = {
+  reach: chartBarSeriesEntry("Reach per day", { barFill: "series", color: barColor }),
+  previous: chartReferenceSeriesEntry("Previous period", {
+    dateKey: "previousDate",
+    mark: "tick",
+    missingLabel: "Not reported",
+  }),
+};
+
+const weeklyConfig: ChartSeriesConfig = {
+  reach: chartBarSeriesEntry("Reach per week", { barFill: "series", color: barColor }),
+  previous: chartReferenceSeriesEntry("Previous period", { dateKey: "previousDate", mark: "tick" }),
+};
+
+const dailyBest = 19;
+const dailyPosts: Record<number, number> = { 2: 1, 6: 1, 10: 1, 14: 3, 19: 1, 23: 1, 27: 1 };
+
+/** 30 days ending Sep 3; the first day has no previous value, the last is still coming in. */
+const dailyData: ChartCartesianPoint[] = Array.from({ length: 30 }, (_, index) => ({
+  date: new Date(2026, 7, 5 + index),
+  previousDate: new Date(2026, 6, 6 + index),
+  reach: index === dailyBest ? 6400 : Math.round(1500 + Math.sin(index / 2.5) * 520 + index * 22),
+  previous: index === 0 ? null : Math.round(1700 + Math.cos(index / 3) * 600),
+  day: index,
+}));
+
+const weeklyBest = 7;
+
+/** 13 weeks over 90 days; the last week is still coming in. */
+const weeklyData: ChartCartesianPoint[] = Array.from({ length: 13 }, (_, index) => ({
+  date: new Date(2026, 5, 8 + index * 7),
+  previousDate: new Date(2026, 2, 9 + index * 7),
+  reach: index === weeklyBest ? 30700 : Math.round(14000 + Math.sin(index) * 4200 + index * 600),
+  previous: Math.round(16500 + Math.cos(index / 2) * 4800),
+  week: index,
+}));
+
+const dailyTone = (point: ChartCartesianPoint): ChartCartesianBarTone =>
+  point.day === dailyBest ? "emphasis" : point.day === 29 ? "pending" : "default";
+
+const weeklyTone = (point: ChartCartesianPoint): ChartCartesianBarTone =>
+  point.week === weeklyBest ? "emphasis" : point.week === 12 ? "pending" : "default";
+
+const previousText = (point: ChartCartesianPoint) =>
+  typeof point.previous === "number" ? `, previous period ${compact.format(point.previous)}` : "";
+
+function TicksCard({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="w-full max-w-5xl">
+      <Card variant="outlined" bodyTerminal className="w-full">
+        <Card.Header start={<h2 className={cardTitleClasses}>{title}</h2>} />
+        <Card.Body>
+          <div className={`flex flex-col gap-3 ${cardLayoutBodyOccupantPadYClasses} ${cardLayoutBodyOccupantInsetXClasses}`}>
+            {children}
+          </div>
+        </Card.Body>
+      </Card>
+    </section>
+  );
+}
+
+/** Storybook-only — 30 daily bars and 13 weekly bars, the previous period as a tick on each bar. */
+export function PreviousTicksDemo() {
+  const pin = (point: ChartCartesianPoint): ChartCartesianPin | null => {
+    const count = dailyPosts[point.day as number];
+    return count != null ? { src: "/sample/media-dish.svg", alt: "", count, type: "image" } : null;
+  };
+  return (
+    <div className="flex w-full flex-col gap-6">
+      <TicksCard title="Reach per day">
+        <Chart.Cartesian
+          data={dailyData}
+          config={dailyConfig}
+          seriesKeys={["reach", "previous"]}
+          periodKind="month"
+          minHeight={280}
+          animate="none"
+          verticalGrid={false}
+          barTone={dailyTone}
+          barRadius={3}
+          pin={pin}
+          pointLabel={(point) => {
+            const count = dailyPosts[point.day as number] ?? 0;
+            const posts = count > 0 ? `, ${count} ${count === 1 ? "post" : "posts"}` : "";
+            return `${dayFormat.format(point.date)}, ${compact.format(point.reach as number)} reached${previousText(point)}${posts}`;
+          }}
+          aria-label="Reach per day over 30 days, with the previous period as a tick on each bar. Best day Aug 24, 6,400 reached."
+        />
+        <Chart.Legend config={dailyConfig} keys={["reach", "previous"]} />
+      </TicksCard>
+      <TicksCard title="Reach per week">
+        <Chart.Cartesian
+          data={weeklyData}
+          config={weeklyConfig}
+          seriesKeys={["reach", "previous"]}
+          periodKind="quarter"
+          minHeight={240}
+          animate="none"
+          verticalGrid={false}
+          xTickFormat={(date) => dayFormat.format(date)}
+          barTone={weeklyTone}
+          barRadius={3}
+          pointLabel={(point) =>
+            `Week of ${dayFormat.format(point.date)}, ${compact.format(point.reach as number)} reached${previousText(point)}`
+          }
+          aria-label="Reach per week over 90 days, with the previous period as a tick on each bar. Best week Jul 27, 30,700."
+        />
+        <Chart.Legend config={weeklyConfig} keys={["reach", "previous"]} />
+      </TicksCard>
+    </div>
+  );
+}

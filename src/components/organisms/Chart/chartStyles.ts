@@ -162,6 +162,12 @@ export const chartTooltipIndicatorSquareClasses = "size-2 shrink-0";
  */
 export const chartTooltipReferenceIndicatorClasses = "block h-1 w-[11px] shrink-0";
 
+/** A reference series drawn as ticks (`mark: "tick"`) — a 12 × 2px rounded line, the tick it draws. */
+export const chartTooltipIndicatorTickClasses = "h-0.5 w-3 shrink-0 rounded-full";
+
+/** Indicator column when a tooltip lists a tick row — 12px, the tick's width. */
+export const chartTooltipIndicatorSlotTickClasses = "flex w-3 shrink-0 items-center";
+
 /** Indicator column when a tooltip lists a reference row — dots and the dash start at one x, labels line up. */
 export const chartTooltipIndicatorSlotClasses = "flex w-[11px] shrink-0 items-center";
 
@@ -240,6 +246,9 @@ export const chartLegendSwatchClasses = "size-2 shrink-0 rounded-full";
 /** A bar series' legend key — a square, the shape it draws. */
 export const chartLegendSwatchSquareClasses = "size-2 shrink-0";
 
+/** Reference series drawn as ticks — the legend key is the tick (12 × 2px, round ends). */
+export const chartLegendSwatchTickClasses = chartTooltipIndicatorTickClasses;
+
 /** Reference series legend mark — a short dashed line, the dash the chart draws. */
 export const chartLegendReferenceSwatchClasses = chartTooltipReferenceIndicatorClasses;
 
@@ -284,10 +293,11 @@ export const chartPeriodTooltipPointLabelClasses = chartTooltipNameClasses;
 export const chartPeriodTooltipPointValueClasses = chartTooltipValueClasses;
 
 export function chartTooltipIndicatorClasses(
-  indicator: "dot" | "line" | "dashed" | "square",
+  indicator: "dot" | "line" | "dashed" | "square" | "tick",
   className?: string,
 ): string {
   return cn(
+    indicator === "tick" && chartTooltipIndicatorTickClasses,
     indicator === "dot" && chartTooltipIndicatorDotClasses,
     indicator === "square" && chartTooltipIndicatorSquareClasses,
     indicator === "line" && chartTooltipIndicatorLineClasses,
@@ -309,14 +319,17 @@ export const chartTooltipPlacementWidthClasses = "w-max";
 /** HTML layer over a bar chart for its pins — decorative, never in the way of the pointer. */
 export const chartCartesianPinsOverlayClasses = "pointer-events-none absolute inset-0 z-[1]";
 
-/** A picture pin — 24px with a 2px ring in the plot's surface colour, so it reads over the grid and a neighbour bar. */
-export const chartCartesianPinPictureClasses = "absolute flex size-6 rounded-md bg-surface p-0.5";
+/**
+ * A picture pin — 28px with a 2px ring in the plot's surface colour, 7px corners and a soft shadow
+ * (`--shadow-chart-pin`), so it reads over the grid and a neighbour bar.
+ */
+export const chartCartesianPinPictureClasses = "absolute flex size-7 rounded-[7px] bg-surface p-0.5 shadow-chart-pin";
 
-export const chartCartesianPinImageClasses = "size-full rounded-sm object-cover";
+export const chartCartesianPinImageClasses = "size-full rounded-[5px] object-cover";
 
 /** A pin whose picture is missing or failed — the post type's glyph on a grey square. */
 export const chartCartesianPinFallbackClasses =
-  "flex size-full items-center justify-center rounded-sm bg-muted-surface text-muted [&_svg]:size-3";
+  "flex size-full items-center justify-center rounded-[5px] bg-muted-surface text-muted [&_svg]:size-3.5";
 
 /** A pin on a narrow slot — a 6px dot in the secondary ink. */
 export const chartCartesianPinDotClasses = "absolute size-1.5 rounded-full bg-muted";
