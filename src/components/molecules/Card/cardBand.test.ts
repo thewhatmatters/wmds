@@ -36,7 +36,7 @@ function html(node: ReactElement) {
 }
 
 describe("Card variant band", () => {
-  it("keeps every existing variant's classes and adds band last", () => {
+  it("keeps every existing variant's classes and adds band, then floating", () => {
     expect(cardVariants).toEqual([
       "surface",
       "outlined",
@@ -45,6 +45,7 @@ describe("Card variant band", () => {
       "glass",
       "dashed",
       "band",
+      "floating",
     ]);
     expect(cardVariantClasses.surface).toBe("bg-surface");
     expect(cardLayoutVariantClasses.surface).toBe(

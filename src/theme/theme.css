@@ -170,6 +170,7 @@
   --shadow-inset-well: var(--shadow-inset-well);
   --shadow-chart-pin: var(--shadow-chart-pin);
   --shadow-chart-callout: var(--shadow-chart-callout);
+  --shadow-floating: var(--shadow-floating);
 
   /* Motion — Astryx tiers (see motion.css) */
   --duration-fast-min: var(--duration-fast-min);
