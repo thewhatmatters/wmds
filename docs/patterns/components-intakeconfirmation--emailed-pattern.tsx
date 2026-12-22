@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.8.4 · Pattern — emailed
+// @thewhatmatters/wmds@0.8.5 · Pattern — emailed
 // Storybook: Components/IntakeConfirmation → Pattern — emailed (?path=/story/components-intakeconfirmation--emailed-pattern)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

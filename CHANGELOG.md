@@ -7,6 +7,31 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.8.5
+
+**Dialog: `size="xl"`, a 1040px panel for a wide picker.**
+
+- **Dialog.Content** `size="xl"` (new): a 65rem (1040px) panel between `lg` (42rem) and `full`, for a wide picker or editor. Below `md` it fills the window the way `fullOnMobile` does (square corners, header and footer pinned and clear of the notch and the home indicator, only the body scrolls). `dialogSizes` now lists `xl`. The other sizes are unchanged.
+- **Pattern — wide picker** (new, `PostPickerDialog`): a post picker (**SelectableCard** grid, up to six) in an `xl` dialog with Cancel and Done.
+
+**MoreMenu: a text trigger for a choice shown in words ("Sorted by Reach").**
+
+- **MoreMenu** `trigger="text"` with `label` (new): a ghost **Button** 44px tall (`size="md"`) showing the label and a chevron, with the focus ring. The visible `label` names the button; `aria-label` names the menu. The menu, keys (arrows, type-ahead, Escape back to the trigger) and focus are the kebab's. `trigger` defaults to `kebab`, so existing menus are unchanged. `moreMenuTriggers` and `MoreMenuTrigger` are exported.
+- **MoreMenu** `triggerAppearance` (new, `trigger="text"` only): `pill` (default, the ghost pill with a chevron) or `link` — plain underlined words with no fill and no chevron, 44px tall, with one 2px focus ring drawn as an outline 2px out (no inner line at the corners); the same menu. `moreMenuTriggerAppearances` and `MoreMenuTriggerAppearance` are exported.
+- **MoreMenu** items take `selected` (new): the current choice of a single-choice menu shows a check at the row's end. When any row sets it, every row is a `menuitemradio` with `aria-checked`. The menu keeps room for the check.
+- **Pattern — sort menu with a text trigger** (new, `SortMenu`, the `link` appearance) and **Reference — text trigger appearances**.
+
+**SelectableCard: the unpicked flush mark over a photo is one ring.**
+
+- **SelectableCard** `appearance="flush"` grid tiles (and `responsive` from `md`): the unpicked circle is one light 2px ring with a soft dark shadow (`0 0 1px 1px` black at 55% and `0 1px 4px` at 30%). It was a light ring between two primary hairlines, one inside and one outside, which read as a double ring. It still holds 3:1 over light and dark photos: the ring on a dark photo and the shadow's edge on a light one. Picked marks and list rows are unchanged.
+- **Reference — flush marks over light and dark photos** (new) shows the marks on a pale, a dark and a mid photo in the light and dark themes.
+- **Pattern — featured post picker**: the description says one ring with a soft shadow. Its Show code is unchanged.
+
+### Consumer actions
+
+- None. For a picker drawn wider than `lg`, copy **Components/Dialog → Pattern — wide picker**.
+- None. For "Sorted by …", copy **Components/MoreMenu → Pattern — sort menu with a text trigger**.
+
 ## 0.8.4
 
 **Badge: `emphasis="surface"` for a pill over a photo.**
