@@ -348,10 +348,12 @@ export const dialogFrameFooterStartClasses = "flex min-w-0 items-center gap-2 ma
 
 /**
  * The actions: Cancel, then the primary. Below 640px each takes an equal share of the row and is 44px
- * tall (the **Button** `sm` grows to the touch height); from 640px they sit at the end at 36px.
+ * tall (the **Button** `sm` grows to the touch height); from 640px they sit at the end at 36px. The phone
+ * row is a grid of equal `minmax(0, 1fr)` columns, not `flex-1`: a flex item never shrinks below its own
+ * padding, so a padded Button beside the primary's tooltip wrapper (a `span` with none) took 32px more.
  */
 export const dialogFrameFooterActionsClasses =
-  "flex min-w-0 flex-1 items-center justify-end gap-2 max-sm:*:flex-1 max-sm:[&_:is(a,button)]:h-11 max-sm:[&_:is(a,button)]:min-h-11 max-sm:[&_:is(a,button)]:w-full";
+  "flex min-w-0 flex-1 items-center justify-end gap-2 max-sm:grid max-sm:grid-flow-col max-sm:auto-cols-[minmax(0,1fr)] max-sm:[&_:is(a,button)]:h-11 max-sm:[&_:is(a,button)]:min-h-11 max-sm:[&_:is(a,button)]:w-full";
 
 /**
  * A dialog opened by a pointer: the first field takes focus without the keyboard ring, until focus

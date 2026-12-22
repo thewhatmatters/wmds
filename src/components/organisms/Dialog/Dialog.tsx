@@ -504,7 +504,7 @@ function DialogFooter({ primary, cancel, start, children }: DialogFooterProps) {
             <Tooltip openOnTap>
               <Tooltip.Trigger
                 render={
-                  <span data-dialog-primary-wrap="" className="inline-flex">
+                  <span data-dialog-primary-wrap="" className="inline-flex min-w-0">
                     {primaryButton}
                   </span>
                 }

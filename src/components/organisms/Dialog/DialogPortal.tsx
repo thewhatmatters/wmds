@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, type FocusEvent, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type FocusEvent, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { cn } from "../../../lib/cn";
+import { FloatingLayerProvider } from "../../../lib/floatingLayer";
 import { lastInputModality, trackInputModality, useOverlayLifecycle } from "../../../lib/dialogOverlay";
 import { motionTransitionProp } from "../../../lib/motion";
 import { useDialogContext } from "./DialogContext";
@@ -56,6 +57,8 @@ export function DialogPortal({
   } = useDialogContext("DialogPortal");
 
   const panelRef = useRef<HTMLDivElement>(null);
+  /** Tooltips, popovers and hover cards opened inside portal here, above the scrim and in the focus trap. */
+  const [floatingLayer, setFloatingLayer] = useState<HTMLElement | null>(null);
   /** The element that took focus on open while the ring is held back (a pointer opened the dialog). */
   const quietTarget = useRef<EventTarget | null>(null);
 
@@ -120,6 +123,7 @@ export function DialogPortal({
             ref={(element: HTMLDivElement | null) => {
               panelRef.current = element;
               setLayer?.(element);
+              setFloatingLayer(element);
               // Opened by a pointer: focus still moves in, but the first field draws no keyboard ring
               // until focus moves on (Tab). Opened by a key, the ring shows as usual.
               if (element != null && !element.hasAttribute("data-focus-checked")) {
@@ -165,7 +169,7 @@ export function DialogPortal({
               exit={{ scale: 0.98, y: 4 }}
               transition={motionTransitionProp("medium")}
             >
-              {children}
+              <FloatingLayerProvider value={floatingLayer}>{children}</FloatingLayerProvider>
             </motion.div>
             {setOutsideSlot != null ? (
               <div ref={setOutsideSlot} data-dialog-outside="" className={dialogOutsideSlotClasses} />

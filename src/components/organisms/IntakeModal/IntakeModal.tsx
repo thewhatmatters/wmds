@@ -8,6 +8,7 @@ import { Button } from "../../atoms/Button/Button";
 import { IconButton } from "../../atoms/IconButton/IconButton";
 import { StepProgress } from "../../molecules/StepProgress/StepProgress";
 import { cn } from "../../../lib/cn";
+import { FloatingLayerProvider } from "../../../lib/floatingLayer";
 import { useOverlayLifecycle } from "../../../lib/dialogOverlay";
 import { motionTransitionProp } from "../../../lib/motion";
 import { typographyClass } from "../../../lib/typography";
@@ -93,7 +94,13 @@ export function IntakeModal({
   className,
 }: IntakeModalProps) {
   const titleId = useId();
-  const panelRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  /** Tooltips, popovers and hover cards opened inside portal into the modal, above it and in its focus trap. */
+  const [floatingLayer, setFloatingLayer] = useState<HTMLElement | null>(null);
+  const setPanelElement = useCallback((element: HTMLDivElement | null) => {
+    panelRef.current = element;
+    setFloatingLayer(element);
+  }, []);
 
   const confirmTitleId = useId();
   const keepEditingRef = useRef<HTMLButtonElement>(null);
@@ -133,7 +140,7 @@ export function IntakeModal({
     <AnimatePresence>
       {open ? (
         <motion.div
-          ref={panelRef}
+          ref={setPanelElement}
           className={cn(intakeModalRootClasses, className)}
           role="dialog"
           aria-modal="true"
@@ -173,7 +180,7 @@ export function IntakeModal({
                 hideFooter ? intakeModalCenteredContentClasses : intakeModalContentClasses
               }
             >
-              {children}
+              <FloatingLayerProvider value={floatingLayer}>{children}</FloatingLayerProvider>
             </div>
           </div>
           {confirming ? (

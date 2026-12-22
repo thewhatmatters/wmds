@@ -18,6 +18,7 @@ import {
   type RefObject,
 } from "react";
 import { cn } from "../../../lib/cn";
+import { useFloatingLayer } from "../../../lib/floatingLayer";
 import type { PopoverAlignment, PopoverSide } from "../Popover/popoverStyles";
 import {
   hoverCardBodyClasses,
@@ -78,7 +79,7 @@ export interface HoverCardContentProps {
   sideOffset?: BasePreviewCardPositionerProps["sideOffset"];
   /** Width: `sm` 18rem (default), `md` 22rem, `lg` 28rem — never wider than the viewport less 32px. */
   size?: HoverCardSize;
-  /** Portal target — default `document.body`. */
+  /** Portal target — default the open overlay it sits in (Dialog, Sheet, Panel), else `document.body`. */
   container?: HTMLElement | null;
   className?: HoverCardLayoutClassName;
   children?: ReactNode;
@@ -238,6 +239,7 @@ function HoverCardContent({
   children,
 }: HoverCardContentProps) {
   const { setOpen, contentId, triggerRef, popupRef } = useHoverCardContext("Content");
+  const layer = useFloatingLayer();
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const popup = popupRef.current;
@@ -268,7 +270,7 @@ function HoverCardContent({
   }
 
   return (
-    <BasePreviewCard.Portal container={container ?? undefined}>
+    <BasePreviewCard.Portal container={container ?? layer}>
       <BasePreviewCard.Positioner
         side={side}
         align={align}

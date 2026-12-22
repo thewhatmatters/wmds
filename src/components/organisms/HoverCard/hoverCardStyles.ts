@@ -16,7 +16,7 @@ export const hoverCardCloseDelayMs = 200;
 /** How long a closed hover card keeps the next one warm, ms. */
 export const hoverCardWarmWindowMs = 400;
 
-export const hoverCardPositionerClasses = "z-50";
+export const hoverCardPositionerClasses = "pointer-events-auto z-50";
 
 /** Popover's surface, radius, shadow and motion, with the Popover widths. */
 export const hoverCardPopupClasses = popoverPopupClasses;

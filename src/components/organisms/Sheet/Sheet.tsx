@@ -8,6 +8,7 @@ import {
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "../../../lib/cn";
+import { FloatingLayerProvider } from "../../../lib/floatingLayer";
 import { useOverlayLifecycle } from "../../../lib/dialogOverlay";
 import { motionTransitionProp } from "../../../lib/motion";
 import {
@@ -105,7 +106,13 @@ function SheetPortal({
 
   const reduceMotion = useReducedMotion();
   /** The dialog column — panel and **Sheet.Outside** slot — is the focus trap. */
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  /** Tooltips, popovers and hover cards opened inside portal into the dialog: above the scrim, in the focus trap. */
+  const [floatingLayer, setFloatingLayer] = useState<HTMLElement | null>(null);
+  const setDialogElement = useCallback((element: HTMLDivElement | null) => {
+    dialogRef.current = element;
+    setFloatingLayer(element);
+  }, []);
   const panelRef = useRef<HTMLDivElement>(null);
 
   const close = useCallback(() => {
@@ -158,7 +165,7 @@ function SheetPortal({
           {/* The dialog never moves; the panel inside slides. Its slot after the panel holds **Sheet.Outside**,
               so the pill is in the dialog and its focus trap but outside the panel's clipped, moving box. */}
           <div
-            ref={dialogRef}
+            ref={setDialogElement}
             className={cn(sheetDialogColumnClasses[side], sheetDialogColumnSizeClasses[side][size])}
             id={id}
             role="dialog"
@@ -187,7 +194,7 @@ function SheetPortal({
                 event.stopPropagation();
               }}
             >
-              {children}
+              <FloatingLayerProvider value={floatingLayer}>{children}</FloatingLayerProvider>
             </motion.div>
             {setOutsideSlot != null ? (
               <div ref={setOutsideSlot} data-sheet-outside="" className={sheetOutsideSlotClasses[side]} />
