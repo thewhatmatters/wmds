@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.8 · Pattern — filled initials
+// @thewhatmatters/wmds@0.9.9 · Pattern — filled initials
 // Storybook: Components/Avatar → Pattern — filled initials (?path=/story/components-avatar--filled-initials)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

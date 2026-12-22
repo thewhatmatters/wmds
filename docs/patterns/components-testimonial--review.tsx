@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.8 · Pattern — review card
+// @thewhatmatters/wmds@0.9.9 · Pattern — review card
 // Storybook: Components/Testimonial → Pattern — review card (?path=/story/components-testimonial--review)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
