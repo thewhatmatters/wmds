@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 import { Calendar, Check, CircleCheck, Tag, X } from "lucide-react";
 import { withStoryCopySource } from "../../../lib/storyCopySource";
+import { lockedViewportStory } from "../../../lib/viewports";
 import { Button } from "../Button/Button";
 import { Badge, badgeVariants, type BadgeVariant } from "./Badge";
 
@@ -12,7 +13,7 @@ const meta = {
   argTypes: {
     variant: { control: "select", options: [...badgeVariants] },
     size: { control: "select", options: ["sm", "md"] },
-    emphasis: { control: "select", options: ["solid", "muted", "outline"] },
+    emphasis: { control: "select", options: ["solid", "muted", "outline", "surface"] },
     mono: { control: "boolean" },
     render: { control: false },
     count: { control: "number" },
@@ -42,6 +43,7 @@ const meta = {
 | **Status pill** | \`status\` (\`active\` \\| \`idle\` \\| \`success\` \\| \`failed\` \\| \`warning\`) + label. \`dot\` pulses on \`active\`. \`icon\` for cadence and freshness |
 | **Muted label** | \`emphasis="muted"\` + \`variant\` + label |
 | **Outline tag** | \`emphasis="outline"\` + \`mono\` — hairline, transparent fill, mono caps (authors, categories) |
+| **Over a photo** | \`emphasis="surface"\` — surface fill, ink text, a 3:1 edge; a rank on a thumbnail, in light and dark |
 | **Tag link** | \`render={<a href />}\` — a tag that navigates (a category to the filtered list) |
 | **Count** | \`count\` + \`variant\` |
 | **With icon** | \`icon\` (Lucide) + \`variant\` + label |
@@ -321,6 +323,152 @@ export function PostTags({ author, categories }: { author: string; categories: P
   ),
 };
 
+interface RankedPost {
+  id: string;
+  title: string;
+  image: string;
+}
+
+/** Live mirror of the Show code below. */
+function FeaturedRanks({ posts }: { posts: RankedPost[] }) {
+  return (
+    <ol className="grid grid-cols-3 gap-3">
+      {posts.map((post, index) => (
+        <li key={post.id} className="relative">
+          <img src={post.image} alt={post.title} className="aspect-square w-full rounded-[var(--radius-card-body)] object-cover" />
+          <Badge size="xs" emphasis="surface" mono className="absolute start-2 top-2">
+            {`#${index + 1}`}
+          </Badge>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+const rankedPosts: RankedPost[] = [
+  { id: "studio", title: "Studio shelf in morning light", image: "/sample/media-light.svg" },
+  { id: "patio", title: "Patio lunch", image: "/sample/media-patio.svg" },
+  { id: "room", title: "Dining room at night", image: "/sample/media-room.svg" },
+];
+
+export const OverAPhoto: Story = {
+  name: "Pattern — rank over a photo",
+  render: () => (
+    <div className="w-full max-w-md">
+      <FeaturedRanks posts={rankedPosts} />
+    </div>
+  ),
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "`emphasis=\"surface\"` is the surface fill with ink text and a 3:1 `border-control` edge, so the pill holds on any photo: the fill carries the text (4.5:1 or more), the edge keeps its shape on a light photo, in light and dark. `size=\"xs\"` `mono` is the rank on a featured post's thumbnail; place it with `className` (layout only).",
+        },
+      },
+    },
+    `
+import { Badge } from "@thewhatmatters/wmds";
+
+export interface RankedPost {
+  id: string;
+  title: string;
+  image: string;
+}
+
+export function FeaturedRanks({ posts }: { posts: RankedPost[] }) {
+  return (
+    <ol className="grid grid-cols-3 gap-3">
+      {posts.map((post, index) => (
+        <li key={post.id} className="relative">
+          <img src={post.image} alt={post.title} className="aspect-square w-full rounded-[var(--radius-card-body)] object-cover" />
+          <Badge size="xs" emphasis="surface" mono className="absolute start-2 top-2">
+            {\`#\${index + 1}\`}
+          </Badge>
+        </li>
+      ))}
+    </ol>
+  );
+}
+`,
+  ),
+};
+
+const phoneViewport = lockedViewportStory("mobile");
+
+/** The lightest a photo gets: the edge has to hold 3:1 on it. */
+const lightestPhoto = [255, 255, 255];
+
+export const OverAPhotoPhone: Story = {
+  name: "Reference — surface over photos at 390, light and dark",
+  globals: phoneViewport.globals,
+  parameters: {
+    ...phoneViewport.parameters,
+    docs: {
+      ...phoneViewport.parameters.docs,
+      description: {
+        story:
+          "`emphasis=\"surface\"` over a white photo, a mid photo and a dark one, light and dark, with each size and variant over the white photo.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex w-full flex-col gap-6">
+      {(["light", "dark"] as const).map((scheme) => (
+        <section
+          key={scheme}
+          data-testid={scheme}
+          data-theme={scheme === "dark" ? "dark" : undefined}
+          className="flex flex-col gap-4 bg-body p-4 text-fg"
+        >
+          <FeaturedRanks posts={rankedPosts} />
+          <div className="relative overflow-hidden rounded-[var(--radius-card-body)]">
+            <img src="/sample/media-light.svg" alt="" className="absolute inset-0 size-full object-cover" />
+            <div className="relative flex flex-col gap-2 p-3">
+              {(["xs", "sm", "md"] as const).map((size) => (
+                <div key={size} className="flex flex-wrap items-center gap-2">
+                  {badgeVariants.map((variant) => (
+                    <span key={variant} data-testid={`surface-${size}-${variant}`} className="inline-flex">
+                      <Badge size={size} variant={variant} emphasis="surface">
+                        {variant === "neutral" ? "#1" : variant}
+                      </Badge>
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    for (const scheme of ["light", "dark"]) {
+      const panel = canvasElement.querySelector<HTMLElement>(`[data-testid="${scheme}"]`)!;
+      const badges = [
+        ...panel.querySelectorAll<HTMLElement>("li [data-emphasis='surface']"),
+        ...panel.querySelectorAll<HTMLElement>("[data-testid^='surface-'] > *"),
+      ];
+      await expect(badges.length).toBe(3 + 3 * badgeVariants.length);
+      for (const badge of badges) {
+        const style = getComputedStyle(badge);
+        const fill = rgbOf(style.backgroundColor);
+        // The fill is opaque, so the photo never shows through the text.
+        await expect(style.backgroundColor).not.toMatch(/rgba\(.*,\s*0(\.\d+)?\)$/);
+        // Ink on the fill: AA, 4.5:1.
+        await expect(contrastOf(rgbOf(style.color, `rgb(${fill.join(",")})`), fill)).toBeGreaterThanOrEqual(4.5);
+        // A 1px edge that holds 3:1 on the lightest photo.
+        await expect(style.borderTopWidth).toBe("1px");
+        await expect(contrastOf(rgbOf(style.borderTopColor), lightestPhoto)).toBeGreaterThanOrEqual(3);
+      }
+      // The rank is the 16px xs pill in mono caps.
+      const rank = panel.querySelector<HTMLElement>("li [data-emphasis='surface']")!;
+      await expect(Math.round(rank.getBoundingClientRect().height)).toBe(16);
+      await expect(getComputedStyle(rank).fontFamily).toMatch(/mono/i);
+    }
+  },
+};
+
 export const IconOnly: Story = {
   name: "Pattern — icon only",
   parameters: {
@@ -429,7 +577,7 @@ function paintedBackground(element: Element) {
   return "#ffffff";
 }
 
-const monoSizeEmphases = ["solid", "muted", "outline"] as const;
+const monoSizeEmphases = ["solid", "muted", "outline", "surface"] as const;
 
 function MonoSizeGrid() {
   return (

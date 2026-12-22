@@ -10,7 +10,7 @@ export type BadgeVariant = (typeof badgeVariants)[number];
 /** `xs` is a 16px label pill for a tag inside a control (a tab's "Pro"); `sm` (20px) and `md` (24px) are the label sizes. */
 export type BadgeSize = "xs" | "sm" | "md";
 
-export const badgeEmphases = ["solid", "muted", "outline"] as const;
+export const badgeEmphases = ["solid", "muted", "outline", "surface"] as const;
 
 export type BadgeEmphasis = (typeof badgeEmphases)[number];
 
@@ -87,8 +87,21 @@ export const badgeOutlineClasses: Record<BadgeVariant, string> = {
   destructive: "border border-error bg-transparent text-error",
 };
 
+/**
+ * The surface fill with ink text and a 3:1 `border-control` edge — a pill set over a picture (a rank on a
+ * post's thumbnail). The fill carries the text; the edge keeps its shape on a light photo in light and dark.
+ */
+export const badgeOnSurfaceClasses: Record<BadgeVariant, string> = {
+  neutral: "border border-border-control bg-surface text-fg",
+  info: "border border-border-control bg-surface text-info",
+  success: "border border-border-control bg-surface text-success",
+  warning: "border border-border-control bg-surface text-warning",
+  destructive: "border border-border-control bg-surface text-error",
+};
+
 export function badgeSurfaceClasses(variant: BadgeVariant, emphasis: BadgeEmphasis): string {
   if (emphasis === "outline") return badgeOutlineClasses[variant];
+  if (emphasis === "surface") return badgeOnSurfaceClasses[variant];
   return emphasis === "muted" ? badgeMutedClasses[variant] : badgeSolidClasses[variant];
 }
 
@@ -114,6 +127,7 @@ export const badgeInteractiveClasses = cn(
   motionTransition("fast"),
 );
 
+/** Outline and surface badges: the hairline darkens on hover. */
 export const badgeInteractiveOutlineClasses = "hover:border-fg";
 
 /** Label sizing — text-only and icon patterns share the same padding shell. */

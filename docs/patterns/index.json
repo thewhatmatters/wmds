@@ -51,6 +51,14 @@
       "source": "src/components/atoms/Badge/Badge.stories.tsx"
     },
     {
+      "id": "components-badge--over-a-photo",
+      "title": "Components/Badge",
+      "name": "Pattern — rank over a photo",
+      "file": "patterns/components-badge--over-a-photo.tsx",
+      "storybook": "?path=/story/components-badge--over-a-photo",
+      "source": "src/components/atoms/Badge/Badge.stories.tsx"
+    },
+    {
       "id": "components-badge--status-pill",
       "title": "Components/Badge",
       "name": "Pattern — status pill",
