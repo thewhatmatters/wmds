@@ -50,9 +50,15 @@ export interface AvatarProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, "
   /**
    * With no photo and no initials (an empty name, or one with no letters or digits such as "🍕🍔"): `icon` (default)
    * the person glyph; `empty` the circle alone, same size and ground as the initials mark — a brand with no name yet.
-   * The empty circle is decorative (`aria-hidden`) when `name` is blank, else an image named by `name`.
+   * The empty circle is decorative (`aria-hidden`) when `name` is blank or `decorative` is set, else an image named by `name`.
    */
   fallback?: AvatarFallback;
+  /**
+   * The mark is hidden from screen readers (a photo gets `alt=""`; initials, the glyph and the empty circle get
+   * `aria-hidden`) — for a row whose visible text already says the name, so it is read once. `presence` keeps its label.
+   * Default `false`: the mark is named by `name`.
+   */
+  decorative?: boolean;
   presence?: AvatarPresence;
   className?: AvatarLayoutClassName;
 }
@@ -63,6 +69,7 @@ export function Avatar({
   size = "md",
   appearance = "ring",
   fallback = "icon",
+  decorative = false,
   presence,
   className,
   onError,
@@ -73,6 +80,8 @@ export function Avatar({
   const showImage = src != null && src.length > 0 && !imageFailed;
   const showInitials = !showImage && initials.length > 0;
   const filled = appearance === "filled";
+  const markName = (label: string) =>
+    decorative ? { "aria-hidden": true as const } : { role: "img" as const, "aria-label": label };
 
   return (
     <span
@@ -84,7 +93,7 @@ export function Avatar({
         <img
           {...imgProps}
           src={src}
-          alt={name}
+          alt={decorative ? "" : name}
           className={avatarImageClasses}
           onError={(event) => {
             setImageFailed(true);
@@ -92,7 +101,7 @@ export function Avatar({
           }}
         />
       ) : showInitials ? (
-        <span className={filled ? avatarFallbackFilledShellClasses : avatarFallbackShellClasses} role="img" aria-label={name}>
+        <span className={filled ? avatarFallbackFilledShellClasses : avatarFallbackShellClasses} {...markName(name)}>
           <span className={filled ? avatarFilledInitialsClasses[size] : avatarInitialsClasses[size]} aria-hidden>
             {initials}
           </span>
@@ -101,10 +110,10 @@ export function Avatar({
         <span
           className={filled ? avatarFallbackFilledShellClasses : avatarFallbackShellClasses}
           data-fallback="empty"
-          {...(name.trim().length > 0 ? { role: "img", "aria-label": name } : { "aria-hidden": true })}
+          {...(name.trim().length > 0 ? markName(name) : { "aria-hidden": true })}
         />
       ) : (
-        <span className={filled ? avatarFallbackFilledShellClasses : avatarFallbackShellClasses} role="img" aria-label={name}>
+        <span className={filled ? avatarFallbackFilledShellClasses : avatarFallbackShellClasses} {...markName(name)}>
           <User strokeWidth={2} className={avatarIconClasses[size]} aria-hidden />
         </span>
       )}

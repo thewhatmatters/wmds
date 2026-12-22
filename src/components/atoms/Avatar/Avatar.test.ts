@@ -126,3 +126,38 @@ describe("Avatar fallback empty", () => {
     expect(view.querySelector("[role='img']")!.textContent).toBe("PC");
   });
 });
+
+describe("Avatar decorative", () => {
+  it("names the mark by default", () => {
+    const el = render(createElement(Avatar, { name: "Noor Haddad" }));
+    expect(el.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Noor Haddad");
+  });
+
+  it("hides initials, the glyph and the empty circle from screen readers", () => {
+    for (const props of [
+      { name: "Noor Haddad" },
+      { name: "🍕🍔" },
+      { name: "🍕🍔", fallback: "empty" as const },
+      { name: "Noor Haddad", appearance: "filled" as const },
+    ]) {
+      const el = render(createElement(Avatar, { ...props, decorative: true }));
+      expect(el.querySelector("[role='img']")).toBeNull();
+      expect(el.querySelector("[aria-label]")).toBeNull();
+      expect(el.firstElementChild?.firstElementChild?.getAttribute("aria-hidden")).toBe("true");
+      act(() => root?.unmount());
+      container?.remove();
+    }
+  });
+
+  it("gives a photo an empty alt", () => {
+    const el = render(createElement(Avatar, { name: "Noor Haddad", src: "/noor.jpg", decorative: true }));
+    expect(el.querySelector("img")?.getAttribute("alt")).toBe("");
+  });
+
+  it("keeps the presence label", () => {
+    const el = render(
+      createElement(Avatar, { name: "Noor Haddad", decorative: true, presence: { tone: "success", label: "Online" } }),
+    );
+    expect(el.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Online");
+  });
+});

@@ -9,7 +9,7 @@ export function BrandList({ brands }: { brands: { id: string; name: string; src?
     <ul className="flex flex-col gap-3">
       {brands.map((brand) => (
         <li key={brand.id} className="flex items-center gap-3">
-          <Avatar name={brand.name} src={brand.src} size="smd" appearance="filled" fallback="empty" />
+          <Avatar name={brand.name} src={brand.src} size="smd" appearance="filled" fallback="empty" decorative />
           <span>{brand.name || "Unnamed brand"}</span>
         </li>
       ))}

@@ -166,7 +166,7 @@ export const FilledInitials: Story = {
       docs: {
         description: {
           story:
-            "`appearance=\"filled\"` draws initials on the fill token (`bg-neutral`) with no ring, 12px semibold in the muted ink — a quiet mark in a list. `size=\"smd\"` is 32px, between `sm` (24px) and `md` (36px). Initials come from letters and digits only, by grapheme (\"🍕 Pizza Co\" → PC). `fallback=\"empty\"` shows the circle alone when there are none — a brand with no name yet, or a name of emoji — never a person glyph; with a blank name it is decorative. A photo looks the same in either appearance.",
+            "`appearance=\"filled\"` draws initials on the fill token (`bg-neutral`) with no ring, 12px semibold in the muted ink — a quiet mark in a list. `size=\"smd\"` is 32px, between `sm` (24px) and `md` (36px). Initials come from letters and digits only, by grapheme (\"🍕 Pizza Co\" → PC). `fallback=\"empty\"` shows the circle alone when there are none — a brand with no name yet, or a name of emoji — never a person glyph; with a blank name it is decorative. The name is written beside each mark, so `decorative` hides the mark from screen readers (a photo gets `alt=\"\"`) and the name is read once. A photo looks the same in either appearance.",
         },
       },
     },
@@ -178,7 +178,7 @@ export function BrandList({ brands }: { brands: { id: string; name: string; src?
     <ul className="flex flex-col gap-3">
       {brands.map((brand) => (
         <li key={brand.id} className="flex items-center gap-3">
-          <Avatar name={brand.name} src={brand.src} size="smd" appearance="filled" fallback="empty" />
+          <Avatar name={brand.name} src={brand.src} size="smd" appearance="filled" fallback="empty" decorative />
           <span>{brand.name || "Unnamed brand"}</span>
         </li>
       ))}
@@ -191,12 +191,16 @@ export function BrandList({ brands }: { brands: { id: string; name: string; src?
     <ul className="type-body flex flex-col gap-3 text-fg">
       {filledBrands.map((name) => (
         <li key={name || "unnamed"} className="flex items-center gap-3">
-          <Avatar name={name} size="smd" appearance="filled" fallback="empty" />
+          <Avatar name={name} size="smd" appearance="filled" fallback="empty" decorative />
           <span>{name || "Unnamed brand"}</span>
         </li>
       ))}
     </ul>
   ),
+  play: async ({ canvasElement }) => {
+    // The name beside the mark is the only thing read.
+    await expect(canvasElement.querySelectorAll('[role="img"], [aria-label]')).toHaveLength(0);
+  },
 };
 
 function rgbOf(css: string, over: number[]) {
