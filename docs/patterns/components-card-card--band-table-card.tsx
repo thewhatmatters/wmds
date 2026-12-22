@@ -21,8 +21,7 @@ export function TopPostsCard({ posts, total }: { posts: RankedPost[]; total: num
     <Card variant="band">
       <Card.Header
         title="Posts that did the work"
-        info="The posts with the most reach in this range."
-        aside={`${total} posts · ranked by reach`}
+        info={`The ${total} posts with the most reach in this range, ranked by reach.`}
       />
       <Card.Inset padding="none">
         <Table aria-label="Posts that did the work" inset className="scroll-fade-x [--scroll-fade-size:min(12%,40px,calc(31.25vw-80px))]">

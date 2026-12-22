@@ -247,7 +247,7 @@ const longTitle =
 const longPostsTitle =
   "Posts that did the most work for the brand this month, ranked by accounts reached";
 const longPostsMeta =
-  "Instagram, TikTok and LinkedIn · November 22 to December 21, 2026";
+  "Monday, November 22, 2026 to Monday, December 21, 2026";
 
 function LongCards() {
   return (
@@ -605,14 +605,15 @@ export const DarkRoles: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
-    const [, table] = parts(canvasElement);
+    const [chart, table] = parts(canvasElement);
     const band = hex(getComputedStyle(table.card).backgroundColor);
     const inset = hex(getComputedStyle(table.inset).backgroundColor);
     await expect(band).toBe("#1b1b1b");
     await expect(inset).toBe("#262626");
     const title = hex(getComputedStyle(table.title).color);
+    // The band's caption text: the chart card's range (the table card's band holds the title only).
     const aside = hex(
-      getComputedStyle(table.card.querySelector("[data-card-band-aside]")!)
+      getComputedStyle(chart.card.querySelector("[data-card-band-meta]")!)
         .color,
     );
     const cell = hex(

@@ -178,6 +178,8 @@ Card (bg-surface shell, gap-3)
 - **Don't** put fill or surface styling on \`Card.Body\` itself — only the 2px gutter belongs on the slot.
 - **Don't** use \`rounded-lg\` (8px) on inset body wells — use \`cardLayoutBodyOccupantWellClasses\` so corners track the shell.
 - **Don't** re-theme the slot with \`className\` — put layout tweaks on the root only.
+- **Do** give a \`band\` card's header the title only: the range in \`meta\` and a legend in \`aside\` are data, and controls go in \`end\`. A sentence that describes the card goes in \`info\` (the tooltip on the (i) at the title's end).
+- **Don't** put a subtitle or description in a band — not in \`meta\`, not as an \`aside\` text line. Cards with one and cards without one then have uneven bands, most of all side by side in a **Card.Group**.
         `.trim(),
       },
     },
@@ -1783,8 +1785,7 @@ export function TopPostsCard({ posts, total }: { posts: RankedPost[]; total: num
     <Card variant="band">
       <Card.Header
         title="Posts that did the work"
-        info="The posts with the most reach in this range."
-        aside={\`\${total} posts · ranked by reach\`}
+        info={\`The \${total} posts with the most reach in this range, ranked by reach.\`}
       />
       <Card.Inset padding="none">
         <Table aria-label="Posts that did the work" inset className="scroll-fade-x [--scroll-fade-size:min(12%,40px,calc(31.25vw-80px))]">
@@ -1876,7 +1877,7 @@ export const BandTableCard: Story = {
       docs: {
         description: {
           story:
-            'A table in a band card: **Card.Header** `title`, `info` and an `aside` text line; **Card.Inset** `padding="none"` holds a **Table** `inset` (first and last columns 20px from the panel\'s edges) with a grey **TableHeader** `tone="muted"` row. The header cells set the column widths from `md` (the post title takes the rest). Below `md` the title is capped at about 55% of a full-width panel (`55vw` less the cell and page room) and wraps to three lines at most; the Posted and Reach cell sides scale from 12px at 384px wide to 8px at 320 and the fade from 40px to 20px, so on a phone down to 320 Posted and Reach show in full beside it; the rest scrolls sideways under a `scroll-fade-x` fade at the panel\'s edge, gone at the end of the scroll.',
+            'A table in a band card: **Card.Header** `title` and `info` (the description, "ranked by reach", is in the tooltip, never a line in the band); **Card.Inset** `padding="none"` holds a **Table** `inset` (first and last columns 20px from the panel\'s edges) with a grey **TableHeader** `tone="muted"` row. The header cells set the column widths from `md` (the post title takes the rest). Below `md` the title is capped at about 55% of a full-width panel (`55vw` less the cell and page room) and wraps to three lines at most; the Posted and Reach cell sides scale from 12px at 384px wide to 8px at 320 and the fade from 40px to 20px, so on a phone down to 320 Posted and Reach show in full beside it; the rest scrolls sideways under a `scroll-fade-x` fade at the panel\'s edge, gone at the end of the scroll.',
         },
       },
     },
@@ -1900,7 +1901,7 @@ export const BandRow: Story = {
       docs: {
         description: {
           story:
-            "**Card.Group** lays band cards out in a grid (`columns`, default one on phones, two from `md`, three from `lg`) and puts each card's band and panel on two shared row tracks (CSS subgrid). In a row, every band takes the tallest band's height, so the bands' tops and bottoms line up and the panels start on one line; every panel takes the tallest panel's height. A stacked phone column keeps each band at its own height. No measuring and no script: the server render is already aligned. Each band card holds one **Card.Header** and one **Card.Inset**.",
+            "**Card.Group** lays band cards out in a grid (`columns`, default one on phones, two from `md`, three from `lg`) and puts each card's band and panel on two shared row tracks (CSS subgrid). In a row, every band takes the tallest band's height, so the bands' tops and bottoms line up and the panels start on one line; every panel takes the tallest panel's height. A stacked phone column keeps each band at its own height. No measuring and no script: the server render is already aligned. Each band card holds one **Card.Header** and one **Card.Inset**. A band holds the title, the range and the info button only: a card's description goes in `info`, never as a subtitle line, or the cards with one stand taller than the cards without.",
         },
       },
     },
@@ -1938,14 +1939,14 @@ export const BandAnatomy: Story = {
               title="Inset padding md"
               info="The panel's padding for a chart."
               meta="Range"
-              aside="Supplemental"
+              aside="Legend"
             />
             <Card.Inset>
               <p className="type-body text-muted">Chart</p>
             </Card.Inset>
           </Card>
           <Card variant="band">
-            <Card.Header title="Inset padding none" aside="12 rows" />
+            <Card.Header title="Inset padding none" info="The panel with no padding, for a table." />
             <Card.Inset padding="none">
               <Table aria-label={`Rows, ${theme}`} inset>
                 <TableHeader tone="muted">
@@ -2009,7 +2010,7 @@ export const BandLongTitle: Story = {
         posts={rankedPosts}
         total={12}
         title="Posts that did the most work for the brand this month, ranked by accounts reached"
-        meta="Instagram, TikTok and LinkedIn · November 22 to December 21, 2026"
+        meta="Monday, November 22, 2026 to Monday, December 21, 2026"
       />
     </div>
   ),

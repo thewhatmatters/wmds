@@ -198,9 +198,8 @@ export function TopPostsCard({
     <Card variant="band">
       <Card.Header
         title={title}
-        info="The posts with the most reach in this range."
+        info={`The ${total} posts with the most reach in this range, ranked by reach.`}
         meta={meta}
-        aside={`${total} posts · ranked by reach`}
       />
       <Card.Inset padding="none">
         <Table
