@@ -6,6 +6,7 @@ import { DialogPortal } from "./DialogPortal";
 import { DialogProvider, useDialogLabelIds } from "./DialogContext";
 import {
   alertDialogFooterPhoneClasses,
+  alertDialogCloseClasses,
   alertDialogTitleClasses,
   dialogPanelSheetOnMobileClasses,
   dialogPanelSizeClasses,
@@ -19,7 +20,7 @@ import {
   overlayPanelDialogFooterClasses,
   overlayPanelMaxHeightClasses,
 } from "./dialogStyles";
-import { OverlayPanelHeader } from "./OverlayPanelHeader";
+import { OverlayPanelCloseButton, OverlayPanelHeader } from "./OverlayPanelHeader";
 
 export const alertDialogConfirmRoles = ["primary", "destructive"] as const;
 
@@ -69,6 +70,14 @@ export interface AlertDialogProps {
    * (36px) only for a dense desktop-only tool where the dialog is never reached by touch.
    */
   buttonSize?: AlertDialogButtonSize;
+  /**
+   * A close **IconButton** at the header's end, as on **Dialog** (44px, ghost, Lucide X) — the same as Cancel:
+   * `onCancel`, then closes; off while Cancel is. Default `false`. Cancel keeps the first focus; the close is
+   * first in the panel's tab order (Shift+Tab from Cancel).
+   */
+  showClose?: boolean;
+  /** The close button's accessible name — default "Close". */
+  closeLabel?: string;
   className?: AlertDialogLayoutClassName;
 }
 
@@ -94,6 +103,8 @@ export function AlertDialog({
   dismissOnEscape = true,
   placement = "center",
   buttonSize = "md",
+  showClose = false,
+  closeLabel = "Close",
   className,
 }: AlertDialogProps) {
   const { titleId, descriptionId } = useDialogLabelIds("alert-dialog");
@@ -146,6 +157,17 @@ export function AlertDialog({
             title={title}
             titleClassName={alertDialogTitleClasses}
             showClose={false}
+            headerEnd={
+              showClose ? (
+                <OverlayPanelCloseButton
+                  size="md"
+                  label={closeLabel}
+                  disabled={cancelDisabled || confirmStatus === "loading"}
+                  onClose={handleCancel}
+                  className={alertDialogCloseClasses}
+                />
+              ) : undefined
+            }
             className={dialogHeaderInsetTopClasses}
           />
 

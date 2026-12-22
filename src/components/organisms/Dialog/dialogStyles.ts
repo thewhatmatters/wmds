@@ -109,6 +109,12 @@ export const dialogBodyMutedClasses = cn(dialogBodyCopyClasses, "text-muted");
 /** AlertDialog title — the Dialog title's size: `type-heading-3` (17px, semibold). */
 export const alertDialogTitleClasses = "type-heading-3 text-fg";
 
+/**
+ * AlertDialog `showClose`: the 44px close on the title's line without growing it (10px over and under a 24px line),
+ * its glyph 26px from the panel's end edge as on **Dialog**.
+ */
+export const alertDialogCloseClasses = "-my-2.5 -me-3";
+
 /** AlertDialog footer below 640px: Cancel and confirm share the row equally. */
 export const alertDialogFooterPhoneClasses = "max-sm:*:flex-1";
 
