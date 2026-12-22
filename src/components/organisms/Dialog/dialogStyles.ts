@@ -169,6 +169,25 @@ export const overlayPanelHairlineClasses = "m-0 w-full shrink-0 border-0 border-
 
 export const overlayPanelHeaderHairlineClasses = cn(overlayPanelHairlineClasses, "border-b");
 
+/**
+ * `headerRule="scrolled"` — the header's hairline keeps its 1px, so nothing moves when it shows: transparent at
+ * rest, `border-emphasized` (a step stronger than the rows' own lines) while content is scrolled under the header.
+ */
+const overlayPanelHeaderScrollRuleClasses = "m-0 w-full shrink-0 border-0 border-b p-0";
+
+export const overlayPanelHeaderScrollRuledClasses = cn(overlayPanelHeaderScrollRuleClasses, "border-border-emphasized");
+
+export const overlayPanelHeaderScrollUnruledClasses = cn(overlayPanelHeaderScrollRuleClasses, "border-transparent");
+
+/**
+ * `headerRule="scrolled"` over a scrolling body — the content's own first line sits 12px under the header's text, or
+ * under the close button's 44px tap area (4px past its 36px circle) when that ends lower: 11px here plus the
+ * hairline's 1px. The negative margin takes back the stack's `gap-3`, so content meets the hairline as it scrolls.
+ */
+export const overlayPanelHeaderScrollInnerClasses = "pb-[11px]";
+export const overlayPanelHeaderScrollInnerWithControlsClasses = "min-h-[calc(2.5rem+11px)]";
+export const overlayPanelHeaderScrollShellClasses = "-mb-3";
+
 export const overlayPanelFooterHairlineClasses = cn(overlayPanelHairlineClasses, "border-t");
 
 /** @deprecated Prefer {@link overlayPanelHeaderHairlineClasses} below padded **Card.Header**. */

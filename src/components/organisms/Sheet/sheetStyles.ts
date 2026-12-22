@@ -18,6 +18,9 @@ export const sheetSides = ["bottom", "end", "start"] as const;
 
 export type SheetSide = (typeof sheetSides)[number];
 
+/** When the line under the header shows. */
+export type SheetHeaderRule = "always" | "scrolled";
+
 export const sheetSizes = ["sm", "md", "lg"] as const;
 
 export type SheetSize = (typeof sheetSizes)[number];

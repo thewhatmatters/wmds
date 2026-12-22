@@ -1004,6 +1004,7 @@ export {
   type SheetLayoutClassName,
   type SheetOutsideProps,
   type SheetProps,
+  type SheetHeaderRule,
   type SheetSide,
   type SheetSize,
 } from "./components/organisms/Sheet/Sheet";
