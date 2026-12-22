@@ -10,7 +10,7 @@ bump: patch
 - Every toast stops its time while the pointer is on it or focus is inside, and starts the full time again after.
 - `toast.focus(id)` moves focus to the toast's action. Focus goes back when the toast closes: to `returnFocus()`, or where it was. The same after a mouse press in Safari.
 - New toast options: `announcement` (what screen readers hear in place of the words), `returnFocus`, `onClose`, and `tone: "loading"` (a spinner).
-- A toast that loses its place while focus is in it gives focus back the same way, or takes it again when it shows. A long word in a card wraps instead of running over the buttons.
+- A toast that loses its place while focus is in it gives focus back the same way, or takes it again when it shows. A long word in a card wraps instead of running over the buttons, and with very large text the buttons go under the words.
 - Escape in a toast closes that toast only. A press on a toast no longer closes an open **Popover**.
 - New pattern: **Components/Toast → Pattern — editing bar**. New type: `ToastShape`.
 

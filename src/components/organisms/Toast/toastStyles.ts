@@ -70,12 +70,14 @@ export const toastModalLayerClasses = "z-[110]";
 /** A card at an edge of the window fills the 24rem viewport. */
 export const toastCornerCardClasses = "w-full";
 
+/** With very large text the buttons go under the words, as in the pill. */
 export const toastItemContentRowClasses =
-  "flex min-w-0 items-start gap-3";
+  "flex min-w-0 flex-wrap items-start gap-3";
 
 export const toastStatusClasses = "mt-0.5 shrink-0";
 
-export const toastContentClasses = "min-w-0 flex-1 break-words";
+/** At least about 8 letters a line. On the row's basis of 0, so the buttons wrap only when that does not fit. */
+export const toastContentClasses = "min-w-[8ch] flex-1 break-words";
 
 export const toastTitleClasses = `${typographyClass("ui-label")} text-fg`;
 
@@ -83,7 +85,7 @@ export const toastDescriptionClasses =
   `${typographyClass("caption")} mt-0.5 text-muted`;
 
 export const toastActionsClasses =
-  "flex shrink-0 items-center gap-1 self-center";
+  "ms-auto flex shrink-0 items-center gap-1 self-center";
 
 /**
  * The pill: 48px (36px buttons with 6px around them, the edge included), a corner no theme changes, and round

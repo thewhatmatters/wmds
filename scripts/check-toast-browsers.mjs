@@ -135,6 +135,27 @@ async function checks(engine, type, width) {
     };
   });
   check("320 at 200% text: whole words, all inside the pill", large.inside && large.lines <= 2 && large.side >= 16, JSON.stringify(large));
+  // The card too: with Undo and the close beside them, its words keep at least 8 letters a line.
+  for (const narrow of [320, 390]) {
+    await page.setViewportSize({ width: narrow, height: 844 });
+    for (const title of ["Pitch link copied", "Donaudampfschifffahrtsgesellschaft copied"]) {
+      await page.evaluate(inPage.add, { id: "t", shape: "card", title, description: "Send it to the brand.", duration: null, action: "Undo" });
+      await page.waitForTimeout(400);
+      const card = await page.evaluate(() => {
+        const item = document.querySelector("section[data-place] li:not([data-leaving])");
+        const box = item.getBoundingClientRect();
+        return {
+          height: box.height,
+          top: box.top,
+          inside: [...item.querySelectorAll("button, p")].every((node) => {
+            const inner = node.getBoundingClientRect();
+            return inner.left >= box.left - 0.5 && inner.right <= box.right + 0.5 && node.scrollWidth <= node.clientWidth + 1;
+          }),
+        };
+      });
+      check(`${narrow} at 200% text: a card keeps its words and buttons inside, on screen`, card.inside && card.height < 420 && card.top >= 0, JSON.stringify(card));
+    }
+  }
   await page.evaluate(() => document.documentElement.style.removeProperty("font-size"));
   await page.setViewportSize({ width, height: 844 });
 
