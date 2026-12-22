@@ -43,7 +43,7 @@ const meta = {
 | **Status pill** | \`status\` (\`active\` \\| \`idle\` \\| \`success\` \\| \`failed\` \\| \`warning\`) + label. \`dot\` pulses on \`active\`. \`icon\` for cadence and freshness |
 | **Muted label** | \`emphasis="muted"\` + \`variant\` + label |
 | **Outline tag** | \`emphasis="outline"\` + \`mono\` — hairline, transparent fill, mono caps (authors, categories) |
-| **Over a photo** | \`emphasis="surface"\` — surface fill, ink text, a 3:1 edge; a rank on a thumbnail, in light and dark |
+| **Over a photo** | \`emphasis="surface"\` — surface fill and ink text, no edge; a rank on a thumbnail, in light and dark |
 | **Tag link** | \`render={<a href />}\` — a tag that navigates (a category to the filtered list) |
 | **Count** | \`count\` + \`variant\` |
 | **With icon** | \`icon\` (Lucide) + \`variant\` + label |
@@ -363,7 +363,7 @@ export const OverAPhoto: Story = {
       docs: {
         description: {
           story:
-            "`emphasis=\"surface\"` is the surface fill with ink text and a 3:1 `border-control` edge, so the pill holds on any photo: the fill carries the text (4.5:1 or more), the edge keeps its shape on a light photo, in light and dark. `size=\"xs\"` `mono` is the rank on a featured post's thumbnail; place it with `className` (layout only).",
+            "`emphasis=\"surface\"` is the surface fill with ink text and no edge, so the pill holds on any photo: the fill carries the text at 4.5:1 or more in light and dark, and with no border it does not read as a button. `size=\"xs\"` `mono` is the rank on a featured post's thumbnail; place it with `className` (layout only).",
         },
       },
     },
@@ -395,9 +395,6 @@ export function FeaturedRanks({ posts }: { posts: RankedPost[] }) {
 };
 
 const phoneViewport = lockedViewportStory("mobile");
-
-/** The lightest a photo gets: the edge has to hold 3:1 on it. */
-const lightestPhoto = [255, 255, 255];
 
 export const OverAPhotoPhone: Story = {
   name: "Reference — surface over photos at 390, light and dark",
@@ -457,9 +454,8 @@ export const OverAPhotoPhone: Story = {
         await expect(style.backgroundColor).not.toMatch(/rgba\(.*,\s*0(\.\d+)?\)$/);
         // Ink on the fill: AA, 4.5:1.
         await expect(contrastOf(rgbOf(style.color, `rgb(${fill.join(",")})`), fill)).toBeGreaterThanOrEqual(4.5);
-        // A 1px edge that holds 3:1 on the lightest photo.
-        await expect(style.borderTopWidth).toBe("1px");
-        await expect(contrastOf(rgbOf(style.borderTopColor), lightestPhoto)).toBeGreaterThanOrEqual(3);
+        // No edge: the text carries the meaning, and a border would read as a button.
+        await expect(style.borderTopWidth).toBe("0px");
       }
       // The rank is the 16px xs pill in mono caps.
       const rank = panel.querySelector<HTMLElement>("li [data-emphasis='surface']")!;

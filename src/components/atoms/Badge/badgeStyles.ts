@@ -88,15 +88,15 @@ export const badgeOutlineClasses: Record<BadgeVariant, string> = {
 };
 
 /**
- * The surface fill with ink text and a 3:1 `border-control` edge — a pill set over a picture (a rank on a
- * post's thumbnail). The fill carries the text; the edge keeps its shape on a light photo in light and dark.
+ * The surface fill with ink text and no edge — a pill set over a picture (a rank on a post's thumbnail). The
+ * text carries the meaning at 4.5:1 on the fill, so the pill needs no border (an edge would read as a button).
  */
 export const badgeOnSurfaceClasses: Record<BadgeVariant, string> = {
-  neutral: "border border-border-control bg-surface text-fg",
-  info: "border border-border-control bg-surface text-info",
-  success: "border border-border-control bg-surface text-success",
-  warning: "border border-border-control bg-surface text-warning",
-  destructive: "border border-border-control bg-surface text-error",
+  neutral: "bg-surface text-fg",
+  info: "bg-surface text-info",
+  success: "bg-surface text-success",
+  warning: "bg-surface text-warning",
+  destructive: "bg-surface text-error",
 };
 
 export function badgeSurfaceClasses(variant: BadgeVariant, emphasis: BadgeEmphasis): string {
@@ -127,7 +127,6 @@ export const badgeInteractiveClasses = cn(
   motionTransition("fast"),
 );
 
-/** Outline and surface badges: the hairline darkens on hover. */
 export const badgeInteractiveOutlineClasses = "hover:border-fg";
 
 /** Label sizing — text-only and icon patterns share the same padding shell. */

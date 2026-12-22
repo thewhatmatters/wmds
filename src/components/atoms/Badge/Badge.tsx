@@ -60,8 +60,8 @@ export interface BadgeProps {
   size?: BadgeSize;
   /**
    * `solid` (default), `muted` soft fills for trailing status copy, `outline` — a hairline and a
-   * transparent fill, for author and category tags — or `surface`: the surface fill, ink text and a
-   * 3:1 edge, for a pill over a photo (a rank on a thumbnail) in light and dark.
+   * transparent fill, for author and category tags — or `surface`: the surface fill and ink text with
+   * no edge, for a pill over a photo (a rank on a thumbnail) in light and dark.
    */
   emphasis?: BadgeEmphasis;
   /** Mono uppercase label with 0.12em tracking. `sm` and `md` are 12px (as **Button** `mono`); `xs` is 10px in its 16px pill. Label patterns only. */
@@ -228,7 +228,7 @@ export function Badge({
         !isStatus && isIconLabel && badgeIconGapClasses[size],
         mono && badgeMonoClasses[size],
         render != null && badgeInteractiveClasses,
-        render != null && (emphasis === "outline" || emphasis === "surface") && badgeInteractiveOutlineClasses,
+        render != null && emphasis === "outline" && badgeInteractiveOutlineClasses,
         className,
       )}
       data-variant={variant}
