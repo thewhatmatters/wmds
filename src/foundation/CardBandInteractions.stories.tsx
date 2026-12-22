@@ -147,7 +147,7 @@ const fadeEndOn = (region: HTMLElement) => {
   return value !== "" && value !== "0px" && !value.includes("(0*");
 };
 
-/** 390: the post title takes about 55% of the panel and wraps to two lines, so Posted and Reach show unscrolled. */
+/** 390: the post title takes about 55% of the panel and wraps (three lines at most, shown in full), so Posted and Reach show unscrolled. */
 async function expectTitleColumnAndFade(
   table: ReturnType<typeof parts>[number],
   region: HTMLElement,
@@ -160,10 +160,10 @@ async function expectTitleColumnAndFade(
   await expect(box(reach).right).toBeLessThanOrEqual(box(region).right + 0.5);
   const title = table.card.querySelector<HTMLElement>("tbody td span")!;
   const lineHeight = parseFloat(getComputedStyle(title).lineHeight);
-  await expect(Math.round(box(title).height / lineHeight)).toBeLessThanOrEqual(
-    2,
-  );
+  // The title wraps (three lines at most) and shows in full.
+  await expect(Math.round(box(title).height / lineHeight)).toBeLessThanOrEqual(3);
   await expect(box(title).height).toBeGreaterThan(lineHeight * 1.5);
+  await expect(title.scrollHeight).toBeLessThanOrEqual(title.clientHeight + 1);
   // A soft fade on the panel's end edge while more is off to the right; none at the end of the scroll. A CSS mask:
   // nothing in the DOM, nothing to focus or announce.
   await expect(getComputedStyle(region).maskImage).toContain("linear-gradient");
@@ -171,6 +171,39 @@ async function expectTitleColumnAndFade(
   region.scrollLeft = region.scrollWidth;
   await waitFor(() => expect(fadeEndOn(region)).toBe(false));
   region.scrollLeft = 0;
+  await waitFor(() => expect(fadeEndOn(region)).toBe(true));
+}
+
+/**
+ * 320: every post title shows in full on three lines at most (no ellipsis), and Post, Posted and Reach end before the
+ * 20px fade at the panel's edge, so no figure or label sits under it at the start of the scroll.
+ */
+async function expectColumnsFitAt320(
+  table: ReturnType<typeof parts>[number],
+  region: HTMLElement,
+) {
+  for (const title of table.card.querySelectorAll<HTMLElement>(
+    "tbody td span",
+  )) {
+    const lineHeight = parseFloat(getComputedStyle(title).lineHeight);
+    await expect(title.scrollHeight).toBeLessThanOrEqual(
+      title.clientHeight + 1,
+    );
+    await expect(
+      Math.round(box(title).height / lineHeight),
+    ).toBeLessThanOrEqual(3);
+  }
+  const fadeStart = box(region).right - 20;
+  const rows = [...table.card.querySelectorAll<HTMLTableRowElement>("tr")];
+  for (const row of rows) {
+    const [post, posted, reach] = [...row.cells];
+    for (const cell of [post, posted, reach]) {
+      const style = getComputedStyle(cell);
+      const textRight = box(cell).right - parseFloat(style.paddingRight);
+      await expect(textRight).toBeLessThanOrEqual(fadeStart + 0.5);
+      await expect(cell.scrollWidth).toBeLessThanOrEqual(cell.clientWidth);
+    }
+  }
   await waitFor(() => expect(fadeEndOn(region)).toBe(true));
 }
 
@@ -189,7 +222,8 @@ export const PhoneRowsAt320: Story = {
   parameters: { viewport: { options: viewports } },
   render: () => <Cards />,
   play: async ({ canvasElement }) => {
-    await expectPhoneRows(canvasElement, 320);
+    const { table, region } = await expectPhoneRows(canvasElement, 320);
+    await expectColumnsFitAt320(table, region);
   },
 };
 
