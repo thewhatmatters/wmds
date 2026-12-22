@@ -1275,6 +1275,14 @@
       "source": "src/components/molecules/Select/Select.stories.tsx"
     },
     {
+      "id": "components-select--rates-row",
+      "title": "Components/Select",
+      "name": "Pattern — menu above a footer, lined up with fields",
+      "file": "patterns/components-select--rates-row.tsx",
+      "storybook": "?path=/story/components-select--rates-row",
+      "source": "src/components/molecules/Select/Select.stories.tsx"
+    },
+    {
       "id": "components-select--soft-bottom-bar",
       "title": "Components/Select",
       "name": "Pattern — soft theme picker in a bottom bar",

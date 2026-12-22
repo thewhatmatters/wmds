@@ -5,6 +5,7 @@ import { Button } from "../../atoms/Button/Button";
 import { withStoryCopySource } from "../../../lib/storyCopySource";
 import { lockedViewportStory } from "../../../lib/viewports";
 import { ButtonIcon } from "../../atoms/Button/ButtonIcon";
+import { Input } from "../../atoms/Input/Input";
 import { Card } from "../Card/Card";
 import { Dropdown } from "../Dropdown/Dropdown";
 import { Select, selectSizes, type SelectOption } from "./Select";
@@ -522,5 +523,111 @@ export const MenuOverWhiteCard: Story = {
         <MenuOverCardPanel label="Theme, dark" />
       </section>
     </div>
+  ),
+};
+
+const ratesRowCode = `
+"use client";
+
+import { Button, Input, Select, type SelectOption } from "@thewhatmatters/wmds";
+
+const billingOptions: SelectOption[] = [
+  { value: "post", label: "Per post" },
+  { value: "week", label: "Per week" },
+  { value: "month", label: "Per month" },
+  { value: "campaign", label: "Per campaign" },
+  { value: "year", label: "Per year" },
+];
+
+/** 100px at 320, 112px at 390, 136px from 530: the whole field, the same for every control in the row. */
+const rateWidth = "clamp(6.25rem, 17.15vw + 2.82rem, 8.5rem)";
+
+export interface RatesRowProps {
+  billing: string;
+  onBillingChange: (billing: string) => void;
+  onSave: () => void;
+}
+
+export function RatesRow({ billing, onBillingChange, onSave }: RatesRowProps) {
+  return (
+    <form
+      className="flex flex-col gap-6"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSave();
+      }}
+    >
+      <div className="flex flex-wrap items-end gap-3">
+        <Input label="Reel" prefix="$" prefixLabel="dollars" fieldWidth={rateWidth} defaultValue="450" inputMode="decimal" />
+        <Input label="Retainer" prefix="$" suffix="/mo" suffixLabel="per month" fieldWidth={rateWidth} defaultValue="900" inputMode="decimal" />
+        <Select
+          label="Billing"
+          side="top"
+          fieldWidth={rateWidth}
+          options={billingOptions}
+          value={billing}
+          onValueChange={onBillingChange}
+        />
+      </div>
+      <div className="flex justify-end">
+        <Button type="submit">Save</Button>
+      </div>
+    </form>
+  );
+}
+`;
+
+const billingOptions: SelectOption[] = [
+  { value: "post", label: "Per post" },
+  { value: "week", label: "Per week" },
+  { value: "month", label: "Per month" },
+  { value: "campaign", label: "Per campaign" },
+  { value: "year", label: "Per year" },
+];
+
+const rateWidth = "clamp(6.25rem, 17.15vw + 2.82rem, 8.5rem)";
+
+export const RatesRow: Story = {
+  name: "Pattern — menu above a footer, lined up with fields",
+  render: function RatesRowRender() {
+    const [billing, setBilling] = useState("month");
+    return (
+      <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-end px-4 py-6">
+        <form
+          className="flex flex-col gap-6"
+          onSubmit={(event) => {
+            event.preventDefault();
+          }}
+        >
+          <div className="flex flex-wrap items-end gap-3">
+            <Input label="Reel" prefix="$" prefixLabel="dollars" fieldWidth={rateWidth} defaultValue="450" inputMode="decimal" />
+            <Input label="Retainer" prefix="$" suffix="/mo" suffixLabel="per month" fieldWidth={rateWidth} defaultValue="900" inputMode="decimal" />
+            <Select
+              label="Billing"
+              side="top"
+              fieldWidth={rateWidth}
+              options={billingOptions}
+              value={billing}
+              onValueChange={setBilling}
+            />
+          </div>
+          <div className="flex justify-end">
+            <Button type="submit">Save</Button>
+          </div>
+        </form>
+      </div>
+    );
+  },
+  parameters: withStoryCopySource(
+    {
+      wmdsLayout: "fullscreen",
+      docs: {
+        description: {
+          story:
+            "`side=\"top\"` opens the list above the trigger, so a select in the last row of a form or dialog doesn't cover the Save under it; with no room above it flips below. `fieldWidth` is the trigger's whole width as a CSS length, the same as **Input** `fieldWidth`, so a select lines up with the fields beside it (100 / 112 / 136px here). A `native` select opens the browser's own picker and ignores `side`.",
+        },
+      },
+    },
+    ratesRowCode,
   ),
 };

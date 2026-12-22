@@ -2582,6 +2582,22 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-select--rates-row",
+      "type": "registry:block",
+      "title": "Select — menu above a footer, lined up with fields",
+      "description": "Show code for Storybook Components/Select → Pattern — menu above a footer, lined up with fields.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-select--rates-row.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-select--soft-bottom-bar",
       "type": "registry:block",
       "title": "Select — soft theme picker in a bottom bar",

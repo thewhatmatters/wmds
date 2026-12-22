@@ -3,7 +3,11 @@ import { ChevronDown } from "lucide-react";
 import { Dropdown } from "../Dropdown/Dropdown";
 import { useDropdownMenu } from "../Dropdown/useDropdownMenu";
 import { cn } from "../../../lib/cn";
-import { dropdownMenuPlacement, readDropdownViewport } from "../Dropdown/dropdownMenuPosition";
+import {
+  dropdownMenuPlacement,
+  readDropdownViewport,
+  type DropdownMenuSide,
+} from "../Dropdown/dropdownMenuPosition";
 import { measureSelectMenuStyle } from "./selectMenuPosition";
 import {
   selectDescriptionClasses,
@@ -27,7 +31,7 @@ import {
   selectTriggerStartClasses,
   type SelectSize,
 } from "./selectStyles";
-import { fieldWidthStyle, type FieldWidth } from "../../atoms/Input/fieldWidth";
+import { fieldOuterWidthStyle, fieldWidthStyle, type FieldWidth } from "../../atoms/Input/fieldWidth";
 
 export type { SelectSize } from "./selectStyles";
 export { selectAppearances, selectSizes } from "./selectStyles";
@@ -62,6 +66,18 @@ export interface SelectProps {
    * Trigger width in characters for short fixed answers (a US state `2ch`); default `full` (Form layout L7).
    */
   width?: FieldWidth;
+  /**
+   * The trigger's whole width as a CSS length ("8.5rem"), the padding and caret inside it, so a select
+   * lines up with **Input** `fieldWidth` fields in a row. Wins over `width`; never wider than the container.
+   */
+  fieldWidth?: string;
+  /**
+   * Which side of the trigger the list opens on: `bottom` (default) or `top` — above a field near a
+   * dialog's footer, so the list doesn't cover its buttons. Either flips to the other side when the list
+   * doesn't fit and the other side has more room. The custom listbox only; a `native` select opens the
+   * browser's own picker.
+   */
+  side?: DropdownMenuSide;
   /**
    * The browser's own `<select>` in the WMDS shell (Dropdowns C8): the phone's picker, type-to-jump,
    * autofill, and plain form submit. Default: on when `name` or `autoComplete` is set (a form field),
@@ -134,6 +150,8 @@ export function Select({
   size = "md",
   className,
   width = "full",
+  fieldWidth,
+  side = "bottom",
   native: nativeProp,
   name,
   autoComplete,
@@ -185,7 +203,7 @@ export function Select({
       // Below the trigger, or above it when the list doesn't fit below (a bar fixed to the bottom of a phone).
       return {
         ...measureSelectMenuStyle(shell, options),
-        ...dropdownMenuPlacement(shell.getBoundingClientRect(), readDropdownViewport(), content),
+        ...dropdownMenuPlacement(shell.getBoundingClientRect(), readDropdownViewport(), content, side),
       };
     },
     onChoose: (index) => {
@@ -207,12 +225,13 @@ export function Select({
   const soft = appearance === "soft";
   const shellClasses = soft ? selectShellSoftClasses[size] : selectShellClasses[size];
   const widthChrome = soft ? selectSoftWidthChrome[size] : selectWidthChrome[size];
+  const widthStyle = fieldWidth != null ? fieldOuterWidthStyle(fieldWidth) : fieldWidthStyle(width, widthChrome);
   if (native && options.some((option) => option.start != null || option.end != null)) {
     console.warn("[WMDS Select] Native options show text only: `start` / `end` are dropped. Pass `native={false}` to keep them.");
   }
 
   const nativeControl = (
-    <div style={fieldWidthStyle(width, widthChrome)} className={cn(selectRootClasses, className)}>
+    <div style={widthStyle} className={cn(selectRootClasses, className)}>
       <div className={cn(shellClasses, disabled && selectShellDisabledClasses)}>
         <select
           id={controlId}
@@ -245,7 +264,7 @@ export function Select({
   const control = native ? nativeControl : (
     <div
       {...menu.rootProps}
-      style={fieldWidthStyle(width, widthChrome)}
+      style={widthStyle}
       className={cn(selectRootClasses, className)}
     >
       <div
