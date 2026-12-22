@@ -1187,6 +1187,14 @@
       "source": "src/components/molecules/Select/Select.stories.tsx"
     },
     {
+      "id": "components-select--soft-bottom-bar",
+      "title": "Components/Select",
+      "name": "Pattern — soft theme picker in a bottom bar",
+      "file": "patterns/components-select--soft-bottom-bar.tsx",
+      "storybook": "?path=/story/components-select--soft-bottom-bar",
+      "source": "src/components/molecules/Select/Select.stories.tsx"
+    },
+    {
       "id": "components-sheet--bottom-sheet",
       "title": "Components/Sheet",
       "name": "Pattern — bottom sheet",

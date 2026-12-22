@@ -170,3 +170,104 @@ export const TriggerIcon: Story = {
     expect(icon()).toBeNull();
   },
 };
+
+/** Any CSS colour to [r, g, b], composited over `over`, through a canvas pixel. */
+function rgbOf(css: string, over = "#ffffff"): number[] {
+  const context = document.createElement("canvas").getContext("2d")!;
+  context.fillStyle = over;
+  context.fillRect(0, 0, 1, 1);
+  context.fillStyle = css;
+  context.fillRect(0, 0, 1, 1);
+  return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+}
+
+function contrastOf(a: number[], b: number[]) {
+  const luminance = (color: number[]) => {
+    const [r, g, bl] = color.map((value) => {
+      const c = value / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * bl!;
+  };
+  const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (high! + 0.05) / (low! + 0.05);
+}
+
+/** The colour of the first box-shadow layer that paints: a spread above 0 and an alpha above 0. */
+function shadowColor(shadow: string) {
+  const layers = [...shadow.matchAll(/((?:rgba?|oklch|oklab|color)\([^)]*\))\s+[-\d.]+px\s+[-\d.]+px\s+[-\d.]+px\s+([-\d.]+)px/g)];
+  const painted = layers.find(([, color, spread]) => Number(spread) > 0 && !/,\s*0\)$|\/\s*0\)$/.test(color!));
+  return painted?.[1] ?? "transparent";
+}
+
+function SoftAndOutline() {
+  return (
+    <div className="flex flex-col gap-6 p-6">
+      {(["light", "dark"] as const).map((scheme) => (
+        <section key={scheme} data-theme={scheme} data-testid={scheme} className="flex flex-col gap-4 bg-body p-4 text-fg">
+          <Select aria-label={`Outline ${scheme}`} options={themes} defaultValue="pitchkit" />
+          <div className="rounded-[var(--radius-surface)] bg-surface p-2" data-testid={`${scheme}-bar`}>
+            <Select appearance="soft" aria-label={`Soft ${scheme}`} options={themes} defaultValue="pitchkit" />
+          </div>
+          <div className="flex flex-col gap-2 rounded-[var(--radius-surface)] bg-surface p-4" data-testid={`${scheme}-card`}>
+            <p>Paid usage, perpetual</p>
+            <p>Paid usage, 12 months</p>
+            <p>Whitelisting, 30 days</p>
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+export const SoftTrigger: Story = {
+  name: "appearance soft: a filled pill, no border or chevron, still a 44px listbox trigger with a 3:1 focus ring",
+  render: () => <SoftAndOutline />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const scheme of ["light", "dark"] as const) {
+      const soft = canvas.getByRole("combobox", { name: `Soft ${scheme}` });
+      const outline = canvas.getByRole("combobox", { name: `Outline ${scheme}` });
+      const softShell = soft.parentElement!;
+      const outlineShell = outline.parentElement!;
+      // Defaults unchanged: the outline pill keeps its border and chevron.
+      await expect(getComputedStyle(outlineShell).borderTopWidth).toBe("1px");
+      await expect(outline.querySelectorAll("svg")).toHaveLength(2);
+      // Soft: no border, no shadow, the muted fill; the leading icon, no chevron.
+      const shell = getComputedStyle(softShell);
+      await expect(shell.borderTopWidth).toBe("0px");
+      await expect(shell.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+      await expect(soft.querySelectorAll("svg")).toHaveLength(1);
+      await expect(soft.querySelector('[data-slot="select-trigger-start"] svg')).not.toBeNull();
+      await expect(Math.round(softShell.getBoundingClientRect().height)).toBe(44);
+      // It still announces a list.
+      await expect(soft).toHaveAttribute("aria-haspopup", "listbox");
+      await expect(soft).toHaveAttribute("aria-expanded", "false");
+      // Keyboard focus draws the inset ring: 3:1 on the fill and on the bar around it.
+      soft.focus();
+      const bar = rgbOf(getComputedStyle(canvas.getByTestId(`${scheme}-bar`)).backgroundColor);
+      const fill = rgbOf(getComputedStyle(softShell).backgroundColor, `rgb(${bar.join(",")})`);
+      // The ring fades in on the fast tier: wait for it to settle.
+      await waitFor(
+        () => {
+          const ring = shadowColor(getComputedStyle(softShell).boxShadow);
+          expect(contrastOf(rgbOf(ring, `rgb(${fill.join(",")})`), fill)).toBeGreaterThanOrEqual(3);
+          expect(contrastOf(rgbOf(ring, `rgb(${bar.join(",")})`), bar)).toBeGreaterThanOrEqual(3);
+        },
+        { timeout: 2000 },
+      );
+      // Open: aria-expanded follows, and the menu's edge holds 3:1 on the white card and on its own fill.
+      await userEvent.click(soft);
+      await waitFor(() => expect(soft).toHaveAttribute("aria-expanded", "true"));
+      const menu = await within(document.body).findByRole("listbox");
+      const card = rgbOf(getComputedStyle(canvas.getByTestId(`${scheme}-card`)).backgroundColor);
+      const panel = rgbOf(getComputedStyle(menu).backgroundColor, `rgb(${card.join(",")})`);
+      const edge = rgbOf(getComputedStyle(menu).borderTopColor, `rgb(${panel.join(",")})`);
+      await expect(getComputedStyle(menu).borderTopWidth).toBe("1px");
+      await expect(contrastOf(edge, card)).toBeGreaterThanOrEqual(3);
+      await expect(contrastOf(edge, panel)).toBeGreaterThanOrEqual(3);
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(soft).toHaveAttribute("aria-expanded", "false"));
+    }
+  },
+};

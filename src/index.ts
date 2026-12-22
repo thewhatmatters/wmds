@@ -606,7 +606,9 @@ export {
 } from "./components/molecules/Combobox/Combobox";
 export {
   Select,
+  selectAppearances,
   selectSizes,
+  type SelectAppearance,
   type SelectLayoutClassName,
   type SelectOption,
   type SelectProps,

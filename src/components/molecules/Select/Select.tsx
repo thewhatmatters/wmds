@@ -14,6 +14,9 @@ import {
   selectNativeClasses,
   selectRootClasses,
   selectShellClasses,
+  selectShellSoftClasses,
+  selectNativeSoftClasses,
+  type SelectAppearance,
   selectShellDisabledClasses,
   selectTriggerCaretOpenClasses,
   selectTriggerCaretRotateClasses,
@@ -27,7 +30,8 @@ import {
 import { fieldWidthStyle, type FieldWidth } from "../../atoms/Input/fieldWidth";
 
 export type { SelectSize } from "./selectStyles";
-export { selectSizes } from "./selectStyles";
+export { selectAppearances, selectSizes } from "./selectStyles";
+export type { SelectAppearance } from "./selectStyles";
 
 /** Layout-only — width, margin in toolbars and Card headers. */
 export type SelectLayoutClassName = string;
@@ -71,6 +75,12 @@ export interface SelectProps {
   autoComplete?: string;
   /** Required in a form: sets `required` on the native select, `aria-required` on the listbox trigger. */
   required?: boolean;
+  /**
+   * `outline` (default) — the Input pill. `soft` — a filled pill on the muted surface with no border and no
+   * chevron (a theme picker in a phone's bottom bar). It is still a listbox trigger (`aria-haspopup`,
+   * `aria-expanded`), 44px tall at `md`, with the inset focus ring.
+   */
+  appearance?: SelectAppearance;
   /** Extra ids that describe the trigger (Field passes its description here); joined with `description`. */
   "aria-describedby"?: string;
 }
@@ -91,6 +101,13 @@ const selectWidthChrome: Record<SelectSize, string> = {
   sm: "2.75rem + 2px",
   md: "3rem + 2px",
   lg: "3.5rem + 2px",
+};
+
+/** `soft`: side padding only — no chevron, no border. */
+const selectSoftWidthChrome: Record<SelectSize, string> = {
+  sm: "1.25rem",
+  md: "1.5rem",
+  lg: "1.875rem",
 };
 
 function findOption(options: SelectOption[], value: string | undefined): SelectOption | undefined {
@@ -124,6 +141,7 @@ export function Select({
   id: idProp,
   "aria-label": ariaLabel,
   "aria-describedby": ariaDescribedBy,
+  appearance = "outline",
 }: SelectProps) {
   const generatedId = useId();
   const controlId = idProp ?? generatedId;
@@ -186,13 +204,16 @@ export function Select({
   }, [menuOpen, menuMeasured, options.length]);
 
   const native = nativeProp ?? (name != null || autoComplete != null);
+  const soft = appearance === "soft";
+  const shellClasses = soft ? selectShellSoftClasses[size] : selectShellClasses[size];
+  const widthChrome = soft ? selectSoftWidthChrome[size] : selectWidthChrome[size];
   if (native && options.some((option) => option.start != null || option.end != null)) {
     console.warn("[WMDS Select] Native options show text only: `start` / `end` are dropped. Pass `native={false}` to keep them.");
   }
 
   const nativeControl = (
-    <div style={fieldWidthStyle(width, selectWidthChrome[size])} className={cn(selectRootClasses, className)}>
-      <div className={cn(selectShellClasses[size], disabled && selectShellDisabledClasses)}>
+    <div style={fieldWidthStyle(width, widthChrome)} className={cn(selectRootClasses, className)}>
+      <div className={cn(shellClasses, disabled && selectShellDisabledClasses)}>
         <select
           id={controlId}
           name={name}
@@ -203,7 +224,7 @@ export function Select({
           aria-describedby={describedBy}
           value={value ?? ""}
           onChange={(event) => commitValue(event.target.value)}
-          className={cn(selectNativeClasses[size], (value == null || value === "") && selectTriggerPlaceholderClasses)}
+          className={cn(soft ? selectNativeSoftClasses[size] : selectNativeClasses[size], (value == null || value === "") && selectTriggerPlaceholderClasses)}
         >
           <option value="">{placeholder}</option>
           {options.map((option) => (
@@ -212,9 +233,11 @@ export function Select({
             </option>
           ))}
         </select>
-        <span className={cn(selectTriggerCaretSlotClasses[size], selectNativeCaretClasses[size])} aria-hidden>
-          <ChevronDown strokeWidth={2} />
-        </span>
+        {soft ? null : (
+          <span className={cn(selectTriggerCaretSlotClasses[size], selectNativeCaretClasses[size])} aria-hidden>
+            <ChevronDown strokeWidth={2} />
+          </span>
+        )}
       </div>
     </div>
   );
@@ -222,12 +245,12 @@ export function Select({
   const control = native ? nativeControl : (
     <div
       {...menu.rootProps}
-      style={fieldWidthStyle(width, selectWidthChrome[size])}
+      style={fieldWidthStyle(width, widthChrome)}
       className={cn(selectRootClasses, className)}
     >
       <div
         ref={shellRef}
-        className={cn(selectShellClasses[size], disabled && selectShellDisabledClasses)}
+        className={cn(shellClasses, disabled && selectShellDisabledClasses)}
         data-open={menu.open ? "true" : "false"}
       >
         <button
@@ -261,16 +284,18 @@ export function Select({
           >
             {selectedLabel ?? placeholder}
           </span>
-          <span className={selectTriggerCaretSlotClasses[size]} aria-hidden>
-            <span
-              className={cn(
-                selectTriggerCaretRotateClasses,
-                menu.open && selectTriggerCaretOpenClasses,
-              )}
-            >
-              <ChevronDown strokeWidth={2} />
+          {soft ? null : (
+            <span className={selectTriggerCaretSlotClasses[size]} aria-hidden>
+              <span
+                className={cn(
+                  selectTriggerCaretRotateClasses,
+                  menu.open && selectTriggerCaretOpenClasses,
+                )}
+              >
+                <ChevronDown strokeWidth={2} />
+              </span>
             </span>
-          </span>
+          )}
         </button>
       </div>
       {menu.open && menu.menuStyle != null ? (

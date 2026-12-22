@@ -5,6 +5,7 @@ import { Button } from "../../atoms/Button/Button";
 import { withStoryCopySource } from "../../../lib/storyCopySource";
 import { lockedViewportStory } from "../../../lib/viewports";
 import { ButtonIcon } from "../../atoms/Button/ButtonIcon";
+import { Card } from "../Card/Card";
 import { Dropdown } from "../Dropdown/Dropdown";
 import { Select, selectSizes, type SelectOption } from "./Select";
 import { usStateOptions } from "./usStateOptions";
@@ -375,5 +376,157 @@ export const BottomBar: Story = {
       },
     },
     bottomBarCode,
+  ),
+};
+
+const softBottomBarCode = `
+"use client";
+
+import { FileText, Feather, LayoutGrid, Moon, Sun } from "lucide-react";
+import { Button, Card, Select, type SelectOption } from "@thewhatmatters/wmds";
+
+const kitThemes: SelectOption[] = [
+  { value: "pitchkit", label: "PitchKit", start: <LayoutGrid strokeWidth={2} /> },
+  { value: "soft", label: "Soft", start: <Sun strokeWidth={2} /> },
+  { value: "paper", label: "Paper", start: <Feather strokeWidth={2} /> },
+  { value: "studio", label: "Studio", start: <Moon strokeWidth={2} /> },
+  { value: "report", label: "Report", start: <FileText strokeWidth={2} /> },
+];
+
+export interface KitThemeBarProps {
+  theme: string;
+  onThemeChange: (theme: string) => void;
+  onShare: () => void;
+}
+
+export function KitThemeBar({ theme, onThemeChange, onShare }: KitThemeBarProps) {
+  return (
+    <Card
+      variant="surface"
+      padding="bare"
+      className="fixed inset-x-4 bottom-6 z-40 mx-auto max-w-md flex-row items-center gap-2 p-2"
+    >
+      <Select
+        appearance="soft"
+        aria-label="Kit theme"
+        className="min-w-0 flex-1"
+        options={kitThemes}
+        value={theme}
+        onValueChange={onThemeChange}
+      />
+      <Button onClick={onShare}>Share</Button>
+    </Card>
+  );
+}
+`;
+
+export const SoftBottomBar: Story = {
+  name: "Pattern — soft theme picker in a bottom bar",
+  globals: phoneStory.globals,
+  render: function SoftBottomBarRender() {
+    const [theme, setTheme] = useState("pitchkit");
+
+    return (
+      <Card
+        variant="surface"
+        padding="bare"
+        className="fixed inset-x-4 bottom-6 z-40 mx-auto max-w-md flex-row items-center gap-2 p-2"
+      >
+        <Select
+          appearance="soft"
+          aria-label="Kit theme"
+          className="min-w-0 flex-1"
+          options={kitThemes}
+          value={theme}
+          onValueChange={setTheme}
+        />
+        <Button onClick={() => undefined}>Share</Button>
+      </Card>
+    );
+  },
+  parameters: withStoryCopySource(
+    {
+      ...phoneStory.parameters,
+      wmdsLayout: "fullscreen",
+      docs: {
+        ...phoneStory.parameters.docs,
+        description: {
+          story:
+            "`appearance=\"soft\"`: the trigger is a filled pill on the muted surface — no border, no shadow, no chevron — with the chosen theme's icon before its name, in a bar on the surface. It is still a listbox trigger (`aria-haspopup`, `aria-expanded`), 44px tall, and keyboard focus draws the inset focus ring. The list opens above it, as in **Pattern — theme picker in a bottom bar**.",
+        },
+      },
+    },
+    softBottomBarCode,
+  ),
+};
+
+function AppearancePanel() {
+  return (
+    <div className="flex flex-col gap-4">
+      <Select aria-label="Theme, outline" options={kitThemes} defaultValue="pitchkit" />
+      <Card variant="surface" padding="bare" className="p-2">
+        <Select appearance="soft" aria-label="Theme, soft" options={kitThemes} defaultValue="pitchkit" />
+      </Card>
+    </div>
+  );
+}
+
+export const SoftBesideOutline: Story = {
+  name: "Reference — soft beside outline",
+  parameters: {
+    wmdsLayout: "padded",
+    docs: {
+      description: {
+        story:
+          "`appearance` `outline` (default: control border, raised shadow, chevron) above `soft` (muted fill, no border, no chevron), light and dark. Both are 44px at `md`.",
+      },
+    },
+  },
+  render: () => (
+    <div className="grid w-full max-w-3xl grid-cols-1 gap-6 md:grid-cols-2">
+      <section className="rounded-[var(--radius-card-shell)] bg-body p-6" data-testid="light">
+        <AppearancePanel />
+      </section>
+      <section data-theme="dark" className="rounded-[var(--radius-card-shell)] bg-body p-6 text-fg" data-testid="dark">
+        <AppearancePanel />
+      </section>
+    </div>
+  ),
+};
+
+function MenuOverCardPanel({ label }: { label: string }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <Select appearance="soft" aria-label={label} options={kitThemes} defaultValue="pitchkit" />
+      <Card variant="outlined" padding="md" className="gap-3">
+        <p className="type-label">Rates</p>
+        <p className="type-body">Paid usage, perpetual</p>
+        <p className="type-body">Paid usage, 12 months</p>
+        <p className="type-body">Whitelisting, 30 days</p>
+      </Card>
+    </div>
+  );
+}
+
+export const MenuOverWhiteCard: Story = {
+  name: "Reference — menu over a white card",
+  parameters: {
+    wmdsLayout: "padded",
+    docs: {
+      description: {
+        story:
+          "An open menu over a white card, light and dark: the panel's edge is the control border (3:1 on the surface) under the soft shadow, so card text such as \"Paid usage, perpetual\" never runs into it.",
+      },
+    },
+  },
+  render: () => (
+    <div className="grid w-full max-w-3xl grid-cols-1 gap-6 md:grid-cols-2">
+      <section className="rounded-[var(--radius-card-shell)] bg-body p-6" data-testid="light">
+        <MenuOverCardPanel label="Theme, light" />
+      </section>
+      <section data-theme="dark" className="rounded-[var(--radius-card-shell)] bg-body p-6 text-fg" data-testid="dark">
+        <MenuOverCardPanel label="Theme, dark" />
+      </section>
+    </div>
   ),
 };
