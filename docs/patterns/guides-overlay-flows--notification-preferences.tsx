@@ -75,25 +75,15 @@ export function NotificationPreferencesPage() {
       </Card>
 
       <Dialog open={channelsOpen} onOpenChange={setChannelsOpen}>
-        <Dialog.Content
-          title="Alert channels"
-          description="Residents receive notices on every channel you enable."
-          footer={
-            <div className={dialogFooterActionsClasses}>
-              <Button size="sm" role="secondary" onClick={() => setChannelsOpen(false)}>
-                Cancel
-              </Button>
-              <Button size="sm" role="primary" onClick={() => setChannelsOpen(false)}>
-                Save
-              </Button>
-            </div>
-          }
-        >
-          <CheckboxGroup label="Channels" values={channels} onValuesChange={setChannels}>
-            <CheckboxGroup.Item value="email" label="Email" />
-            <CheckboxGroup.Item value="push" label="Push notifications" />
-            <CheckboxGroup.Item value="sms" label="SMS" />
-          </CheckboxGroup>
+        <Dialog.Content title="Alert channels" description="Residents receive notices on every channel you enable.">
+          <Dialog.Body>
+            <CheckboxGroup label="Channels" values={channels} onValuesChange={setChannels}>
+              <CheckboxGroup.Item value="email" label="Email" />
+              <CheckboxGroup.Item value="push" label="Push notifications" />
+              <CheckboxGroup.Item value="sms" label="SMS" />
+            </CheckboxGroup>
+          </Dialog.Body>
+          <Dialog.Footer cancel primary={{ label: "Save", onClick: () => setChannelsOpen(false) }} />
         </Dialog.Content>
       </Dialog>
 

@@ -88,7 +88,7 @@ export const MovesBetweenResources: Story = {
     await userEvent.keyboard("{ArrowLeft}");
     expect(body().getByRole("dialog", { name: "Grid notes" })).toBeInTheDocument();
 
-    await userEvent.click(within(dialog).getByRole("button", { name: "Close dialog" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
     await waitFor(() => {
       expect(body().queryByRole("dialog")).toBeNull();
     });

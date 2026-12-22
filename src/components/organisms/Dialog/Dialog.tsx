@@ -1,251 +1,229 @@
 import {
+  Children,
+  createContext,
+  isValidElement,
   useCallback,
+  useContext,
+  useEffect,
+  useId,
   useRef,
   useState,
-  type MouseEvent,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "motion/react";
-import {
-  Card,
-} from "../../molecules/Card/Card";
+import { Button } from "../../atoms/Button/Button";
+import { OverlayPanelCloseButton } from "./OverlayPanelHeader";
+import { Tooltip } from "../../atoms/Tooltip/Tooltip";
+import { Card } from "../../molecules/Card/Card";
 import { cn } from "../../../lib/cn";
-import { useOverlayLifecycle } from "../../../lib/dialogOverlay";
-import { motionTransitionProp } from "../../../lib/motion";
 import { useOverflowsY } from "../../../lib/useOverflowsY";
+import { AlertDialog } from "./AlertDialog";
 import { DialogProvider, useDialogContext, useDialogLabelIds } from "./DialogContext";
-import { OverlayPanelCloseButton, OverlayPanelHeader } from "./OverlayPanelHeader";
+import { DialogPortal } from "./DialogPortal";
 import {
-  dialogBackdropClasses,
+  dialogFrameBodyClasses,
+  dialogFrameBodyLastFullOnMobileClasses,
+  dialogFrameBodyStackClasses,
+  dialogFrameDescriptionClasses,
+  dialogFrameFooterActionsClasses,
+  dialogFrameFooterClasses,
+  dialogFrameFooterCardOnMobileClasses,
+  dialogFrameFooterFullOnMobileClasses,
+  dialogFrameFooterRuledClasses,
+  dialogFrameFooterUnruledClasses,
+  dialogFrameFooterStartClasses,
+  dialogFrameHeaderClasses,
+  dialogFrameHeaderFullOnMobileClasses,
+  dialogFrameHeaderSlotClasses,
+  dialogFrameHeaderTextClasses,
+  dialogFrameHeaderTextWithDescriptionClasses,
+  dialogFramePanelClasses,
+  dialogFrameTitleClasses,
+  dialogHeaderLayouts,
   dialogOutsideClasses,
   dialogOutsideInkClasses,
-  dialogOutsideSlotClasses,
-  dialogOverlayRootWithOutsideClasses,
-  dialogOverlayRootSheetOnMobileClasses,
-  dialogOverlayRootClasses,
-  dialogOverlayRootFullClasses,
-  dialogPanelBoxFullClasses,
-  dialogHeaderBarClasses,
-  dialogHeaderBarFullOnMobileClasses,
-  dialogHeaderBarSlotClasses,
-  dialogHeaderBarTitleClasses,
-  type DialogHeaderLayout,
-  dialogPanelBoxFullOnMobileClasses,
   dialogPanelFullOnMobileClasses,
-  dialogOverlayRootFullOnMobileClasses,
-  dialogHeaderInsetTopFullOnMobileClasses,
-  dialogFooterInsetBottomFullOnMobileClasses,
-  dialogBodyLastInsetBottomFullOnMobileClasses,
   dialogPanelSizeClasses,
-  dialogHeaderLayouts,
+  dialogPhoneModes,
   dialogSizes,
-  overlayPanelChromeClasses,
-  overlayPanelDialogBodyScrollClasses,
-  overlayPanelDialogFooterClasses,
   overlayPanelMaxHeightClasses,
-  dialogHeaderInsetTopClasses,
-  dialogPanelInsetXClasses,
-  dialogPanelShellClasses,
-  overlayPanelDialogBodyLastScrollClasses,
+  type DialogHeaderLayout,
+  type DialogPhoneMode,
   type DialogSize,
 } from "./dialogStyles";
 
-export type { DialogHeaderLayout, DialogSize } from "./dialogStyles";
-export { dialogHeaderLayouts, dialogSizes };
+export { DialogPortal, type DialogPortalProps } from "./DialogPortal";
+export type { DialogHeaderLayout, DialogPhoneMode, DialogSize } from "./dialogStyles";
+export { dialogHeaderLayouts, dialogPhoneModes, dialogSizes };
 
 /** Layout-only — max-width lives on `size`; not for surface overrides. */
 export type DialogLayoutClassName = string;
 
+export interface DialogLabels {
+  /** The close's name. Default "Close". */
+  close?: string;
+  /** The question asked before unsaved changes are dropped. Default "Discard changes?". */
+  discardTitle?: string;
+  /** Default "Discard". */
+  discardConfirm?: string;
+  /** Default "Keep editing". */
+  discardCancel?: string;
+}
+
+const defaultLabels: Required<DialogLabels> = {
+  close: "Close",
+  discardTitle: "Discard changes?",
+  discardConfirm: "Discard",
+  discardCancel: "Keep editing",
+};
+
 export interface DialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Close when the scrim is clicked — default `true`. AlertDialog sets `false`. */
+  /** Close when the scrim is clicked — default `true`. Never while `unsaved`. */
   dismissOnBackdrop?: boolean;
   /** Close on Escape — default `true`. */
   dismissOnEscape?: boolean;
+  /**
+   * Something has changed and isn't saved. Escape, the close and Cancel ask "Discard changes?" first
+   * (an **AlertDialog**: Keep editing · Discard), and a press on the scrim does nothing.
+   */
+  unsaved?: boolean;
+  /** Words for the close and the discard question. */
+  labels?: DialogLabels;
   children: ReactNode;
 }
 
 export interface DialogContentProps {
-  /** Title row copy — wired to `aria-labelledby`. */
+  /** The title in the header — one line, truncated; it names the dialog. */
   title?: ReactNode;
-  /** Supporting copy under title — wired to `aria-describedby` when present. */
+  /** A line under the title (caption, muted) — wired to `aria-describedby`. The header grows to fit it. */
   description?: ReactNode;
-  /** Leading header slot — icon, **Badge**, **Status** (**Card.Header** `start`). */
-  headerStart?: ReactNode;
-  /** Actions before the close — **IconButton** `size="sm"`, for example previous and next. */
-  headerEnd?: ReactNode;
-  /** Header dismiss — default `true` for generic dialogs. */
+  /** The close (X) at the header's end — default `true`. Only a gate with no way out sets `false`. */
   showClose?: boolean;
   /**
-   * `stack` (default): the padded title, its description under it, `headerEnd` and close at the top end.
-   * `bar`: a toolbar — 56px below `md`, 64px from `md`, a hairline under it, `headerStart` · title ·
-   * `headerEnd` on one centred line (an edit form: Close **IconButton** · title · Save **Button**, both
-   * `size="md"` for 44px targets). The `description` moves to the top of the body.
-   */
-  headerLayout?: DialogHeaderLayout;
-  /** Footer action cluster — compose **Button** roles. */
-  footer?: ReactNode;
-  /**
-   * `sm` / `md` (default) / `lg` — a centered panel of that width. `xl` — a 65rem (1040px) panel for a
-   * wide picker or editor, and the whole screen below `md` (as `fullOnMobile`). `full` — the window less a
-   * margin (up to 90rem × 60rem), and the whole screen on phones: media viewers and detail views.
+   * `sm` / `md` (default) / `lg` — a centred panel of that width. `xl` — a 65rem (1040px) panel for a
+   * wide picker or editor. `full` — the window less a margin (up to 90rem × 60rem): media viewers and
+   * detail views.
    */
   size?: DialogSize;
   /**
-   * Below `md` the panel fills the window — square corners, the header and footer clear the notch and
-   * the home indicator, the header and footer stay put and only the body scrolls. From `md` it is the
-   * centred panel of its `size`. Default `false`. (`size="xl"` and `size="full"` already fill the screen on phones.)
+   * Below 640px: `full` — the whole window (square corners, header and footer pinned and clear of the notch
+   * and the home indicator, only the body scrolls); `card` — a centred card with a 16px margin. Default
+   * `card` for `sm` / `md` and `full` for `lg` / `xl` / `full`. Set `full` on a short size whose body is
+   * taller than a phone (nothing is measured).
    */
-  fullOnMobile?: boolean;
+  phone?: DialogPhoneMode;
   /** Names the dialog when there is no `title` — the id of a heading inside the body. */
   "aria-labelledby"?: string;
   className?: DialogLayoutClassName;
+  /** **Dialog.Body** then **Dialog.Footer**. Other content is placed in a body for you. */
+  children?: ReactNode;
+  /** @deprecated No actions in the header (wmds#225) — put them in **Dialog.Footer** `start`. Still drawn before the title. */
+  headerStart?: ReactNode;
+  /** @deprecated No actions in the header (wmds#225) — put them in **Dialog.Footer** `start`. Still drawn before the close. */
+  headerEnd?: ReactNode;
+  /** @deprecated The header is one layout now (wmds#225); this has no effect. */
+  headerLayout?: DialogHeaderLayout;
+  /** @deprecated Use **Dialog.Footer** (`primary`, `cancel`). A node passed here is placed in the footer row. */
+  footer?: ReactNode;
+  /** @deprecated Use `phone="full"`. */
+  fullOnMobile?: boolean;
+}
+
+export interface DialogFooterAction {
+  /** What it does — "Save", "Create pitch", "Add brand". Never "OK". */
+  label: ReactNode;
+  onClick?: () => void;
+  /** `submit` with `form` submits a form in the body. Default `button`. */
+  type?: "button" | "submit";
+  form?: string;
+  /** Default `primary`. */
+  role?: "primary" | "destructive";
+  /** `aria-disabled`: stays focusable, ignores presses. Pair it with `disabledReason`. */
+  disabled?: boolean;
+  /** Why it's disabled ("Nothing has changed yet") — a **Tooltip** on hover and focus, and its description. */
+  disabledReason?: ReactNode;
+  /** `loading` while it saves — busy, focus kept, the label reads `loadingLabel`. */
+  status?: "loading";
+  /** Default "Saving…". */
+  loadingLabel?: string;
+}
+
+export interface DialogFooterProps {
+  /** The main action, last in the row. */
+  primary?: DialogFooterAction;
+  /** Cancel before it — `true` or `{ label, onClick }`. It closes, asking first while `unsaved`. */
+  cancel?: boolean | { label?: string; onClick?: () => void };
+  /** Content at the footer's start — a position ("3 of 12"), previous and next. */
+  start?: ReactNode;
+  /** One-off actions in place of `primary` / `cancel` — a single **Button** `size="sm"` such as Done. */
   children?: ReactNode;
 }
 
-export interface DialogPortalProps {
-  role: "dialog" | "alertdialog";
-  "aria-labelledby"?: string;
-  "aria-describedby"?: string;
-  initialFocusSelector?: string;
-  /** Fill the window (the whole screen on phones) — **Dialog.Content** `size="full"`. */
-  fill?: boolean;
-  /** Fill the window below `md` only — **Dialog.Content** `fullOnMobile`. */
-  fillOnMobile?: boolean;
-  /** A bottom sheet below `md` — **AlertDialog** `placement="sheet-on-mobile"`. */
-  sheetOnMobile?: boolean;
-  children: ReactNode;
+export interface DialogBodyProps {
+  children?: ReactNode;
+  /** Layout-only. */
+  className?: DialogLayoutClassName;
 }
 
-/** Portal + scrim + focus trap — shared by **Dialog.Content** and **AlertDialog**. */
-export function DialogPortal({
-  role,
-  "aria-labelledby": ariaLabelledBy,
-  "aria-describedby": ariaDescribedBy,
-  initialFocusSelector,
-  fill = false,
-  fillOnMobile = false,
-  sheetOnMobile = false,
-  children,
-}: DialogPortalProps) {
-  const {
-    open,
-    onOpenChange,
-    dismissOnBackdrop,
-    dismissOnEscape,
-    triggerRef,
-    setOutsideSlot,
-  } = useDialogContext("DialogPortal");
-
-  const panelRef = useRef<HTMLDivElement>(null);
-
-  const close = useCallback(() => {
-    onOpenChange(false);
-  }, [onOpenChange]);
-
-  useOverlayLifecycle(panelRef, {
-    open,
-    onClose: close,
-    closeOnEscape: dismissOnEscape,
-    initialFocus: initialFocusSelector,
-    returnFocusRef: triggerRef,
-  });
-
-  function handleBackdropClick(event: MouseEvent<HTMLDivElement>) {
-    const target = event.target as Node;
-    if (panelRef.current?.contains(target)) {
-      return;
-    }
-    // A press on the scrim must never move focus: it would land on <body>, outside the dialog, and
-    // the next Tab would leave it (AlertDialog keeps the dialog open). On close it would also undo
-    // the focus close() returns to the opener.
-    event.preventDefault();
-    if (dismissOnBackdrop) {
-      close();
-    }
-  }
-
-  if (typeof document === "undefined") {
-    return null;
-  }
-
-  return createPortal(
-    <AnimatePresence>
-      {open ? (
-        <motion.div
-          className={cn(
-            dialogOverlayRootClasses,
-            fill && dialogOverlayRootFullClasses,
-            fillOnMobile && dialogOverlayRootFullOnMobileClasses,
-            setOutsideSlot != null && dialogOverlayRootWithOutsideClasses,
-            sheetOnMobile && dialogOverlayRootSheetOnMobileClasses,
-          )}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={motionTransitionProp("medium")}
-          onMouseDown={handleBackdropClick}
-        >
-          <div className={dialogBackdropClasses} aria-hidden="true" />
-          {/* The dialog element holds the panel and the **Dialog.Outside** slot, so both are in the focus trap. */}
-          {/* Opacity only here: a transform would make this element the box the fixed Outside slot is placed in. */}
-          <motion.div
-            ref={panelRef}
-            className={cn(
-              // The boxes around the panel span the window to centre it; they take no presses, so a
-              // press beside, above or below the panel reaches the scrim (dismissOnBackdrop).
-              "pointer-events-none relative z-[1] flex w-full justify-center",
-              fill && dialogPanelBoxFullClasses,
-              fillOnMobile && dialogPanelBoxFullOnMobileClasses,
-            )}
-            role={role}
-            aria-modal="true"
-            aria-labelledby={ariaLabelledBy}
-            aria-describedby={ariaDescribedBy}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={motionTransitionProp("medium")}
-            onMouseDown={(event) => {
-              event.stopPropagation();
-            }}
-          >
-            <motion.div
-              className={cn(
-                "pointer-events-none flex w-full justify-center *:pointer-events-auto",
-                fill && dialogPanelBoxFullClasses,
-                fillOnMobile && dialogPanelBoxFullOnMobileClasses,
-              )}
-              initial={{ scale: 0.96, y: 8 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.98, y: 4 }}
-              transition={motionTransitionProp("medium")}
-            >
-              {children}
-            </motion.div>
-            {setOutsideSlot != null ? (
-              <div ref={setOutsideSlot} data-dialog-outside="" className={dialogOutsideSlotClasses} />
-            ) : null}
-          </motion.div>
-        </motion.div>
-      ) : null}
-    </AnimatePresence>,
-    document.body,
-  );
+interface DialogFrameState {
+  phoneFull: boolean;
+  hasFooter: boolean;
+  moreBelow: boolean;
+  setMoreBelow: (value: boolean) => void;
 }
+
+const DialogFrameContext = createContext<DialogFrameState | null>(null);
+
+function useDialogFrame(component: string): DialogFrameState {
+  const frame = useContext(DialogFrameContext);
+  if (frame == null) throw new Error(`[WMDS ${component}] must be used within \`Dialog.Content\`.`);
+  return frame;
+}
+
+const warned = new Set<string>();
+
+function warnDeprecated(prop: string, instead: string) {
+  if ((typeof process !== "undefined" && process.env?.NODE_ENV === "production") || warned.has(prop)) return;
+  warned.add(prop);
+  console.warn(`[WMDS Dialog] \`${prop}\` is deprecated (wmds#225): ${instead}`);
+}
+
+/** A tall body: the footer's hairline shows while there is content below the fold. */
+function useMoreBelow(element: HTMLElement | null, overflows: boolean, onChange: (value: boolean) => void) {
+  // Re-checked when overflow flips (a resize, new content) and on every scroll.
+  useEffect(() => {
+    if (element == null) return undefined;
+    const update = () => onChange(element.scrollTop + element.clientHeight < element.scrollHeight - 1);
+    update();
+    element.addEventListener("scroll", update, { passive: true });
+    return () => element.removeEventListener("scroll", update);
+  }, [element, overflows, onChange]);
+}
+
+const DialogLabelsContext = createContext<string>(defaultLabels.close);
 
 function DialogRoot({
   open,
   onOpenChange,
   dismissOnBackdrop = true,
   dismissOnEscape = true,
+  unsaved = false,
+  labels,
   children,
 }: DialogProps) {
   const { titleId, descriptionId } = useDialogLabelIds("dialog");
   const triggerRef = useRef<HTMLElement | null>(null);
   const [outsideSlot, setOutsideSlot] = useState<HTMLElement | null>(null);
+  const [layer, setLayer] = useState<HTMLElement | null>(null);
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  const words = { ...defaultLabels, ...labels };
+
+  const requestClose = useCallback(() => {
+    if (unsaved) setConfirmingDiscard(true);
+    else onOpenChange(false);
+  }, [onOpenChange, unsaved]);
 
   return (
     <DialogProvider
@@ -259,9 +237,25 @@ function DialogRoot({
         triggerRef,
         outsideSlot,
         setOutsideSlot,
+        requestClose,
+        unsaved,
+        layer,
+        setLayer,
       }}
     >
-      {children}
+      <DialogLabelsContext.Provider value={words.close}>{children}</DialogLabelsContext.Provider>
+      <AlertDialog
+        open={open && confirmingDiscard}
+        onOpenChange={setConfirmingDiscard}
+        title={words.discardTitle}
+        cancelLabel={words.discardCancel}
+        confirmLabel={words.discardConfirm}
+        confirmRole="destructive"
+        onConfirm={() => {
+          setConfirmingDiscard(false);
+          onOpenChange(false);
+        }}
+      />
     </DialogProvider>
   );
 }
@@ -293,117 +287,235 @@ function DialogTrigger({
   );
 }
 
+/** First field in the body takes focus on open; else the close. */
+const initialFocusSelector =
+  "[data-dialog-body] :is(input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled]))";
+
 function DialogContent({
   title,
   description,
-  headerStart,
   showClose = true,
-  headerEnd,
-  headerLayout = "stack",
-  footer,
   size = "md",
-  fullOnMobile = false,
+  phone,
   "aria-labelledby": ariaLabelledBy,
   className,
   children,
+  headerStart,
+  headerEnd,
+  headerLayout,
+  footer,
+  fullOnMobile,
 }: DialogContentProps) {
-  /** `size="full"` already fills the screen on phones; `size="xl"` always takes the phone fill. */
-  const fillOnMobile = (fullOnMobile || size === "xl") && size !== "full";
-  const { titleId, descriptionId, onOpenChange } = useDialogContext("Dialog.Content");
+  if (headerStart != null) warnDeprecated("headerStart", "put a position or controls in Dialog.Footer `start`.");
+  if (headerEnd != null) warnDeprecated("headerEnd", "put actions in Dialog.Footer.");
+  if (headerLayout != null) warnDeprecated("headerLayout", "the header is one layout; remove it.");
+  if (footer != null) warnDeprecated("footer", "use <Dialog.Footer primary cancel />.");
+  if (fullOnMobile != null) warnDeprecated("fullOnMobile", 'use phone="full".');
+
+  const phoneMode: DialogPhoneMode =
+    phone ?? (fullOnMobile ? "full" : size === "sm" || size === "md" ? "card" : "full");
+  /** `size="full"` fills the window on its own; the others take the phone fill classes. */
+  const phoneFull = phoneMode === "full";
+  const fillOnMobile = phoneFull && size !== "full";
+  const { titleId, descriptionId } = useDialogContext("Dialog.Content");
   const hasTitle = title != null;
-  const hasDescription = description != null;
-  const bar = headerLayout === "bar";
-  /** The description sits in the body when there is no title to sit under, or when the header is a bar. */
-  const descriptionInBody = hasDescription && (!hasTitle || bar);
-  const hasScrollBody = children != null || descriptionInBody;
-  const hasFooter = footer != null;
-  /** A tall body scrolls; it takes the focus then so a keyboard can scroll it. State, not a ref: the portal mounts on open. */
-  const [bodyElement, setBodyElement] = useState<HTMLDivElement | null>(null);
-  const bodyOverflows = useOverflowsY(bodyElement);
-  /** Flex body slot — pins footer to panel bottom (same rhythm as **AlertDialog**). */
-  const showBodySlot = hasScrollBody || hasFooter;
+  const hasDescription = description != null && hasTitle;
+
+  // Sort the children: Dialog.Body and Dialog.Footer as they are; anything else goes in a body.
+  const items = Children.toArray(children);
+  const footers = items.filter((child) => isValidElement(child) && child.type === DialogFooter);
+  const hasBodyPart = items.some((child) => isValidElement(child) && child.type === DialogBody);
+  const loose = items.filter(
+    (child) => !(isValidElement(child) && (child.type === DialogFooter || child.type === DialogBody)),
+  );
+  const legacyFooter = footer != null ? <DialogFooter>{footer}</DialogFooter> : null;
+  const hasFooter = footers.length > 0 || legacyFooter != null;
+  const descriptionInBody = description != null && !hasTitle;
+
+  const [moreBelow, setMoreBelow] = useState(false);
 
   return (
     <DialogPortal
       role="dialog"
       aria-labelledby={hasTitle ? titleId : ariaLabelledBy}
-      aria-describedby={hasDescription ? descriptionId : undefined}
+      aria-describedby={description != null ? descriptionId : undefined}
+      initialFocusSelector={initialFocusSelector}
       fill={size === "full"}
       fillOnMobile={fillOnMobile}
     >
       <Card
-        padding="none"
-        bodyTerminal={footer == null}
-        headerless={bar ? true : undefined}
+        padding="bare"
+        data-dialog-size={size}
+        data-dialog-phone={phoneMode}
         className={cn(
           dialogPanelSizeClasses[size],
-          overlayPanelChromeClasses,
+          dialogFramePanelClasses,
           size === "full" ? undefined : overlayPanelMaxHeightClasses,
-          dialogPanelShellClasses,
-          dialogPanelInsetXClasses,
           fillOnMobile && dialogPanelFullOnMobileClasses,
           className,
         )}
       >
-        {bar ? (
-          <div className={cn(dialogHeaderBarClasses, fillOnMobile && dialogHeaderBarFullOnMobileClasses)}>
-            {headerStart != null ? <div className={dialogHeaderBarSlotClasses}>{headerStart}</div> : null}
-            {hasTitle ? (
-              <h2 id={titleId} className={dialogHeaderBarTitleClasses}>
-                {title}
-              </h2>
-            ) : (
-              <div className="flex-1" />
-            )}
-            {headerEnd != null || showClose ? (
-              <div className={dialogHeaderBarSlotClasses}>
-                {headerEnd}
-                {showClose ? (
-<OverlayPanelCloseButton label="Close dialog" onClose={() => onOpenChange(false)} />
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-        ) : (
-        <OverlayPanelHeader
-          titleId={titleId}
-          descriptionId={descriptionId}
-          title={title}
-          description={description}
-          headerStart={headerStart}
-          headerEnd={headerEnd}
-          showClose={showClose}
-          closeLabel="Close dialog"
-          onClose={() => onOpenChange(false)}
-          className={cn(dialogHeaderInsetTopClasses, fillOnMobile && dialogHeaderInsetTopFullOnMobileClasses)}
-        />
-        )}
-
-        {showBodySlot ? (
+        {hasTitle || showClose || headerStart != null || headerEnd != null ? (
           <div
-            ref={setBodyElement}
-            tabIndex={bodyOverflows ? 0 : undefined}
-            className={cn(
-              hasFooter ? overlayPanelDialogBodyScrollClasses : overlayPanelDialogBodyLastScrollClasses,
-              fillOnMobile && !hasFooter && dialogBodyLastInsetBottomFullOnMobileClasses,
-            )}
+            data-dialog-header=""
+            className={cn(dialogFrameHeaderClasses, phoneFull && dialogFrameHeaderFullOnMobileClasses)}
           >
-            {descriptionInBody ? (
-              <p id={descriptionId} className="text-muted">
-                {description}
-              </p>
-            ) : null}
-            {children}
+            {headerStart != null ? <div className={dialogFrameHeaderSlotClasses}>{headerStart}</div> : null}
+            <div className={cn(dialogFrameHeaderTextClasses, hasDescription && dialogFrameHeaderTextWithDescriptionClasses)}>
+              {hasTitle ? (
+                <h2 id={titleId} className={dialogFrameTitleClasses}>
+                  {title}
+                </h2>
+              ) : null}
+              {hasDescription ? (
+                <p id={descriptionId} className={dialogFrameDescriptionClasses}>
+                  {description}
+                </p>
+              ) : null}
+            </div>
+            {headerEnd != null ? <div className={dialogFrameHeaderSlotClasses}>{headerEnd}</div> : null}
+            {showClose ? <DialogClose /> : null}
           </div>
         ) : null}
 
-        {hasFooter ? (
-          <footer
-            className={cn(overlayPanelDialogFooterClasses, fillOnMobile && dialogFooterInsetBottomFullOnMobileClasses)}
-          >{footer}</footer>
-        ) : null}
+        <DialogFrameContext.Provider value={{ phoneFull, hasFooter, moreBelow, setMoreBelow }}>
+          {descriptionInBody || loose.length > 0 ? (
+            <DialogBodyRegion stack={false}>
+              {descriptionInBody ? (
+                <p id={descriptionId} className="text-muted">
+                  {description}
+                </p>
+              ) : null}
+              {loose}
+            </DialogBodyRegion>
+          ) : null}
+          {hasBodyPart ? items.filter((child) => isValidElement(child) && child.type === DialogBody) : null}
+          {footers}
+          {legacyFooter}
+        </DialogFrameContext.Provider>
       </Card>
     </DialogPortal>
+  );
+}
+
+function DialogClose() {
+  const { requestClose, onOpenChange } = useDialogContext("Dialog.Content");
+  const label = useContext(DialogLabelsContext);
+  return (
+    <OverlayPanelCloseButton
+      size="md"
+      label={label}
+      onClose={() => (requestClose != null ? requestClose() : onOpenChange(false))}
+    />
+  );
+}
+
+function DialogBodyRegion({ stack, className, children }: DialogBodyProps & { stack: boolean }) {
+  const frame = useDialogFrame("Dialog.Body");
+  /** A tall body scrolls; it takes the focus then so a keyboard can scroll it. State, not a ref: the portal mounts on open. */
+  const [element, setElement] = useState<HTMLDivElement | null>(null);
+  const overflows = useOverflowsY(element);
+  useMoreBelow(element, overflows, frame.setMoreBelow);
+  return (
+    <div
+      ref={setElement}
+      data-dialog-body=""
+      tabIndex={overflows ? 0 : undefined}
+      className={cn(
+        dialogFrameBodyClasses,
+        stack && dialogFrameBodyStackClasses,
+        frame.phoneFull && !frame.hasFooter && dialogFrameBodyLastFullOnMobileClasses,
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** The dialog's content — the only part that scrolls; fields 20px apart. */
+function DialogBody({ children, className }: DialogBodyProps) {
+  return (
+    <DialogBodyRegion stack className={className}>
+      {children}
+    </DialogBodyRegion>
+  );
+}
+
+/** Pinned under the body: Cancel, then the primary action; a hairline above it while the body scrolls under it. */
+function DialogFooter({ primary, cancel, start, children }: DialogFooterProps) {
+  const frame = useDialogFrame("Dialog.Footer");
+  const { requestClose, onOpenChange, layer } = useDialogContext("Dialog.Footer");
+  const reasonId = useId();
+  const close = () => (requestClose != null ? requestClose() : onOpenChange(false));
+  const cancelLabel = typeof cancel === "object" ? (cancel.label ?? "Cancel") : "Cancel";
+  const showReason = primary?.disabled === true && primary.disabledReason != null && primary.status == null;
+
+  const primaryButton =
+    primary != null ? (
+      <Button
+        size="sm"
+        role={primary.role ?? "primary"}
+        type={primary.type ?? "button"}
+        form={primary.form}
+        disabled={primary.disabled}
+        status={primary.status}
+        statusLabels={primary.status != null ? { loading: primary.loadingLabel ?? "Saving…" } : undefined}
+        aria-describedby={showReason ? reasonId : undefined}
+        onClick={primary.onClick}
+      >
+        {primary.label}
+      </Button>
+    ) : null;
+
+  return (
+    <footer
+      data-dialog-footer=""
+      data-ruled={frame.moreBelow ? "" : undefined}
+      className={cn(
+        dialogFrameFooterClasses,
+        frame.moreBelow ? dialogFrameFooterRuledClasses : dialogFrameFooterUnruledClasses,
+        frame.phoneFull ? dialogFrameFooterFullOnMobileClasses : dialogFrameFooterCardOnMobileClasses,
+      )}
+    >
+      {start != null ? <div className={dialogFrameFooterStartClasses}>{start}</div> : null}
+      <div className={dialogFrameFooterActionsClasses}>
+        {children}
+        {cancel != null && cancel !== false ? (
+          <Button
+            size="sm"
+            role="secondary"
+            onClick={() => {
+              if (typeof cancel === "object") cancel.onClick?.();
+              close();
+            }}
+          >
+            {cancelLabel}
+          </Button>
+        ) : null}
+        {showReason ? (
+          // The Button ignores the pointer while disabled, so the tooltip hangs on a wrapper; the reason
+          // is also kept in the page (sr-only) as the Button's description.
+          <Tooltip.Provider>
+            <Tooltip>
+              <Tooltip.Trigger
+                render={
+                  <span data-dialog-primary-wrap="" className="inline-flex">
+                    {primaryButton}
+                  </span>
+                }
+              />
+              <Tooltip.Content container={layer ?? undefined}>{primary?.disabledReason}</Tooltip.Content>
+            </Tooltip>
+            <span id={reasonId} className="sr-only">
+              {primary?.disabledReason}
+            </span>
+          </Tooltip.Provider>
+        ) : (
+          primaryButton
+        )}
+      </div>
+    </footer>
   );
 }
 
@@ -434,11 +546,14 @@ function DialogOutside({ children, as: Element = "div", "aria-label": ariaLabel,
 }
 
 /**
- * Modal overlay — portal scrim, focus trap, scroll lock; composes **Card** shell.
- * Composes **Card** shell + portal scrim; use **AlertDialog** for blocking confirms.
+ * Modal overlay — portal scrim, focus trap, scroll lock. One frame for every dialog (wmds#225): a header
+ * (title + close), **Dialog.Body** (the only part that scrolls) and **Dialog.Footer** (Cancel + the primary
+ * action). Use **AlertDialog** for blocking confirms.
  */
 export const Dialog = Object.assign(DialogRoot, {
   Trigger: DialogTrigger,
   Content: DialogContent,
+  Body: DialogBody,
+  Footer: DialogFooter,
   Outside: DialogOutside,
 });

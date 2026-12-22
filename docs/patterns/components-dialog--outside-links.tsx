@@ -14,15 +14,14 @@ export function ConnectGate({ email }: { email: string }) {
         Open the gate
       </Button>
       <Dialog open={open} onOpenChange={setOpen} dismissOnBackdrop={false} dismissOnEscape={false}>
-        <Dialog.Content
-          title="Build your live media kit"
-          description="Connect Instagram once and your numbers stay up to date."
-          showClose={false}
-          footer={<p className="type-supporting text-muted break-all">Signed in as {email}</p>}
-        >
-          <Button role="primary" className="w-full" onClick={() => setOpen(false)}>
-            Connect Instagram
-          </Button>
+        <Dialog.Content title="Build your live media kit" showClose={false}>
+          <Dialog.Body>
+            <p className="text-muted">Connect Instagram once and your numbers stay up to date.</p>
+            <Button role="primary" className="w-full" onClick={() => setOpen(false)}>
+              Connect Instagram
+            </Button>
+            <p className="type-supporting text-muted break-all">Signed in as {email}</p>
+          </Dialog.Body>
         </Dialog.Content>
         <Dialog.Outside as="nav" aria-label="Account and help">
           <TextLink href="/privacy">Privacy</TextLink>

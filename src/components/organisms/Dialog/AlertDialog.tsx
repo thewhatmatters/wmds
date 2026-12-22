@@ -2,9 +2,10 @@ import { useRef, type ReactNode } from "react";
 import { Button } from "../../atoms/Button/Button";
 import { Card } from "../../molecules/Card/Card";
 import { cn } from "../../../lib/cn";
-import { DialogPortal } from "./Dialog";
+import { DialogPortal } from "./DialogPortal";
 import { DialogProvider, useDialogLabelIds } from "./DialogContext";
 import {
+  alertDialogFooterPhoneClasses,
   alertDialogTitleClasses,
   dialogPanelSheetOnMobileClasses,
   dialogPanelSizeClasses,
@@ -159,7 +160,7 @@ export function AlertDialog({
             ) : null}
           </div>
 
-          <footer className={overlayPanelDialogFooterClasses}>
+          <footer className={cn(overlayPanelDialogFooterClasses, alertDialogFooterPhoneClasses)}>
             <Button
               size={buttonSize}
               role="ghost"

@@ -1364,8 +1364,7 @@
       "title": "Dialog — full screen on phones",
       "description": "Show code for Storybook Components/Dialog → Pattern — full screen on phones.",
       "dependencies": [
-        "@thewhatmatters/wmds",
-        "lucide-react"
+        "@thewhatmatters/wmds"
       ],
       "files": [
         {

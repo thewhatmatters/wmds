@@ -1,0 +1,478 @@
+import { useState } from "react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { Button } from "../components/atoms/Button/Button";
+import { Input } from "../components/atoms/Input/Input";
+import { AlertDialog } from "../components/organisms/Dialog/AlertDialog";
+import { Dialog, type DialogSize } from "../components/organisms/Dialog/Dialog";
+
+/**
+ * wmds#225 — one Dialog frame: a header (title + close, hairline under it), a body (the only part that
+ * scrolls) and a footer (Cancel + the primary). Phone below 640px. Run via `npm run test:interactions`.
+ */
+const meta = {
+  title: "Internal/Interactions/Dialog structure",
+  tags: ["test", "!dev", "!autodocs"],
+  parameters: { docs: { disable: true }, wmdsLayout: "centered" },
+} satisfies Meta;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const viewports = {
+  phone390: { name: "Phone 390", styles: { width: "390px", height: "844px" }, type: "mobile" as const },
+  edge639: { name: "639", styles: { width: "639px", height: "800px" }, type: "mobile" as const },
+  edge640: { name: "640", styles: { width: "640px", height: "800px" }, type: "tablet" as const },
+  desktop1440: { name: "Desktop 1440", styles: { width: "1440px", height: "900px" }, type: "desktop" as const },
+};
+
+const at = (value: keyof typeof viewports) => ({
+  globals: { viewport: { value, isRotated: false } },
+  parameters: { viewport: { options: viewports } },
+});
+
+const portal = () => within(document.body);
+
+const TITLE = "Notification settings";
+
+function Frame({
+  size = "md",
+  phone,
+  fields = 2,
+  title = TITLE,
+  footer = true,
+}: {
+  size?: DialogSize;
+  phone?: "full" | "card";
+  fields?: number;
+  title?: string;
+  footer?: boolean;
+}) {
+  return (
+    <Dialog open onOpenChange={() => undefined}>
+      <Dialog.Content size={size} phone={phone} title={title}>
+        <Dialog.Body>
+          {Array.from({ length: fields }, (_, index) => (
+            <Input key={index} label={`Field ${index + 1}`} />
+          ))}
+        </Dialog.Body>
+        {footer ? <Dialog.Footer cancel primary={{ label: "Save" }} /> : null}
+      </Dialog.Content>
+    </Dialog>
+  );
+}
+
+async function settled(name = TITLE) {
+  const dialog = await portal().findByRole("dialog", { name });
+  await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"), { timeout: 3000 });
+  const header = dialog.querySelector<HTMLElement>("[data-dialog-header]")!;
+  const panel = header.parentElement as HTMLElement;
+  const body = dialog.querySelector<HTMLElement>("[data-dialog-body]")!;
+  const footer = dialog.querySelector<HTMLElement>("[data-dialog-footer]");
+  await waitFor(() => expect(panel.getBoundingClientRect().width).toBeGreaterThan(0));
+  return { dialog, header, panel, body, footer };
+}
+
+/** The `border` token's colour, resolved the way the dialog's hairlines are. */
+function borderTokenColor() {
+  const probe = document.createElement("div");
+  probe.className = "border border-border";
+  document.body.append(probe);
+  const color = getComputedStyle(probe).borderTopColor;
+  probe.remove();
+  return color;
+}
+
+const px = (value: string) => Math.round(parseFloat(value));
+
+export const DesktopFrame: Story = {
+  name: "1440: header 64px with a border hairline, 17px title, 44px close 12px in; body 24px; footer at the end, 36px",
+  ...at("desktop1440"),
+  render: () => <Frame />,
+  play: async () => {
+    const { header, panel, body, footer } = await settled();
+    expect(window.innerWidth).toBe(1440);
+    expect(Math.round(header.getBoundingClientRect().height)).toBe(64);
+    const headerStyle = getComputedStyle(header);
+    expect(headerStyle.borderBottomWidth).toBe("1px");
+    expect(headerStyle.borderBottomColor).toBe(borderTokenColor());
+    expect(px(headerStyle.paddingLeft)).toBe(24);
+
+    const title = portal().getByRole("heading", { name: TITLE });
+    expect(getComputedStyle(title).fontSize).toBe("17px");
+    expect(getComputedStyle(title).fontWeight).toBe("600");
+
+    const close = portal().getByRole("button", { name: "Close" });
+    const closeBox = close.getBoundingClientRect();
+    expect(Math.round(closeBox.width)).toBe(44);
+    expect(Math.round(closeBox.height)).toBe(44);
+    expect(Math.round(panel.getBoundingClientRect().right - closeBox.right)).toBe(12);
+    expect(close.querySelector("svg")!.getBoundingClientRect().width).toBe(16);
+
+    const bodyStyle = getComputedStyle(body);
+    for (const side of ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"] as const) {
+      expect(px(bodyStyle[side])).toBe(24);
+    }
+    expect(bodyStyle.rowGap).toBe("20px");
+    // Only the body scrolls.
+    expect(bodyStyle.overflowY).toBe("auto");
+    expect(getComputedStyle(header).overflowY).toBe("visible");
+
+    const footerStyle = getComputedStyle(footer!);
+    expect([px(footerStyle.paddingTop), px(footerStyle.paddingRight), px(footerStyle.paddingBottom), px(footerStyle.paddingLeft)]).toEqual([8, 24, 24, 24]);
+    // A short dialog has no hairline over its footer.
+    expect(footer).not.toHaveAttribute("data-ruled");
+    expect(footerStyle.borderTopColor).toBe("rgba(0, 0, 0, 0)");
+    const cancel = portal().getByRole("button", { name: "Cancel" }).getBoundingClientRect();
+    const save = portal().getByRole("button", { name: "Save" }).getBoundingClientRect();
+    // Cancel, then the primary, at the end, 36px, 8px apart.
+    expect(Math.round(cancel.height)).toBe(36);
+    expect(Math.round(save.height)).toBe(36);
+    expect(Math.round(save.left - cancel.right)).toBe(8);
+    expect(Math.round(panel.getBoundingClientRect().right - save.right)).toBe(24);
+  },
+};
+
+export const PhoneCardFrame: Story = {
+  name: "390 md: a card 16px in, header 56px with the close 6px in, body 16px, footer buttons share the row at 44px",
+  ...at("phone390"),
+  render: () => <Frame />,
+  play: async () => {
+    const { header, panel, body, footer } = await settled();
+    const rect = panel.getBoundingClientRect();
+    expect(Math.round(rect.left)).toBe(16);
+    expect(Math.round(rect.width)).toBe(358);
+    expect(getComputedStyle(panel).borderTopLeftRadius).toBe("16px");
+    expect(Math.round(header.getBoundingClientRect().height)).toBe(56);
+    expect(px(getComputedStyle(header).paddingLeft)).toBe(16);
+    const close = portal().getByRole("button", { name: "Close" }).getBoundingClientRect();
+    expect(Math.round(rect.right - close.right)).toBe(6);
+    expect(px(getComputedStyle(body).paddingLeft)).toBe(16);
+    const footerStyle = getComputedStyle(footer!);
+    expect([px(footerStyle.paddingTop), px(footerStyle.paddingBottom), px(footerStyle.paddingLeft)]).toEqual([8, 16, 16]);
+    const cancel = portal().getByRole("button", { name: "Cancel" }).getBoundingClientRect();
+    const save = portal().getByRole("button", { name: "Save" }).getBoundingClientRect();
+    expect(Math.round(cancel.height)).toBe(44);
+    expect(Math.round(save.height)).toBe(44);
+    expect(Math.abs(cancel.width - save.width)).toBeLessThanOrEqual(1);
+    expect(save.left).toBeGreaterThan(cancel.left);
+  },
+};
+
+export const PhoneFullFrame: Story = {
+  name: "390 phone=\"full\": the whole window; footer 12px top, 16px bottom; the hairline shows over more below and goes at the end",
+  ...at("phone390"),
+  render: () => <Frame phone="full" fields={14} />,
+  play: async () => {
+    const { panel, body, footer } = await settled();
+    await waitFor(() => {
+      const rect = panel.getBoundingClientRect();
+      expect([Math.round(rect.left), Math.round(rect.top), Math.round(rect.width), Math.round(rect.height)]).toEqual([
+        0,
+        0,
+        390,
+        window.innerHeight,
+      ]);
+    });
+    expect(getComputedStyle(panel).borderTopLeftRadius).toBe("0px");
+    const footerStyle = getComputedStyle(footer!);
+    expect(px(footerStyle.paddingTop)).toBe(12);
+    expect(px(footerStyle.paddingBottom)).toBe(16);
+    // More below the fold: a border hairline over the footer.
+    await waitFor(() => expect(footer).toHaveAttribute("data-ruled"));
+    expect(getComputedStyle(footer!).borderTopColor).toBe(borderTokenColor());
+    expect(getComputedStyle(footer!).borderTopWidth).toBe("1px");
+    body.scrollTop = body.scrollHeight;
+    await waitFor(() => expect(footer).not.toHaveAttribute("data-ruled"));
+    expect(getComputedStyle(footer!).borderTopColor).toBe("rgba(0, 0, 0, 0)");
+  },
+};
+
+const fills = (panel: HTMLElement) => Math.round(panel.getBoundingClientRect().width) === window.innerWidth;
+
+export const PhoneSizes: Story = {
+  name: "390 sm: a card, the screen less 16px each side",
+  ...at("phone390"),
+  render: () => <Frame size="sm" />,
+  play: async () => {
+    const { panel } = await settled();
+    expect(fills(panel)).toBe(false);
+    expect(Math.round(panel.getBoundingClientRect().width)).toBe(358);
+  },
+};
+
+function SizeFixture({ size, phone }: { size: DialogSize; phone?: "full" }) {
+  return <Frame size={size} phone={phone} />;
+}
+
+export const PhoneXl: Story = {
+  name: "390 xl: fills the window",
+  ...at("phone390"),
+  render: () => <SizeFixture size="xl" />,
+  play: async () => {
+    const { panel } = await settled();
+    await waitFor(() => expect(fills(panel)).toBe(true));
+  },
+};
+
+export const PhoneLg: Story = {
+  name: "390 lg: fills the window",
+  ...at("phone390"),
+  render: () => <SizeFixture size="lg" />,
+  play: async () => {
+    const { panel } = await settled();
+    await waitFor(() => expect(fills(panel)).toBe(true));
+    expect(getComputedStyle(panel).borderTopLeftRadius).toBe("0px");
+  },
+};
+
+export const PhoneFull: Story = {
+  name: "390 full: fills the window",
+  ...at("phone390"),
+  render: () => <SizeFixture size="full" />,
+  play: async () => {
+    const { panel } = await settled();
+    await waitFor(() => expect(fills(panel)).toBe(true));
+    expect(getComputedStyle(panel).borderTopLeftRadius).toBe("0px");
+  },
+};
+
+export const Edge639: Story = {
+  name: "639: lg fills the window",
+  ...at("edge639"),
+  render: () => <SizeFixture size="lg" />,
+  play: async () => {
+    expect(window.innerWidth).toBe(639);
+    const { panel } = await settled();
+    await waitFor(() => expect(fills(panel)).toBe(true));
+  },
+};
+
+export const Edge640: Story = {
+  name: "640: lg is a centred card",
+  ...at("edge640"),
+  render: () => <SizeFixture size="lg" />,
+  play: async () => {
+    expect(window.innerWidth).toBe(640);
+    const { panel } = await settled();
+    expect(fills(panel)).toBe(false);
+    expect(getComputedStyle(panel).borderTopLeftRadius).toBe("16px");
+  },
+};
+
+export const FullEdge640: Story = {
+  name: "640: full is the window less a margin, rounded (one rule for every size)",
+  ...at("edge640"),
+  render: () => <SizeFixture size="full" />,
+  play: async () => {
+    const { panel } = await settled();
+    expect(fills(panel)).toBe(false);
+    expect(getComputedStyle(panel).borderTopLeftRadius).toBe("16px");
+  },
+};
+
+export const LongTitle: Story = {
+  name: "A long title stays on one line, truncated; the dialog's name is the whole title",
+  ...at("phone390"),
+  render: () => <Frame title="Notification settings for the weekly digest and every new reply" />,
+  play: async () => {
+    const name = "Notification settings for the weekly digest and every new reply";
+    await settled(name);
+    const title = portal().getByRole("heading", { name });
+    expect(title.scrollWidth).toBeGreaterThan(title.clientWidth);
+    expect(Math.round(title.getBoundingClientRect().height)).toBeLessThanOrEqual(25);
+  },
+};
+
+export const FocusFirstField: Story = {
+  name: "Focus goes to the first field; with no field, to the close",
+  ...at("desktop1440"),
+  render: function FocusRender() {
+    const [which, setWhich] = useState<"field" | "none" | null>(null);
+    return (
+      <>
+        <Button role="secondary" onClick={() => setWhich("field")}>
+          With a field
+        </Button>
+        <Button role="secondary" onClick={() => setWhich("none")}>
+          Without
+        </Button>
+        <Dialog open={which != null} onOpenChange={(open) => !open && setWhich(null)}>
+          <Dialog.Content title={TITLE}>
+            <Dialog.Body>{which === "field" ? <Input label="Email" /> : <p>Nothing to fill in.</p>}</Dialog.Body>
+          </Dialog.Content>
+        </Dialog>
+      </>
+    );
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "With a field" }));
+    await waitFor(() => expect(portal().getByRole("textbox", { name: "Email" })).toHaveFocus());
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(portal().queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(canvas.getByRole("button", { name: "With a field" })).toHaveFocus());
+    await userEvent.click(canvas.getByRole("button", { name: "Without" }));
+    await waitFor(() => expect(portal().getByRole("button", { name: "Close" })).toHaveFocus());
+    // Let the enter fade finish before the accessibility scan.
+    await settled();
+  },
+};
+
+function RenameFixture() {
+  const [open, setOpen] = useState(true);
+  const [draft, setDraft] = useState("Winter menu");
+  const [saved, setSaved] = useState(0);
+  const changed = draft !== "Winter menu";
+  return (
+    <>
+      <p data-testid="open">{String(open)}</p>
+      <p data-testid="saved">{saved}</p>
+      <Button role="secondary" onClick={() => setOpen(true)}>
+        Rename
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen} unsaved={changed}>
+        <Dialog.Content size="sm" title="Rename pitch">
+          <Dialog.Body>
+            <Input label="Pitch name" value={draft} onChange={(event) => setDraft(event.target.value)} />
+          </Dialog.Body>
+          <Dialog.Footer
+            cancel
+            primary={{
+              label: "Save",
+              disabled: !changed,
+              disabledReason: "Change the name to save.",
+              onClick: () => setSaved((count) => count + 1),
+            }}
+          />
+        </Dialog.Content>
+      </Dialog>
+    </>
+  );
+}
+
+export const DisabledSaveTooltip: Story = {
+  name: "Save disabled: aria-disabled, focusable, ignores presses; the reason in a Tooltip and its description",
+  ...at("desktop1440"),
+  render: () => <RenameFixture />,
+  play: async ({ canvas }) => {
+    await settled("Rename pitch");
+    const save = portal().getByRole("button", { name: "Save" });
+    expect(save).toHaveAttribute("aria-disabled", "true");
+    expect(save).not.toHaveAttribute("disabled");
+    await expect(save).toHaveAccessibleDescription("Change the name to save.");
+    save.focus();
+    expect(save).toHaveFocus();
+    await waitFor(() => expect(portal().getByRole("tooltip")).toHaveTextContent("Change the name to save."));
+    // The tooltip renders inside the dialog's layer, so it sits above the panel (not under the overlay).
+    const tooltip = portal().getByRole("tooltip");
+    expect(portal().getByRole("dialog", { name: "Rename pitch" }).contains(tooltip)).toBe(true);
+    expect(tooltip.getBoundingClientRect().height).toBeGreaterThan(0);
+    await userEvent.keyboard("{Enter}");
+    expect(canvas.getByTestId("saved")).toHaveTextContent("0");
+  },
+};
+
+export const UnsavedGuard: Story = {
+  name: "unsaved: Escape, the close and Cancel ask \"Discard changes?\"; Keep editing stays, Discard closes; the scrim does nothing",
+  ...at("desktop1440"),
+  render: () => <RenameFixture />,
+  play: async ({ canvas }) => {
+    await settled("Rename pitch");
+    const field = portal().getByRole("textbox", { name: "Pitch name" });
+    await userEvent.type(field, " 2");
+    // Escape asks.
+    await userEvent.keyboard("{Escape}");
+    const ask = await portal().findByRole("alertdialog", { name: "Discard changes?" });
+    await within(ask).findByRole("button", { name: "Keep editing" });
+    await userEvent.click(within(ask).getByRole("button", { name: "Keep editing" }));
+    await waitFor(() => expect(portal().queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(canvas.getByTestId("open")).toHaveTextContent("true");
+    expect(portal().getByRole("textbox", { name: "Pitch name" })).toHaveValue("Winter menu 2");
+    // A press on the scrim does nothing.
+    const panel = portal().getByRole("dialog", { name: "Rename pitch" }).querySelector("[data-dialog-header]")!.parentElement!;
+    const box = panel.getBoundingClientRect();
+    const target = document.elementFromPoint(box.left - 60, box.top + box.height / 2)!;
+    target.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(portal().queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(canvas.getByTestId("open")).toHaveTextContent("true");
+    // Cancel asks; Discard closes.
+    await userEvent.click(portal().getByRole("button", { name: "Cancel" }));
+    const again = await portal().findByRole("alertdialog", { name: "Discard changes?" });
+    await userEvent.click(within(again).getByRole("button", { name: "Discard" }));
+    await waitFor(() => expect(canvas.getByTestId("open")).toHaveTextContent("false"));
+    await waitFor(() => expect(portal().queryByRole("dialog")).not.toBeInTheDocument());
+  },
+};
+
+export const CloseWithoutChanges: Story = {
+  name: "No changes: the close shuts it at once, with no question",
+  ...at("desktop1440"),
+  render: () => <RenameFixture />,
+  play: async ({ canvas }) => {
+    await settled("Rename pitch");
+    await userEvent.click(portal().getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(canvas.getByTestId("open")).toHaveTextContent("false"));
+    expect(portal().queryByRole("alertdialog")).not.toBeInTheDocument();
+  },
+};
+
+export const AlertDialogFrame: Story = {
+  name: "AlertDialog: 17px semibold title; buttons share the row at 390",
+  ...at("phone390"),
+  render: () => (
+    <AlertDialog
+      open
+      onOpenChange={() => undefined}
+      title="Disconnect Instagram?"
+      description="Your kit stops updating until you connect again."
+      confirmLabel="Disconnect"
+      confirmRole="destructive"
+      onConfirm={() => undefined}
+    />
+  ),
+  play: async () => {
+    const dialog = await portal().findByRole("alertdialog", { name: "Disconnect Instagram?" });
+    await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"), { timeout: 3000 });
+    const title = portal().getByRole("heading", { name: "Disconnect Instagram?" });
+    expect(getComputedStyle(title).fontSize).toBe("17px");
+    expect(getComputedStyle(title).fontWeight).toBe("600");
+    const cancel = portal().getByRole("button", { name: "Cancel" }).getBoundingClientRect();
+    const confirm = portal().getByRole("button", { name: "Disconnect" }).getBoundingClientRect();
+    expect(Math.abs(cancel.width - confirm.width)).toBeLessThanOrEqual(1);
+    expect(Math.round(confirm.height)).toBe(44);
+  },
+};
+
+export const DeprecatedPropsStillRender: Story = {
+  name: "Deprecated footer and fullOnMobile still render (and map to the new frame)",
+  ...at("phone390"),
+  render: () => (
+    <Dialog open onOpenChange={() => undefined}>
+      <Dialog.Content
+        title={TITLE}
+        size="md"
+        fullOnMobile
+        footer={
+          <>
+            <Button role="secondary" size="sm">
+              Cancel
+            </Button>
+            <Button role="primary" size="sm">
+              Save
+            </Button>
+          </>
+        }
+      >
+        <p>Old content, no Dialog.Body.</p>
+      </Dialog.Content>
+    </Dialog>
+  ),
+  play: async () => {
+    const { panel, footer } = await settled();
+    await waitFor(() => expect(fills(panel)).toBe(true));
+    expect(footer).not.toBeNull();
+    expect(within(footer!).getByRole("button", { name: "Save" })).toBeVisible();
+    expect(portal().getByText("Old content, no Dialog.Body.").closest("[data-dialog-body]")).not.toBeNull();
+  },
+};

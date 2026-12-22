@@ -27,22 +27,22 @@ It is a **Dialog**, not a **Sheet** or a **Panel**: the detail is centered and a
 | Part | Component | Why |
 |------|-----------|-----|
 | Media | \`img\` (or the app's image component through \`renderImage\`), or one \`video\` with controls | Whole, never cropped; the video does not play by itself |
-| Eyebrow, title, note, date | \`type-eyebrow\`, \`type-heading-1\`, \`type-reading\`, \`time\` | The dialog is named by the title |
+| Eyebrow, title, note, date | \`type-eyebrow\`, \`type-heading-1\`, \`type-reading\`, \`time\` | In the dialog the title is the Dialog's \`title\`, in its header; the page has it as its \`h1\` |
 | Metadata | **DescriptionList** \`variant="mono"\` \`rule="dotted"\` | Category, Tags (**Badge** outline mono), Source, then the app's \`rows\` |
 | Visit | **Button** \`role="primary"\` \`external\` | External icon; opens the resource in the same tab (Links K9) |
-| Previous, next, close | **IconButton** \`size="sm"\` in the Dialog's \`headerEnd\`; the Dialog's close | Left and Right also move; Escape closes |
+| Position, previous, next | **Dialog.Footer** \`start\`: "3 of 9", then **IconButton** \`size="md"\` previous and next; Visit at the end | Left and Right also move; the header holds only the title and the close; Escape closes |
 | Path | **Breadcrumb** \`variant="mono"\` \`separator="slash"\` | The page form only |
 
 ## Anatomy
 
 \`\`\`
 ResourceDetailDialog
-└── Dialog → Dialog.Content size="full" (named by the title)
-    ├── header — position ("3 of 9") · previous · next · close
-    ├── body — grid: media | info (20rem from md, 24rem from lg); one column on phones, media first
+└── Dialog → Dialog.Content size="full" title={item.title}
+    ├── header — title · close
+    ├── Dialog.Body — grid: media | info (20rem from md, 24rem from lg); one column on phones, media first
     │   ├── media well — img or video, fitted to the height the window allows
-    │   └── info (scrolls by itself from md) — eyebrow · h2 · note · Added date · DescriptionList
-    └── footer — Visit (pinned)
+    │   └── info (scrolls by itself from md) — eyebrow · note · Added date · DescriptionList
+    └── Dialog.Footer — start: position ("3 of 9") · previous · next; end: Visit (pinned)
 
 ResourceDetailPage
 └── main.grid-page
@@ -193,16 +193,19 @@ function ResourceInfo({
   titleAs: Title,
 }: {
   item: ResourceDetailItem;
-  headingId: string;
-  titleAs: "h1" | "h2";
+  headingId?: string;
+  /** \`null\` in the dialog: the title is the dialog's own, in its header. */
+  titleAs: "h1" | null;
 }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
         <p className="type-eyebrow text-muted">{item.category}</p>
-        <Title id={headingId} className="type-heading-1 text-balance text-fg">
-          {item.title}
-        </Title>
+        {Title != null ? (
+          <Title id={headingId} className="type-heading-1 text-balance text-fg">
+            {item.title}
+          </Title>
+        ) : null}
         <p className="type-reading text-fg">{item.note}</p>
         <p className="type-supporting text-muted">
           Added <time dateTime={item.added}>{item.addedLabel}</time>
@@ -230,9 +233,9 @@ function ResourceInfo({
   );
 }
 
-function VisitButton({ item }: { item: ResourceDetailItem }) {
+function VisitButton({ item, size = "md" }: { item: ResourceDetailItem; size?: "sm" | "md" }) {
   return (
-    <Button role="primary" external render={<a href={item.visitHref} />}>
+    <Button role="primary" size={size} external render={<a href={item.visitHref} />}>
       Visit {item.meta ?? "resource"}
     </Button>
   );
@@ -263,8 +266,6 @@ export function ResourceDetailDialog({
   position,
   renderImage,
 }: ResourceDetailDialogProps) {
-  const headingId = useId();
-
   // Left and Right move between resources — except in the video, where they seek.
   useEffect(() => {
     if (!open) return;
@@ -290,38 +291,40 @@ export function ResourceDetailDialog({
         if (!next) onClose();
       }}
     >
-      <Dialog.Content
-        size="full"
-        aria-labelledby={headingId}
-        headerStart={position != null ? <span className="type-supporting tabular-nums">{position}</span> : undefined}
-        headerEnd={
-          <>
-            <IconButton
-              size="sm"
-              role="ghost"
-              icon={<ChevronLeft />}
-              aria-label="Previous resource"
-              disabled={onPrevious == null}
-              onClick={onPrevious}
-            />
-            <IconButton
-              size="sm"
-              role="ghost"
-              icon={<ChevronRight />}
-              aria-label="Next resource"
-              disabled={onNext == null}
-              onClick={onNext}
-            />
-          </>
-        }
-        footer={<VisitButton item={item} />}
-      >
-        <div className="grid gap-6 md:h-full md:grid-cols-[minmax(0,1fr)_20rem] lg:grid-cols-[minmax(0,1fr)_24rem]">
-          <ResourceMedia item={item} fill renderImage={renderImage} />
-          <div className="md:min-h-0 md:overflow-y-auto">
-            <ResourceInfo item={item} headingId={headingId} titleAs="h2" />
+      <Dialog.Content size="full" title={item.title}>
+        <Dialog.Body>
+          <div className="grid gap-6 md:h-full md:grid-cols-[minmax(0,1fr)_20rem] lg:grid-cols-[minmax(0,1fr)_24rem]">
+            <ResourceMedia item={item} fill renderImage={renderImage} />
+            <div className="md:min-h-0 md:overflow-y-auto">
+              <ResourceInfo item={item} titleAs={null} />
+            </div>
           </div>
-        </div>
+        </Dialog.Body>
+        <Dialog.Footer
+          start={
+            <>
+              {position != null ? <span className="type-supporting tabular-nums text-muted">{position}</span> : null}
+              <IconButton
+                size="md"
+                role="ghost"
+                icon={<ChevronLeft />}
+                aria-label="Previous resource"
+                disabled={onPrevious == null}
+                onClick={onPrevious}
+              />
+              <IconButton
+                size="md"
+                role="ghost"
+                icon={<ChevronRight />}
+                aria-label="Next resource"
+                disabled={onNext == null}
+                onClick={onNext}
+              />
+            </>
+          }
+        >
+          <VisitButton item={item} size="sm" />
+        </Dialog.Footer>
       </Dialog.Content>
     </Dialog>
   );

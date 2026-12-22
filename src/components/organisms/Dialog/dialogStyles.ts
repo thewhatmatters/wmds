@@ -24,8 +24,8 @@ export const dialogPanelSizeClasses: Record<DialogSize, string> = {
   lg: "w-full max-w-2xl",
   // A wide picker or editor, 65rem (1040px); the whole screen on phones (it takes `fullOnMobile`'s layout).
   xl: "w-full max-w-[65rem]",
-  // The window less the overlay's margin, up to 90rem × 60rem; the whole screen on phones.
-  full: "h-full w-full max-w-[90rem] max-md:rounded-none md:max-h-[60rem]",
+  // The window less the overlay's margin, up to 90rem × 60rem; the whole screen below 640px.
+  full: "h-full max-h-[60rem] w-full max-w-[90rem] max-sm:max-h-none max-sm:rounded-none",
 };
 
 export const alertDialogPlacements = ["center", "sheet-on-mobile"] as const;
@@ -43,24 +43,24 @@ export const dialogOverlayRootSheetOnMobileClasses = "max-md:items-end max-md:p-
 export const dialogPanelSheetOnMobileClasses =
   "max-md:max-w-none max-md:rounded-b-none max-md:pb-[env(safe-area-inset-bottom)] max-md:max-h-[85dvh]";
 
-/** `size="full"` — no margin around the panel on phones, a wider one from tablet up. */
-export const dialogOverlayRootFullClasses = "max-md:p-0 md:p-6";
+/** `size="full"` — no margin around the panel below 640px, a wider one from 640px up. */
+export const dialogOverlayRootFullClasses = "p-6 max-sm:p-0";
 
 /** `size="full"` — the panel's box fills the overlay, so the Card inside can take its height. */
 export const dialogPanelBoxFullClasses = "h-full items-center";
 
-/** `fullOnMobile` — below `md` the overlay drops its margin so the panel can fill the window. */
-export const dialogOverlayRootFullOnMobileClasses = "max-md:p-0";
+/** `phone="full"` — below 640px the overlay drops its margin so the panel can fill the window. */
+export const dialogOverlayRootFullOnMobileClasses = "max-sm:p-0";
 
-/** `fullOnMobile` — below `md` the panel's box fills the overlay, so the Card inside can take its height. */
-export const dialogPanelBoxFullOnMobileClasses = "max-md:h-full max-md:items-stretch";
+/** `phone="full"` — below 640px the panel's box fills the overlay, so the Card inside can take its height. */
+export const dialogPanelBoxFullOnMobileClasses = "max-sm:h-full max-sm:items-stretch";
 
 /**
- * `fullOnMobile` — below `md` the panel is the whole window: no width or height cap, square corners, and
- * the side insets clear a landscape notch. From `md` it is the centred panel of its `size`.
+ * `phone="full"` — below 640px the panel is the whole window: no width or height cap, square corners, and
+ * the side insets clear a landscape notch. From 640px it is the centred panel of its `size`.
  */
 export const dialogPanelFullOnMobileClasses =
-  "max-md:h-full max-md:max-h-none max-md:max-w-none max-md:rounded-none max-md:pl-[calc(0.5rem+env(safe-area-inset-left))] max-md:pr-[calc(0.5rem+env(safe-area-inset-right))]";
+  "max-sm:h-full max-sm:max-h-none max-sm:max-w-none max-sm:rounded-none max-sm:pl-[env(safe-area-inset-left)] max-sm:pr-[env(safe-area-inset-right)]";
 
 /** `fullOnMobile` — the header clears the status bar / notch. */
 export const dialogHeaderInsetTopFullOnMobileClasses = "max-md:pt-[calc(0.5rem+env(safe-area-inset-top))]";
@@ -100,8 +100,11 @@ export const dialogBodyCopyClasses = cn(typographyClass("body"), "text-fg");
 /** Muted copy in the dialog body slot — shared by **Dialog** and **AlertDialog**. */
 export const dialogBodyMutedClasses = cn(dialogBodyCopyClasses, "text-muted");
 
-/** AlertDialog title — **Card** subheading scale; brief confirm, not page section. */
-export const alertDialogTitleClasses = cardTitleClasses;
+/** AlertDialog title — the Dialog title's size: `type-heading-3` (17px, semibold). */
+export const alertDialogTitleClasses = "type-heading-3 text-fg";
+
+/** AlertDialog footer below 640px: Cancel and confirm share the row equally. */
+export const alertDialogFooterPhoneClasses = "max-sm:*:flex-1";
 
 /** @deprecated Prefer {@link dialogBodyCopyClasses} inside {@link overlayPanelBodyScrollClasses}. */
 export const dialogBodyClasses = cn(dialogBodyCopyClasses, "px-4");
@@ -269,3 +272,85 @@ export const dialogOutsideInkClasses = cn(
   "[--color-text-primary:var(--dialog-outside-ground)] [--color-text-secondary:var(--dialog-outside-ground)]",
   "[--color-focus-ring:var(--dialog-outside-ground)]",
 );
+
+/* ── Dialog frame (wmds#225): header (title + close), body (the only part that scrolls), footer ── */
+
+export const dialogPhoneModes = ["full", "card"] as const;
+
+/**
+ * **Dialog.Content** `phone`: below 640px the panel is the whole window (`full`) or a card with a 16px
+ * margin (`card`). Default `card` for `sm` / `md`, `full` for `lg` / `xl` / `full`.
+ */
+export type DialogPhoneMode = (typeof dialogPhoneModes)[number];
+
+/** The panel: the Card's surface, radius and shadow; the header, body and footer own all the room. */
+export const dialogFramePanelClasses = "flex min-h-0 flex-col overflow-hidden";
+
+/**
+ * Header — title at the start, the close at the end, a hairline under it always. 56px tall below 640px
+ * (16px in at the start, 6px at the end so the 44px close sits 6px in) and 64px from 640px (24px / 12px).
+ */
+export const dialogFrameHeaderClasses =
+  "flex shrink-0 items-center gap-2 border-b border-border min-h-16 pl-6 pr-3 max-sm:min-h-14 max-sm:pl-4 max-sm:pr-1.5";
+
+/** `phone="full"` — the header clears the status bar / notch; `box-content` keeps the 56px row. */
+export const dialogFrameHeaderFullOnMobileClasses = "max-sm:box-content max-sm:pt-[env(safe-area-inset-top)]";
+
+/** The title and its description — 16px above and below when the description makes the header grow. */
+export const dialogFrameHeaderTextClasses = "flex min-w-0 flex-1 flex-col";
+
+export const dialogFrameHeaderTextWithDescriptionClasses = "py-4";
+
+/** Title — `type-heading-3` (17px, semibold), one line, truncated; the whole text stays in the heading. */
+export const dialogFrameTitleClasses = "type-heading-3 min-w-0 truncate text-fg";
+
+/** Description under the title — caption, muted. */
+export const dialogFrameDescriptionClasses = cn(typographyClass("caption"), "text-muted");
+
+/** Deprecated `headerStart` / `headerEnd` content keeps its own size. */
+export const dialogFrameHeaderSlotClasses = "flex shrink-0 items-center gap-1";
+
+/**
+ * Body — the only part that scrolls: 16px padding below 640px, 24px from 640px; `Dialog.Body` sets a 20px
+ * gap between fields. Focusable while it overflows (an inset ring, so the panel's edge doesn't clip it).
+ */
+export const dialogFrameBodyClasses = cn(
+  dialogBodyCopyClasses,
+  "min-h-0 flex-1 overflow-y-auto overscroll-contain p-6 max-sm:p-4",
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring",
+);
+
+/** `Dialog.Body` — fields 20px apart. */
+export const dialogFrameBodyStackClasses = "flex flex-col gap-5";
+
+/** `phone="full"` with no footer — the body is the last row and clears the home indicator. */
+export const dialogFrameBodyLastFullOnMobileClasses = "max-sm:pb-[calc(1rem+env(safe-area-inset-bottom))]";
+
+/**
+ * Footer — pinned under the body. From 640px: actions at the end, 8px apart, 24px at the sides and bottom,
+ * 8px on top, **Button** `sm` (36px). Below 640px: the actions share the width equally and grow to 44px,
+ * 16px at the sides and bottom, 8px on top. The top hairline is transparent until the body has content
+ * below its fold.
+ */
+export const dialogFrameFooterClasses =
+  "flex shrink-0 items-center gap-2 border-t px-6 pt-2 pb-6 max-sm:px-4";
+
+/** The hairline above the footer: `border` while the body scrolls under it, else transparent. */
+export const dialogFrameFooterRuledClasses = "border-border";
+
+export const dialogFrameFooterUnruledClasses = "border-transparent";
+
+/** `phone="full"` — 12px on top, and the bottom clears the home indicator. */
+/** Phone card footer: 16px under the buttons (8px over them). Exclusive with the full-screen footer. */
+export const dialogFrameFooterCardOnMobileClasses = "max-sm:pb-4";
+export const dialogFrameFooterFullOnMobileClasses = "max-sm:pt-3 max-sm:pb-[calc(1rem+env(safe-area-inset-bottom))]";
+
+/** `start` — content at the start of the footer (a position, previous / next), before the actions. */
+export const dialogFrameFooterStartClasses = "flex min-w-0 items-center gap-2 max-sm:shrink-0";
+
+/**
+ * The actions: Cancel, then the primary. Below 640px each takes an equal share of the row and is 44px
+ * tall (the **Button** `sm` grows to the touch height); from 640px they sit at the end at 36px.
+ */
+export const dialogFrameFooterActionsClasses =
+  "flex min-w-0 flex-1 items-center justify-end gap-2 max-sm:*:flex-1 max-sm:[&_:is(a,button)]:h-11 max-sm:[&_:is(a,button)]:min-h-11 max-sm:[&_:is(a,button)]:w-full";
