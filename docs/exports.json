@@ -380,7 +380,8 @@
         "components-dialog--default-dialog",
         "components-dialog--form-dialog",
         "components-dialog--full-on-mobile",
-        "components-dialog--outside-links"
+        "components-dialog--outside-links",
+        "components-dialog--wide-picker"
       ]
     },
     {
