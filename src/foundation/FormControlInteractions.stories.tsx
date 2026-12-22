@@ -400,6 +400,37 @@ const ratio = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
+export const SwitchOffTrack: Story = {
+  name: "Switch — the off track is filled at 3:1, and the knob clears 3:1 on it",
+  render: () => (
+    <div className="flex flex-col gap-4">
+      {(["", "dark", "soft", "studio", "report", "pitchkit"] as const).map((theme) => (
+        <div key={theme || "light"} data-theme={theme || undefined} className="flex gap-4 bg-body p-4">
+          <Switch label="Off" defaultChecked={false} />
+          <Switch label="Not ready" aria-disabled description="Connect an account first" />
+          <div className="bg-surface p-2">
+            <Switch label="Off on a card" defaultChecked={false} />
+          </div>
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    for (const input of canvasElement.querySelectorAll<HTMLInputElement>('input[role="switch"], input[type="checkbox"]')) {
+      const track = input.parentElement?.querySelector<HTMLElement>("span.rounded-full.border") as HTMLElement;
+      const knob = track.querySelector<HTMLElement>("span.rounded-full") as HTMLElement;
+      const ground = getComputedStyle(input.closest(".bg-surface, .bg-body") as HTMLElement).backgroundColor;
+      const fill = getComputedStyle(track).backgroundColor;
+      await expect(fill).toBe(getComputedStyle(track).borderTopColor);
+      await expect(ratio(fill, ground)).toBeGreaterThanOrEqual(3);
+      await expect(ratio(getComputedStyle(knob).backgroundColor, fill)).toBeGreaterThanOrEqual(3);
+      // Not ready keeps the same track at half strength.
+      const unavailable = input.getAttribute("aria-disabled") === "true";
+      await expect(getComputedStyle(track).opacity).toBe(unavailable ? "0.5" : "1");
+    }
+  },
+};
+
 export const CheckboxRadioBoxes: Story = {
   name: "Checkbox and Radio — 24px boxes whose border clears 3:1 (Dropdowns C3, C4)",
   render: () => (

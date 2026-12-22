@@ -50,10 +50,12 @@ export const switchTrackBaseClasses = cn(
 );
 
 /**
- * Off — a body well with a `border-control` edge: at least 3:1 against the page in light and dark
- * (WCAG 1.4.11). `border` and `border-emphasized` are lighter and fall under 3:1.
+ * Off — the track filled with `border-control`: at least 3:1 against the page and a white card in every theme
+ * (WCAG 1.4.11), and the surface knob at least 3:1 on it (3.4:1 light, 4.5:1 dark). `border` and
+ * `border-emphasized` are lighter and fall under 3:1. An error or warning track keeps its body well under the
+ * status edge.
  */
-export const switchTrackUncheckedClasses = "border-border-control bg-body";
+export const switchTrackUncheckedClasses = "border-border-control bg-border-control";
 
 /** On — filled primary track so state reads at a glance (reference switch pattern). */
 export const switchTrackCheckedClasses = "border-primary bg-primary shadow-none";
