@@ -6,6 +6,7 @@ import {
   carouselNearestSnap,
   carouselOverflows,
   carouselOverscrollOffset,
+  carouselPagedRest,
   carouselProgress,
   carouselProgressAtPointer,
   carouselSnapPoints,
@@ -106,5 +107,32 @@ describe("carouselActiveIndex", () => {
   it("is the first item when nothing scrolls or nothing is measured", () => {
     expect(carouselActiveIndex(offsets, 0, 0)).toBe(0);
     expect(carouselActiveIndex([], 50, 100)).toBe(0);
+  });
+});
+
+describe("carouselPagedRest", () => {
+  const points = [0, 300, 600, 900];
+
+  it("settles a slow release on the nearest slide", () => {
+    expect(carouselPagedRest(points, 300, 420, 0)).toBe(300);
+    expect(carouselPagedRest(points, 300, 460, 0)).toBe(600);
+    expect(carouselPagedRest(points, 300, 140, 0)).toBe(0);
+  });
+
+  it("goes one slide for a flick, however hard or far", () => {
+    expect(carouselPagedRest(points, 300, 340, 500)).toBe(600);
+    expect(carouselPagedRest(points, 300, 260, -500)).toBe(0);
+    expect(carouselPagedRest(points, 0, 290, 9000)).toBe(300);
+    expect(carouselPagedRest(points, 900, 610, -9000)).toBe(600);
+  });
+
+  it("returns to the slide it began on when the drag turned round", () => {
+    expect(carouselPagedRest(points, 300, 420, -500)).toBe(300);
+    expect(carouselPagedRest(points, 300, 200, 500)).toBe(300);
+  });
+
+  it("stays put at the ends", () => {
+    expect(carouselPagedRest(points, 0, 0, -500)).toBe(0);
+    expect(carouselPagedRest(points, 900, 900, 500)).toBe(900);
   });
 });

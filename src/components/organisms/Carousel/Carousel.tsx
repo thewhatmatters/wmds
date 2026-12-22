@@ -15,6 +15,8 @@ import {
   type MouseEvent,
   type PointerEvent,
   type ReactNode,
+  type TouchEvent,
+  type WheelEvent,
 } from "react";
 import {
   MotionConfigContext,
@@ -28,7 +30,8 @@ import {
 } from "motion/react";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { IconButton } from "../../atoms/IconButton/IconButton";
-import { iconButtonCoarseTapAreaClasses } from "../../atoms/IconButton/iconButtonStyles";
+import { iconButtonCoarseTapAreaClasses, iconButtonOnPictureClasses } from "../../atoms/IconButton/iconButtonStyles";
+import { Badge } from "../../atoms/Badge/Badge";
 import { cn } from "../../../lib/cn";
 import { resolveReducedMotion } from "../../../lib/reducedMotion";
 import { motionTransitionProp } from "../../../lib/motion";
@@ -41,6 +44,7 @@ import {
   carouselNearestSnap,
   carouselOverflows,
   carouselOverscrollOffset,
+  carouselPagedRest,
   carouselProgress,
   carouselProgressAtPointer,
   carouselSnapPoints,
@@ -63,6 +67,14 @@ import {
   carouselExtentClasses,
   carouselFrameClasses,
   carouselItemClasses,
+  carouselOverlayArrowClasses,
+  carouselOverlayCountClasses,
+  carouselOverlayExtentClasses,
+  carouselOverlayFrameClasses,
+  carouselOverlayItemClasses,
+  carouselOverlayRootClasses,
+  carouselOverlayTrackClasses,
+  carouselOverlayViewportClasses,
   carouselProgressClasses,
   carouselProgressPlacementClasses,
   carouselProgressThumbClasses,
@@ -94,18 +106,35 @@ export interface CarouselLabels {
   item: (position: number, count: number) => string;
   /** The visible counter under the row. Default: "1 of 6". */
   counter: (position: number, count: number) => string;
-  /** The `controls` button that steps back. Default: "Previous". */
+  /** The `controls` button that steps back. Default: "Previous", or "Previous slide" with `controls="overlay"`. */
   previous: string;
-  /** The `controls` button that steps on. Default: "Next". */
+  /** The `controls` button that steps on. Default: "Next", or "Next slide" with `controls="overlay"`. */
   next: string;
+  /**
+   * `controls="overlay"`: what a screen reader hears once the row comes to rest on a slide, apart from the visible
+   * count. Default: "Slide 2 of 5". Return other words for a slide that needs them ("Slide 4 of 5, picture not
+   * available"); when they change while that slide is showing, the new words are said.
+   */
+  announcement?: (position: number, count: number) => string;
 }
 
-/** The row is a labelled region: name it, or point at the heading that does. */
+/** The row is a labelled region (a labelled group with `controls="overlay"`): name it, or point at the heading that does. */
 type CarouselName =
   | { "aria-label": string; "aria-labelledby"?: never }
   | { "aria-labelledby": string; "aria-label"?: never };
 
-interface CarouselBaseProps {
+interface CarouselSharedProps {
+  /** Fires with the 0-based index and the item count when the item the row rests on changes. */
+  onIndexChange?: (index: number, count: number) => void;
+  /** Controlled: the row moves to this item (0-based) when it changes. */
+  activeIndex?: number;
+  labels?: Partial<CarouselLabels>;
+  /** **Carousel.Item** children, one per item. */
+  children?: ReactNode;
+  className?: CarouselLayoutClassName;
+}
+
+interface CarouselRowProps extends CarouselSharedProps {
   /**
    * Item width as a percentage of the row — one number, or one per breakpoint
    * (`{ base, sm, md, lg }`; a breakpoint left out keeps the one below it). Keep it under 100 so
@@ -129,14 +158,10 @@ interface CarouselBaseProps {
    * Previous and Next buttons (**IconButton**, 44px targets) at the end of the row under the items, beside
    * the counter and the scrubber. Each steps one item; Previous is `aria-disabled` at the start and Next at
    * the end (focus stays on it). Hidden, keeping their space, while every item fits. With `loop` they never
-   * stop. Default: `false`.
+   * stop. Default: `false`. `"overlay"` puts them on the picture instead: one slide at a time, with the count
+   * (**Pattern — slides on a picture**).
    */
   controls?: boolean;
-  /** Fires with the 0-based index and the item count when the item the row rests on changes. */
-  onIndexChange?: (index: number, count: number) => void;
-  /** Controlled: the row moves to this item (0-based) when it changes. */
-  activeIndex?: number;
-  labels?: Partial<CarouselLabels>;
   /**
    * Drift the row slowly on its own, back and forth between its ends (`true`, about 24px a second, or
    * `{ speed }` in px a second). It holds while a pointer is over the row, while anything in it has focus,
@@ -157,12 +182,26 @@ interface CarouselBaseProps {
    * hidden from assistive tech; only on devices with a fine pointer that can hover.
    */
   cursor?: ReactNode;
-  /** **Carousel.Item** children, one per item. */
-  children?: ReactNode;
-  className?: CarouselLayoutClassName;
 }
 
-export type CarouselProps = CarouselBaseProps & CarouselName;
+/**
+ * `controls="overlay"`: one slide at full width with Previous, Next and the count ("2 of 5") on it. The layout is
+ * fixed, so the row's own options can't be passed with it; it never loops or moves on its own.
+ */
+interface CarouselOverlayProps extends CarouselSharedProps {
+  controls: "overlay";
+  loop?: false;
+  autoplay?: false;
+  itemWidth?: never;
+  snap?: never;
+  bleed?: never;
+  fade?: never;
+  progress?: never;
+  counter?: never;
+  cursor?: never;
+}
+
+export type CarouselProps = (CarouselRowProps | CarouselOverlayProps) & CarouselName;
 
 export interface CarouselItemProps {
   /** Anything — an image tile, a card, a quote. */
@@ -174,16 +213,22 @@ interface CarouselItemContextValue {
   label: string;
   /** A `loop` copy: hidden from assistive tech and out of the tab order; the originals carry the content. */
   clone?: boolean;
+  /** `controls="overlay"`: the item fills the box. */
+  overlay?: boolean;
 }
 
 const CarouselItemContext = createContext<CarouselItemContextValue | null>(null);
 
-const defaultLabels: CarouselLabels = {
+const defaultLabels: Required<CarouselLabels> = {
   item: (position, count) => `${position} of ${count}`,
   counter: (position, count) => `${position} of ${count}`,
   previous: "Previous",
   next: "Next",
+  announcement: (position, count) => `Slide ${position} of ${count}`,
 };
+
+/** `controls="overlay"`: how long the row rests, in ms, before its slide is said. Longer than the pause between quick presses. */
+const announceDelay = 400;
 
 interface CarouselMetrics {
   /** How far the row can scroll, in px. */
@@ -196,6 +241,8 @@ interface CarouselMetrics {
   direction: 1 | -1;
   /** `loop`: the width of one set of items, where the copy starts. `0` without `loop`. */
   loopWidth: number;
+  /** The item elements, in order, without `loop` copies. */
+  items: HTMLElement[];
 }
 
 interface CarouselDragState {
@@ -208,6 +255,8 @@ interface CarouselDragState {
   active: boolean;
   /** The press caught the row mid-glide. */
   interrupted: boolean;
+  /** `controls="overlay"`: the slide the drag began on. */
+  origin: number;
 }
 
 interface CarouselScrubState {
@@ -263,8 +312,8 @@ function CarouselRoot({
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,
   itemWidth = carouselDefaultItemWidth,
-  snap = true,
-  bleed = false,
+  snap: snapProp = true,
+  bleed: bleedProp = false,
   fade = true,
   progress = "center",
   counter = false,
@@ -272,12 +321,18 @@ function CarouselRoot({
   onIndexChange,
   activeIndex,
   labels,
-  autoplay = false,
-  loop = false,
+  autoplay: autoplayProp = false,
+  loop: loopProp = false,
   cursor,
   children,
   className,
 }: CarouselProps) {
+  /** One slide at a time with the controls on it. The types rule out the row's options; plain JavaScript gets the same. */
+  const overlay = controls === "overlay";
+  const snap = overlay || snapProp;
+  const bleed = !overlay && bleedProp;
+  const autoplay = overlay ? false : autoplayProp;
+  const loop = !overlay && loopProp;
   // The reader's OS setting wins, with or without a MotionConfig around the row; `reducedMotion="always"` also reduces.
   const { reducedMotion: reducedMotionConfig } = useContext(MotionConfigContext);
   const reduce = resolveReducedMotion(useReducedMotion(), reducedMotionConfig);
@@ -286,7 +341,7 @@ function CarouselRoot({
   const trackRef = useRef<HTMLDivElement>(null);
   const progressTrackRef = useRef<HTMLDivElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
-  const metrics = useRef<CarouselMetrics>({ max: 0, points: [0], offsets: [], direction: 1, loopWidth: 0 });
+  const metrics = useRef<CarouselMetrics>({ max: 0, points: [0], offsets: [], direction: 1, loopWidth: 0, items: [] });
   const animation = useRef<ReturnType<typeof animate> | null>(null);
   /** Where an animated move is heading — a second key press steps on from there. */
   const target = useRef<number | null>(null);
@@ -297,6 +352,22 @@ function CarouselRoot({
   const [overflowing, setOverflowing] = useState<boolean | null>(null);
   /** Where the row is against its ends, for the `controls` buttons. */
   const [ends, setEnds] = useState({ start: true, end: false });
+  /** `controls="overlay"`: the slide that fills most of the box, live — it changes as the next one passes halfway. */
+  const [shownIndex, setShownIndex] = useState(0);
+  /** `controls="overlay"`: the row is still, on a slide, with no finger or button holding it. */
+  const [atRest, setAtRest] = useState(false);
+  /** `controls="overlay"`: the live region's text. */
+  const [spoken, setSpoken] = useState("");
+  /** The slide and words last said, or the ones on screen when nothing needed saying. */
+  const said = useRef<{ index: number; text: string } | null>(null);
+  /** The reader has pointed at, touched or focused the carousel. */
+  const engaged = useRef(false);
+  const touching = useRef(false);
+  /** The slide a finger last set off from. */
+  const swipeOrigin = useRef(0);
+  /** `controls="overlay"`: the slide element showing, held in place when slides are added or removed. */
+  const shownItem = useRef<{ element: HTMLElement; index: number } | null>(null);
+  const settledPosition = useRef(0);
   /** The item the row rests on — it follows the scroll once the row has been still for a moment. */
   const [restingIndex, setRestingIndex] = useState(0);
   const settleTimer = useRef<number | undefined>(undefined);
@@ -305,6 +376,7 @@ function CarouselRoot({
   const itemCount = useRef(0);
   const onIndexChangeRef = useRef(onIndexChange);
   const moveToRef = useRef<(position: number, animated?: boolean) => void>(() => {});
+  const holdShownRef = useRef<() => void>(() => {});
   const driftSpeed = autoplay === false ? 0 : typeof autoplay === "object" ? (autoplay.speed ?? defaultDriftSpeed) : defaultDriftSpeed;
   const [driftPaused, setDriftPaused] = useState(false);
   /** The Pause button shows only while focused (`autoplay.pause: "on-focus"`). */
@@ -341,15 +413,36 @@ function CarouselRoot({
     const atStart = position <= 1;
     const atEnd = position >= max - 1;
     setEnds((previous) => (previous.start === atStart && previous.end === atEnd ? previous : { start: atStart, end: atEnd }));
+    if (overlay) {
+      const index = carouselActiveIndex(metrics.current.offsets, position, max);
+      const element = metrics.current.items[index];
+      shownItem.current = element ? { element, index } : null;
+      setShownIndex(index);
+      if (Math.abs(position - settledPosition.current) > 1) setAtRest(false);
+    }
     window.clearTimeout(settleTimer.current);
-    settleTimer.current = window.setTimeout(() => {
-      const index = carouselActiveIndex(metrics.current.offsets, Math.abs(viewport.scrollLeft), metrics.current.max);
+    const settleOn = () => {
+      const now = Math.abs(viewport.scrollLeft);
+      if (overlay) {
+        // A finger that stops partway is not a rest, nor is a pause in a glide: look again shortly.
+        const held = touching.current || drag.current?.active === true || animation.current != null;
+        const onSlide = Math.abs(carouselNearestSnap(metrics.current.points, now) - now) <= 2;
+        const still = Math.abs(now - settledPosition.current) <= 0.5;
+        settledPosition.current = now;
+        if (held || (!onSlide && !still)) {
+          settleTimer.current = window.setTimeout(settleOn, restingDelay);
+          return;
+        }
+        setAtRest(true);
+      }
+      const index = carouselActiveIndex(metrics.current.offsets, now, metrics.current.max);
       setRestingIndex(index);
       if (index === lastReported.current) return;
       lastReported.current = index;
       onIndexChangeRef.current?.(index, itemCount.current);
-    }, restingDelay);
-  }, []);
+    };
+    settleTimer.current = window.setTimeout(settleOn, restingDelay);
+  }, [overlay]);
 
   const writePosition = useCallback(
     (position: number) => {
@@ -395,7 +488,19 @@ function CarouselRoot({
     setMoving(false);
   }
 
+  /**
+   * `controls="overlay"`: from the moment a finger lands, the row can rest only on the slide it was on or a neighbour.
+   * `scroll-snap-stop` alone lets a hard flick through now and then. `null` lifts it.
+   */
+  function limitSwipe(origin: number | null) {
+    metrics.current.items.forEach((item, index) => {
+      if (origin != null && Math.abs(index - origin) > 1) item.dataset.outOfReach = "";
+      else delete item.dataset.outOfReach;
+    });
+  }
+
   function moveTo(position: number, animated = true) {
+    if (overlay) limitSwipe(null);
     const to = carouselClamp(position, 0, metrics.current.max);
     stop();
     drive.jump(readPosition());
@@ -406,13 +511,45 @@ function CarouselRoot({
     }
     target.current = to;
     setMoving(true);
-    animation.current = animate(drive, to, { ...motionTransitionProp("medium"), onComplete: finish });
+    animation.current = animate(drive, to, { ...motionTransitionProp(overlay ? "fast-max" : "medium"), onComplete: finish });
   }
+
+  /**
+   * `controls="overlay"`: after a resize, or when slides come and go, the box keeps the slide it was showing (or the
+   * one that took its place) instead of the pixels it was at.
+   */
+  function holdShown() {
+    const shown = shownItem.current;
+    if (!shown || touching.current || drag.current?.active) return;
+    const { items, points } = metrics.current;
+    const heading = target.current;
+    const found = items.indexOf(shown.element);
+    // Mid-slide with the same slides at the same places: let it finish.
+    if (heading != null && found === shown.index && points.some((point) => Math.abs(point - heading) <= 1)) return;
+    const index = found >= 0 ? found : Math.min(shown.index, items.length - 1);
+    const to = points[index] ?? 0;
+    if (heading == null && Math.abs(to - readPosition()) <= 1) return;
+    stop();
+    limitSwipe(null);
+    setMoving(false);
+    drive.jump(to);
+    writePosition(to);
+  }
+
+  // Before the first measure below, which reads `holdShownRef`.
+  useLayoutEffect(() => {
+    holdShownRef.current = holdShown;
+  });
 
   useEffect(() => {
     onIndexChangeRef.current = onIndexChange;
     moveToRef.current = moveTo;
   });
+
+  /** `controls="overlay"`, let go: on to the next slide, back to the one before, or back to where the drag began. */
+  function settleOnSlide(origin: number, velocity: number) {
+    moveTo(carouselPagedRest(metrics.current.points, origin, drive.get(), velocity));
+  }
 
   /** Let go: glide on with the pointer's momentum and come to rest — on an item's edge when `snap` is on. */
   function settle(velocity: number) {
@@ -483,7 +620,8 @@ function CarouselRoot({
         : (direction === 1
             ? firstClone.getBoundingClientRect().left - first.left
             : first.right - firstClone.getBoundingClientRect().right) / scale;
-    metrics.current = { max, direction, points: carouselSnapPoints(offsets, max), offsets, loopWidth };
+    metrics.current = { max, direction, points: carouselSnapPoints(offsets, max), offsets, loopWidth, items };
+    if (overlay) holdShownRef.current();
 
     const progressTrack = progressTrackRef.current;
     if (progressTrack) {
@@ -492,7 +630,7 @@ function CarouselRoot({
     syncProgress();
     const next = carouselOverflows(view, content);
     setOverflowing((previous) => (previous === next ? previous : next));
-  }, [bleed, overshoot, syncProgress]);
+  }, [bleed, overlay, overshoot, syncProgress]);
 
   // Measure before the first paint after hydration, then whenever the row, its items (an image
   // that loads), or the page changes size.
@@ -613,6 +751,7 @@ function CarouselRoot({
   }
 
   function handleRootPointerEnter(event: PointerEvent<HTMLDivElement>) {
+    engaged.current = true;
     if (event.pointerType === "mouse") hold.current.hover = true;
   }
 
@@ -623,6 +762,7 @@ function CarouselRoot({
   }
 
   function handleRootFocus() {
+    engaged.current = true;
     hold.current.focus = true;
   }
 
@@ -656,6 +796,8 @@ function CarouselRoot({
     if (offsets.length === 0) return;
     const first = lastApplied.current === undefined;
     lastApplied.current = activeIndex;
+    // The slide a page opens on is not a change, so it is not said.
+    if (first) said.current = null;
     const offset = offsets[carouselClamp(Math.round(activeIndex), 0, offsets.length - 1)];
     moveToRef.current(snap ? carouselNearestSnap(metrics.current.points, offset) : carouselClamp(offset, 0, max), !first);
   }, [activeIndex, overflowing, snap]);
@@ -673,6 +815,7 @@ function CarouselRoot({
       scale: layoutScale(event.currentTarget),
       active: false,
       interrupted,
+      origin: carouselNearestSnap(metrics.current.points, readPosition()),
     };
   }
 
@@ -694,7 +837,14 @@ function CarouselRoot({
       window.getSelection()?.removeAllRanges();
       setMoving(true);
     }
-    drive.set(state.startPosition - (metrics.current.direction * (event.clientX - state.startX)) / state.scale);
+    const to = state.startPosition - (metrics.current.direction * (event.clientX - state.startX)) / state.scale;
+    if (overlay) {
+      // One slide at most, and a stop at either end: the row never follows the pointer past the neighbours.
+      const { points } = metrics.current;
+      drive.set(carouselClamp(to, carouselStep(points, state.origin, -1), carouselStep(points, state.origin, 1)));
+      return;
+    }
+    drive.set(to);
   }
 
   function handlePointerEnd(event: PointerEvent<HTMLDivElement>) {
@@ -702,7 +852,10 @@ function CarouselRoot({
     if (!state || state.pointerId !== event.pointerId) return;
     drag.current = null;
     if (!state.active) {
-      if (state.interrupted) settle(0);
+      if (state.interrupted) {
+        if (overlay) moveTo(state.origin);
+        else settle(0);
+      }
       return;
     }
     const viewport = event.currentTarget;
@@ -713,7 +866,50 @@ function CarouselRoot({
     window.setTimeout(() => {
       suppressClick.current = false;
     }, 0);
-    settle(event.type === "pointercancel" ? 0 : drive.getVelocity());
+    const velocity = event.type === "pointercancel" ? 0 : drive.getVelocity();
+    if (overlay) settleOnSlide(state.origin, velocity);
+    else settle(velocity);
+  }
+
+  function handleTouchStart() {
+    engaged.current = true;
+    touching.current = true;
+    takeOver();
+    const { offsets, points, max } = metrics.current;
+    const position = readPosition();
+    let origin = carouselActiveIndex(offsets, position, max);
+    const before = points[swipeOrigin.current];
+    if (before != null && Math.abs(points[origin] - position) > 2) {
+      // Caught on its way: a second quick swipe goes on from the slide the first was heading for.
+      origin = carouselClamp(swipeOrigin.current + Math.sign(position - before), 0, points.length - 1);
+    }
+    swipeOrigin.current = origin;
+    limitSwipe(origin);
+  }
+
+  function handleTouchEnd(event: TouchEvent<HTMLDivElement>) {
+    touching.current = event.touches.length > 0;
+  }
+
+  /** `controls="overlay"`: a wheel that scrolls the page must not stop a slide on its way. */
+  function handleOverlayWheel(event: WheelEvent<HTMLDivElement>) {
+    if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) takeOver();
+  }
+
+  /** `controls="overlay"`: Left and Right from either arrow button (or the row, after a click on the picture). */
+  function handleOverlayKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    const from = event.target as HTMLElement;
+    if (from !== viewportRef.current && !from.hasAttribute("data-carousel-previous") && !from.hasAttribute("data-carousel-next")) return;
+    event.preventDefault();
+    step((event.key === "ArrowRight" ? 1 : -1) * metrics.current.direction === 1 ? 1 : -1);
+  }
+
+  /** Safari doesn't focus a button on click; the arrow keys and a screen reader's place need the pressed one focused. */
+  function handleOverlayPress(event: MouseEvent<HTMLButtonElement>, by: 1 | -1) {
+    event.currentTarget.focus({ preventScroll: true });
+    step(by);
   }
 
   function handleClickCapture(event: MouseEvent<HTMLDivElement>) {
@@ -812,7 +1008,7 @@ function CarouselRoot({
     else setMoving(false);
   }
 
-  const widths = resolveItemWidths(itemWidth);
+  const widths = resolveItemWidths(itemWidth ?? carouselDefaultItemWidth);
   const rootStyle = {
     "--carousel-item": String(widths.base),
     "--carousel-item-sm": String(widths.sm),
@@ -823,6 +1019,30 @@ function CarouselRoot({
   const itemLabel = labels?.item ?? defaultLabels.item;
   const items = Children.toArray(children);
   itemCount.current = items.length;
+  const itemKeys = items.map((child, index) => (isValidElement(child) && child.key != null ? child.key : index)).join("\n");
+  // Swapping one slide for another changes no width, so no observer sees it.
+  useLayoutEffect(() => {
+    if (overlay) measure();
+  }, [overlay, itemKeys, measure]);
+
+  const lastIndex = Math.max(items.length - 1, 0);
+  const announcedIndex = Math.min(restingIndex, lastIndex);
+  const announcement = overlay ? (labels?.announcement ?? defaultLabels.announcement)(announcedIndex + 1, items.length) : "";
+  // Said once, when the row has come to rest: a new slide, or new words for the slide showing (its picture failed).
+  useEffect(() => {
+    if (!overlay || !atRest) return undefined;
+    const last = said.current;
+    if (last?.index === announcedIndex && last.text === announcement) return undefined;
+    if (last == null || (last.index === announcedIndex && !engaged.current)) {
+      said.current = { index: announcedIndex, text: announcement };
+      return undefined;
+    }
+    const timer = window.setTimeout(() => {
+      said.current = { index: announcedIndex, text: announcement };
+      setSpoken(announcement);
+    }, announceDelay);
+    return () => window.clearTimeout(timer);
+  }, [overlay, atRest, announcedIndex, announcement]);
   const counterLabel = (labels?.counter ?? defaultLabels.counter)(
     Math.min(restingIndex, Math.max(items.length - 1, 0)) + 1,
     items.length,
@@ -833,6 +1053,108 @@ function CarouselRoot({
   /** A loop has no end, so no scrubber and no counter. */
   const progressShown: CarouselProgressPlacement = loop ? "none" : progress;
   const counterShown = counter && !loop;
+
+  if (overlay) {
+    /** One slide has nowhere to go: no arrows, no count. */
+    const several = items.length > 1;
+    return (
+      <div
+        ref={rootRef}
+        role="group"
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy}
+        className={cn(carouselOverlayRootClasses, className)}
+        data-carousel=""
+        data-carousel-overlay=""
+        onPointerEnter={handleRootPointerEnter}
+        onPointerLeave={handleRootPointerLeave}
+        onFocus={handleRootFocus}
+        onBlur={handleRootBlur}
+        onKeyDown={handleOverlayKeyDown}
+      >
+        <div className={carouselOverlayFrameClasses}>
+          {several ? (
+            <>
+              <span className={carouselOverlayArrowClasses.previous}>
+                <IconButton
+                  size="sm"
+                  className={iconButtonOnPictureClasses}
+                  aria-label={labels?.previous ?? "Previous slide"}
+                  title=""
+                  icon={<ChevronLeft strokeWidth={2} className={carouselNavGlyphClasses} />}
+                  disabled={ends.start}
+                  onClick={(event) => handleOverlayPress(event, -1)}
+                  data-carousel-previous=""
+                />
+              </span>
+              <span className={carouselOverlayArrowClasses.next}>
+                <IconButton
+                  size="sm"
+                  className={iconButtonOnPictureClasses}
+                  aria-label={labels?.next ?? "Next slide"}
+                  title=""
+                  icon={<ChevronRight strokeWidth={2} className={carouselNavGlyphClasses} />}
+                  disabled={ends.end}
+                  onClick={(event) => handleOverlayPress(event, 1)}
+                  data-carousel-next=""
+                />
+              </span>
+            </>
+          ) : null}
+          <div
+            ref={viewportRef}
+            // Out of the tab order on purpose: browsers make a scroller with nothing focusable in it a tab stop, and
+            // the two arrows already do everything it would.
+            tabIndex={-1}
+            data-carousel-viewport=""
+            data-overflowing={overflowState}
+            className={carouselOverlayViewportClasses}
+            onScroll={handleScroll}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerEnd}
+            onPointerCancel={handlePointerEnd}
+            onClickCapture={handleClickCapture}
+            onDragStart={(event) => event.preventDefault()}
+            onWheel={handleOverlayWheel}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+            onTouchCancel={handleTouchEnd}
+          >
+            <div className={carouselOverlayExtentClasses}>
+              <div ref={trackRef} className={carouselOverlayTrackClasses}>
+                {items.map((child, index) => (
+                  <CarouselItemSlot
+                    key={isValidElement(child) && child.key != null ? child.key : index}
+                    label={itemLabel(index + 1, items.length)}
+                    overlay
+                  >
+                    {child}
+                  </CarouselItemSlot>
+                ))}
+              </div>
+            </div>
+          </div>
+          {several ? (
+            // For the eye only: the slides say their place, and the line below says a change.
+            <Badge
+              size="md"
+              emphasis="surface"
+              textSize="sm"
+              aria-hidden="true"
+              className={carouselOverlayCountClasses}
+              data-carousel-count=""
+            >
+              {(labels?.counter ?? defaultLabels.counter)(Math.min(shownIndex, lastIndex) + 1, items.length)}
+            </Badge>
+          ) : null}
+          <p aria-live="polite" aria-atomic="true" className="sr-only" data-carousel-announcement="">
+            {spoken}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -1079,8 +1401,18 @@ function CarouselRoot({
 /** px a second: slow enough to read a quote as it passes. */
 const defaultDriftSpeed = 24;
 
-function CarouselItemSlot({ label, clone = false, children }: { label: string; clone?: boolean; children: ReactNode }) {
-  const value = useMemo(() => ({ label, clone }), [label, clone]);
+function CarouselItemSlot({
+  label,
+  clone = false,
+  overlay = false,
+  children,
+}: {
+  label: string;
+  clone?: boolean;
+  overlay?: boolean;
+  children: ReactNode;
+}) {
+  const value = useMemo(() => ({ label, clone, overlay }), [label, clone, overlay]);
   return <CarouselItemContext.Provider value={value}>{children}</CarouselItemContext.Provider>;
 }
 
@@ -1094,7 +1426,7 @@ function CarouselItem({ children, className }: CarouselItemProps) {
       inert={context?.clone ? true : undefined}
       data-carousel-item=""
       data-carousel-clone={context?.clone ? "" : undefined}
-      className={cn(carouselItemClasses, className)}
+      className={cn(context?.overlay ? carouselOverlayItemClasses : carouselItemClasses, className)}
     >
       {children}
     </div>

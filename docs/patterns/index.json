@@ -427,6 +427,14 @@
       "source": "src/components/organisms/Carousel/Carousel.stories.tsx"
     },
     {
+      "id": "components-carousel--slides-on-a-picture",
+      "title": "Components/Carousel",
+      "name": "Pattern — slides on a picture",
+      "file": "patterns/components-carousel--slides-on-a-picture.tsx",
+      "storybook": "?path=/story/components-carousel--slides-on-a-picture",
+      "source": "src/components/organisms/Carousel/Carousel.stories.tsx"
+    },
+    {
       "id": "components-carousel--slides-with-controls",
       "title": "Components/Carousel",
       "name": "Pattern — slides with controls",

@@ -100,7 +100,8 @@
     "check:menus-webkit": "node scripts/check-menus-webkit.mjs",
     "check:touch-targets": "node scripts/check-touch-targets.mjs",
     "check:tab-resize": "node scripts/check-tab-resize.mjs",
-    "check:reorder-list": "node scripts/check-reorder-list.mjs"
+    "check:reorder-list": "node scripts/check-reorder-list.mjs",
+    "check:carousel-overlay": "node scripts/check-carousel-overlay.mjs"
   },
   "peerDependencies": {
     "@visx/visx": "^4.0.0",
