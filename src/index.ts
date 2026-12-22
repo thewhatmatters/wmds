@@ -901,11 +901,13 @@ export {
 } from "./components/organisms/Confetti/Confetti";
 export {
   MoreMenu,
+  moreMenuTriggers,
   type MoreMenuAvatar,
   type MoreMenuHeader,
   type MoreMenuItem,
   type MoreMenuLayoutClassName,
   type MoreMenuProps,
+  type MoreMenuTrigger,
 } from "./components/organisms/MoreMenu/MoreMenu";
 export {
   AlertDialog,

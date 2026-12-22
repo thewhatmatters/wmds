@@ -28,3 +28,9 @@ export const moreMenuHeaderClasses =
 export const moreMenuHeaderTitleClasses = cn(typographyClass("ui-label"), "min-w-0 truncate font-medium text-fg");
 
 export const moreMenuHeaderDescriptionClasses = cn(typographyClass("caption"), "min-w-0 truncate text-muted");
+
+/** `trigger="text"` — the label and the chevron on one line, 6px apart. */
+export const moreMenuTextTriggerLabelClasses = "inline-flex items-center gap-1.5 whitespace-nowrap";
+
+/** `trigger="text"` — a 16px chevron in the label's ink. */
+export const moreMenuTextTriggerChevronClasses = "size-4 shrink-0 stroke-current";
