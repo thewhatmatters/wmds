@@ -36,10 +36,15 @@ function firstLineMiddle(heading: HTMLElement) {
   return (line.top + line.bottom) / 2;
 }
 
+// The panel stays open at the end: the accessibility check after the play reads its colours, never mid-fade.
 async function expectTitleOnCloseLine(name: string, fontSize: string) {
   const page = within(document.body);
   const dialog = await page.findByRole("dialog", { name });
-  await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"));
+  await waitFor(() => {
+    for (let element: HTMLElement | null = dialog; element != null && element !== document.body; element = element.parentElement) {
+      expect(getComputedStyle(element).opacity).toBe("1");
+    }
+  });
   const heading = within(dialog).getByRole("heading", { name });
   const close = within(dialog).getAllByRole("button", { name: /^Close/ })[0]!.getBoundingClientRect();
   await expect(getComputedStyle(heading).fontSize).toBe(fontSize);
@@ -52,7 +57,6 @@ export const TitleOnCloseLine: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Share" }));
     await expectTitleOnCloseLine("Share your kit", "14px");
-    await userEvent.keyboard("{Escape}");
   },
 };
 
@@ -64,6 +68,5 @@ export const PhoneSheetTitle: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Share" }));
     await expectTitleOnCloseLine("Share your kit", "17px");
-    await userEvent.keyboard("{Escape}");
   },
 };
