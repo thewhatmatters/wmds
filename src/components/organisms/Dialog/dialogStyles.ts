@@ -8,7 +8,12 @@ export const dialogSizes = ["sm", "md", "lg", "xl", "full"] as const;
 export type DialogSize = (typeof dialogSizes)[number];
 
 /** Full-viewport stack — backdrop + centered panel. */
-export const dialogOverlayRootClasses = "fixed inset-0 z-[100] flex items-center justify-center p-4";
+/**
+ * The overlay. `transition-property: none`: its padding places the card (above a phone keyboard), and the card
+ * must be at its new place when menus measure it. With no transition of its own the overlay would still get one
+ * under reduced motion, where the page's CSS gives every element a 0.01ms transition of every property.
+ */
+export const dialogOverlayRootClasses = "fixed inset-0 z-[100] flex items-center justify-center p-4 transition-none";
 
 /**
  * A phone keyboard is open: the card sits at the top of the visible area (the overlay's inline
@@ -109,6 +114,12 @@ export const dialogBodyMutedClasses = cn(dialogBodyCopyClasses, "text-muted");
 /** AlertDialog title — the Dialog title's size: `type-heading-3` (17px, semibold). */
 export const alertDialogTitleClasses = "type-heading-3 text-fg";
 
+/**
+ * AlertDialog `showClose`: the 44px close on the title's line without growing it (10px over and under a 24px line),
+ * its glyph 26px from the panel's end edge as on **Dialog**.
+ */
+export const alertDialogCloseClasses = "-my-2.5 -me-3";
+
 /** AlertDialog footer below 640px: Cancel and confirm share the row equally. */
 export const alertDialogFooterPhoneClasses = "max-sm:*:flex-1";
 
@@ -139,8 +150,11 @@ export const overlayPanelChromeClasses = "flex min-h-0 flex-col overflow-hidden"
  * old `min(85vh, 100%)` took 100% of a box with no set height, which computes to no cap at all, so a tall dialog
  * grew past the window and pushed its footer (Save) off screen. `dvh` follows a phone's collapsing toolbars.
  */
-/** `--dialog-visible-max` is the room above a phone keyboard (**DialogPortal**); unset, it adds no cap. */
-export const overlayPanelMaxHeightClasses = "max-h-[min(85dvh,calc(100dvh-2rem),var(--dialog-visible-max,100dvh))]";
+/**
+ * `--dialog-visible-max` is the room above a phone keyboard (**DialogPortal**); unset, it adds no cap. No transition
+ * (see {@link dialogOverlayRootClasses}): the card's new height must be on the page when menus measure it.
+ */
+export const overlayPanelMaxHeightClasses = "max-h-[min(85dvh,calc(100dvh-2rem),var(--dialog-visible-max,100dvh))] transition-none";
 
 export const overlayPanelHeaderClasses = "shrink-0";
 

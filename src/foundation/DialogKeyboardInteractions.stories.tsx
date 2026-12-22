@@ -240,18 +240,37 @@ async function openList() {
 
 type ListMove = "jump" | "steps" | "keyboard";
 
+/**
+ * How motion is reduced: `none` (motion on), `config` (a `MotionConfig reducedMotion="always"` around the dialog),
+ * or `system` — the browser really reports `prefers-reduced-motion: reduce`, so the page's own CSS for it applies too
+ * (`global.css` turns every transition into a 0.01ms one). `system` needs the test run's media switch.
+ */
+type Reduce = "none" | "config" | "system";
+
+const emulateReducedMotion = (value: "reduce" | "no-preference") =>
+  (globalThis as { __wmdsEmulateReducedMotion?: (value: "reduce" | "no-preference") => Promise<void> }).__wmdsEmulateReducedMotion?.(value);
+
 /** The open list stays under the field while the card moves: the visible area jumps, creeps, or a keyboard opens and closes. */
-function listFollowsCard(move: ListMove, reduced: boolean): Story {
+function listFollowsCard(move: ListMove, reduce: Reduce): Story {
+  const reduced = reduce !== "none";
+  const label = { none: "", config: "reduced motion: ", system: "system reduced motion: " }[reduce];
   return {
-    name: `${reduced ? "reduced motion: " : ""}the open list follows the card (${move})`,
-    render: () => (
-      <MotionConfig reducedMotion={reduced ? "always" : "never"}>
+    name: `${label}the open list follows the card (${move})`,
+    render: () =>
+      reduce === "system" ? (
         <AddBrand />
-      </MotionConfig>
-    ),
+      ) : (
+        <MotionConfig reducedMotion={reduced ? "always" : "never"}>
+          <AddBrand />
+        </MotionConfig>
+      ),
     play: async ({ canvasElement }) => {
       const viewport = fakeVisualViewport();
+      if (reduce === "system") await emulateReducedMotion("reduce");
       try {
+        if (reduce === "system" && "__wmdsEmulateReducedMotion" in globalThis) {
+          expect(window.matchMedia("(prefers-reduced-motion: reduce)").matches).toBe(true);
+        }
         const { field } = await openAndFocusLogo(canvasElement);
         const visible = window.innerHeight - 336;
         if (move === "keyboard") {
@@ -259,10 +278,20 @@ function listFollowsCard(move: ListMove, reduced: boolean): Story {
           await openList();
           const gap = listGap(field);
           viewport.set({ height: visible });
+          if (reduced) {
+            // No slide: from the first frame drawn after it, the card is at its new place and so is the list.
+            await nextFrame();
+            expect(cardTop()).toBe(16);
+            expect(listGap(field)).toBe(gap);
+          }
           await settle();
           expect(cardTop()).toBe(16);
           expect(listGap(field)).toBe(gap);
           viewport.set({ height: window.innerHeight });
+          if (reduced) {
+            await nextFrame();
+            expect(listGap(field)).toBe(gap);
+          }
           if (!reduced) {
             // The card slides back down (on `top`), and the list keeps to the field on the way.
             const box = body().getByRole("dialog").querySelector<HTMLElement>("[data-dialog-size]")!.parentElement!;
@@ -305,14 +334,18 @@ function listFollowsCard(move: ListMove, reduced: boolean): Story {
         await userEvent.keyboard("{Escape}");
       } finally {
         viewport.restore();
+        if (reduce === "system") await emulateReducedMotion("no-preference");
       }
     },
   };
 }
 
-export const ListFollowsJump = listFollowsCard("jump", false);
-export const ListFollowsSteps = listFollowsCard("steps", false);
-export const ListFollowsKeyboard = listFollowsCard("keyboard", false);
-export const ListFollowsJumpReduced = listFollowsCard("jump", true);
-export const ListFollowsStepsReduced = listFollowsCard("steps", true);
-export const ListFollowsKeyboardReduced = listFollowsCard("keyboard", true);
+export const ListFollowsJump = listFollowsCard("jump", "none");
+export const ListFollowsSteps = listFollowsCard("steps", "none");
+export const ListFollowsKeyboard = listFollowsCard("keyboard", "none");
+export const ListFollowsJumpReduced = listFollowsCard("jump", "config");
+export const ListFollowsStepsReduced = listFollowsCard("steps", "config");
+export const ListFollowsKeyboardReduced = listFollowsCard("keyboard", "config");
+export const ListFollowsJumpSystemReduced = listFollowsCard("jump", "system");
+export const ListFollowsStepsSystemReduced = listFollowsCard("steps", "system");
+export const ListFollowsKeyboardSystemReduced = listFollowsCard("keyboard", "system");

@@ -36,8 +36,8 @@ describe("Card layout shell density", () => {
   });
 
   it("keeps 16px top when Header is present", () => {
-    expect(cardLayoutShellTopClasses(true)).toBe("pt-4");
-    expect(cardLayoutShellTopClasses()).toBe("pt-4");
+    expect(cardLayoutShellTopClasses(true)).toBe("pt-[var(--card-inset-block,1rem)]");
+    expect(cardLayoutShellTopClasses()).toBe("pt-[var(--card-inset-block,1rem)]");
   });
 
   it("densifies top to 2px when Header is omitted", () => {
@@ -45,8 +45,8 @@ describe("Card layout shell density", () => {
   });
 
   it("keeps 16px bottom when Footer is present", () => {
-    expect(cardLayoutShellBottomClasses(false)).toBe("pb-4");
-    expect(cardLayoutShellBottomClasses()).toBe("pb-4");
+    expect(cardLayoutShellBottomClasses(false)).toBe("pb-[var(--card-inset-block,1rem)]");
+    expect(cardLayoutShellBottomClasses()).toBe("pb-[var(--card-inset-block,1rem)]");
   });
 
   it("densifies bottom to 2px when Body is terminal", () => {
