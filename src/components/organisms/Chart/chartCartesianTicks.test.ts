@@ -9,7 +9,7 @@ import {
   isChartReferenceTickSeries,
 } from "../../../lib/chartTheme";
 import { chartCartesianBarPath, chartCartesianReferenceTick } from "./chartCartesianBars";
-import { chartCartesianTooltipItems } from "./chartCartesianSeries";
+import { chartCartesianTooltipItems, chartTooltipVerticalPlacement } from "./chartCartesianSeries";
 
 describe("chartCartesianReferenceTick", () => {
   const bar = { tone: "default" as const, top: 40, bottom: 200 };
@@ -83,5 +83,44 @@ describe("reference mark tick", () => {
       "square",
       "tick",
     ]);
+  });
+});
+
+describe("chartTooltipVerticalPlacement", () => {
+  const base = { viewportHeight: 844, gap: 4, height: 100 };
+
+  it("keeps the preferred side when it fits", () => {
+    expect(chartTooltipVerticalPlacement({ ...base, preferred: "below", anchorY: 300 })).toEqual({ side: "below", shiftY: 0 });
+    expect(chartTooltipVerticalPlacement({ ...base, preferred: "above", anchorY: 300 })).toEqual({ side: "above", shiftY: 0 });
+  });
+
+  it("flips above when the panel would run past the bottom", () => {
+    expect(chartTooltipVerticalPlacement({ ...base, preferred: "below", anchorY: 760 })).toEqual({ side: "above", shiftY: 0 });
+  });
+
+  it("flips below when the panel would run past the top", () => {
+    expect(chartTooltipVerticalPlacement({ ...base, preferred: "above", anchorY: 60 })).toEqual({ side: "below", shiftY: 0 });
+  });
+
+  it("nudges back inside when neither side fits", () => {
+    const tall = { viewportHeight: 200, gap: 4, height: 150 };
+    expect(chartTooltipVerticalPlacement({ ...tall, preferred: "below", anchorY: 100 })).toEqual({ side: "below", shiftY: -62 });
+  });
+
+  it("flips above a bar's focus frame with an 8px gap", () => {
+    // Anchor 760, panel 100: above the anchor it would end at 756, over a frame whose top is 700; it ends at 692.
+    const next = chartTooltipVerticalPlacement({ ...base, preferred: "below", anchorY: 760, frameTop: 700 });
+    expect(next).toEqual({ side: "above", shiftY: -64 });
+    expect(760 - 4 - 100 + next.shiftY + 100).toBe(692);
+  });
+
+  it("pins inside the top edge when the frame leaves no room above", () => {
+    const next = chartTooltipVerticalPlacement({ ...base, preferred: "below", anchorY: 760, frameTop: 100 });
+    expect(next.side).toBe("above");
+    expect(760 - 4 - 100 + next.shiftY).toBe(8);
+  });
+
+  it("ignores the frame when the preferred side fits", () => {
+    expect(chartTooltipVerticalPlacement({ ...base, preferred: "below", anchorY: 100, frameTop: 90 })).toEqual({ side: "below", shiftY: 0 });
   });
 });
