@@ -11,6 +11,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from "react";
+import { floatingRepositionEvent } from "../../../lib/floatingReposition";
 
 export type DropdownMenuRow = { label: string; disabled?: boolean };
 
@@ -122,11 +123,14 @@ export function useDropdownMenu({
     const viewport = window.visualViewport;
     window.addEventListener("resize", reposition);
     window.addEventListener("scroll", reposition, true);
+    // The anchor moved on its own (a Dialog card moving above a phone keyboard).
+    window.addEventListener(floatingRepositionEvent, reposition);
     viewport?.addEventListener("resize", reposition);
     viewport?.addEventListener("scroll", reposition);
     return () => {
       window.removeEventListener("resize", reposition);
       window.removeEventListener("scroll", reposition, true);
+      window.removeEventListener(floatingRepositionEvent, reposition);
       viewport?.removeEventListener("resize", reposition);
       viewport?.removeEventListener("scroll", reposition);
     };

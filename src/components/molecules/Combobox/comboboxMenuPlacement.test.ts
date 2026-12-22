@@ -35,3 +35,19 @@ describe("comboboxMenuPlacement", () => {
     });
   });
 });
+
+describe("comboboxMenuPlacement stayBelowAt (a field in a dialog)", () => {
+  const keyboard = { top: 0, bottom: 508, layoutHeight: 844 };
+
+  it("stays below with about two rows of room, though there is more above", () => {
+    expect(comboboxMenuPlacement({ top: 341, bottom: 385 }, keyboard, 240, "bottom", 96)).toEqual({ maxHeight: 111 });
+  });
+
+  it("flips above once less than that fits below", () => {
+    expect(comboboxMenuPlacement({ top: 380, bottom: 424 }, keyboard, 240, "bottom", 96)).toMatchObject({ top: "auto" });
+  });
+
+  it("without it, the same field flips above as before", () => {
+    expect(comboboxMenuPlacement({ top: 341, bottom: 385 }, keyboard, 240)).toMatchObject({ top: "auto" });
+  });
+});

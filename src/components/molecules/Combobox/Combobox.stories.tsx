@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useRef, useState } from "react";
 import { withStoryCopySource } from "../../../lib/storyCopySource";
-import { Combobox, type ComboboxOption } from "./Combobox";
+import { Avatar } from "../../atoms/Avatar/Avatar";
+import { Combobox, filterComboboxOptions, type ComboboxOption } from "./Combobox";
 
 const fontOptions: ComboboxOption[] = [
   ["Inter", "Sans"],
@@ -75,6 +76,7 @@ A **searchable select**: the **Input** pill with a search icon over a **Dropdown
 | **List lines** | \`loadingText\` (after 300ms), \`errorText\` (search failed), \`emptyText\` + \`emptyDescription\` (no match), \`emptyQueryText\` (before typing); \`totalResults\` + \`moreText\` / \`resultsText\` for "Showing 5 of 41" |
 | **Disabled** | \`disabled\` + \`disabledReason\` ("Choose a country first": the placeholder and the description) |
 | **Clear** | \`clearable\` — a clear control at the end of the field while it has text |
+| **Pinned row** | \`options[].pinned\` — one row stays first whatever is typed (a fallback such as "First letter"); not counted in the results or "N more"; typing makes the first match under it active, no match makes it active |
 
 ## Anatomy
 
@@ -533,4 +535,124 @@ export const PickOnlyOnPurpose: Story = {
       },
     },
   },
+};
+
+type LogoChoice = { value: string; name: string; src?: string };
+
+interface LogoFieldProps {
+  /** The brand's name: the pinned "First letter" row shows its initials. */
+  brandName: string;
+  /** The logos to choose from. */
+  logos: LogoChoice[];
+  /** `"first-letter"` or a logo's \`value\`. */
+  value: string;
+  onValueChange: (value: string) => void;
+}
+
+/** Pick a logo, or keep the brand's first letter — the pinned row that never filters out. */
+function LogoField({ brandName, logos, value, onValueChange }: LogoFieldProps) {
+  const [typed, setTyped] = useState("");
+  const query = typed.trim();
+  const noMatch = query !== "" && filterComboboxOptions(logos.map((logo) => ({ label: logo.name })), query).length === 0;
+  const options: ComboboxOption[] = [
+    {
+      value: "first-letter",
+      label: "First letter",
+      pinned: true,
+      description: noMatch ? `No logo matches “${query}”` : undefined,
+      start: <Avatar name={brandName || "Brand"} size="sm" />,
+    },
+    ...logos.map((logo) => ({
+      value: logo.value,
+      label: logo.name,
+      start: <Avatar name={logo.name} src={logo.src} size="sm" />,
+    })),
+  ];
+  return (
+    <Combobox
+      label="Logo"
+      options={options}
+      value={value}
+      onValueChange={onValueChange}
+      onInputChange={setTyped}
+      emptyText="No logo matches"
+    />
+  );
+}
+
+const logoFixtures: LogoChoice[] = ["Sephora", "Chase", "Nike", "Glossier", "Patagonia", "Spotify", "Sweetgreen", "Allbirds"].map(
+  (name) => ({ value: name.toLowerCase(), name }),
+);
+
+const logoFieldSource = `
+"use client";
+
+import { useState } from "react";
+import { Avatar, Combobox, filterComboboxOptions, type ComboboxOption } from "@thewhatmatters/wmds";
+
+export type LogoChoice = { value: string; name: string; src?: string };
+
+export interface LogoFieldProps {
+  /** The brand's name: the pinned "First letter" row shows its initials. */
+  brandName: string;
+  /** The logos to choose from. */
+  logos: LogoChoice[];
+  /** \`"first-letter"\` or a logo's \`value\`. */
+  value: string;
+  onValueChange: (value: string) => void;
+}
+
+/** Pick a logo, or keep the brand's first letter — the pinned row that never filters out. */
+export function LogoField({ brandName, logos, value, onValueChange }: LogoFieldProps) {
+  const [typed, setTyped] = useState("");
+  const query = typed.trim();
+  const noMatch = query !== "" && filterComboboxOptions(logos.map((logo) => ({ label: logo.name })), query).length === 0;
+  const options: ComboboxOption[] = [
+    {
+      value: "first-letter",
+      label: "First letter",
+      pinned: true,
+      description: noMatch ? \`No logo matches “\${query}”\` : undefined,
+      start: <Avatar name={brandName || "Brand"} size="sm" />,
+    },
+    ...logos.map((logo) => ({
+      value: logo.value,
+      label: logo.name,
+      start: <Avatar name={logo.name} src={logo.src} size="sm" />,
+    })),
+  ];
+  return (
+    <Combobox
+      label="Logo"
+      options={options}
+      value={value}
+      onValueChange={onValueChange}
+      onInputChange={setTyped}
+      emptyText="No logo matches"
+    />
+  );
+}
+`;
+
+export const PinnedOption: Story = {
+  name: "Pattern — pinned option",
+  render: function PinnedOptionRender() {
+    const [logo, setLogo] = useState("first-letter");
+    return (
+      <div className="w-80 max-w-full">
+        <LogoField brandName="Luna Bakery" logos={logoFixtures} value={logo} onValueChange={setLogo} />
+      </div>
+    );
+  },
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "One option with `pinned` stays first whatever is typed: here \"First letter\", the fallback when no logo fits. It isn't one of the results: the count read out and the \"N more\" line leave it out. Type \"se\": Sephora is the active row, so Enter picks it. Type \"zzz\": only the pinned row is left, it is active, and its description says why (the live region says `emptyText`). With the field empty the picked row is active, as in any list.",
+        },
+      },
+    },
+    logoFieldSource,
+  ),
 };

@@ -37,6 +37,7 @@ Modal overlay system — **Dialog** for general modals, **AlertDialog** for bloc
 | **Information only** | \`Dialog.Content\` + \`Dialog.Body\`, no footer | The close is the way out |
 | **Sizes** | \`size\` \`sm\` · \`md\` (default) · \`lg\` · \`xl\` (1040px) · \`full\` | A centred card from 640px |
 | **On phones (below 640px)** | \`phone\` \`card\` (default for \`sm\` / \`md\`) · \`full\` (default for \`lg\` / \`xl\` / \`full\`) | \`card\`: the screen less 16px each side. \`full\`: the whole window, header and footer pinned and clear of the notch and home indicator. Set \`phone="full"\` on a short size whose body is taller than a phone |
+| **Phone keyboard** | nothing to set | While a phone keyboard is up (the visible area is at least 150px shorter than the window and a text field has focus), a centred card moves to 16px under the top of what is visible and fits in it (the body scrolls); it slides back when the keyboard closes (no slide with reduced motion). Pinch zoom, a short window and a browser bar sliding away don't move it. A **Combobox** in a dialog opens below its field while about two rows fit there, so its list never covers the field's label |
 | **Something at the footer's start** | \`Dialog.Footer start\` | A position ("3 of 12"), previous and next — see **Guides/Resource detail** |
 | **Blocking confirm** | \`AlertDialog\` | Title, text, Cancel + confirm; no close; scrim dismiss off by default |
 | **Confirm as a sheet on phones** | \`AlertDialog placement="sheet-on-mobile"\` | A bottom sheet below \`md\`, the centred panel from \`md\` |

@@ -165,6 +165,9 @@ export function measureDropdownMenuStyle(
 const menuMaxHeightPx = 240;
 const menuMinHeightPx = 96;
 
+/** The least a menu shrinks to: about two rows. */
+export const dropdownMenuMinHeightPx = menuMinHeightPx;
+
 /** Space kept between the menu and the edge of the visible viewport. */
 const menuViewportMarginPx = 8;
 
@@ -185,13 +188,21 @@ export function dropdownMenuPlacement(
   viewport: DropdownViewport,
   contentHeight: number | null,
   side: DropdownMenuSide = "bottom",
+  /**
+   * Stay below whenever at least this much room is there (px), and scroll inside — a field in a dialog,
+   * where a list above would cover the field's label and the fields over it. Ignored with `side="top"`.
+   */
+  stayBelowAt?: number,
 ): CSSProperties {
   const below = viewport.bottom - anchor.bottom - dropdownMenuOffsetPx - menuViewportMarginPx;
   const above = anchor.top - viewport.top - dropdownMenuOffsetPx - menuViewportMarginPx;
   const wanted = Math.min(menuMaxHeightPx, contentHeight ?? menuMaxHeightPx);
   const clamp = (room: number) => Math.max(menuMinHeightPx, Math.min(menuMaxHeightPx, Math.floor(room)));
   // `side="top"` prefers above and flips below only when the list doesn't fit above and there is more room below.
-  const placeAbove = side === "top" ? !(above < wanted && below > above) : below < wanted && above > below;
+  const placeAbove =
+    side === "top"
+      ? !(above < wanted && below > above)
+      : below < wanted && above > below && !(stayBelowAt != null && below >= stayBelowAt);
   if (placeAbove) {
     // Anchored by its bottom edge just above the anchor, so a short list sits against it.
     return { top: "auto", bottom: viewport.layoutHeight - anchor.top + dropdownMenuOffsetPx, maxHeight: clamp(above) };

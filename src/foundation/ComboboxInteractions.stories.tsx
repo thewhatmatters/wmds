@@ -622,3 +622,88 @@ export const DefaultEnterAndClickPick: Story = {
     expect(canvas.getByTestId("picked")).toHaveTextContent("Lato 400");
   },
 };
+
+const pinnedLogos: ComboboxOption[] = [
+  { value: "first-letter", label: "First letter", pinned: true },
+  ...["Sephora", "Chase", "Nike", "Glossier", "Patagonia", "Spotify", "Sweetgreen", "Allbirds"].map((label) => ({
+    value: label.toLowerCase(),
+    label,
+  })),
+];
+
+function LogoPicker({ maxResults }: { maxResults?: number }) {
+  const [logo, setLogo] = useState("first-letter");
+  return (
+    <div className="w-80">
+      <Combobox label="Logo" options={pinnedLogos} value={logo} onValueChange={setLogo} maxResults={maxResults} emptyText="No logo matches" />
+      <p data-testid="logo">{logo}</p>
+    </div>
+  );
+}
+
+const activeOption = (field: HTMLElement) => document.getElementById(field.getAttribute("aria-activedescendant") ?? "");
+
+export const PinnedOption: Story = {
+  name: "pinned: stays first, not counted; typing makes the first match active, no match the pinned row",
+  render: () => <LogoPicker />,
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole("combobox", { name: "Logo" });
+    const status = canvas.getByRole("status");
+    // Nothing typed: the picked row is active, as in any list.
+    await userEvent.click(field);
+    const list = await waitFor(() => within(document.body).getByRole("listbox", { name: "Logo" }));
+    expect(within(list).getAllByRole("option")).toHaveLength(9);
+    await waitFor(() => expect(activeOption(field)).toHaveTextContent("First letter"));
+    // The count leaves the pinned row out.
+    await waitFor(() => expect(status).toHaveTextContent(/^8 results$/));
+
+    await userEvent.clear(field);
+    await userEvent.type(field, "se");
+    const options = () => within(document.body).getAllByRole("option");
+    await waitFor(() => expect(options().map((option) => option.textContent)).toEqual(["First letter", "Sephora", "Chase"]));
+    expect(activeOption(field)).toHaveTextContent("Sephora");
+    await waitFor(() => expect(status).toHaveTextContent(/^2 results$/));
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(canvas.getByTestId("logo")).toHaveTextContent("sephora"));
+    expect(field).toHaveValue("Sephora");
+
+    // No match: only the pinned row, and it is active; the live region says there is no match.
+    await userEvent.clear(field);
+    await userEvent.type(field, "zzz");
+    await waitFor(() => expect(options().map((option) => option.textContent)).toEqual(["First letter"]));
+    expect(activeOption(field)).toHaveTextContent("First letter");
+    await waitFor(() => expect(status).toHaveTextContent(/^No logo matches$/));
+    expect(within(document.body).queryByText("No logo matches", { selector: "p" })).toBeNull();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(canvas.getByTestId("logo")).toHaveTextContent("first-letter"));
+
+    // Emptied by typing: the picked row is active again.
+    await userEvent.clear(field);
+    await userEvent.type(field, "n");
+    await waitFor(() => expect(activeOption(field)).toHaveTextContent("Nike"));
+    await userEvent.keyboard("{Backspace}");
+    await waitFor(() => expect(activeOption(field)).toHaveTextContent("First letter"));
+    await userEvent.keyboard("{Escape}");
+  },
+};
+
+export const PinnedNotInMore: Story = {
+  name: "pinned: \"N more\" and the count leave the pinned row out; maxResults counts results only",
+  render: () => <LogoPicker maxResults={3} />,
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole("combobox", { name: "Logo" });
+    await userEvent.click(field);
+    await userEvent.clear(field);
+    const options = () => within(document.body).getAllByRole("option");
+    await waitFor(() => expect(options()).toHaveLength(4));
+    expect(options()[0]).toHaveTextContent("First letter");
+    expect(within(document.body).getByText("5 more. Keep typing to narrow.")).toBeInTheDocument();
+    await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("8 results, first 3 shown. Keep typing to narrow."));
+    // ↓ from the first match moves through the results; ↑ reaches the pinned row.
+    await userEvent.type(field, "s");
+    await waitFor(() => expect(activeOption(field)).toHaveTextContent("Sephora"));
+    await userEvent.keyboard("{ArrowUp}");
+    expect(activeOption(field)).toHaveTextContent("First letter");
+    await userEvent.keyboard("{Escape}");
+  },
+};

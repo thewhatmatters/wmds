@@ -10,6 +10,12 @@ export type DialogSize = (typeof dialogSizes)[number];
 /** Full-viewport stack — backdrop + centered panel. */
 export const dialogOverlayRootClasses = "fixed inset-0 z-[100] flex items-center justify-center p-4";
 
+/**
+ * A phone keyboard is open: the card sits at the top of the visible area (the overlay's inline
+ * `padding-top`) instead of centred in a window the keyboard half covers. **DialogPortal** sets it.
+ */
+export const dialogOverlayRootKeyboardClasses = "items-start";
+
 /** Scrim — `--color-overlay` token. */
 export const dialogBackdropClasses = cn(
   "absolute inset-0 bg-overlay",
@@ -133,7 +139,8 @@ export const overlayPanelChromeClasses = "flex min-h-0 flex-col overflow-hidden"
  * old `min(85vh, 100%)` took 100% of a box with no set height, which computes to no cap at all, so a tall dialog
  * grew past the window and pushed its footer (Save) off screen. `dvh` follows a phone's collapsing toolbars.
  */
-export const overlayPanelMaxHeightClasses = "max-h-[min(85dvh,calc(100dvh-2rem))]";
+/** `--dialog-visible-max` is the room above a phone keyboard (**DialogPortal**); unset, it adds no cap. */
+export const overlayPanelMaxHeightClasses = "max-h-[min(85dvh,calc(100dvh-2rem),var(--dialog-visible-max,100dvh))]";
 
 export const overlayPanelHeaderClasses = "shrink-0";
 

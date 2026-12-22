@@ -40,3 +40,24 @@ export function comboboxResultsMessage(total: number, shown: number, emptyText: 
   if (shown < total) return `${total.toLocaleString("en-US")} ${noun}, first ${shown} shown. Keep typing to narrow.`;
   return `${total.toLocaleString("en-US")} ${noun}`;
 }
+
+/**
+ * The row a **Combobox** list with a `pinned` option makes active when its text changes. Typed text: the
+ * first enabled match that is not pinned, else the first enabled pinned row (nothing matched). No text:
+ * the picked row (`pickedIndex`), else the first enabled row — what a list without a pinned row does.
+ * `-1` when no row can be active.
+ */
+export function comboboxPinnedActiveIndex(
+  rows: readonly { pinned?: boolean; disabled?: boolean }[],
+  typed: boolean,
+  pickedIndex: number,
+): number {
+  const enabled = (index: number) => rows[index] != null && rows[index]?.disabled !== true;
+  if (!typed) {
+    if (pickedIndex >= 0 && enabled(pickedIndex)) return pickedIndex;
+    return rows.findIndex((row) => row.disabled !== true);
+  }
+  const match = rows.findIndex((row) => row.pinned !== true && row.disabled !== true);
+  if (match >= 0) return match;
+  return rows.findIndex((row) => row.pinned === true && row.disabled !== true);
+}
