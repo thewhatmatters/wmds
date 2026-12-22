@@ -79,6 +79,7 @@
       },
       "patterns": [
         "components-badge--outline-tags",
+        "components-badge--over-a-photo",
         "components-badge--status-pill",
         "components-badge--with-avatar"
       ]

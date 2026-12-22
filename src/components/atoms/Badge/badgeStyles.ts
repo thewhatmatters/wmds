@@ -10,7 +10,7 @@ export type BadgeVariant = (typeof badgeVariants)[number];
 /** `xs` is a 16px label pill for a tag inside a control (a tab's "Pro"); `sm` (20px) and `md` (24px) are the label sizes. */
 export type BadgeSize = "xs" | "sm" | "md";
 
-export const badgeEmphases = ["solid", "muted", "outline"] as const;
+export const badgeEmphases = ["solid", "muted", "outline", "surface"] as const;
 
 export type BadgeEmphasis = (typeof badgeEmphases)[number];
 
@@ -87,8 +87,21 @@ export const badgeOutlineClasses: Record<BadgeVariant, string> = {
   destructive: "border border-error bg-transparent text-error",
 };
 
+/**
+ * The surface fill with ink text and no edge — a pill set over a picture (a rank on a post's thumbnail). The
+ * text carries the meaning at 4.5:1 on the fill, so the pill needs no border (an edge would read as a button).
+ */
+export const badgeOnSurfaceClasses: Record<BadgeVariant, string> = {
+  neutral: "bg-surface text-fg",
+  info: "bg-surface text-info",
+  success: "bg-surface text-success",
+  warning: "bg-surface text-warning",
+  destructive: "bg-surface text-error",
+};
+
 export function badgeSurfaceClasses(variant: BadgeVariant, emphasis: BadgeEmphasis): string {
   if (emphasis === "outline") return badgeOutlineClasses[variant];
+  if (emphasis === "surface") return badgeOnSurfaceClasses[variant];
   return emphasis === "muted" ? badgeMutedClasses[variant] : badgeSolidClasses[variant];
 }
 
