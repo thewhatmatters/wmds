@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.8.5 · Pattern — wide picker
+// @thewhatmatters/wmds@0.9.0 · Pattern — wide picker
 // Storybook: Components/Dialog → Pattern — wide picker (?path=/story/components-dialog--wide-picker)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
