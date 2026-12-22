@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.8.3 · Pattern — unavailable
+// @thewhatmatters/wmds@0.8.4 · Pattern — unavailable
 // Storybook: Components/Switch → Pattern — unavailable (?path=/story/components-switch--unavailable)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

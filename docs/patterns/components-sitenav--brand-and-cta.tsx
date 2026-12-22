@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.8.3 · Pattern — brand + CTA
+// @thewhatmatters/wmds@0.8.4 · Pattern — brand + CTA
 // Storybook: Components/SiteNav → Pattern — brand + CTA (?path=/story/components-sitenav--brand-and-cta)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
