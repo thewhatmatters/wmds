@@ -25,6 +25,19 @@ const viewports = {
   phone390: { name: "Phone 390", styles: { width: "390px", height: "780px" }, type: "mobile" as const },
 };
 
+/** The colour check runs after the play: wait until the overlay's fade-in is over. */
+async function waitForOpaque(element: Element) {
+  await waitFor(
+    () => {
+      for (let node: Element | null = element; node != null; node = node.parentElement) {
+        expect(getComputedStyle(node).opacity).toBe("1");
+      }
+    },
+    { timeout: 3000 },
+  );
+}
+
+
 const longWord = "Supercalifragilisticexpialidocious";
 
 function RootFont32({ children }: { children: ReactNode }) {
@@ -68,7 +81,7 @@ export const ComboboxLongWord: Story = {
     const field = within(canvasElement).getByRole("combobox", { name: "Tags" });
     await userEvent.type(field, longWord);
     const body = within(document.body);
-    const line = await body.findByText(`No tag matches “${longWord}”`);
+    const line = await body.findByText(`No tag matches “${longWord}”`, { selector: "p" });
     const panel = line.closest("[data-dropdown-panel]") ?? (line.parentElement?.parentElement as Element);
     await expectTextInside(panel, line);
     const suggest = body.getByText(`Suggest “${longWord}”`);
@@ -100,6 +113,7 @@ export const AlertDialogNoticeAt200: Story = {
   ),
   play: async () => {
     const dialog = await within(document.body).findByRole("alertdialog");
+    await waitForOpaque(dialog);
     const notice = dialog.querySelector("[data-alert-dialog-notice] > *") as HTMLElement;
     await waitFor(() => expect(notice).not.toBeNull());
     for (const text of notice.querySelectorAll("p, span, div")) await expectTextInside(notice, text);

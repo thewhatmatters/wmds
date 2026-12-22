@@ -1,7 +1,8 @@
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Button } from "../../atoms/Button/Button";
 import { Card } from "../../molecules/Card/Card";
 import { cn } from "../../../lib/cn";
+import { useOverflowsY } from "../../../lib/useOverflowsY";
 import { DialogPortal } from "./DialogPortal";
 import { DialogProvider, useDialogLabelIds } from "./DialogContext";
 import {
@@ -117,6 +118,9 @@ export function AlertDialog({
 }: AlertDialogProps) {
   const { titleId, descriptionId } = useDialogLabelIds("alert-dialog");
   const triggerRef = useRef<HTMLElement | null>(null);
+  /** At 320px with large text the body scrolls; it takes the focus then so a keyboard can scroll it (as **Dialog.Body**). */
+  const [bodyElement, setBodyElement] = useState<HTMLDivElement | null>(null);
+  const bodyOverflows = useOverflowsY(bodyElement);
 
   function handleCancel() {
     onCancel?.();
@@ -181,7 +185,12 @@ export function AlertDialog({
 
           {/* No description and no children: no body, so the buttons sit under the title (the discard guard). */}
           {description != null || children != null || notice != null ? (
-          <div className={overlayPanelDialogBodyScrollClasses} data-alert-dialog-body="">
+          <div
+            ref={setBodyElement}
+            className={overlayPanelDialogBodyScrollClasses}
+            data-alert-dialog-body=""
+            tabIndex={bodyOverflows ? 0 : undefined}
+          >
             {notice != null ? (
               <div data-alert-dialog-notice="" className={description != null || children != null ? "mb-3" : undefined}>
                 {notice}
