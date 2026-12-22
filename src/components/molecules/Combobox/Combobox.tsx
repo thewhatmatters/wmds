@@ -19,6 +19,7 @@ import { Dropdown } from "../Dropdown/Dropdown";
 import {
   dropdownMenuMinHeightPx,
   dropdownMenuPlacement,
+  dropdownMenuViewportMarginPx,
   measureDropdownMenuStyle,
   readDropdownViewport,
 } from "../Dropdown/dropdownMenuPosition";
@@ -422,10 +423,16 @@ export function Combobox({
       const dialog = anchor.closest('[role="dialog"], [role="alertdialog"]');
       const viewport = readDropdownViewport();
       // Below the field in a dialog, the list ends above the dialog's footer, never over Save.
+      // When that leaves less than two rows (a phone keyboard up), the footer is not the limit: the list
+      // keeps to the visible viewport and stays below the field.
       const footer = dialog?.querySelector("[data-dialog-footer]")?.getBoundingClientRect();
+      const aboveFooter =
+        footer != null &&
+        footer.top > rect.bottom &&
+        footer.top - rect.bottom - offset - dropdownMenuViewportMarginPx >= dropdownMenuMinHeightPx;
       const placement = dropdownMenuPlacement(
         rect,
-        footer != null && footer.top > rect.bottom ? { ...viewport, bottom: Math.min(viewport.bottom, footer.top) } : viewport,
+        aboveFooter ? { ...viewport, bottom: Math.min(viewport.bottom, footer.top) } : viewport,
         content,
         "bottom",
         dialog != null ? dropdownMenuMinHeightPx : undefined,

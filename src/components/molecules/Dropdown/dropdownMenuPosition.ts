@@ -170,6 +170,8 @@ export const dropdownMenuMinHeightPx = menuMinHeightPx;
 
 /** Space kept between the menu and the edge of the visible viewport. */
 const menuViewportMarginPx = 8;
+/** The space kept between a list and the edge of the visible viewport (px). */
+export const dropdownMenuViewportMarginPx = menuViewportMarginPx;
 
 /** The side a listbox prefers; it flips to the other when it doesn't fit and the other has more room. */
 export type DropdownMenuSide = "bottom" | "top";
