@@ -14,14 +14,15 @@ export const iconButtonCoarseTapAreaClasses =
  * A 32px button on a picture (**Carousel** `controls="overlay"`), for `size="sm"`: the surface fill and ink of **Badge**
  * `emphasis="surface"`, so a rank, a count and the arrows match in every theme; an invisible layer makes the
  * press area 44px. Disabled dims the glyph and keeps the circle. The focus ring is two-tone, ink then surface: one of
- * them stands out on any picture.
+ * them stands out on any picture. Forced colors drop shadows, so there the ring is an outline.
  */
 export const iconButtonOnPictureClasses =
   "relative !size-8 !bg-surface !text-fg after:absolute after:-inset-1.5 after:rounded-full after:content-[''] " +
   "not-aria-disabled:hover:bg-[image:linear-gradient(var(--color-overlay-hover),var(--color-overlay-hover))] " +
   "not-aria-disabled:active:bg-[image:linear-gradient(var(--color-overlay-pressed),var(--color-overlay-pressed))] " +
   "aria-disabled:!opacity-100 aria-disabled:[&_svg]:opacity-40 " +
-  "focus-visible:!ring-surface focus-visible:!ring-offset-fg";
+  "focus-visible:!ring-surface focus-visible:!ring-offset-fg " +
+  "forced-colors:focus-visible:![outline:2px_solid_Highlight] forced-colors:focus-visible:![outline-offset:0px]";
 
 /** Expanded disclosure/menu trigger — retain the ghost hover surface while open. */
 export const iconButtonExpandedStyle = {

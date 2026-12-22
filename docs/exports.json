@@ -193,6 +193,7 @@
       },
       "patterns": [
         "components-carousel--image-carousel",
+        "components-carousel--slides-on-a-picture",
         "components-carousel--slides-with-controls"
       ]
     },

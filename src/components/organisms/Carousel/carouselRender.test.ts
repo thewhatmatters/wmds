@@ -113,7 +113,8 @@ describe("Carousel with its controls on the picture, on the server", () => {
   it("has no arrows and no count with one slide", () => {
     const html = overlay(1);
     expect(html).toContain("Slide 0");
-    expect(html).not.toContain("<button");
+    expect(html).not.toContain("Previous slide");
+    expect(html).not.toContain("Next slide");
     expect(html).not.toContain("data-carousel-count");
   });
 

@@ -354,6 +354,7 @@ function PostSlides({
   const [loadedTo, setLoadedTo] = useState(startAt ?? 0);
   const [failed, setFailed] = useState<readonly string[]>([]);
   const loadThrough = (index: number) => setLoadedTo((current) => Math.max(current, index));
+  const markFailed = (id: string) => setFailed((current) => (current.includes(id) ? current : [...current, id]));
   const isMissing = (slide: PostSlide) => slide.src == null || failed.includes(slide.id);
 
   return (
@@ -389,7 +390,11 @@ function PostSlides({
                 className="size-full object-cover"
                 src={slide.src ?? undefined}
                 alt={`${caption}, slide ${index + 1} of ${slides.length}`}
-                onError={() => setFailed((current) => [...current, slide.id])}
+                ref={(image) => {
+                  // It can fail before the page hydrates, when no error event reaches React.
+                  if (image?.complete && image.naturalWidth === 0) markFailed(slide.id);
+                }}
+                onError={() => markFailed(slide.id)}
               />
             ) : null}
           </Carousel.Item>
@@ -460,6 +465,7 @@ export function PostSlides({ caption, slides }: { caption: string; slides: PostS
   const [loadedTo, setLoadedTo] = useState(0);
   const [failed, setFailed] = useState<readonly string[]>([]);
   const loadThrough = (index: number) => setLoadedTo((current) => Math.max(current, index));
+  const markFailed = (id: string) => setFailed((current) => (current.includes(id) ? current : [...current, id]));
   const isMissing = (slide: PostSlide) => slide.src == null || failed.includes(slide.id);
 
   return (
@@ -494,7 +500,11 @@ export function PostSlides({ caption, slides }: { caption: string; slides: PostS
                 className="size-full object-cover"
                 src={slide.src ?? undefined}
                 alt={\`\${caption}, slide \${index + 1} of \${slides.length}\`}
-                onError={() => setFailed((current) => [...current, slide.id])}
+                ref={(image) => {
+                  // It can fail before the page hydrates, when no error event reaches React.
+                  if (image?.complete && image.naturalWidth === 0) markFailed(slide.id);
+                }}
+                onError={() => markFailed(slide.id)}
               />
             ) : null}
           </Carousel.Item>
