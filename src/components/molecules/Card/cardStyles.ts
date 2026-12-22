@@ -99,6 +99,25 @@ export const cardBandShellClasses = "min-h-0 overflow-hidden";
  */
 export const cardFloatingClasses = "bg-surface border border-border shadow-floating";
 
+export const cardEdges = ["shadow", "hairline"] as const;
+
+/** How an `outlined` card shows its edge: `shadow` (default) the theme's soft card shadow; `hairline` a real 1px edge. */
+export type CardEdge = (typeof cardEdges)[number];
+
+/**
+ * `variant="outlined"` + `edge="hairline"`: a real 1px `border` edge (it prints, and two cards side by side never
+ * double it) with the theme's lift under it (`--shadow-soft-card-lift`: the soft shadow, none in kits whose soft
+ * shadow is the edge itself), as **Popover** has a border under its shadow.
+ */
+const cardOutlinedHairlineEdgeClasses = "border border-border shadow-[var(--shadow-soft-card-lift,var(--shadow-soft-card))]";
+
+export const cardOutlinedHairlineClasses = {
+  /** A simple card (`padding` `sm` / `md` / `lg`): the outlined card fill. */
+  simple: `bg-card ${cardOutlinedHairlineEdgeClasses}`,
+  /** A layout or bare card: the layout surface. */
+  layout: `bg-surface ${cardOutlinedHairlineEdgeClasses}`,
+} as const;
+
 export const cardVariantClasses: Record<CardVariant, string> = {
   surface: "bg-surface",
   outlined: "bg-card shadow-soft-card",

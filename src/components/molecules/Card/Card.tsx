@@ -64,6 +64,7 @@ import {
   cardMediaClasses,
   cardMediaFadeClasses,
   cardMediaPaddingClasses,
+  cardOutlinedHairlineClasses,
   cardOverflowClasses,
   cardRootPaddingClasses,
   cardSectionPaddingClasses,
@@ -79,6 +80,7 @@ import {
   cardTitleClasses,
   cardVariantClasses,
   type CardBodyVariant,
+  type CardEdge,
   type CardGroupColumns,
   type CardInsetPadding,
   type CardMediaBleed,
@@ -91,6 +93,7 @@ import {
 
 export type {
   CardBodyVariant,
+  CardEdge,
   CardGroupColumns,
   CardInsetPadding,
   CardMediaBleed,
@@ -102,6 +105,7 @@ export type {
 } from "./cardStyles";
 export {
   cardBodyVariants,
+  cardEdges,
   cardGroupDefaultColumns,
   cardInsetPaddings,
   cardMediaBleeds,
@@ -138,6 +142,11 @@ export interface CardProps extends HTMLAttributes<HTMLElement> {
    * tooltip on the (i) after the title; a legend or short figure in `aside`; controls in `end`.
    */
   variant?: CardVariant;
+  /**
+   * `variant="outlined"` only: `shadow` (default) the theme's soft card shadow as the edge; `hairline` a real 1px
+   * `border` edge with the theme's lift under it.
+   */
+  edge?: CardEdge;
   /**
    * Root padding. Use `none` with `Card.Header` / `Card.Body` / `Card.Footer` (it keeps 16px above and below and
    * 12px between them). `bare`: the same card with no room at all, for content that lays itself out (a bento
@@ -255,6 +264,7 @@ function useCardPadding() {
 function CardRoot({
   shape = "rounded",
   variant = "surface",
+  edge = "shadow",
   padding = "none",
   bodyTerminal,
   headerless,
@@ -291,6 +301,8 @@ function CardRoot({
   const flushTerminal = hasTerminalFrame && !hasFooter;
   const band = variant === "band" && (isLayout || bare);
   const grouped = useContext(CardGroupContext);
+  const hairline = variant === "outlined" && edge === "hairline";
+  const layoutVariant = hairline ? cardOutlinedHairlineClasses.layout : cardLayoutVariantClasses[variant];
 
   return (
     <CardGroupContext.Provider value={false}>
@@ -311,7 +323,7 @@ function CardRoot({
                     ? cn(
                         cardBareShellClasses,
                         cardLayoutShellShapeClasses[shape],
-                        cardLayoutVariantClasses[variant],
+                        layoutVariant,
                       )
                     : isLayout
                       ? cn(
@@ -322,18 +334,19 @@ function CardRoot({
                             flushTerminal,
                           ),
                           cardLayoutShellShapeClasses[shape],
-                          cardLayoutVariantClasses[variant],
+                          layoutVariant,
                         )
                       : cn(
                           cardOverflowClasses,
                           cardShapeClasses[shape],
-                          cardVariantClasses[variant],
+                          hairline ? cardOutlinedHairlineClasses.simple : cardVariantClasses[variant],
                           cardRootPaddingClasses[padding],
                         ),
                 className,
               )}
               data-shape={shape}
               data-variant={variant}
+              data-edge={hairline ? "hairline" : undefined}
               data-padding={padding}
               data-layout={isLayout ? "shell" : bare ? "bare" : undefined}
               {...cardToneAttributes(tone)}
