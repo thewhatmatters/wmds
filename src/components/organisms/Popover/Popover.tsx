@@ -13,6 +13,7 @@ import {
   type ReactNode,
 } from "react";
 import { cn } from "../../../lib/cn";
+import { useFloatingLayer } from "../../../lib/floatingLayer";
 import { OverlayPanelHeader } from "../Dialog/OverlayPanelHeader";
 import { Sheet } from "../Sheet/Sheet";
 import { useSheetContext } from "../Sheet/SheetContext";
@@ -74,7 +75,7 @@ export interface PopoverContentProps {
   /** A close **IconButton** in the header — default `true` (touch screen readers need a way out). */
   showClose?: boolean;
   closeLabel?: string;
-  /** Portal target — default `document.body`. */
+  /** Portal target — default the open overlay it sits in (Dialog, Sheet, Panel), else `document.body`. */
   container?: HTMLElement | null;
   className?: PopoverLayoutClassName;
   children?: ReactNode;
@@ -180,6 +181,7 @@ function PopoverContent({
   children,
 }: PopoverContentProps) {
   const { sheet, setOpen, contentId } = usePopoverContext("Content");
+  const layer = useFloatingLayer();
   const titleId = `${contentId}-title`;
   const descriptionId = `${contentId}-description`;
 
@@ -194,7 +196,7 @@ function PopoverContent({
   const hasHeader = title != null || showClose;
 
   return (
-    <BasePopover.Portal container={container ?? undefined}>
+    <BasePopover.Portal container={container ?? layer}>
       <BasePopover.Positioner
         side={side}
         align={align}

@@ -3,8 +3,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../components/atoms/Button/Button";
 import { Input } from "../components/atoms/Input/Input";
+import { Notice } from "../components/molecules/Notice/Notice";
 import { AlertDialog } from "../components/organisms/Dialog/AlertDialog";
-import { Dialog, type DialogSize } from "../components/organisms/Dialog/Dialog";
+import { Dialog, type DialogContentProps, type DialogSize } from "../components/organisms/Dialog/Dialog";
 
 /**
  * wmds#225 — one Dialog frame: a header (title + close, hairline under it), a body (the only part that
@@ -609,4 +610,215 @@ export const DeprecatedPropsStillRender: Story = {
     expect(within(footer!).getByRole("button", { name: "Save" })).toBeVisible();
     expect(portal().getByText("Old content, no Dialog.Body.").closest("[data-dialog-body]")).not.toBeNull();
   },
+};
+
+function InitialFocusFixture({ initialFocus, title = "Edit profile" }: { initialFocus?: DialogContentProps["initialFocus"]; title?: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button role="secondary" onClick={() => setOpen(true)}>
+        Edit
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog.Content size="lg" title={title} initialFocus={initialFocus}>
+          <Dialog.Body>
+            <Input label="Name" />
+            <Input label="Bio" />
+            <Input id="profile-website" label="Website" />
+          </Dialog.Body>
+          <Dialog.Footer cancel primary={{ label: "Save" }} />
+        </Dialog.Content>
+      </Dialog>
+    </>
+  );
+}
+
+export const InitialFocusFirstField: Story = {
+  name: "initialFocus default (\"first-field\"): the first field takes focus",
+  ...at("phone390"),
+  render: () => <InitialFocusFixture />,
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Edit" }));
+    const name = await portal().findByRole("textbox", { name: "Name" });
+    await waitFor(() => expect(name).toHaveFocus());
+    await settled("Edit profile");
+  },
+};
+
+export const InitialFocusDialog: Story = {
+  name: "initialFocus=\"dialog\" at 390: the title takes focus with no ring, no field focused; Tab starts from the top",
+  ...at("phone390"),
+  render: () => <InitialFocusFixture initialFocus="dialog" />,
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: "Edit" });
+    // A pointer opens it.
+    await userEvent.click(trigger);
+    const dialog = await portal().findByRole("dialog", { name: "Edit profile" });
+    const title = within(dialog).getByRole("heading", { name: "Edit profile" });
+    await waitFor(() => expect(title).toHaveFocus());
+    expect(title).toHaveAttribute("tabindex", "-1");
+    await settled("Edit profile");
+    // No field has focus (no phone keyboard), and the title draws no ring.
+    expect(document.activeElement?.tagName).not.toBe("INPUT");
+    const style = getComputedStyle(title);
+    expect(style.outlineStyle === "none" || style.outlineWidth === "0px").toBe(true);
+    // Every shadow layer (the ring utilities' empty layers) is 0px: nothing is drawn round the title.
+    expect([...style.boxShadow.matchAll(/(-?[\d.]+)px/g)].every(([, px]) => Number(px) === 0)).toBe(true);
+    // Tab starts from the top: the close, then the first field.
+    await userEvent.tab();
+    expect(within(dialog).getByRole("button", { name: "Close" })).toHaveFocus();
+    await userEvent.tab();
+    expect(within(dialog).getByRole("textbox", { name: "Name" })).toHaveFocus();
+    // A key opens it the same way.
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(portal().queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(trigger).toHaveFocus());
+    await userEvent.keyboard("{Enter}");
+    const again = await portal().findByRole("dialog", { name: "Edit profile" });
+    await waitFor(() => expect(within(again).getByRole("heading", { name: "Edit profile" })).toHaveFocus());
+    await settled("Edit profile");
+  },
+};
+
+export const InitialFocusDialogNoTitle: Story = {
+  name: "initialFocus=\"dialog\" with no title: the panel takes focus",
+  ...at("phone390"),
+  render: () => (
+    <Dialog open onOpenChange={() => undefined}>
+      <Dialog.Content aria-labelledby="profile-heading" showClose={false} initialFocus="dialog">
+        <Dialog.Body>
+          <h2 id="profile-heading">Profile</h2>
+          <Input label="Name" />
+        </Dialog.Body>
+      </Dialog.Content>
+    </Dialog>
+  ),
+  play: async () => {
+    const dialog = await portal().findByRole("dialog", { name: "Profile" });
+    const panel = dialog.querySelector<HTMLElement>("[data-dialog-initial-focus]")!;
+    await waitFor(() => expect(panel).toHaveFocus());
+    expect(panel).toHaveAttribute("tabindex", "-1");
+    await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"), { timeout: 3000 });
+  },
+};
+
+export const InitialFocusSelector: Story = {
+  name: "initialFocus selector: the matching element takes focus",
+  ...at("phone390"),
+  render: () => <InitialFocusFixture initialFocus="#profile-website" />,
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Edit" }));
+    const dialog = await portal().findByRole("dialog", { name: "Edit profile" });
+    await waitFor(() => expect(within(dialog).getByRole("textbox", { name: "Website" })).toHaveFocus());
+    await settled("Edit profile");
+  },
+};
+
+/** The gap from the title's bottom to the top of the buttons. */
+function titleToButtons(name: string, confirm: string) {
+  const title = portal().getByRole("heading", { name }).getBoundingClientRect();
+  const button = portal().getByRole("button", { name: confirm }).getBoundingClientRect();
+  return Math.round(button.top - title.bottom);
+}
+
+export const AlertDialogNoBody: Story = {
+  name: "AlertDialog with no description or children at 390: no body, the buttons 24px under the title",
+  ...at("phone390"),
+  render: () => (
+    <>
+      <AlertDialog
+        open
+        onOpenChange={() => undefined}
+        title="Discard changes?"
+        cancelLabel="Keep editing"
+        confirmLabel="Discard"
+        confirmRole="destructive"
+        onConfirm={() => undefined}
+      />
+    </>
+  ),
+  play: async () => {
+    const dialog = await portal().findByRole("alertdialog", { name: "Discard changes?" });
+    await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"), { timeout: 3000 });
+    expect(dialog.querySelector("[data-alert-dialog-body]")).toBeNull();
+    // The card's section gap (16px) plus the footer's 8px top — not the 48px an empty body added.
+    expect(titleToButtons("Discard changes?", "Discard")).toBe(24);
+  },
+};
+
+export const AlertDialogWithDescription: Story = {
+  name: "AlertDialog with a description keeps its body",
+  ...at("phone390"),
+  render: () => (
+    <AlertDialog
+      open
+      onOpenChange={() => undefined}
+      title="Disconnect Instagram?"
+      description="Your kit stops updating until you connect again."
+      confirmLabel="Disconnect"
+      confirmRole="destructive"
+      onConfirm={() => undefined}
+    />
+  ),
+  play: async () => {
+    const dialog = await portal().findByRole("alertdialog", { name: "Disconnect Instagram?" });
+    await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"), { timeout: 3000 });
+    expect(dialog.querySelector("[data-alert-dialog-body]")).not.toBeNull();
+    await expect(dialog).toHaveAccessibleDescription("Your kit stops updating until you connect again.");
+  },
+};
+
+function NoticeFooterFixture() {
+  return (
+    <Dialog open onOpenChange={() => undefined}>
+      <Dialog.Content size="md" title="Rates">
+        <Dialog.Body>
+          {Array.from({ length: 12 }, (_, index) => (
+            <Input key={index} label={`Rate ${index + 1}`} defaultValue="450" />
+          ))}
+        </Dialog.Body>
+        <Dialog.Footer
+          notice={<Notice tone="error">Couldn&apos;t save your rates. Try again.</Notice>}
+          cancel
+          primary={{ label: "Save" }}
+        />
+      </Dialog.Content>
+    </Dialog>
+  );
+}
+
+async function checkFooterNotice() {
+  const { footer } = await settled("Rates");
+  const notice = footer!.querySelector<HTMLElement>("[data-dialog-footer-notice]")!;
+  expect(notice).not.toBeNull();
+  expect(notice).toHaveTextContent("Couldn't save your rates. Try again.");
+  const cancel = within(footer!).getByRole("button", { name: "Cancel" }).getBoundingClientRect();
+  const save = within(footer!).getByRole("button", { name: "Save" }).getBoundingClientRect();
+  const box = notice.getBoundingClientRect();
+  const style = getComputedStyle(footer!);
+  const inner = footer!.getBoundingClientRect();
+  // Full width of the footer's content box, above the buttons with a 12px gap.
+  expect(Math.round(box.width)).toBe(Math.round(inner.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)));
+  expect(Math.round(cancel.top - box.bottom)).toBe(12);
+  expect(Math.round(save.top)).toBe(Math.round(cancel.top));
+  // The footer keeps its hairline (the body scrolls under it here) above the notice.
+  await waitFor(() => expect(footer).toHaveAttribute("data-ruled"));
+  expect(style.borderTopWidth).toBe("1px");
+  expect(box.top).toBeGreaterThan(inner.top);
+  // The notice reads before the buttons.
+  expect(notice.compareDocumentPosition(within(footer!).getByRole("button", { name: "Cancel" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+}
+
+export const FooterNotice390: Story = {
+  name: "Dialog.Footer notice at 390: a full-width row 12px above the buttons, under the hairline",
+  ...at("phone390"),
+  render: () => <NoticeFooterFixture />,
+  play: checkFooterNotice,
+};
+
+export const FooterNotice1440: Story = {
+  name: "Dialog.Footer notice at 1440: a full-width row 12px above the buttons, under the hairline",
+  ...at("desktop1440"),
+  render: () => <NoticeFooterFixture />,
+  play: checkFooterNotice,
 };

@@ -362,6 +362,14 @@ export const inputAffixTextClasses: Record<InputSize, string> = {
   lg: "text-base leading-none",
 };
 
+/**
+ * `muted`: a switched-off field that still takes typing — the muted fill (`bg-muted-surface`) and the muted
+ * value ink (`text-muted`, 4.5:1 on that fill in light and dark), on the field or the affix pill. Set on the
+ * control wrapper, so it reaches the input and the shell whatever their own classes; `!` beats the surface fill.
+ */
+export const inputMutedClasses =
+  "[&_input]:!bg-muted-surface [&_input]:!text-muted [&_[data-input-shell]]:!bg-muted-surface [&_[data-input-shell]_input]:!bg-transparent";
+
 /** The pill around an affixed field — keyboard focus on the input rings the shell; disabled dims it. */
 export const inputAffixShellClasses = cn(
   "relative flex w-full cursor-text items-center bg-surface",

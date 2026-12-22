@@ -833,3 +833,70 @@ export const FlushMarksOverPhotosReference: Story = {
     );
   },
 };
+
+function MarkSizeGroup({
+  markSize,
+  appearance,
+  numbered,
+}: {
+  markSize: "md" | "lg";
+  appearance: "cards" | "flush";
+  numbered: boolean;
+}) {
+  const [values, setValues] = useState<string[]>(["warm"]);
+  return (
+    <div data-testid={`marks-${markSize}-${appearance}-${numbered ? "numbered" : "tick"}`}>
+      <SelectableCard.Group
+        label={`${markSize === "lg" ? "28px" : "22px"} marks, ${appearance}, ${numbered ? "numbered" : "tick"}`}
+        layout="grid"
+        appearance={appearance}
+        columns={3}
+        markPosition="start"
+        markSize={markSize}
+        numbered={numbered}
+        values={values}
+        onValuesChange={setValues}
+      >
+        {markPhotos.map((photo) => (
+          <SelectableCard
+            key={photo.value}
+            value={photo.value}
+            media={<img src={photo.image} alt={photo.alt} />}
+            title={photo.alt}
+          />
+        ))}
+      </SelectableCard.Group>
+    </div>
+  );
+}
+
+export const MarkSizesReference: Story = {
+  name: "Reference — mark sizes",
+  args: { value: "light", title: "Light" },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Group `markSize`: `md` (default) is the 22px circle, tick and number; `lg` is 28px, with a 16px tick and a 14px numeral — a picker drawn with larger marks. Cards and flush tiles, numbered and ticked.",
+      },
+    },
+  },
+  render: function MarkSizesRender() {
+    return (
+      <div className="flex flex-col gap-8">
+        {(["md", "lg"] as const).map((markSize) =>
+          (["cards", "flush"] as const).map((appearance) =>
+            [true, false].map((numbered) => (
+              <MarkSizeGroup
+                key={`${markSize}-${appearance}-${numbered}`}
+                markSize={markSize}
+                appearance={appearance}
+                numbered={numbered}
+              />
+            )),
+          ),
+        )}
+      </div>
+    );
+  },
+};

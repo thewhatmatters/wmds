@@ -16,6 +16,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { useFloatingLayer } from "../../../lib/floatingLayer";
 import { cn } from "../../../lib/cn";
 import {
   tooltipArrowClasses,
@@ -81,7 +82,7 @@ export interface TooltipContentProps {
   collisionBoundary?: BaseTooltipPositionerProps["collisionBoundary"];
   collisionPadding?: BaseTooltipPositionerProps["collisionPadding"];
   collisionAvoidance?: BaseTooltipPositionerProps["collisionAvoidance"];
-  /** Portal target. Defaults to `document.body`. */
+  /** Portal target. Defaults to the open overlay it sits in (Dialog, Sheet, Panel), else `document.body`. */
   container?: BaseTooltipPortalProps["container"];
   /** Show the directional arrow. Default: `true`. */
   arrow?: boolean;
@@ -221,9 +222,10 @@ export function TooltipContent({
   className,
 }: TooltipContentProps) {
   const descriptionId = useContext(TooltipDescriptionContext);
+  const layer = useFloatingLayer();
 
   return (
-    <BaseTooltip.Portal container={container}>
+    <BaseTooltip.Portal container={container ?? layer}>
       <BaseTooltip.Positioner
         side={side}
         align={align}

@@ -482,3 +482,39 @@ export const FeaturedDatesWholeAt320: Story = {
     }
   },
 };
+
+const { MarkSizesReference } = composeStories(selectableCardStories);
+
+export const MarkSizes: Story = {
+  name: "markSize: md 22px (default), lg 28px — circle, tick and number, cards and flush",
+  render: () => <MarkSizesReference />,
+  play: async ({ canvasElement }) => {
+    for (const [markSize, px] of [["md", 22], ["lg", 28]] as const) {
+      for (const appearance of ["cards", "flush"]) {
+        for (const kind of ["numbered", "tick"]) {
+          const group = canvasElement.querySelector<HTMLElement>(`[data-testid="marks-${markSize}-${appearance}-${kind}"]`)!;
+          const slots = [...group.querySelectorAll<HTMLElement>(`[data-mark-size="${markSize}"]`)];
+          await expect(slots.length).toBe(3);
+          const isPicked = (slot: HTMLElement) => slot.textContent !== "" || slot.querySelector("svg") != null;
+          for (const slot of slots) {
+            const mark = slot.firstElementChild as HTMLElement;
+            const box = mark.getBoundingClientRect();
+            // md is unchanged: the number on a card is the 18px Badge count; every other mark is 22px.
+            const expected = markSize === "md" && appearance === "cards" && kind === "numbered" && isPicked(slot) ? 18 : px;
+            await expect(Math.round(box.width)).toBe(expected);
+            await expect(Math.round(box.height)).toBe(expected);
+          }
+          // The picked mark: the numeral or the tick scaled with it.
+          const picked = slots.find(isPicked)!.firstElementChild as HTMLElement;
+          if (kind === "numbered") {
+            await expect(picked.textContent).toBe("1");
+            await expect(getComputedStyle(picked).fontSize).toBe(markSize === "lg" ? "14px" : "12px");
+          } else {
+            const glyph = picked.querySelector("svg")!.getBoundingClientRect();
+            await expect(Math.round(glyph.width)).toBe(markSize === "lg" ? 16 : 12);
+          }
+        }
+      }
+    }
+  },
+};

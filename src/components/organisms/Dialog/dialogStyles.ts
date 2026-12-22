@@ -302,6 +302,9 @@ export const dialogFrameHeaderTextClasses = "flex min-w-0 flex-1 flex-col";
 /** Title — `type-heading-3` (17px, semibold), one line, truncated; the whole text stays in the heading. */
 export const dialogFrameTitleClasses = "type-heading-3 min-w-0 truncate text-fg";
 
+/** `initialFocus="dialog"`: the title (or panel) takes focus to start from, not to act on — no ring. */
+export const dialogFocusTargetClasses = "outline-none focus:outline-none";
+
 /** `description` — the first paragraph of the body, under the header: 14px (`type-body`), muted, at every width. */
 export const dialogFrameDescriptionClasses = cn(typographyClass("body"), "text-muted");
 
@@ -333,6 +336,12 @@ export const dialogFrameBodyLastFullOnMobileClasses = "max-sm:pb-[calc(1rem+env(
 export const dialogFrameFooterClasses =
   "flex shrink-0 items-center gap-2 border-t px-6 pt-2 pb-6 max-sm:px-4";
 
+/** With a `notice`: the notice takes a full-width row of its own, 12px above the buttons. */
+export const dialogFrameFooterWithNoticeClasses = "flex-wrap gap-y-3";
+
+/** `notice` — a full-width row at the top of the footer, under the hairline and above the buttons. */
+export const dialogFrameFooterNoticeClasses = "w-full min-w-0 basis-full";
+
 /** The hairline above the footer: `border` while the body scrolls under it, else transparent. */
 export const dialogFrameFooterRuledClasses = "border-border";
 
@@ -348,10 +357,12 @@ export const dialogFrameFooterStartClasses = "flex min-w-0 items-center gap-2 ma
 
 /**
  * The actions: Cancel, then the primary. Below 640px each takes an equal share of the row and is 44px
- * tall (the **Button** `sm` grows to the touch height); from 640px they sit at the end at 36px.
+ * tall (the **Button** `sm` grows to the touch height); from 640px they sit at the end at 36px. The phone
+ * row is a grid of equal `minmax(0, 1fr)` columns, not `flex-1`: a flex item never shrinks below its own
+ * padding, so a padded Button beside the primary's tooltip wrapper (a `span` with none) took 32px more.
  */
 export const dialogFrameFooterActionsClasses =
-  "flex min-w-0 flex-1 items-center justify-end gap-2 max-sm:*:flex-1 max-sm:[&_:is(a,button)]:h-11 max-sm:[&_:is(a,button)]:min-h-11 max-sm:[&_:is(a,button)]:w-full";
+  "flex min-w-0 flex-1 items-center justify-end gap-2 max-sm:grid max-sm:grid-flow-col max-sm:auto-cols-[minmax(0,1fr)] max-sm:[&_:is(a,button)]:h-11 max-sm:[&_:is(a,button)]:min-h-11 max-sm:[&_:is(a,button)]:w-full";
 
 /**
  * A dialog opened by a pointer: the first field takes focus without the keyboard ring, until focus

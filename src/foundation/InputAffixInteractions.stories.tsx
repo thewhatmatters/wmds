@@ -307,3 +307,160 @@ export const SwitchOffTrackDark: Story = {
     expect(offTrackContrast(canvasElement)).toBeGreaterThanOrEqual(3);
   },
 };
+
+function MutedSpecimen() {
+  return (
+    <div className="flex w-[22rem] flex-col gap-4">
+      <Input label="Reel rate" prefix="$" prefixLabel="dollars" defaultValue="450" muted />
+      <Input label="Note" defaultValue="Usage rights extra" muted />
+      <Input label="Story rate" prefix="$" prefixLabel="dollars" defaultValue="180" />
+    </div>
+  );
+}
+
+async function checkMuted(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement);
+  for (const name of ["Reel rate", "Note"]) {
+    const input = canvas.getByRole("textbox", { name }) as HTMLInputElement;
+    const fill = input.closest<HTMLElement>("[data-input-shell]") ?? input;
+    const background = getComputedStyle(fill).backgroundColor;
+    const ink = getComputedStyle(input).color;
+    // The muted fill and ink, not the surface and the text colour.
+    await expect(ink).toBe(mutedColor());
+    // The value reads at 4.5:1 on the fill.
+    await expect(contrast(ink, background)).toBeGreaterThanOrEqual(4.5);
+    // Focusable and editable, not disabled.
+    await expect(input).not.toBeDisabled();
+    await expect(input).not.toHaveAttribute("aria-disabled");
+    await userEvent.click(input);
+    await expect(input).toHaveFocus();
+    await userEvent.type(input, "0");
+    await expect(input.value.endsWith("0")).toBe(true);
+  }
+  // A field that is on keeps the surface fill and the text colour.
+  const on = canvas.getByRole("textbox", { name: "Story rate" });
+  await expect(getComputedStyle(on).color).not.toBe(mutedColor());
+}
+
+export const MutedLight: Story = {
+  name: "Input muted (light): the muted fill and ink at 4.5:1, focusable and editable",
+  render: () => <MutedSpecimen />,
+  play: async ({ canvasElement }) => checkMuted(canvasElement),
+};
+
+export const MutedDark: Story = {
+  name: "Input muted (dark): the muted fill and ink at 4.5:1, focusable and editable",
+  globals: { theme: "dark" },
+  render: () => <MutedSpecimen />,
+  play: async ({ canvasElement }) => checkMuted(canvasElement),
+};
+
+const phoneViewports = {
+  phone320: { name: "Phone 320", styles: { width: "320px", height: "720px" }, type: "mobile" as const },
+  phone390: { name: "Phone 390", styles: { width: "390px", height: "844px" }, type: "mobile" as const },
+  desktop1440: { name: "Desktop 1440", styles: { width: "1440px", height: "900px" }, type: "desktop" as const },
+};
+
+/** The PitchKit Rates widths: 100px at 320, 112px at 390, 136px from 530 (the whole pill). */
+const rateWidth = "clamp(6.25rem, 17.15vw + 2.82rem, 8.5rem)";
+
+function OuterWidthRow() {
+  return (
+    <div className="flex flex-wrap gap-3 p-4">
+      <Input label="Reel" prefix="$" prefixLabel="dollars" fieldWidth={rateWidth} defaultValue="450" inputMode="decimal" />
+      <Input label="Growth" prefix="+" suffix="%" suffixLabel="percent" fieldWidth={rateWidth} defaultValue="12" inputMode="decimal" />
+      <Input label="Retainer" prefix="$" suffix="/mo" suffixLabel="per month" fieldWidth={rateWidth} defaultValue="900" inputMode="decimal" />
+      <Input label="Plain" fieldWidth={rateWidth} defaultValue="7" inputMode="decimal" />
+      <div data-wide-box="" className="w-[200px]">
+        <Input label="Wide" suffix="%" fieldWidth="120rem" defaultValue="5" inputMode="decimal" />
+      </div>
+    </div>
+  );
+}
+
+async function checkOuterWidth(canvasElement: HTMLElement, expected: number) {
+  const canvas = within(canvasElement);
+  const shellBox = (name: string) => {
+    const input = canvas.getByLabelText(name);
+    const shell = shellOf(input) ?? input;
+    return { input, shell, box: shell.getBoundingClientRect() };
+  };
+  const near = (value: number) => Math.abs(value - expected) <= 0.5;
+  await waitFor(() => expect(near(shellBox("Reel").box.width)).toBe(true));
+  for (const name of ["Reel", "Growth", "Retainer", "Plain"]) {
+    const { input, shell, box } = shellBox(name);
+    // The whole pill is the length; the affixes sit inside it, the value keeps room.
+    await expect(near(box.width)).toBe(true);
+    for (const affix of shell.querySelectorAll<HTMLElement>("[data-input-prefix], [data-input-suffix]")) {
+      const a = affix.getBoundingClientRect();
+      await expect(a.left).toBeGreaterThanOrEqual(box.left);
+      await expect(a.right).toBeLessThanOrEqual(box.right);
+    }
+    await expect(input.getBoundingClientRect().width).toBeGreaterThan(0);
+    await expect(input.scrollWidth).toBeLessThanOrEqual(input.clientWidth + 1);
+  }
+  // Never wider than the container.
+  const wide = shellBox("Wide").box.width;
+  await expect(wide).toBe(canvasElement.querySelector("[data-wide-box]")!.getBoundingClientRect().width);
+}
+
+export const OuterWidthAt320: Story = {
+  name: "Input fieldWidth at 320: every pill 100px with its affixes inside",
+  globals: { viewport: { value: "phone320", isRotated: false } },
+  parameters: { viewport: { options: phoneViewports } },
+  render: () => <OuterWidthRow />,
+  play: async ({ canvasElement }) => checkOuterWidth(canvasElement, 100),
+};
+
+export const OuterWidthAt390: Story = {
+  name: "Input fieldWidth at 390: every pill 112px with its affixes inside",
+  globals: { viewport: { value: "phone390", isRotated: false } },
+  parameters: { viewport: { options: phoneViewports } },
+  render: () => <OuterWidthRow />,
+  play: async ({ canvasElement }) => checkOuterWidth(canvasElement, 112),
+};
+
+export const OuterWidthAt1440: Story = {
+  name: "Input fieldWidth at 1440: every pill 136px with its affixes inside",
+  globals: { viewport: { value: "desktop1440", isRotated: false } },
+  parameters: { viewport: { options: phoneViewports } },
+  render: () => <OuterWidthRow />,
+  play: async ({ canvasElement }) => checkOuterWidth(canvasElement, 136),
+};
+
+function StatusIconRow() {
+  return (
+    <div className="flex flex-col gap-3 p-4">
+      <Input label="With icon" prefix="$" defaultValue="0" status="error" aria-describedby="rate-error" />
+      <Input label="Without icon" prefix="$" fieldWidth="6.25rem" defaultValue="0" status="error" statusIcon={false} aria-describedby="rate-error" />
+      <Input label="Plain without icon" defaultValue="0" status="error" statusIcon={false} aria-describedby="rate-error" />
+      <Input label="Loading without icon" defaultValue="0" loading statusIcon={false} />
+      <p id="rate-error">Enter a rate above 0.</p>
+    </div>
+  );
+}
+
+export const StatusIconOff: Story = {
+  name: "Input statusIcon={false}: no icon, the error edge stays, loading still spins",
+  globals: { viewport: { value: "phone390", isRotated: false } },
+  parameters: { viewport: { options: phoneViewports } },
+  render: () => <StatusIconRow />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const withIcon = shellOf(canvas.getByLabelText("With icon"));
+    const without = shellOf(canvas.getByLabelText("Without icon"));
+    await expect(withIcon.querySelector("svg")).not.toBeNull();
+    await expect(without.querySelector("svg")).toBeNull();
+    // The edge keeps the status colour.
+    await expect(getComputedStyle(without).borderTopColor).toBe(getComputedStyle(withIcon).borderTopColor);
+    await expect(canvas.getByLabelText("Without icon")).toHaveAttribute("aria-invalid", "true");
+    const plain = canvas.getByLabelText("Plain without icon");
+    await expect(plain.parentElement!.querySelector("svg")).toBeNull();
+    await expect(getComputedStyle(plain).borderTopColor).toBe(getComputedStyle(withIcon).borderTopColor);
+    // Loading is not a status icon: the spinner and its words stay.
+    const loading = canvas.getByLabelText("Loading without icon");
+    await expect(loading).toHaveAttribute("aria-busy", "true");
+    // The spinner waits 400ms before it draws (Loading states Y7).
+    await waitFor(() => expect(loading.parentElement!.querySelector("svg")).not.toBeNull(), { timeout: 2000 });
+  },
+};

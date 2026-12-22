@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
 import { Button } from "../../atoms/Button/Button";
 import { Input } from "../../atoms/Input/Input";
+import { Notice } from "../../molecules/Notice/Notice";
 import { Select, type SelectOption } from "../../molecules/Select/Select";
 import { SelectableCard } from "../../molecules/SelectableCard/SelectableCard";
 import { TextLink } from "../../atoms/TextLink/TextLink";
@@ -413,6 +414,44 @@ export const FormDialog: Story = {
     },
     renameSource,
   ),
+};
+
+export const FooterNotice: Story = {
+  name: "Reference — a notice in the footer",
+  play: async () => {
+    await waitForOpen("Rates");
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`Dialog.Footer notice`: a full-width row under the footer's hairline and 12px above the buttons — a **Notice** that a save failed, next to the action it is about.",
+      },
+    },
+  },
+  render: function FooterNoticeRender() {
+    const [open, setOpen] = useState(true);
+    return (
+      <>
+        <Button role="secondary" onClick={() => setOpen(true)}>
+          Edit rates
+        </Button>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <Dialog.Content size="md" title="Rates">
+            <Dialog.Body>
+              <Input label="Reel" prefix="$" defaultValue="450" />
+              <Input label="Story" prefix="$" defaultValue="180" />
+            </Dialog.Body>
+            <Dialog.Footer
+              notice={<Notice tone="error">Couldn&apos;t save your rates. Try again.</Notice>}
+              cancel
+              primary={{ label: "Save" }}
+            />
+          </Dialog.Content>
+        </Dialog>
+      </>
+    );
+  },
 };
 
 export const FormDialogScroll: Story = {

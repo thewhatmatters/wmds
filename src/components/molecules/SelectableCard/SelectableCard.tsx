@@ -17,6 +17,7 @@ import {
   selectableCardItemClasses,
   selectableCardLimitClasses,
   selectableCardMarkClasses,
+  selectableCardMarkSizeClasses,
   selectableCardMarkSlotClassesFor,
   selectableCardMediaClasses,
   selectableCardMediaTextInsetClasses,
@@ -34,6 +35,7 @@ import {
   type SelectableCardLayout,
   type SelectableCardAppearance,
   type SelectableCardMarkPosition,
+  type SelectableCardMarkSize,
   type SelectableCardMediaSize,
 } from "./selectableCardStyles";
 
@@ -41,9 +43,11 @@ export {
   selectableCardLayouts,
   selectableCardAppearances,
   selectableCardMarkPositions,
+  selectableCardMarkSizes,
   selectableCardMediaSizes,
   type SelectableCardAppearance,
   type SelectableCardMarkPosition,
+  type SelectableCardMarkSize,
   type SelectableCardColumns,
   type SelectableCardLayout,
   type SelectableCardMediaSize,
@@ -84,6 +88,7 @@ interface SelectableCardContextValue {
   numbered: boolean;
   mediaSize: SelectableCardMediaSize;
   markPosition: SelectableCardMarkPosition;
+  markSize: SelectableCardMarkSize;
   appearance: SelectableCardAppearance;
   limitReached: boolean;
   limitId: string | undefined;
@@ -136,6 +141,8 @@ export interface SelectableCardGroupProps {
    * over the picture — a post picker). List rows keep the mark at the row's end.
    */
   markPosition?: SelectableCardMarkPosition;
+  /** The pick mark — the unpicked circle, the tick and the number: `md` 22px (default) or `lg` 28px. */
+  markSize?: SelectableCardMarkSize;
   /**
    * How options look: `cards` (default — raised cards, a brand border when picked) or `flush` (no card: list
    * rows on the page with a hairline between each and under the last; grid tiles of picture and words with a
@@ -187,6 +194,7 @@ function SelectableCardGroup({
   columns,
   mediaSize = "md",
   markPosition = "end",
+  markSize = "md",
   appearance = "cards",
   max,
   limitReason,
@@ -223,6 +231,7 @@ function SelectableCardGroup({
         numbered,
         mediaSize,
         markPosition,
+        markSize,
         appearance,
         limitReached,
         limitId: showLimit ? limitId : undefined,
@@ -269,7 +278,7 @@ function SelectableCardItem({
   disabledReason,
   className,
 }: SelectableCardProps) {
-  const { values, onToggle, layout, numbered, mediaSize, markPosition, appearance, limitReached, limitId, orderLabel } =
+  const { values, onToggle, layout, numbered, mediaSize, markPosition, markSize, appearance, limitReached, limitId, orderLabel } =
     useSelectableCardContext("SelectableCard");
   const titleId = useId();
   const descriptionId = useId();
@@ -365,7 +374,11 @@ function SelectableCardItem({
           </span>
         ) : null}
       </span>
-      <span className={selectableCardMarkSlotClassesFor(layout, markPosition, appearance)} aria-hidden>
+      <span
+        className={cn(selectableCardMarkSlotClassesFor(layout, markPosition, appearance), selectableCardMarkSizeClasses[markSize])}
+        data-mark-size={markSize}
+        aria-hidden
+      >
         {mark}
       </span>
       {checked && numbered ? (

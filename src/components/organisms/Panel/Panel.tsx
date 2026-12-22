@@ -1,11 +1,13 @@
 import {
   useCallback,
   useRef,
+  useState,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { cn } from "../../../lib/cn";
+import { FloatingLayerProvider } from "../../../lib/floatingLayer";
 import { useOverlayLifecycle } from "../../../lib/dialogOverlay";
 import {
   overlayPanelBodyScrollClasses,
@@ -75,6 +77,8 @@ function PanelPortal({
   const { open, onOpenChange, dismissOnEscape, triggerRef } = usePanelContext("PanelPortal");
 
   const panelRef = useRef<HTMLDivElement>(null);
+  /** Tooltips, popovers and hover cards opened inside portal into the overlay root, above the panel. */
+  const [floatingLayer, setFloatingLayer] = useState<HTMLElement | null>(null);
 
   const close = useCallback(() => {
     onOpenChange(false);
@@ -96,6 +100,7 @@ function PanelPortal({
     <AnimatePresence>
       {open ? (
         <motion.div
+          ref={setFloatingLayer}
           className={panelOverlayRootClasses[side]}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -121,7 +126,7 @@ function PanelPortal({
             exit="exit"
             transition={panelMotionTransition(side)}
           >
-            {children}
+            <FloatingLayerProvider value={floatingLayer}>{children}</FloatingLayerProvider>
           </motion.div>
         </motion.div>
       ) : null}
