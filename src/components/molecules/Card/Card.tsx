@@ -24,9 +24,15 @@ import {
   cardBandShapeClasses,
   cardBandShellClasses,
   cardBandTitleClasses,
+  cardBandInfoClasses,
+  cardHeaderInfoTapAreaClasses,
   cardBandMetaRowClasses,
   cardBandTitleControlRowClasses,
+  cardBandTitleFlowClasses,
   cardBandTitleGroupClasses,
+  cardBandTitleInfoRoomClasses,
+  cardBandTitleInlineClasses,
+  cardBandTitleSlotClasses,
   cardHeaderMetaClasses,
   cardHeaderTitleGroupClasses,
   cardBareShellClasses,
@@ -206,7 +212,8 @@ export interface CardHeaderProps extends Omit<CardSectionProps, "title"> {
   titleAs?: CardHeaderTitleElement;
   /**
    * Info after the title. A string is the text of a **Tooltip** on an **IconButton** `xs` (Lucide **Info**, muted)
-   * named by `infoLabel`; pass a node for anything else (a **Popover** trigger).
+   * named by `infoLabel`. It opens on hover, focus and a tap (a tap elsewhere or Escape closes it), and takes taps in
+   * a 44px square on a touch screen. Pass a node for anything else (a **Popover** trigger).
    */
   info?: ReactNode;
   /** Name of the info button when `info` is a string. Default "About {title}" (when `title` is text). */
@@ -385,15 +392,18 @@ function CardGroup({
 
 function CardHeaderInfo({ info, label }: { info: ReactNode; label: string }) {
   if (typeof info !== "string") return <>{info}</>;
+  // A tap opens it as well as hover and focus (a tap elsewhere or Escape closes it): on a phone the info is the
+  // only way to read the range and the description. The 28px button takes taps in a 44px square on touch screens.
   return (
     <Tooltip.Provider>
-      <Tooltip>
+      <Tooltip openOnTap>
         <Tooltip.Trigger
           render={
             <IconButton
               role="ghost"
               tone="muted"
               size="xs"
+              className={cardHeaderInfoTapAreaClasses}
               title=""
               icon={<IconButtonInfoGlyph />}
               aria-label={label}
@@ -425,16 +435,19 @@ function CardHeader({
   const resolvedInfoLabel =
     infoLabel ??
     (typeof title === "string" ? `About ${title}` : "More information");
-  // A row with a 28px control (info, or `end` in a band) pads the heading so its first line centres on the control.
   // `end={false}` or `end={cond && <Control />}` is no end: no slot, no room.
   const hasEnd = end != null && end !== false && end !== true && end !== "";
-  const controlRow = info != null || (variant === "band" && hasEnd);
+  const band = variant === "band";
+  // A plain header row with info pads the heading so its first line centres on the control. A band pads its whole
+  // title group, with or without a control, so every band title sits at the same y.
   const heading =
     title != null ? (
       <TitleElement
         className={cn(
           cardBandTitleClasses,
-          controlRow && cardBandTitleControlRowClasses,
+          band && cardBandTitleInlineClasses,
+          band && info != null && cardBandTitleInfoRoomClasses,
+          !band && info != null && cardBandTitleControlRowClasses,
         )}
       >
         {title}
@@ -451,7 +464,7 @@ function CardHeader({
       aside
     );
 
-  if (variant === "band") {
+  if (band) {
     return (
       // A div, not a header: a band card is a region of the page, never its banner.
       <div
@@ -460,18 +473,28 @@ function CardHeader({
         {...props}
       >
         <div className={cardBandHeaderGridClasses}>
-          {heading != null || infoControl != null || startContent != null ? (
-            <div className={cardBandTitleGroupClasses}>
-              {heading ?? startContent}
+          {heading != null ? (
+            // One line of text: the info control follows the title's last word and never wraps away from it. It
+            // stays outside the heading, so the heading's name is the title alone.
+            <div className={cn(cardBandTitleGroupClasses, cardBandTitleFlowClasses)}>
+              {heading}
+              {infoControl != null ? (
+                <>
+                  {/* A word joiner: no line break between the last word and the button, in every engine. */}
+                  {"\u2060"}
+                  <span className={cardBandInfoClasses}>{infoControl}</span>
+                </>
+              ) : null}
+            </div>
+          ) : infoControl != null || startContent != null ? (
+            <div className={cn(cardBandTitleGroupClasses, cardBandTitleSlotClasses)}>
+              {startContent}
               {infoControl}
             </div>
           ) : null}
           {meta != null ? (
             <p
-              className={cn(
-                cardBandMetaClasses,
-                cardBandMetaRowClasses[controlRow ? "control" : "plain"],
-              )}
+              className={cn(cardBandMetaClasses, cardBandMetaRowClasses)}
               data-card-band-meta=""
             >
               {meta}
