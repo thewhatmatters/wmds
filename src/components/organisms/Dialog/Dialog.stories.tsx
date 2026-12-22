@@ -545,6 +545,15 @@ export const AlertDialogNotice: Story = {
       },
     },
   },
+  // Open from the start: the accessibility check reads colours, so wait for the enter fade to end.
+  play: async () => {
+    const dialog = await within(document.body).findByRole("alertdialog", { name: "Delete this version?" });
+    await waitFor(() => {
+      for (let element: HTMLElement | null = dialog; element != null && element !== document.body; element = element.parentElement) {
+        expect(getComputedStyle(element).opacity).toBe("1");
+      }
+    });
+  },
   render: function AlertDialogNoticeRender() {
     const [open, setOpen] = useState(true);
     const [failed, setFailed] = useState(true);
