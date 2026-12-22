@@ -603,10 +603,19 @@ export const Velocity: Story = {
     const row = within(canvasElement).getByRole("region", { name: "Velocity row" });
     const root = canvasElement.querySelector<HTMLElement>("[data-carousel]")!;
     const read = () => Number(root.style.getPropertyValue("--carousel-velocity") || 0);
+    // Paced by frames, not timers: a scroll event fires once a frame, and the spring moves once a frame, so on a slow
+    // machine timer steps coalesce into one event and the loop ends before the spring has moved.
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
     let peak = 0;
     for (let step = 1; step <= 8; step++) {
       row.scrollLeft = step * 30;
-      await new Promise((resolve) => setTimeout(resolve, 16));
+      await frame();
+      await frame();
+      peak = Math.max(peak, read());
+    }
+    // The spring trails the scroll: keep reading for a few frames after the last move.
+    for (let i = 0; i < 20 && peak <= 0.2; i++) {
+      await frame();
       peak = Math.max(peak, read());
     }
     // Moving toward the end reads positive.
