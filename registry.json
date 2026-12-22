@@ -1784,6 +1784,22 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-input--rate-with-unit",
+      "type": "registry:block",
+      "title": "Input — rate with a unit",
+      "description": "Show code for Storybook Components/Input → Pattern — rate with a unit.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-input--rate-with-unit.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-intakeconfirmation--booked-pattern",
       "type": "registry:block",
       "title": "IntakeConfirmation — booked",

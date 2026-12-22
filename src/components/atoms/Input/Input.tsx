@@ -1,6 +1,9 @@
 import {
   forwardRef,
+  useCallback,
   useId,
+  useRef,
+  type MouseEvent,
   type InputHTMLAttributes,
   type ReactElement,
   type ReactNode,
@@ -10,6 +13,14 @@ import { typographyClass } from "../../../lib/typography";
 import { InputStatusBanner, warnStatusWithoutMessage } from "../inputShared/InputStatusBanner";
 import { InputTrailingAffordance } from "../inputShared/InputTrailingAffordance";
 import {
+  inputAffixClasses,
+  inputAffixFieldClasses,
+  inputAffixFocusRingColorClasses,
+  inputAffixIconClasses,
+  inputAffixShellClasses,
+  inputAffixShellSizeClasses,
+  inputAffixTextClasses,
+  inputAffixTrailingClasses,
   inputAttachedFieldClasses,
   inputAttachedInputClasses,
   inputBaseClasses,
@@ -97,6 +108,17 @@ export interface InputProps
    * `full`. Free-form answers stay full width (Form layout L7). The label and hint keep their own width.
    */
   width?: FieldWidth;
+  /**
+   * Short text drawn inside the pill before the value — a currency sign or a sign ("$", "+"). Muted,
+   * never part of `value`. Not with `icon` (the leading slot is one or the other) or `inline`.
+   */
+  prefix?: string;
+  /** Short text drawn inside the pill at the trailing end — a unit or a period ("%", "/day"). */
+  suffix?: string;
+  /** What screen readers hear for `prefix` ("dollars"); default the drawn text. Read after the value. */
+  prefixLabel?: string;
+  /** What screen readers hear for `suffix` ("per day"); default the drawn text. Read after the value. */
+  suffixLabel?: string;
   /** Inside a parent pill (Search, CopyField) — no outer shell; the parent owns border and focus ring. */
   inline?: boolean;
   className?: InputLayoutClassName;
@@ -115,6 +137,25 @@ function assertEndBadge(hasEndBadge: boolean, autoComplete: string | undefined) 
     console.warn(
       `[WMDS Input] No \`endBadge\` on an autofill field (autocomplete="${autoComplete}"): put "(optional)" in the label.`,
     );
+  }
+}
+
+const inputAffixMaxLength = 6;
+
+function assertInputAffix(prefix: string | undefined, suffix: string | undefined, icon: unknown, inline: boolean) {
+  if (prefix == null && suffix == null) return;
+  if (prefix != null && icon != null) {
+    console.warn("[WMDS Input] `prefix` and `icon` share the leading slot — use one.");
+  }
+  if (inline) {
+    console.warn("[WMDS Input] No `prefix` / `suffix` on an `inline` field — the parent pill owns its shell.");
+  }
+  for (const affix of [prefix, suffix]) {
+    if (affix != null && affix.length > inputAffixMaxLength) {
+      console.warn(
+        `[WMDS Input] Keep \`prefix\` / \`suffix\` to ${inputAffixMaxLength} characters ("${affix}") — longer words belong in the label.`,
+      );
+    }
   }
 }
 
@@ -165,6 +206,22 @@ function inputWidthChrome(size: InputSize, leadingIcon: boolean, trailingPadding
   return `${start + end}rem + 2px`;
 }
 
+/** Rem of shell around the characters with an affix: side padding, the 4px gaps, the in-row icons, the border. */
+function inputAffixWidthChrome(
+  size: InputSize,
+  prefix: string | undefined,
+  suffix: string | undefined,
+  leadingIcon: boolean,
+  trailingPadding: string | false,
+): string {
+  const side = inputSidePaddingRem[size];
+  const gap = 0.25;
+  const start = side + (prefix != null ? gap : 0) + (leadingIcon ? inputLeadingIconRem[size] - side : 0);
+  const end = trailingPadding === false ? side : (inputTrailingRem[trailingPadding] ?? side);
+  const chars = (prefix?.length ?? 0) + (suffix?.length ?? 0);
+  return `${start + end + (suffix != null ? gap : 0)}rem + ${chars}ch + 2px`;
+}
+
 function resolveTrailingPadding(
   size: InputSize,
   hasEndBadge: boolean,
@@ -206,6 +263,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     width = "full",
     mono = false,
     inline = false,
+    prefix,
+    suffix,
+    prefixLabel,
+    suffixLabel,
     className,
     disabled,
     id: idProp,
@@ -214,6 +275,15 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   },
   ref,
 ) {
+  const innerRef = useRef<HTMLInputElement | null>(null);
+  const setRefs = useCallback(
+    (node: HTMLInputElement | null) => {
+      innerRef.current = node;
+      if (typeof ref === "function") ref(node);
+      else if (ref != null) ref.current = node;
+    },
+    [ref],
+  );
   warnStatusWithoutMessage("Input", status, message);
   const generatedId = useId();
   const controlId = idProp ?? generatedId;
@@ -224,16 +294,97 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   const hasEndAction = endAction != null;
   const hasEndBadge = endBadge != null && !hasEndAction;
   assertEndBadge(hasEndBadge, rest.autoComplete);
+  assertInputAffix(prefix, suffix, icon, inline);
+  const hasAffix = !inline && (prefix != null || suffix != null);
   const showTrailingStatusIcon = !hasMessage && (loading || status != null);
-  const showLeadingIcon = icon != null;
+  const showLeadingIcon = icon != null && !(hasAffix && prefix != null);
   const trailingPadding = resolveTrailingPadding(size, hasEndBadge, showTrailingStatusIcon, hasEndAction);
   // Labels and placeholders F8: the hint sits between the label and the field and stays when a message shows.
   const descriptionId = description != null ? `${controlId}-description` : undefined;
   const messageId = hasMessage ? `${controlId}-message` : undefined;
   // Required and optional Q8: the badge is read with the field, after the hint.
   const badgeId = hasEndBadge ? `${controlId}-badge` : undefined;
+  // The spoken unit, read after the value; the name stays the visible label (WCAG 2.5.3).
+  const affixId = hasAffix ? `${controlId}-affix` : undefined;
+  const affixSpoken = hasAffix
+    ? [prefix != null ? (prefixLabel ?? prefix) : null, suffix != null ? (suffixLabel ?? suffix) : null]
+        .filter(Boolean)
+        .join(", ")
+    : "";
   const describedBy =
-    [ariaDescribedBy, descriptionId, badgeId, messageId].filter(Boolean).join(" ") || undefined;
+    [affixId, ariaDescribedBy, descriptionId, badgeId, messageId].filter(Boolean).join(" ") || undefined;
+
+  const trailingItems = (
+    <>
+      {/* Q8: the status icon first, then the badge. */}
+      {showTrailingStatusIcon ? (
+        <InputTrailingAffordance size={size} status={loading ? undefined : status} loading={loading} />
+      ) : null}
+      {hasEndBadge ? (
+        <span id={badgeId} className={inputEndBadgeWrapperClasses}>
+          {endBadge}
+        </span>
+      ) : null}
+      {hasEndAction ? <span className={inputEndActionWrapperClasses}>{endAction}</span> : null}
+    </>
+  );
+  const hasTrailing = hasEndBadge || hasEndAction || showTrailingStatusIcon;
+  const loadingStatus = loading ? (
+    <span role="status" className="sr-only">
+      {loadingLabel}
+    </span>
+  ) : null;
+
+  // A press on the prefix, the suffix or the padding focuses the field, caret at the end.
+  function focusFromShell(event: MouseEvent<HTMLDivElement>) {
+    const input = innerRef.current;
+    if (input == null || disabled || event.target === input) return;
+    if ((event.target as HTMLElement).closest("button, a, [role='button']") != null) return;
+    event.preventDefault();
+    input.focus();
+    const end = input.value.length;
+    try {
+      input.setSelectionRange(end, end);
+    } catch {
+      // Some input types (number, email) have no selection.
+    }
+  }
+
+  const affixFace = cn(inputAffixTextClasses[size], mono && inputMonoFaceClasses);
+  const affixRow = hasAffix ? (
+    <>
+      {showLeadingIcon ? (
+        <span className={cn(inputAffixIconClasses, inputIconSizeClasses[size], "me-1.5")} aria-hidden>
+          {icon}
+        </span>
+      ) : null}
+      {prefix != null ? (
+        <span data-input-prefix="" className={cn(inputAffixClasses, affixFace)} aria-hidden>
+          {prefix}
+        </span>
+      ) : null}
+      <input
+        {...rest}
+        ref={setRefs}
+        id={controlId}
+        disabled={disabled}
+        aria-invalid={status === "error" || rest["aria-invalid"] || undefined}
+        aria-busy={loading || undefined}
+        aria-describedby={describedBy}
+        className={cn(inputAffixFieldClasses, affixFace)}
+      />
+      {suffix != null ? (
+        <span data-input-suffix="" className={cn(inputAffixClasses, affixFace)} aria-hidden>
+          {suffix}
+        </span>
+      ) : null}
+      <span id={affixId} className="sr-only">
+        {affixSpoken}
+      </span>
+      {loadingStatus}
+      {hasTrailing ? <span className={inputAffixTrailingClasses}>{trailingItems}</span> : null}
+    </>
+  ) : null;
 
   const inputRow = (
     <>
@@ -251,7 +402,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       ) : null}
       <input
         {...rest}
-        ref={ref}
+        ref={setRefs}
         id={controlId}
         disabled={disabled}
         // An inline field (inside Search) takes its invalid state from the parent pill.
@@ -296,32 +447,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         )}
       />
       {/* Loading states Y4: words with the spinner; the field itself carries aria-busy. */}
-      {loading ? (
-        <span role="status" className="sr-only">
-          {loadingLabel}
-        </span>
-      ) : null}
-      {hasEndBadge || hasEndAction || showTrailingStatusIcon ? (
-        <span
-          className={cn(
-            inputTrailingInsetClasses,
-            inputTrailingInsetPositionClasses[size],
-          )}
-        >
-          {/* Q8: the status icon first, then the badge. */}
-          {showTrailingStatusIcon ? (
-            <InputTrailingAffordance
-              size={size}
-              status={loading ? undefined : status}
-              loading={loading}
-            />
-          ) : null}
-          {hasEndBadge ? (
-            <span id={badgeId} className={inputEndBadgeWrapperClasses}>
-              {endBadge}
-            </span>
-          ) : null}
-          {hasEndAction ? <span className={inputEndActionWrapperClasses}>{endAction}</span> : null}
+      {loadingStatus}
+      {hasTrailing ? (
+        <span className={cn(inputTrailingInsetClasses, inputTrailingInsetPositionClasses[size])}>
+          {trailingItems}
         </span>
       ) : null}
     </>
@@ -345,7 +474,20 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   // One tree whether or not a message shows (top slot, field, bottom slot), so React keeps the same
   // <input> when a status appears: what people typed and the focus survive (Errors and validation V4).
   const withMessage = hasMessage && status != null;
-  const widthChrome = inputWidthChrome(size, showLeadingIcon, trailingPadding);
+  const widthChrome = hasAffix
+    ? inputAffixWidthChrome(size, prefix, suffix, showLeadingIcon, trailingPadding)
+    : inputWidthChrome(size, showLeadingIcon, trailingPadding);
+  const solidStatus = status != null && status !== "success" ? status : undefined;
+  const affixShellClasses = withMessage
+    ? cn(inputAffixShellSizeClasses[size], "cursor-text has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-50")
+    : cn(
+        inputAffixShellClasses,
+        inputAffixShellSizeClasses[size],
+        solidStatus != null ? cn("border", inputStatusShellClasses[solidStatus]) : inputShellClasses[size],
+        inputSoloRadiusClasses[size],
+        inputAffixFocusRingColorClasses[solidStatus ?? "default"],
+        className,
+      );
   const widthStyle = inline ? undefined : fieldWidthStyle(width, widthChrome);
   const control = (
     <div
@@ -360,13 +502,16 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       {withMessage && messagePosition === "top" ? statusBanner : null}
       <div
         style={withMessage ? widthStyle : undefined}
-        className={
+        onMouseDown={hasAffix ? focusFromShell : undefined}
+        data-input-shell={hasAffix ? "" : undefined}
+        className={cn(
           withMessage
             ? inputCompoundInnerFieldClassesFor(size, status, messagePosition)
-            : "relative flex w-full items-center"
-        }
+            : !hasAffix && "relative flex w-full items-center",
+          hasAffix && affixShellClasses,
+        )}
       >
-        {inputRow}
+        {hasAffix ? affixRow : inputRow}
       </div>
       {withMessage && messagePosition === "bottom" ? statusBanner : null}
     </div>

@@ -344,3 +344,53 @@ export const inputFieldStackClasses = "flex w-full flex-col gap-1.5";
 export const inputControlStackClasses = "flex w-full flex-col gap-1.5";
 
 export const inputDisabledLabelClasses = "opacity-50";
+
+/**
+ * Affix shell (`prefix` / `suffix`): the pill moves from the `<input>` to a flex row around it, since a
+ * text affix has a width of its own. Height and side padding per size, matching {@link inputSizeClasses}.
+ */
+export const inputAffixShellSizeClasses: Record<InputSize, string> = {
+  sm: "h-8 gap-1 px-2.5",
+  md: "h-11 gap-1 px-3",
+  lg: "min-h-12 gap-1 px-4",
+};
+
+/** Text size of the value and the affix in an affix shell — {@link inputSizeClasses} without the box. */
+export const inputAffixTextClasses: Record<InputSize, string> = {
+  sm: "text-xs pointer-coarse:text-base leading-none",
+  md: "text-sm pointer-coarse:text-base leading-none",
+  lg: "text-base leading-none",
+};
+
+/** The pill around an affixed field — keyboard focus on the input rings the shell; disabled dims it. */
+export const inputAffixShellClasses = cn(
+  "relative flex w-full cursor-text items-center bg-surface",
+  "has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-50",
+  "has-[input:focus-visible]:outline-none has-[input:focus-visible]:ring-2",
+  inputShellTransitionClasses,
+);
+
+export const inputAffixFocusRingColorClasses = {
+  default: "has-[input:focus-visible]:ring-focus-ring",
+  error: "has-[input:focus-visible]:ring-error-focus-ring",
+  warning: "has-[input:focus-visible]:ring-warning-focus-ring",
+  success: "has-[input:focus-visible]:ring-success-focus-ring",
+} as const;
+
+/** The input inside an affix shell — the shell owns the border, fill, ring and padding. */
+export const inputAffixFieldClasses = cn(
+  inputAttachedFieldClasses,
+  inputAttachedInputClasses,
+  "min-w-0 flex-1 self-stretch p-0 tabular-nums disabled:cursor-not-allowed",
+);
+
+/** The drawn affix — always the muted ink, so the typed value stays the strongest; presses pass through. */
+export const inputAffixClasses =
+  "pointer-events-none shrink-0 select-none whitespace-nowrap tabular-nums text-muted";
+
+/** Status icon, badge and action in an affix shell sit in the row, not over the input. */
+export const inputAffixTrailingClasses = "pointer-events-none flex shrink-0 items-center gap-1.5 ps-0.5";
+
+/** Leading icon in an affix shell (with a `suffix` only — never beside a `prefix`). */
+export const inputAffixIconClasses =
+  "pointer-events-none inline-flex shrink-0 [&>svg]:size-full [&>svg]:shrink-0 [&>svg]:stroke-current";

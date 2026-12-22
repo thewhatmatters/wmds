@@ -1,8 +1,9 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Badge } from "../Badge/Badge";
 import { Select } from "../../molecules/Select/Select";
 import { usStateOptions } from "../../molecules/Select/usStateOptions";
+import { withStoryCopySource } from "../../../lib/storyCopySource";
 import { Input, inputStatuses } from "./Input";
 import { InputValidationMorphDemo } from "./InputValidationMorph";
 
@@ -58,6 +59,7 @@ const meta = {
 | **Loading** | \`loading\` — trailing spinner |
 | **End badge** | \`endBadge={<Badge size="sm">Optional</Badge>}\` — the form's exception, inside the pill; read with the field; never on autofill fields |
 | **Monospace** | \`mono\` — \`type-code\` face for a read-only key or id |
+| **Prefix and suffix** | \`prefix="$"\` / \`suffix="/day"\` — short muted text inside the pill around the value; \`prefixLabel\` / \`suffixLabel\` say it to screen readers ("dollars", "per day") |
 
 ## Best practices
 
@@ -66,6 +68,7 @@ const meta = {
 - **Don't** put a badge on an autofill field (name, email, tel, password, address, organization): autofill paints over it. Say it in the label: "Company (optional)". \`npx wmds-check\` fails it (\`badge-on-autofill\`).
 - **Do** give every field a visible \`label\`. Hide it (\`aria-label\`) only when the field sits alone with its button.
 - **Do** put examples and formats in \`description\`, not a placeholder. Placeholders belong to search fields only.
+- **Do** keep \`prefix\` / \`suffix\` to a sign or a unit (6 characters at most) and give it a spoken form: \`prefixLabel="dollars"\`, \`suffixLabel="per day"\`. It is never part of \`value\`. Not with \`icon\` (one leading slot) or \`inline\`.
 - **Don't** restyle the shell with \`className\` — hero search with inset button → **Search** molecule.
         `.trim(),
       },
@@ -295,6 +298,86 @@ export const FieldWidths: Story = {
       <Input label="Phone" width="10ch" type="tel" autoComplete="tel-national" description="Include the area code." />
       <Input label="Year founded" width="4ch" inputMode="numeric" />
       <Input label="ZIP code" width="5ch" inputMode="numeric" defaultValue="7870" status="error" message="Enter a 5-digit ZIP code." />
+    </div>
+  ),
+};
+
+const rateSource = `import { useState } from "react";
+import { Input } from "@thewhatmatters/wmds";
+
+export interface RateFieldProps {
+  defaultValue?: string;
+  onChange?: (value: string) => void;
+}
+
+export function RateField({ defaultValue = "", onChange }: RateFieldProps) {
+  const [value, setValue] = useState(defaultValue);
+  return (
+    <Input
+      label="Day rate"
+      description="What brands pay for one day of content."
+      inputMode="decimal"
+      prefix="$"
+      prefixLabel="dollars"
+      suffix="/day"
+      suffixLabel="per day"
+      width="10ch"
+      value={value}
+      onChange={(event) => {
+        setValue(event.target.value);
+        onChange?.(event.target.value);
+      }}
+    />
+  );
+}
+`;
+
+export const RateWithUnit: Story = {
+  name: "Pattern — rate with a unit",
+  render: function RateWithUnitRender() {
+    const [value, setValue] = useState("450");
+    return (
+      <Input
+        label="Day rate"
+        description="What brands pay for one day of content."
+        inputMode="decimal"
+        prefix="$"
+        prefixLabel="dollars"
+        suffix="/day"
+        suffixLabel="per day"
+        width="10ch"
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+      />
+    );
+  },
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "`prefix` and `suffix` draw a sign and a unit inside the pill, in the field's size and the muted ink, at rest, with a value and while focused. They are not part of `value`: `onChange` gets the digits only. A press on either focuses the field. Screen readers hear the label as the name, then the value, then `prefixLabel` and `suffixLabel` (\"Day rate, 450, dollars, per day\"). `width` counts the affix too.",
+        },
+      },
+    },
+    rateSource,
+  ),
+};
+
+export const AffixReference: Story = {
+  name: "Reference — prefix and suffix",
+  parameters: { docs: { description: { story: "Sizes, a placeholder, status, read-only and disabled, and a short width. The affix stays muted in every state; the edge carries the status." } } },
+  render: () => (
+    <div className="flex w-full max-w-sm flex-col gap-6">
+      <Input size="sm" label="Small" prefix="$" prefixLabel="dollars" defaultValue="120" inputMode="decimal" />
+      <Input label="Medium" prefix="$" prefixLabel="dollars" suffix="/mo" suffixLabel="per month" defaultValue="1,200" inputMode="decimal" />
+      <Input size="lg" label="Large" suffix="%" suffixLabel="percent" defaultValue="15" inputMode="decimal" />
+      <Input label="Placeholder" prefix="$" prefixLabel="dollars" suffix="/day" suffixLabel="per day" placeholder="450" inputMode="decimal" />
+      <Input label="Followers" prefix="+" prefixLabel="plus" defaultValue="2,400" status="success" />
+      <Input label="Markup" suffix="%" suffixLabel="percent" defaultValue="140" inputMode="decimal" status="error" message="Keep the markup under 100%." />
+      <Input label="Read-only" prefix="$" prefixLabel="dollars" defaultValue="900" readOnly />
+      <Input label="Disabled" prefix="$" prefixLabel="dollars" defaultValue="900" disabled />
+      <Input label="Short width" prefix="$" prefixLabel="dollars" width="5ch" defaultValue="12500" inputMode="decimal" />
     </div>
   ),
 };

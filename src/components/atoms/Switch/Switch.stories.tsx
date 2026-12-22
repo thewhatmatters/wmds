@@ -384,3 +384,34 @@ export const SettingsList: Story = {
     );
   },
 };
+
+export const TouchTapArea: Story = {
+  name: "Reference — touch tap area",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "On a touch screen (`pointer: coarse`) every Switch takes taps in a 44 × 44px area centred on its track — the invisible input reaches past the 28px (`sm`) or 36px (`md`) box. The track, the box and the row keep their size, so an `sm` row stays 28px tall; with a mouse nothing changes. The dashed square is that area, drawn here on the input (Storybook only).",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex items-center gap-8">
+      {switchSizes.map((size) => (
+        <span key={size} className="flex flex-col items-center gap-2">
+          {/* Storybook only: the input drawn with its touch inset, so the dashed square is the real 44px area. */}
+          <span
+            className={
+              size === "sm"
+                ? "flex h-11 items-center [&_input]:!-inset-2 [&_input]:!size-auto [&_input]:!opacity-100 [&_input]:appearance-none [&_input]:bg-transparent [&_input]:outline-1 [&_input]:outline-dashed [&_input]:outline-border-control"
+                : "flex h-11 items-center [&_input]:!-inset-1 [&_input]:!size-auto [&_input]:!opacity-100 [&_input]:appearance-none [&_input]:bg-transparent [&_input]:outline-1 [&_input]:outline-dashed [&_input]:outline-border-control"
+            }
+          >
+            <Switch size={size} label={`Size ${size}`} labelHidden defaultChecked={size === "md"} />
+          </span>
+          <span className="type-supporting text-muted">{size}</span>
+        </span>
+      ))}
+    </div>
+  ),
+};
