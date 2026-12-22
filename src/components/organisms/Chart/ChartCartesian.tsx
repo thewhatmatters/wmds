@@ -1767,8 +1767,8 @@ export function ChartCartesianTooltipLayer() {
   }, [crosshairX, margin.left, tooltipIndex, tooltipItems.length, tooltipPlacement, width]);
 
   // Keep the panel inside the viewport vertically: a chart low on a phone flips its tooltip above the point (as it
-  // flips left at the right edge), or nudges it back inside when neither side fits. Measured from the zero-size
-  // anchor, which does not move with the side, so this settles in one pass.
+  // flips left at the right edge, ending 8px above a bar's focus frame), or nudges it back inside when neither side
+  // fits. Measured from the zero-size anchor, which does not move with the side, so this settles in one pass.
   useLayoutEffect(() => {
     const panel = tooltipPanelRef.current;
     const anchor = panel?.parentElement?.parentElement;
@@ -1776,7 +1776,10 @@ export function ChartCartesianTooltipLayer() {
       return;
     }
     const viewport = window.visualViewport;
+    // A bar's focus frame: the slot rect's top less half its 2px stroke, so a flip above leaves the whole frame clear.
+    const slot = hasBars && tooltipIndex != null ? slotRefs.current[tooltipIndex] : null;
     const next = chartTooltipVerticalPlacement({
+      frameTop: slot != null ? slot.getBoundingClientRect().top - 1 : undefined,
       preferred: preferredBelow ? "below" : "above",
       anchorY: anchor.getBoundingClientRect().top,
       height: panel.offsetHeight,
@@ -1789,7 +1792,7 @@ export function ChartCartesianTooltipLayer() {
         ? current
         : { key: verticalKey, ...next },
     );
-  }, [preferredBelow, verticalKey, crosshairX, anchorY, width]);
+  }, [preferredBelow, verticalKey, crosshairX, anchorY, width, hasBars, tooltipIndex]);
 
   return (
     <>

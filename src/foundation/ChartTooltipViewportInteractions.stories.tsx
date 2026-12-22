@@ -65,7 +65,16 @@ async function expectInsideViewport(panel: HTMLElement) {
   });
 }
 
-/** 390px: no room below the point, so the tooltip flips above it and stays inside the screen. */
+/** The selected bar's focus frame (the slot's top, less half its 2px stroke) stays whole: the panel ends 8px above it. */
+async function expectClearOfFrame(root: HTMLElement, panel: HTMLElement) {
+  const slot = root.querySelector<SVGRectElement>("[data-bar-slot='5']")!;
+  await waitFor(() => {
+    const frameTop = slot.getBoundingClientRect().top - 1;
+    expect(frameTop - panel.getBoundingClientRect().bottom).toBeGreaterThanOrEqual(8 - 0.5);
+  });
+}
+
+/** 390px: no room below the point, so the tooltip flips above the bar's focus frame and stays inside the screen. */
 export const FlipsAboveAt390: Story = {
   globals: mobile,
   render: () => <LowChart width={390} />,
@@ -73,6 +82,7 @@ export const FlipsAboveAt390: Story = {
     const panel = await openTallBar(canvasElement);
     await waitFor(() => expect(panel).toHaveAttribute("data-tooltip-side", "above"));
     await expectInsideViewport(panel);
+    await expectClearOfFrame(canvasElement, panel);
   },
 };
 
@@ -84,6 +94,7 @@ export const FlipsAboveAt320: Story = {
     const panel = await openTallBar(canvasElement);
     await waitFor(() => expect(panel).toHaveAttribute("data-tooltip-side", "above"));
     await expectInsideViewport(panel);
+    await expectClearOfFrame(canvasElement, panel);
     const box = panel.getBoundingClientRect();
     await expect(box.left).toBeGreaterThanOrEqual(-0.5);
     await expect(box.right).toBeLessThanOrEqual(320.5);

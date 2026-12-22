@@ -194,6 +194,10 @@ export const chartTooltipViewportPad = 8;
  * chart picks (below near the plot's top, above elsewhere); when the panel would run past that edge of the viewport and
  * fits on the other side it flips there, and when it fits on neither it stays and is shifted back inside (pinned to
  * the top when taller than the viewport). `anchorY` is the anchor's y in the viewport, `height` the panel's height.
+ *
+ * `frameTop` (a bar chart's focus frame top, in the viewport) moves a flip from below to above: the panel then ends
+ * `frameGap` above the frame, not `gap` above the anchor, so the selected bar's frame stays whole. With no room for both,
+ * the viewport pad wins and the panel is pinned inside the top edge. `shiftY` is measured from the side's own place.
  */
 export function chartTooltipVerticalPlacement({
   preferred,
@@ -203,6 +207,8 @@ export function chartTooltipVerticalPlacement({
   viewportHeight,
   gap,
   pad = chartTooltipViewportPad,
+  frameTop,
+  frameGap = chartTooltipViewportPad,
 }: {
   preferred: "above" | "below";
   anchorY: number;
@@ -211,17 +217,25 @@ export function chartTooltipVerticalPlacement({
   viewportHeight: number;
   gap: number;
   pad?: number;
+  frameTop?: number;
+  frameGap?: number;
 }): { side: "above" | "below"; shiftY: number } {
   const min = viewportTop + pad;
   const max = viewportTop + viewportHeight - pad;
-  const top = (side: "above" | "below") => (side === "above" ? anchorY - gap - height : anchorY + gap);
-  const fits = (side: "above" | "below") => top(side) >= min && top(side) + height <= max;
-  if (fits(preferred)) {
+  const placed = (side: "above" | "below") => (side === "above" ? anchorY - gap - height : anchorY + gap);
+  const fits = (top: number) => top >= min && top + height <= max;
+  if (fits(placed(preferred))) {
     return { side: preferred, shiftY: 0 };
   }
   const other = preferred === "above" ? "below" : "above";
-  if (fits(other)) {
+  if (other === "above" && frameTop != null) {
+    // Flipped above a bar: clear its focus frame, or pin inside the top edge when both do not fit.
+    const top = Math.min(placed("above"), frameTop - frameGap - height);
+    const shiftY = top - placed("above") + chartTooltipClampShift(top, height, min, max);
+    return { side: "above", shiftY };
+  }
+  if (fits(placed(other))) {
     return { side: other, shiftY: 0 };
   }
-  return { side: preferred, shiftY: chartTooltipClampShift(top(preferred), height, min, max) };
+  return { side: preferred, shiftY: chartTooltipClampShift(placed(preferred), height, min, max) };
 }
