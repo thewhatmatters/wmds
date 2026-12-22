@@ -520,6 +520,12 @@ export function Combobox({
       // APG: a second Escape clears the field.
       event.preventDefault();
       setText("");
+    } else if (event.key === "Enter" && draft != null && draft.trim() === "") {
+      // The person emptied the text: Enter does what leaving does, never brings the old pick back (with a
+      // pinned row the picked row stays active while the text is empty, so the menu would choose it).
+      event.preventDefault();
+      settleDraft("enter");
+      menu.close();
     } else if (event.key === "Enter" && loading && draft != null) {
       // Results are on the way: Enter picks nothing and the typed text stays, so typing can go on.
       event.preventDefault();

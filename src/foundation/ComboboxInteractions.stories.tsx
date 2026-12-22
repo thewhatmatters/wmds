@@ -938,3 +938,54 @@ export const StartRowsPeek: Story = {
     }
   },
 };
+
+function PinnedClearField() {
+  const [value, setValue] = useState("nike");
+  const options: ComboboxOption[] = [
+    { value: "first-letter", label: "First letter", pinned: true },
+    ...["Sephora", "Chase", "Nike", "Glossier"].map((name) => ({ value: name.toLowerCase(), label: name })),
+  ];
+  return (
+    <div className="flex flex-col gap-4">
+      <Combobox label="Logo" options={options} value={value} onValueChange={setValue} />
+      <output data-testid="value">{value}</output>
+      <button type="button">After</button>
+    </div>
+  );
+}
+
+export const PinnedClearKeys: Story = {
+  name: "pinned row: clear the text and Enter does what leaving does; open and Enter without typing keeps the pick",
+  render: () => <PinnedClearField />,
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole("combobox", { name: "Logo" });
+    const value = canvas.getByTestId("value");
+    // What leaving does with the text emptied (Tab).
+    await userEvent.click(field);
+    await userEvent.clear(field);
+    await userEvent.tab();
+    const afterTab = value.textContent;
+    await expect(afterTab).not.toBe("nike");
+
+    // Pick Nike again, then clear and press Enter: the same as Tab, not the old pick.
+    await userEvent.click(field);
+    await userEvent.keyboard("Nike{Enter}");
+    await waitFor(() => expect(value.textContent).toBe("nike"));
+    await userEvent.clear(field);
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(value.textContent).toBe(afterTab));
+
+    // Pick Nike again; open the list and press Enter without typing: the pick stays.
+    await userEvent.click(canvas.getByRole("button", { name: "After" }));
+    await userEvent.click(field);
+    await userEvent.keyboard("Nike{Enter}");
+    await waitFor(() => expect(value.textContent).toBe("nike"));
+    await userEvent.click(canvas.getByRole("button", { name: "After" }));
+    await userEvent.click(field);
+    if (field.getAttribute("aria-expanded") !== "true") await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    await waitFor(() => expect(field).toHaveAttribute("aria-expanded", "true"));
+    await userEvent.keyboard("{Enter}");
+    await expect(value.textContent).toBe("nike");
+    await expect(field).toHaveValue("Nike");
+  },
+};
