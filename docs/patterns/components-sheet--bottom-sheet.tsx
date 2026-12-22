@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.8.5 · Pattern — bottom sheet
+// @thewhatmatters/wmds@0.9.0 · Pattern — bottom sheet
 // Storybook: Components/Sheet → Pattern — bottom sheet (?path=/story/components-sheet--bottom-sheet)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

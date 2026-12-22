@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.8.5 · Pattern — kit text edited in place
+// @thewhatmatters/wmds@0.9.0 · Pattern — kit text edited in place
 // Storybook: Components/InlineEdit → Pattern — kit text edited in place (?path=/story/components-inlineedit--kit-text)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

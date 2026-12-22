@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.8.5 · Pattern — inline prose link
+// @thewhatmatters/wmds@0.9.0 · Pattern — inline prose link
 // Storybook: Components/TextLink → Pattern — inline prose link (?path=/story/components-textlink--inline-prose)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

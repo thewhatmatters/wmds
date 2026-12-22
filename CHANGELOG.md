@@ -7,6 +7,89 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.9.0
+
+**Button: a disabled Button shows its Tooltip reason to mouse and touch. Switch: the off track has a 3:1 edge.**
+
+- **Button** and **IconButton** `disabled` (`aria-disabled`) no longer set `pointer-events: none`.
+  - Hover now reaches a **Tooltip** trigger around them.
+  - Presses are still ignored in the click handler: no submit, no navigation, no `onClick`.
+  - Hover and press styles are off while disabled, and the 70% dim and the not-allowed cursor stay.
+- **Tooltip** `openOnTap` (new): a tap on the trigger opens it, and a tap anywhere else closes it. Use it for the reason a disabled control can't be used, since touch screens have no hover. Hover, focus and Escape work as before.
+- **Dialog.Footer** `primary.disabledReason` uses it, so the reason opens on hover, a tap and focus.
+- **Switch**: the off track's edge is `--color-border-control`, at least 3:1 against the page in light and dark (WCAG 1.4.11). It used to be the `--color-border` hairline, about 1.1:1.
+
+**Badge: `wrap` for long labels.**
+
+- **Badge** `wrap` (new, off by default): a long label wraps onto more lines instead of being clipped (a place name in a narrow tile). A label that fits stays one line at the usual 16 / 20 / 24px height. Once it wraps, the corners cap at 14px, lines break at spaces and after commas, a word longer than the line breaks anywhere, and a leading icon lines up with the first line. The height follows the content, so the parent anchors it (pinned to the bottom, it grows upward). Label and icon badges only, with `mono` and `render`; not `status`, `avatar`, `count` or `iconOnly`. Badges without `wrap` are unchanged.
+- New **Components/Badge → Pattern — long label that wraps** (`LocationTile`) and **Reference — wrap at 320 and 390, light and dark**.
+
+**Card: a band header's title and range wrap and never truncate.**
+
+- **Card.Header** in a `variant="band"` card: the `title` and `meta` wrap at every width instead of cutting off with an ellipsis below `lg`. The heading no longer carries a native `title` tooltip (it was only there to show cut-off text).
+- Below 40rem of header width `end` stays on the title line while the title keeps at least 8rem beside it; otherwise it moves to its own line under the title, still at the end. From 40rem the title column takes at most 60% of the band (50% from 64rem), so the range wraps beside a long title.
+- The info button, `end` and (from 40rem) the range line up with the title's first line when the title wraps.
+- The same wrapping applies to `title` and `meta` on a plain (non-band) **Card.Header**.
+- Headers whose title fits on one line look exactly as before, except at about 320px wide, where `end` now wraps under the title instead of the title being cut off.
+
+**Card: a header band card (`variant="band"`, `Card.Inset`); Table: a muted header row and `inset`.**
+
+- **Card** `variant="band"` (opt-in): the muted fill on an emphasized hairline with 14px corners and no shadow. **Card.Header** in it is a 52px band: `title` (the heading, `titleAs` default `h3`), `info` (a string becomes a muted Info **IconButton** `xs` with a **Tooltip**, named "About {title}" or `infoLabel`), `meta` (the range, caption style), `aside` (supplemental data — a **Chart.Legend**, or a caption line such as "12 posts · ranked by reach") and `end` (controls, such as a **SegmentedControl** `sm` Chart / Table switch). No collapse control. The band reads its own width: below 40rem the range moves under the title and the aside takes its own line; from 64rem everything is one line.
+- New **Card.Inset**: the surface panel 6px inside a band card's sides and bottom, 10px corners on the same hairline. `padding` `md` (default, 20px sides and top, 16px bottom, for a chart) or `none` (a table). New exports `cardInsetPaddings`, `CardInsetPadding`, `CardInsetProps`, `cardHeaderTitleElements`, `CardHeaderTitleElement`.
+- **Card.Header** `title`, `titleAs`, `info`, `infoLabel`, `meta` and `aside` also work in other cards, in the existing header row. A header without them renders as before. `title` on **Card.Header** is now the heading text, not the HTML `title` attribute.
+- New tokens `--radius-card-band` (the card body radius, 14px) and `--radius-card-inset` (`--radius-surface` less 6px, 10px); both follow a kit's surface radius. No new colours: the band is `--color-muted-surface`, the inset `--color-surface`, the edges `--color-border-emphasized`, in every theme.
+- **TableHeader** `tone`: `default` (unchanged) or `muted` — the header row on the muted fill, 40px tall, labels in the caption style and secondary ink. **Table** `inset`: the first and last columns 20px from the panel's edges. New exports `tableHeaderTones`, `TableHeaderTone`, `TableHeaderProps`.
+- Every existing variant, header, body and table draws as before.
+- Storybook: **Components/Card/Card → Pattern — header band chart card** ("Pins mark posts" joins the legend while the chart has pins), **Pattern — header band table card**, **Reference — header band anatomy**, **… at 390**, **… chart without pins**, **… with stat tiles**; **Components/Table → Reference — muted header row**.
+
+**Dialog: one header, body and footer frame for every dialog (#225).**
+
+- **Dialog.Body** (new) holds the content. It scrolls between a pinned header and footer, with 16px padding on phones and 24px from 640px.
+  - `description` is now the body's first paragraph (14px, muted, at every width), no longer a caption under the title.
+  - On open, the first text field takes focus. The focus ring shows only when a key opened the dialog; after a mouse it shows once focus moves on (Tab).
+- **Dialog.Footer** (new) takes `primary`, `cancel`, `start` and `children`. Its buttons are **Button** `sm` (36px) from 640px. Below 640px they fill the row at 44px.
+  - A disabled `primary` with a `disabledReason` is `aria-disabled`, stays focusable and shows the reason in a **Tooltip**.
+  - `status: "loading"` reads "Saving…".
+  - The footer's hairline (`border`) shows only while content sits below the fold.
+- The header is the title (17px semibold) and the close. The close is an **IconButton** `md` (44px) named "Close", which used to be "Close dialog". A hairline (`border`) runs under the header.
+- **`phone`** (new) is `card` (a 16px margin) or `full` (the whole screen, safe-area insets).
+  - The default is `card` for `sm` / `md` and `full` for `lg` / `xl` / `full`. `lg` used to stay a card on phones.
+  - The phone switch is now 640px for every size, including `full`. It used to be 768px.
+- **Dialog** `unsaved` (new) makes Escape, the close and Cancel ask "Discard changes?" first, and turns off scrim dismiss. Its words are in `labels`.
+- **AlertDialog**: the title is 17px semibold. Cancel is **Button** `secondary` (it was `ghost`). Below 640px the two buttons share the row, and `placement="sheet-on-mobile"` switches at 640px (it was 768px). The buttons stay 44px.
+- Deprecated (they still render and warn once in development):
+  - `footer` is wrapped in **Dialog.Footer**;
+  - `fullOnMobile` maps to `phone="full"`;
+  - `headerStart`, `headerEnd` and `headerLayout` are ignored.
+- **Guides/Resource detail**: the title moves into the dialog header. The position and previous / next move into the footer on the left, with Visit on the right.
+
+**Input: prefix and suffix. Switch: a 44px tap area on touch screens.**
+
+- **Input** `prefix` / `suffix` (new) draw short text inside the pill around the value: a sign or a unit ("$", "/day", "%").
+  - The text is in the field's size and always muted: at rest, with a value, and while focused.
+  - It is never part of `value`; `onChange` gets the typed text only.
+  - A press on the prefix or suffix focuses the field. Keyboard focus rings the whole pill, in the status colour.
+  - `prefixLabel` / `suffixLabel` set what screen readers hear after the value ("dollars", "per day"). The field's name stays its label.
+  - `width` counts the affix.
+  - Not with `icon` or `inline`. Over 6 characters warns in development.
+  - A field without either is unchanged.
+- **Switch**: on a touch screen (`pointer: coarse`) every size takes taps in a 44 × 44px area centred on the track. The track and the row keep their size, so an `sm` row stays 28px tall. Nothing changes with a mouse.
+
+### Consumer actions
+
+- A Button wrapped in a `span` only so its **Tooltip** gets hover can drop the wrapper: `<Tooltip.Trigger render={<Button disabled>…</Button>} />`.
+- Add `openOnTap` to that **Tooltip** so touch users see the reason.
+- None. Add `wrap` to a Badge whose label can outgrow its box, and anchor it in its parent.
+- None. To adopt the band card, paste **Pattern — header band chart card** or **Pattern — header band table card**.
+- Move `footer={…}` to a `<Dialog.Footer cancel primary={{ label, onClick }} />` child.
+- Wrap dialog content in `<Dialog.Body>`.
+- Replace `fullOnMobile` with `phone="full"`.
+- Remove `headerLayout="bar"`, `headerStart` and `headerEnd`. Put previous / next in `Dialog.Footer` `start`, and Save in `primary`.
+- Set `phone="card"` on an `lg` dialog that should stay a card on phones.
+- Tests that find the close by the name "Close dialog" now use "Close".
+- Re-copy **Components/Dialog → Pattern — dialog**, **Pattern — form dialog**, **Pattern — links outside the panel**, **Pattern — wide picker** and **Pattern — full screen on phones**; **Guides/Resource detail → Pattern — resource detail**; **Guides/Overlay flows → Pattern — notification preferences**.
+- None. To show a unit, copy **Components/Input → Pattern — rate with a unit**.
+
 ## 0.8.5
 
 **Dialog: `size="xl"`, a 1040px panel for a wide picker.**
