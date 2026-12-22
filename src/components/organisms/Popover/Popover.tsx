@@ -14,7 +14,8 @@ import {
 } from "react";
 import { cn } from "../../../lib/cn";
 import { useFloatingLayer } from "../../../lib/floatingLayer";
-import { OverlayPanelHeader } from "../Dialog/OverlayPanelHeader";
+import { OverlayPanelHeader, OverlayPanelHeaderStyleContext } from "../Dialog/OverlayPanelHeader";
+import { alertDialogTitleClasses } from "../Dialog/dialogStyles";
 import { Sheet } from "../Sheet/Sheet";
 import { useSheetContext } from "../Sheet/SheetContext";
 import {
@@ -187,9 +188,13 @@ function PopoverContent({
 
   if (sheet) {
     return (
-      <Sheet.Content id={contentId} side="bottom" size="sm" title={title ?? ariaLabel} description={description}>
-        {children}
-      </Sheet.Content>
+      // The phone sheet's title is the dialog title (17px semibold) on the close's line; overlays inside the
+      // content keep their own header.
+      <OverlayPanelHeaderStyleContext.Provider value={popoverSheetHeaderStyle}>
+        <Sheet.Content id={contentId} side="bottom" size="sm" title={title ?? ariaLabel} description={description}>
+          <OverlayPanelHeaderStyleContext.Provider value={null}>{children}</OverlayPanelHeaderStyleContext.Provider>
+        </Sheet.Content>
+      </OverlayPanelHeaderStyleContext.Provider>
     );
   }
 
@@ -220,6 +225,7 @@ function PopoverContent({
               showClose={showClose}
               closeLabel={closeLabel}
               onClose={() => setOpen(false)}
+              closeLine
               className={popoverHeaderClasses}
             />
           ) : null}
@@ -229,6 +235,8 @@ function PopoverContent({
     </BasePopover.Portal>
   );
 }
+
+const popoverSheetHeaderStyle = { closeLine: true, titleClassName: alertDialogTitleClasses };
 
 /**
  * Anchored, non-modal panel of any content beside its trigger — Escape, a press outside, or the
