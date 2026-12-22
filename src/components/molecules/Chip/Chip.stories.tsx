@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { CalendarDays, Dog, Leaf, MapPin } from "lucide-react";
+import { CalendarDays, Clock, Dog, Leaf, MapPin } from "lucide-react";
+import { withStoryCopySource } from "../../../lib/storyCopySource";
 import { Chip, ChipFilterGroup, chipSizes } from "./Chip";
 
 const meta = {
@@ -40,6 +41,7 @@ const meta = {
 | **Standalone toggle** | \`selected\` + \`onSelectedChange\` — one chip outside a group |
 | **Removable token** | \`onRemove\` — Find pill committed state, applied filters |
 | **Read-only label** | \`readOnly\` — SNAP on a list row (use Badge if never chip-shaped) |
+| **Picked tags** | \`onRemove\` + \`appearance="filled"\` — the grey fill, no hairline; \`removeLabel\` names the × when \`children\` is not one string |
 
 **Sizes:** \`sm\` | \`md\` (default) | \`lg\` — \`lg\` meets 44px touch target (ADR-0003).
 
@@ -51,6 +53,8 @@ Optional **\`icon\`** (Lucide) and **\`count\`** on filter/toggle chips — not 
 - **Do** give each filter chip a stable \`value\` string inside the group.
 - **Do** use \`readOnly\` for metadata on rows — not clickable filters.
 - **Do** use \`onRemove\` for committed search tokens (ZIP, city).
+- **Do** pass \`removeLabel\` ("Remove Beekeeping, waiting") when a removable chip's \`children\` hold more than one string; otherwise the × is named "Remove item".
+- On a touch screen the × takes taps in a 44 × 44px area; it reaches 4px past the chip's end, so keep at least 8px between chips.
 - **Don't** mix \`ChipFilterGroup\` with \`onRemove\` or standalone \`selected\` on child chips.
 - **Don't** use chips for primary actions — use **Button**.
         `.trim(),
@@ -145,6 +149,86 @@ export const Removable: Story = {
   ),
 };
 
+export const PickedTags: Story = {
+  name: "Pattern — picked tags",
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "Tags picked under a field: `appearance=\"filled\"` is the grey fill with no hairline. A tag that is waiting for approval carries a Clock and a second word, so its children are not one string — `removeLabel` names its × (\"Remove Beekeeping, waiting\"). A long tag wraps and lines up at the start.",
+        },
+      },
+    },
+    `
+import { Clock } from "lucide-react";
+import { Chip } from "@thewhatmatters/wmds";
+
+export interface PickedTagsProps {
+  tags: { value: string; label: string; waiting?: boolean }[];
+  onRemove: (value: string) => void;
+}
+
+export function PickedTags({ tags, onRemove }: PickedTagsProps) {
+  return (
+    <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Your tags">
+      {tags.map((tag) => (
+        <li key={tag.value} className="max-w-full">
+          <Chip
+            size="sm"
+            appearance="filled"
+            icon={tag.waiting ? <Clock strokeWidth={2} /> : undefined}
+            removeLabel={tag.waiting ? \`Remove \${tag.label}, waiting\` : undefined}
+            onRemove={() => onRemove(tag.value)}
+          >
+            {tag.waiting ? (
+              <>
+                {tag.label} <span className="text-muted">· Waiting</span>
+              </>
+            ) : (
+              tag.label
+            )}
+          </Chip>
+        </li>
+      ))}
+    </ul>
+  );
+}
+`,
+  ),
+  render: function PickedTagsRender() {
+    const [tags, setTags] = useState([
+      { value: "food", label: "Food" },
+      { value: "recipes", label: "Recipes" },
+      { value: "beekeeping", label: "Beekeeping", waiting: true },
+      { value: "long", label: "Weeknight cooking under twenty dollars for two people" },
+    ]);
+    return (
+      <ul className="m-0 flex w-[343px] max-w-full list-none flex-wrap gap-2 p-0" aria-label="Your tags">
+        {tags.map((tag) => (
+          <li key={tag.value} className="max-w-full">
+            <Chip
+              size="sm"
+              appearance="filled"
+              icon={tag.waiting ? <Clock strokeWidth={2} /> : undefined}
+              removeLabel={tag.waiting ? `Remove ${tag.label}, waiting` : undefined}
+              onRemove={() => setTags(tags.filter((item) => item.value !== tag.value))}
+            >
+              {tag.waiting ? (
+                <>
+                  {tag.label} <span className="text-muted">· Waiting</span>
+                </>
+              ) : (
+                tag.label
+              )}
+            </Chip>
+          </li>
+        ))}
+      </ul>
+    );
+  },
+};
+
 export const ReadOnly: Story = {
   name: "Pattern — read-only",
   args: {
@@ -159,7 +243,7 @@ export const LongLabelWraps: Story = {
     docs: {
       description: {
         story:
-          "A chip never grows past its container. In a 343px column (a 375px phone less its gutters) a long result label wraps inside the pill, centred, and the row wraps under the name instead of scrolling sideways. Height is the size's minimum, so one line keeps the cluster height.",
+          "A chip never grows past its container. In a 343px column (a 375px phone less its gutters) a long result label wraps inside the pill (centred; a removable chip's label lines up at the start, beside its ×), and the row wraps under the name instead of scrolling sideways. Height is the size's minimum, so one line keeps the cluster height.",
       },
     },
   },

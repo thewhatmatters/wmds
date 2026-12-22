@@ -14,7 +14,9 @@ import {
 } from "react";
 import { cn } from "../../../lib/cn";
 import { useFloatingLayer } from "../../../lib/floatingLayer";
-import { OverlayPanelHeader } from "../Dialog/OverlayPanelHeader";
+import { NestedMenuContext, useNestedMenuCount } from "../../../lib/nestedMenu";
+import { OverlayPanelHeader, OverlayPanelHeaderStyleContext } from "../Dialog/OverlayPanelHeader";
+import { alertDialogTitleClasses } from "../Dialog/dialogStyles";
 import { Sheet, type SheetHeaderRule } from "../Sheet/Sheet";
 import { useSheetContext } from "../Sheet/SheetContext";
 import {
@@ -116,6 +118,9 @@ function serverSheetQuery() {
   return false;
 }
 
+/** Why a popover would close that a menu open inside it takes instead. */
+const nestedMenuReasons = new Set<string>(["escape-key", "outside-press", "focus-out"]);
+
 function PopoverRoot({ open: openProp, defaultOpen = false, onOpenChange, phone = "popover", children }: PopoverProps) {
   const [inner, setInner] = useState(defaultOpen);
   const open = openProp ?? inner;
@@ -129,6 +134,9 @@ function PopoverRoot({ open: openProp, defaultOpen = false, onOpenChange, phone 
   const narrow = useSyncExternalStore(subscribeSheetQuery, readSheetQuery, serverSheetQuery);
   const sheet = phone === "sheet" && narrow;
   const contentId = useId();
+  // A menu inside counts until the Escape or the press that closed it is over: that event reaches the
+  // popover (or its phone sheet) too, and must not close it.
+  const { report: reportMenuOpen, menuOpen } = useNestedMenuCount();
   const context: PopoverContextValue = { sheet, open, setOpen, contentId };
 
   return (
@@ -138,8 +146,19 @@ function PopoverRoot({ open: openProp, defaultOpen = false, onOpenChange, phone 
           {children}
         </Sheet>
       ) : (
-        <BasePopover.Root open={open} onOpenChange={(next) => setOpen(next)}>
-          {children}
+        <BasePopover.Root
+          open={open}
+          onOpenChange={(next, details) => {
+            // A menu open inside the popover takes the Escape, the press outside and the focus that moved
+            // into it; the popover stays open.
+            if (!next && menuOpen() && nestedMenuReasons.has(details.reason)) {
+              details.cancel();
+              return;
+            }
+            setOpen(next);
+          }}
+        >
+          <NestedMenuContext.Provider value={reportMenuOpen}>{children}</NestedMenuContext.Provider>
         </BasePopover.Root>
       )}
     </PopoverContext.Provider>
@@ -193,9 +212,13 @@ function PopoverContent({
 
   if (sheet) {
     return (
-      <Sheet.Content id={contentId} side="bottom" size="sm" title={title ?? ariaLabel} description={description} headerRule={headerRule}>
-        {children}
-      </Sheet.Content>
+      // The phone sheet's title is the dialog title (17px semibold) on the close's line; overlays inside the
+      // content keep their own header.
+      <OverlayPanelHeaderStyleContext.Provider value={popoverSheetHeaderStyle}>
+        <Sheet.Content id={contentId} side="bottom" size="sm" title={title ?? ariaLabel} description={description} headerRule={headerRule}>
+          <OverlayPanelHeaderStyleContext.Provider value={null}>{children}</OverlayPanelHeaderStyleContext.Provider>
+        </Sheet.Content>
+      </OverlayPanelHeaderStyleContext.Provider>
     );
   }
 
@@ -226,6 +249,7 @@ function PopoverContent({
               showClose={showClose}
               closeLabel={closeLabel}
               onClose={() => setOpen(false)}
+              closeLine
               className={popoverHeaderClasses}
             />
           ) : null}
@@ -235,6 +259,8 @@ function PopoverContent({
     </BasePopover.Portal>
   );
 }
+
+const popoverSheetHeaderStyle = { closeLine: true, titleClassName: alertDialogTitleClasses };
 
 /**
  * Anchored, non-modal panel of any content beside its trigger — Escape, a press outside, or the

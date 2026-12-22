@@ -9,6 +9,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "../../../lib/cn";
 import { FloatingLayerProvider } from "../../../lib/floatingLayer";
+import { NestedMenuContext, useNestedMenuCount } from "../../../lib/nestedMenu";
 import { useOverlayLifecycle } from "../../../lib/dialogOverlay";
 import { motionTransitionProp } from "../../../lib/motion";
 import {
@@ -133,6 +134,8 @@ function SheetPortal({
     returnFocusRef: triggerRef,
   });
 
+  const { report: reportMenuOpen, menuOpen } = useNestedMenuCount();
+
   function handleBackdropClick(event: MouseEvent<HTMLDivElement>) {
     if (!dismissOnBackdrop) {
       return;
@@ -143,6 +146,11 @@ function SheetPortal({
     }
     // A press on the **Sheet.Outside** pill is not a press on the scrim (the slot around it is).
     if (outsideSlot != null && outsideSlot !== target && outsideSlot.contains(target)) {
+      return;
+    }
+    // A menu open inside takes this press (it closes the menu); the overlay stays.
+    if (menuOpen()) {
+      event.preventDefault();
       return;
     }
     // Keep the press from moving focus to the page after close() has returned it to the opener.
@@ -201,7 +209,9 @@ function SheetPortal({
                 event.stopPropagation();
               }}
             >
-              <FloatingLayerProvider value={floatingLayer}>{children}</FloatingLayerProvider>
+              <FloatingLayerProvider value={floatingLayer}>
+                <NestedMenuContext.Provider value={reportMenuOpen}>{children}</NestedMenuContext.Provider>
+              </FloatingLayerProvider>
             </motion.div>
             {setOutsideSlot != null ? (
               <div ref={setOutsideSlot} data-sheet-outside="" className={sheetOutsideSlotClasses[side]} />

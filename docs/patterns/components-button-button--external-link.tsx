@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.8 · Pattern — external link
+// @thewhatmatters/wmds@0.9.9 · Pattern — external link
 // Storybook: Components/Button/Button → Pattern — external link (?path=/story/components-button-button--external-link)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

@@ -1,4 +1,5 @@
-import { cloneElement, useId, useRef, type CSSProperties, type ReactElement, type ReactNode } from "react";
+import { cloneElement, useId, useLayoutEffect, useRef, type CSSProperties, type ReactElement, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { ChevronDown, EllipsisVertical } from "lucide-react";
 import { Avatar } from "../../atoms/Avatar/Avatar";
 import { Button } from "../../atoms/Button/Button";
@@ -6,12 +7,15 @@ import { IconButton, type IconButtonSize } from "../../atoms/IconButton/IconButt
 import { iconButtonExpandedStyle } from "../../atoms/IconButton/iconButtonStyles";
 import { Dropdown } from "../../molecules/Dropdown/Dropdown";
 import {
+  dropdownMenuPlacement,
   measureDropdownMenuContentWidth,
   measureDropdownMenuStyle,
+  readDropdownViewport,
   type DropdownMenuMeasureRow,
 } from "../../molecules/Dropdown/dropdownMenuPosition";
 import { useDropdownMenu } from "../../molecules/Dropdown/useDropdownMenu";
 import { cn } from "../../../lib/cn";
+import { useFloatingLayer } from "../../../lib/floatingLayer";
 import {
   moreMenuAvatarTriggerClasses,
   moreMenuHeaderClasses,
@@ -175,21 +179,38 @@ export function MoreMenu({
 
   assertMoreMenuA11y({ "aria-label": ariaLabel, items, trigger, label, avatar });
 
+  const listNode = useRef<HTMLElement | null>(null);
+  const layer = useFloatingLayer();
   const menu = useDropdownMenu({
     rows: items,
     triggerRef,
     focus: "items",
-    measure: () =>
-      triggerRef.current == null
-        ? null
-        : fitMenuWidth(
-            measureDropdownMenuStyle(triggerRef.current, toMeasureRows(items), {
-              align: "end",
-              widthMode: "content",
-            }),
-            header,
-          ),
+    measure: () => {
+      if (triggerRef.current == null) return null;
+      // The border (1px a side) is outside the list's scrollHeight.
+      const content = listNode.current != null ? listNode.current.scrollHeight + 2 : null;
+      return {
+        ...fitMenuWidth(
+          measureDropdownMenuStyle(triggerRef.current, toMeasureRows(items), {
+            align: "end",
+            widthMode: "content",
+          }),
+          header,
+        ),
+        // Below the trigger, or above it when it doesn't fit below and there is more room above.
+        ...dropdownMenuPlacement(triggerRef.current.getBoundingClientRect(), readDropdownViewport(), content),
+      };
+    },
   });
+
+  // Place the menu again once its rows are drawn: their height decides above or below.
+  const menuOpen = menu.open;
+  const reposition = menu.reposition;
+  const measured = menu.menuStyle != null;
+  useLayoutEffect(() => {
+    if (menuOpen && measured) reposition();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per open, after the first draw
+  }, [menuOpen, measured]);
 
   /** A single-choice menu: some row says whether it is the current choice. */
   const choice = items.some((item) => item.selected !== undefined);
@@ -275,9 +296,18 @@ export function MoreMenu({
           }}
         />
       )}
-      {menu.open && menu.menuStyle != null ? (
+      {menu.open && menu.menuStyle != null
+        ? // In a portal (the open overlay, else the body): inside a Popover's moved panel a fixed menu would be
+          // placed from the panel, not the screen.
+          createPortal(
         <Dropdown.Menu
           {...menu.menuProps}
+          {...{
+            ref: (node: HTMLElement | null) => {
+              menu.menuProps.ref(node);
+              listNode.current = node;
+            },
+          }}
           role="menu"
           aria-label={ariaLabel}
           aria-describedby={header != null ? headerId : undefined}
@@ -313,8 +343,10 @@ export function MoreMenu({
               </Dropdown.Item>
             </li>
           ))}
-        </Dropdown.Menu>
-      ) : null}
+        </Dropdown.Menu>,
+          layer ?? document.body,
+        )
+        : null}
     </div>
   );
 }

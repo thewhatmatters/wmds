@@ -236,3 +236,40 @@ export function SyncFailedNotice({ onDismiss }: { onDismiss: () => void }) {
 `,
   ),
 };
+
+export const NarrowActions: Story = {
+  name: "Reference — actions in a narrow notice",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Under 24rem wide (a phone, or any notice at 200% text, where rem grows) the action row takes the notice's whole width, under the icon too, so buttons stay inside it. Wider, the actions line up with the copy. On a touch screen the close button takes taps in a 44 × 44px area.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex w-full flex-col gap-6">
+      {[320, 560].map((width) => (
+        <div key={width} style={{ width }} className="max-w-full">
+          <Notice
+            tone="info"
+            title="We don't have “Beekeeping” yet"
+            dismissible
+            action={
+              <>
+                <Button role="outline" size="sm">
+                  Add Gardening
+                </Button>
+                <Button role="outline" size="sm">
+                  Add Food &amp; drink
+                </Button>
+              </>
+            }
+          >
+            Pick one of the closest tags instead.
+          </Notice>
+        </div>
+      ))}
+    </div>
+  ),
+};
