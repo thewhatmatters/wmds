@@ -42,17 +42,22 @@ export function OverlayPanelCloseButton({
   label,
   onClose,
   size = "sm",
+  disabled,
+  className,
 }: {
   label: string;
   onClose?: () => void;
   /** `md` is the 44px **Dialog** close; `sm` keeps the 44px tap area on touch. */
   size?: "sm" | "md";
+  disabled?: boolean;
+  className?: string;
 }) {
   return (
     <IconButton
       size={size}
       role="ghost"
-      className={size === "sm" ? iconButtonCoarseTapAreaClasses : undefined}
+      disabled={disabled}
+      className={cn(size === "sm" && iconButtonCoarseTapAreaClasses, className)}
       icon={<X strokeWidth={2} />}
       aria-label={label}
       onClick={() => onClose?.()}
