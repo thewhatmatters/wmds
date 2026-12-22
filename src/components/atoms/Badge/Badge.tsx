@@ -43,6 +43,7 @@ export interface BadgeAvatar {
  * sm → 20px (`xsm`), md → 24px (`sm`).
  */
 export const badgeAvatarSize: Record<BadgeSize, AvatarSize> = {
+  xs: "xsm",
   sm: "xsm",
   md: "sm",
 };
@@ -52,13 +53,17 @@ export interface BadgeProps {
   children?: ReactNode;
   /** Semantic color — solid or muted fills. Default: `neutral`. */
   variant?: BadgeVariant;
+  /**
+   * `sm` (default, 20px) / `md` (24px) labels. `xs` is a 16px pill with 6px sides and 10px text — a tag inside a
+   * control, such as a tab's `mono` "Pro". Use `xs` for text labels only; a status pill and `avatar` draw at `sm`.
+   */
   size?: BadgeSize;
   /**
    * `solid` (default), `muted` soft fills for trailing status copy, or `outline` — a hairline and a
    * transparent fill, for author and category tags.
    */
   emphasis?: BadgeEmphasis;
-  /** Mono uppercase label — the same face and tracking as **Button** `mono`. Label patterns only. */
+  /** Mono uppercase label with 0.12em tracking. `sm` and `md` are 12px (as **Button** `mono`); `xs` is 10px in its 16px pill. Label patterns only. */
   mono?: boolean;
   /**
    * Compose the badge onto another element (Base UI `render`) — `render={<a href="/blog?topic=guides" />}`
@@ -220,7 +225,7 @@ export function Badge({
             ? badgeAvatarLabelSizeClasses[size]
             : badgeLabelSizeClasses[size],
         !isStatus && isIconLabel && badgeIconGapClasses[size],
-        mono && badgeMonoClasses,
+        mono && badgeMonoClasses[size],
         render != null && badgeInteractiveClasses,
         render != null && emphasis === "outline" && badgeInteractiveOutlineClasses,
         className,

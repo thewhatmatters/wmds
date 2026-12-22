@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
 import { Calendar, Check, CircleCheck, Tag, X } from "lucide-react";
 import { withStoryCopySource } from "../../../lib/storyCopySource";
 import { Button } from "../Button/Button";
@@ -393,6 +394,135 @@ export const CountBadges: Story = {
       ))}
     </div>
   ),
+};
+
+/** sRGB of a CSS colour, composited over an opaque backdrop. */
+function rgbOf(css: string, over = "#ffffff") {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1;
+  const context = canvas.getContext("2d")!;
+  context.fillStyle = over;
+  context.fillRect(0, 0, 1, 1);
+  context.fillStyle = css;
+  context.fillRect(0, 0, 1, 1);
+  return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+}
+
+function contrastOf(a: number[], b: number[]) {
+  const luminance = (color: number[]) => {
+    const [r, g, bl] = color.map((value) => {
+      const c = value / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * bl!;
+  };
+  const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (high! + 0.05) / (low! + 0.05);
+}
+
+/** The first ancestor (or self) that paints an opaque background. */
+function paintedBackground(element: Element) {
+  for (let node: Element | null = element; node; node = node.parentElement) {
+    const background = getComputedStyle(node).backgroundColor;
+    if (background !== "rgba(0, 0, 0, 0)" && !background.endsWith(", 0)")) return background;
+  }
+  return "#ffffff";
+}
+
+const monoSizeEmphases = ["solid", "muted", "outline"] as const;
+
+function MonoSizeGrid() {
+  return (
+    <div className="flex flex-col gap-4">
+      {(["xs", "sm", "md"] as const).map((size) =>
+        [false, true].map((mono) => (
+          <div key={`${size}-${mono}`} className="flex flex-col gap-2">
+            <span className="type-supporting text-muted">
+              {size}
+              {mono ? " mono" : ""}
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              {monoSizeEmphases.map((emphasis) => (
+                <span key={emphasis} className="contents">
+                  <span data-testid={`badge-${size}-${mono ? "mono" : "plain"}-${emphasis}`} className="inline-flex">
+                    <Badge size={size} emphasis={emphasis} mono={mono}>
+                      Pro
+                    </Badge>
+                  </span>
+                  <Badge size={size} emphasis={emphasis} mono={mono}>
+                    Design systems
+                  </Badge>
+                </span>
+              ))}
+            </div>
+          </div>
+        )),
+      )}
+    </div>
+  );
+}
+
+export const MonoBySize: Story = {
+  name: "Reference — mono by size",
+  parameters: {
+    wmdsLayout: "padded",
+    docs: {
+      description: {
+        story:
+          "`size=\"xs\"` is a 16px pill with 6px sides and 10px text (`--font-size-xs`) — with `mono`, 10px caps and the 0.12em tracking: a tag inside a control, such as a tab\'s \"Pro\". `sm` (20px) and `md` (24px) mono stay at 12px, the face, size and tracking of **Button** `mono`. Solid, muted and outline in each row; light and dark side by side.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex w-full flex-col gap-6 md:flex-row">
+      <section className="min-w-0 flex-1 rounded-[var(--radius-card-shell)] bg-body p-6" data-testid="light">
+        <MonoSizeGrid />
+      </section>
+      <section data-theme="dark" className="min-w-0 flex-1 rounded-[var(--radius-card-shell)] bg-body p-6 text-fg" data-testid="dark">
+        <MonoSizeGrid />
+      </section>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    for (const scheme of ["light", "dark"]) {
+      const panel = canvasElement.querySelector<HTMLElement>(`[data-testid="${scheme}"]`)!;
+      const badge = (id: string) => panel.querySelector<HTMLElement>(`[data-testid="${id}"] > *`)!;
+      for (const emphasis of monoSizeEmphases) {
+        // xs: a 16px pill, 6px sides, 10px text, plain and mono.
+        for (const kind of ["plain", "mono"]) {
+          const xs = badge(`badge-xs-${kind}-${emphasis}`);
+          const style = getComputedStyle(xs);
+          await expect(Math.round(xs.getBoundingClientRect().height)).toBe(16);
+          await expect(style.paddingLeft).toBe("6px");
+          await expect(style.paddingRight).toBe("6px");
+          await expect(style.fontSize).toBe("10px");
+        }
+        // sm and md are unchanged: 20 and 24px pills, 12px mono.
+        await expect(Math.round(badge(`badge-sm-mono-${emphasis}`).getBoundingClientRect().height)).toBe(20);
+        await expect(Math.round(badge(`badge-md-mono-${emphasis}`).getBoundingClientRect().height)).toBe(24);
+        await expect(getComputedStyle(badge(`badge-sm-mono-${emphasis}`)).fontSize).toBe("12px");
+        await expect(getComputedStyle(badge(`badge-md-mono-${emphasis}`)).fontSize).toBe("12px");
+        await expect(getComputedStyle(badge(`badge-sm-plain-${emphasis}`)).fontSize).toBe("12px");
+        // Mono caps with the tracking: 0.12em of each size.
+        for (const [id, px] of [[`badge-xs-mono-${emphasis}`, 10], [`badge-sm-mono-${emphasis}`, 12], [`badge-md-mono-${emphasis}`, 12]] as const) {
+          const style = getComputedStyle(badge(id));
+          await expect(style.textTransform).toBe("uppercase");
+          await expect(style.fontFamily).toMatch(/mono/i);
+          await expect(Number.parseFloat(style.letterSpacing)).toBeCloseTo(px * 0.12, 1);
+        }
+        // Text contrast holds AA (4.5:1) on the badge's own fill, or the page under an outline badge.
+        for (const size of ["xs", "sm", "md"]) {
+          for (const kind of ["plain", "mono"]) {
+            const element = badge(`badge-${size}-${kind}-${emphasis}`);
+            const page = rgbOf(getComputedStyle(panel).backgroundColor);
+            const fill = rgbOf(paintedBackground(element), `rgb(${page.join(",")})`);
+            const ink = rgbOf(getComputedStyle(element).color, `rgb(${fill.join(",")})`);
+            await expect(contrastOf(ink, fill)).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+      }
+    }
+  },
 };
 
 export const Sizes: Story = {

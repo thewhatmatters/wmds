@@ -7,7 +7,8 @@ export const badgeVariants = ["neutral", "info", "success", "warning", "destruct
 
 export type BadgeVariant = (typeof badgeVariants)[number];
 
-export type BadgeSize = "sm" | "md";
+/** `xs` is a 16px label pill for a tag inside a control (a tab's "Pro"); `sm` (20px) and `md` (24px) are the label sizes. */
+export type BadgeSize = "xs" | "sm" | "md";
 
 export const badgeEmphases = ["solid", "muted", "outline"] as const;
 
@@ -46,6 +47,8 @@ export const badgeStatusDotPulseClass = "animate-status-dot-pulse";
 
 /** Cluster heights so a status pill sits with Chip, not the 20px label badge. */
 export const badgeStatusSizeClasses: Record<BadgeSize, string> = {
+  /** A status pill keeps the cluster height: `xs` draws as `sm`. */
+  xs: `${clusterHeightClasses.sm} gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs leading-none tabular-nums`,
   sm: `${clusterHeightClasses.sm} gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs leading-none tabular-nums`,
   md: `${clusterHeightClasses.md} gap-2 rounded-[var(--radius-control)] px-3 text-sm leading-none tabular-nums`,
 };
@@ -89,9 +92,15 @@ export function badgeSurfaceClasses(variant: BadgeVariant, emphasis: BadgeEmphas
   return emphasis === "muted" ? badgeMutedClasses[variant] : badgeSolidClasses[variant];
 }
 
-/** Mono uppercase label — the same face, size, and tracking as **Button** `mono`. `!` beats the sans medium shell. */
-export const badgeMonoClasses =
-  "!font-mono !text-[length:var(--font-size-sm)] !font-normal !uppercase !tracking-[0.12em]";
+/**
+ * Mono uppercase label, per size. `sm` and `md` are the face, size and tracking of **Button** `mono` (12px);
+ * `xs` is one step under (10px, `--font-size-xs`) in its 16px pill — a tab's "Pro". `!` beats the sans medium shell.
+ */
+export const badgeMonoClasses: Record<BadgeSize, string> = {
+  xs: "!font-mono !text-[length:var(--font-size-xs)] !font-normal !uppercase !tracking-[0.12em]",
+  sm: "!font-mono !text-[length:var(--font-size-sm)] !font-normal !uppercase !tracking-[0.12em]",
+  md: "!font-mono !text-[length:var(--font-size-sm)] !font-normal !uppercase !tracking-[0.12em]",
+};
 
 /**
  * A badge composed onto a link (`render`): an underline on hover, the hairline darkens on an
@@ -109,12 +118,14 @@ export const badgeInteractiveOutlineClasses = "hover:border-fg";
 
 /** Label sizing — text-only and icon patterns share the same padding shell. */
 export const badgeLabelSizeClasses: Record<BadgeSize, string> = {
+  xs: "h-4 rounded-[var(--radius-control)] px-1.5 text-[length:var(--font-size-xs)] leading-none",
   sm: "h-5 rounded-[var(--radius-control)] px-2 text-xs leading-none",
   md: "h-6 rounded-[var(--radius-control)] px-2.5 text-sm leading-none",
 };
 
 /** Gap between leading icon and label — only when `icon` is set. */
 export const badgeIconGapClasses: Record<BadgeSize, string> = {
+  xs: "gap-1",
   sm: "gap-1",
   md: "gap-1.5",
 };
@@ -124,17 +135,21 @@ export const badgeIconGapClasses: Record<BadgeSize, string> = {
  * sm pairs with Avatar `xsm` (20px); md pairs with Avatar `sm` (24px).
  */
 export const badgeAvatarLabelSizeClasses: Record<BadgeSize, string> = {
+  /** An avatar badge keeps the 20px circle: `xs` draws as `sm`. */
+  xs: "h-5 gap-1 rounded-[var(--radius-control)] py-0 pl-0 pr-2 text-xs leading-none",
   sm: "h-5 gap-1 rounded-[var(--radius-control)] py-0 pl-0 pr-2 text-xs leading-none",
   md: "h-6 gap-1.5 rounded-[var(--radius-control)] py-0 pl-0 pr-2.5 text-sm leading-none",
 };
 
 export const badgeIconSizeClasses: Record<BadgeSize, string> = {
+  xs: "size-2.5 shrink-0 stroke-current",
   sm: "size-3 shrink-0 stroke-current",
   md: "size-3.5 shrink-0 stroke-current",
 };
 
 /** Compact numeric pill — notifications, totals. */
 export const badgeCountSizeClasses: Record<BadgeSize, string> = {
+  xs: "min-h-4 min-w-4 rounded-full px-1 text-[length:var(--font-size-xs)] leading-none tabular-nums",
   sm: "min-h-[1.125rem] min-w-[1.125rem] rounded-full px-1 text-xs leading-none tabular-nums",
   md: "min-h-[1.25rem] min-w-[1.25rem] rounded-full px-1 text-sm leading-none tabular-nums",
 };

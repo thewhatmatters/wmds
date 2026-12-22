@@ -17,7 +17,7 @@ export function KitTabs() {
       <Tab
         value="pitches"
         end={
-          <Badge size="sm" emphasis="outline" mono>
+          <Badge size="xs" emphasis="outline" mono>
             Pro
           </Badge>
         }

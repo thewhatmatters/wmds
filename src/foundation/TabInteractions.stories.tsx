@@ -92,7 +92,7 @@ function PlanTabs({ width }: { width: string }) {
       <Tab.Group aria-label="Your kit" value={value} onValueChange={setValue}>
         <Tab value="today">Today</Tab>
         <Tab value="insights">Insights</Tab>
-        <Tab value="pitches" end={<Badge size="sm" emphasis="outline" mono>Pro</Badge>}>
+        <Tab value="pitches" end={<Badge size="xs" emphasis="outline" mono>Pro</Badge>}>
           Pitches
         </Tab>
       </Tab.Group>
@@ -150,13 +150,13 @@ function EndVariants({ width }: { width: string }) {
     <div style={{ width }}>
       <Tab.Group aria-label="End content" value={value} onValueChange={setValue}>
         <Tab value="today">Today</Tab>
-        <Tab value="pitches" end={<Badge size="sm" emphasis="outline" mono>Pro</Badge>}>
+        <Tab value="pitches" end={<Badge size="xs" emphasis="outline" mono>Pro</Badge>}>
           Pitches
         </Tab>
         <Tab value="insights" end={<Badge size="sm" emphasis="muted">New</Badge>}>
           Insights
         </Tab>
-        <Tab value="members" count={8} end={<Badge size="sm" emphasis="outline" mono>Pro</Badge>}>
+        <Tab value="members" count={8} end={<Badge size="xs" emphasis="outline" mono>Pro</Badge>}>
           Members
         </Tab>
         <Tab value="history" end={<Lock aria-label="Locked" role="img" strokeWidth={2} />}>
@@ -235,7 +235,7 @@ function ThreeTabs({ width, size }: { width: number; size?: "sm" | "md" | "lg" }
       <Tab.Group aria-label="Your kit pages" size={size} value={value} onValueChange={setValue}>
         <Tab value="today">Today</Tab>
         <Tab value="insights">Insights</Tab>
-        <Tab value="pitches" end={<Badge size="sm" emphasis="outline" mono>Pro</Badge>}>
+        <Tab value="pitches" end={<Badge size="xs" emphasis="outline" mono>Pro</Badge>}>
           Pitches
         </Tab>
       </Tab.Group>
@@ -286,7 +286,7 @@ function PillTabs({ width, layout = "stretch" }: { width: number; layout?: "hug"
         <Tab
           value="pitches"
           end={
-            <Badge size="sm" emphasis="outline" mono>
+            <Badge size="xs" emphasis="outline" mono>
               Pro
             </Badge>
           }
@@ -394,7 +394,7 @@ function TopBarTabs({ variant }: { variant: "pill" | "underline" }) {
             <Tab
               value="pitches"
               end={
-                <Badge size="sm" emphasis="outline" mono>
+                <Badge size="xs" emphasis="outline" mono>
                   Pro
                 </Badge>
               }
