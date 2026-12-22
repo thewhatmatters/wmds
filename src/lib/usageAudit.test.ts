@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 /** scripts/usage-audit is plain ESM (.mjs); the shapes the tests read are typed here. */
 interface Counts {
@@ -211,8 +211,16 @@ describe("usage audit shadcn section on this repo", async () => {
   const { readInventory } = await load<{ readInventory: (root: string) => unknown }>("lib/inventory.mjs");
   const json = (file: string) => JSON.parse(readFileSync(path.join(scripts, file), "utf8"));
 
+  // `readInventory` builds a TypeScript program of the whole library (about 1,000 files with the type
+  // declarations it reaches): under a second alone, but CPU-bound, so on a busy CI runner beside the other
+  // test files it passed the 5s test timeout. It is setup, so it runs once here with room for a slow runner.
+  let inventory: unknown;
+  beforeAll(() => {
+    inventory = readInventory(path.resolve(scripts, "../.."));
+  }, 60_000);
+
   it("cites only names that are a WMDS component or a part of one (snapshot + aliases)", () => {
-    const compare = compareShadcn({ inventory: readInventory(path.resolve(scripts, "../..")), shadcn: json("shadcn-snapshot.json"), aliases: json("shadcn-aliases.json").aliases });
+    const compare = compareShadcn({ inventory, shadcn: json("shadcn-snapshot.json"), aliases: json("shadcn-aliases.json").aliases });
     expect(unresolvedWmdsRefs(compare)).toEqual([]);
   });
 });

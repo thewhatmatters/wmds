@@ -11,8 +11,8 @@ import type { ChartCalendarHeatmapLevel } from "./chartCalendarHeatmapModel";
 export const chartCalendarRootClasses = cn(
   "flex w-full min-w-0 flex-col gap-3",
   "[--chart-calendar-color:var(--chart-calendar-tone)]",
-  "[[data-theme=dark]_&]:[--chart-calendar-color:color-mix(in_oklab,var(--chart-calendar-tone),var(--color-fg)_50%)]",
-  "[[data-theme=studio]_&]:[--chart-calendar-color:color-mix(in_oklab,var(--chart-calendar-tone),var(--color-fg)_50%)]",
+  "[[data-theme=dark]_&]:[--chart-calendar-color:color-mix(in_oklab,var(--chart-calendar-tone),var(--color-text-primary)_50%)]",
+  "[[data-theme=studio]_&]:[--chart-calendar-color:color-mix(in_oklab,var(--chart-calendar-tone),var(--color-text-primary)_50%)]",
 );
 
 /**
@@ -50,9 +50,9 @@ export const chartCalendarCellClasses = cn(
  */
 export const chartCalendarLevelClasses: Record<ChartCalendarHeatmapLevel, string> = {
   0: "bg-muted-surface shadow-[inset_0_0_0_1px_var(--color-border)]",
-  1: "bg-[color-mix(in_oklab,var(--chart-calendar-color)_36%,var(--color-muted-surface))]",
-  2: "bg-[color-mix(in_oklab,var(--chart-calendar-color)_60%,var(--color-muted-surface))]",
-  3: "bg-[color-mix(in_oklab,var(--chart-calendar-color)_82%,var(--color-muted-surface))]",
+  1: "bg-[color-mix(in_oklab,var(--chart-calendar-color)_36%,var(--color-background-muted))]",
+  2: "bg-[color-mix(in_oklab,var(--chart-calendar-color)_60%,var(--color-background-muted))]",
+  3: "bg-[color-mix(in_oklab,var(--chart-calendar-color)_82%,var(--color-background-muted))]",
   4: "bg-[var(--chart-calendar-color)]",
 };
 

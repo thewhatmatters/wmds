@@ -42,8 +42,11 @@ export function ChartRankedBars({
   className,
 }: ChartRankedBarsProps) {
   const safeMax = max > 0 ? max : 100;
+  // The first frame depends on `animate` alone: the server can't know the reader's motion setting, so a bar that
+  // enters starts at zero in the server HTML and on hydration alike. Reduced motion only drops the duration.
   const shouldReduceMotion = useReducedMotion();
-  const shouldEnter = animate === "initial" && !shouldReduceMotion;
+  const enters = animate === "initial";
+  const shouldEnter = enters && !shouldReduceMotion;
 
   return (
     <div
@@ -74,7 +77,7 @@ export function ChartRankedBars({
                 aria-hidden
                 className={chartRankedBarFillClasses}
                 style={{ "--chart-ranked-bar-width": width } as CSSProperties}
-                initial={shouldEnter ? { scaleX: 0 } : false}
+                initial={enters ? { scaleX: 0 } : false}
                 animate={{ scaleX: 1 }}
                 transition={
                   shouldEnter

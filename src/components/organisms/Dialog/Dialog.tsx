@@ -22,6 +22,7 @@ import { DialogProvider, useDialogContext, useDialogLabelIds } from "./DialogCon
 import { DialogPortal } from "./DialogPortal";
 import {
   dialogFrameBodyClasses,
+  dialogFrameBodyUnderHeaderClasses,
   dialogFrameBodyLastFullOnMobileClasses,
   dialogFrameBodyStackClasses,
   dialogFrameDescriptionClasses,
@@ -185,6 +186,8 @@ export interface DialogBodyProps {
 
 interface DialogFrameState {
   phoneFull: boolean;
+  /** The header row (title, close) is drawn: the body starts close under it. */
+  hasHeader: boolean;
   hasFooter: boolean;
   moreBelow: boolean;
   setMoreBelow: (value: boolean) => void;
@@ -375,6 +378,7 @@ function DialogContent({
   );
   const legacyFooter = footer != null ? <DialogFooter>{footer}</DialogFooter> : null;
   const hasFooter = footers.length > 0 || legacyFooter != null;
+  const hasHeader = hasTitle || showClose || headerStart != null || headerEnd != null;
   const lead =
     description != null ? (
       <p id={descriptionId} className={dialogFrameDescriptionClasses}>
@@ -410,7 +414,7 @@ function DialogContent({
           className,
         )}
       >
-        {hasTitle || showClose || headerStart != null || headerEnd != null ? (
+        {hasHeader ? (
           <div
             data-dialog-header=""
             data-ruled={moreAbove ? "" : undefined}
@@ -438,7 +442,7 @@ function DialogContent({
           </div>
         ) : null}
 
-        <DialogFrameContext.Provider value={{ phoneFull, hasFooter, moreBelow, setMoreBelow, setMoreAbove, lead, leadIn }}>
+        <DialogFrameContext.Provider value={{ phoneFull, hasHeader, hasFooter, moreBelow, setMoreBelow, setMoreAbove, lead, leadIn }}>
           {(lead != null && leadIn === "loose") || loose.length > 0 ? (
             <DialogBodyRegion stack={loose.length === 0} lead={leadIn === "loose"}>
               {loose}
@@ -483,6 +487,7 @@ function DialogBodyRegion({
       tabIndex={overflows ? 0 : undefined}
       className={cn(
         dialogFrameBodyClasses,
+        frame.hasHeader && dialogFrameBodyUnderHeaderClasses,
         stack && dialogFrameBodyStackClasses,
         frame.phoneFull && !frame.hasFooter && dialogFrameBodyLastFullOnMobileClasses,
         className,

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useRef, useState } from "react";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withStoryCopySource } from "../../../lib/storyCopySource";
 import { Avatar } from "../../atoms/Avatar/Avatar";
 import { Combobox, filterComboboxOptions, type ComboboxOption } from "./Combobox";
@@ -75,6 +76,7 @@ A **searchable select**: the **Input** pill with a search icon over a **Dropdown
 | **Two-line rows** | \`options[].description\` — a muted second line ("Texas, United States"), or at the row's end with \`descriptionPlacement="end"\` |
 | **List lines** | \`loadingText\` (after 300ms), \`errorText\` (search failed), \`emptyText\` + \`emptyDescription\` (no match), \`emptyQueryText\` (before typing); \`totalResults\` + \`moreText\` / \`resultsText\` for "Showing 5 of 41" |
 | **Disabled** | \`disabled\` + \`disabledReason\` ("Choose a country first": the placeholder and the description) |
+| **Unavailable** | \`unavailableReason\` ("Remove a tag to add another"): the field's text and description; still focusable (\`aria-disabled\`, read-only), opens no list |
 | **Clear** | \`clearable\` — a clear control at the end of the field while it has text |
 | **Pinned row** | \`options[].pinned\` — one row stays first whatever is typed (a fallback such as "First letter"); not counted in the results or "N more"; typing makes the first match under it active, no match makes it active |
 
@@ -655,4 +657,72 @@ export const PinnedOption: Story = {
     },
     logoFieldSource,
   ),
+};
+
+const tagOptions: ComboboxOption[] = ["Food", "Travel", "Coffee", "Design", "Fitness", "Music"].map((label) => ({
+  value: label,
+  label,
+}));
+
+export const UnavailableAtLimit: Story = {
+  name: "Reference — unavailable at a limit",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`unavailableReason`: three tags is the limit, so with three picked the field says why it can't take another (\"Remove a tag to add another\") as its text, on the muted fill. It stays in the tab order (`aria-disabled`, read-only, the reason as its description), opens no list on a click or an arrow key, and takes no typing. Remove a tag and it is a search field again. `disabled` is unchanged: out of the tab order, with `disabledReason`.",
+      },
+    },
+  },
+  render: function UnavailableAtLimitRender() {
+    const [tags, setTags] = useState(["Food", "Travel", "Coffee"]);
+    const full = tags.length >= 3;
+    return (
+      <div className="flex w-full max-w-sm flex-col gap-3">
+        <ul className="flex flex-wrap gap-2" aria-label="Tags">
+          {tags.map((tag) => (
+            <li key={tag}>
+              <button type="button" className="underline" onClick={() => setTags(tags.filter((item) => item !== tag))}>
+                Remove {tag}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <Combobox
+          label="Add a tag"
+          placeholder="Search tags"
+          options={tagOptions.filter((option) => !tags.includes(option.value))}
+          value=""
+          onValueChange={(next) => {
+            if (next !== "") setTags([...tags, next]);
+          }}
+          unavailableReason={full ? "Remove a tag to add another" : undefined}
+        />
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const field = canvas.getByRole("combobox", { name: "Add a tag" });
+    await expect(field).toHaveAttribute("aria-disabled", "true");
+    await expect(field).toHaveAttribute("readonly");
+    await expect(field).toHaveAttribute("placeholder", "Remove a tag to add another");
+    await expect(field).toHaveAccessibleDescription(expect.stringContaining("Remove a tag to add another"));
+    await userEvent.click(field);
+    await expect(field).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}de");
+    await expect(field).toHaveValue("");
+    await expect(field).toHaveAttribute("aria-expanded", "false");
+    await expect(within(document.body).queryByRole("listbox")).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: "Remove Coffee" }));
+    await waitFor(() => expect(field).not.toHaveAttribute("aria-disabled"));
+    await expect(field).not.toHaveAttribute("readonly");
+    await userEvent.click(field);
+    await userEvent.keyboard("Des");
+    await waitFor(() => expect(within(document.body).getByRole("listbox")).toBeVisible());
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(field).toHaveAttribute("placeholder", "Remove a tag to add another"));
+    await expect(field).toHaveAttribute("aria-expanded", "false");
+    await userEvent.keyboard("{Escape}");
+  },
 };

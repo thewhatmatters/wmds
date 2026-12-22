@@ -265,3 +265,94 @@ export const PhoneWidthKeyboardLabelOffGrid: Story = {
     await expectLabelOnColumn(canvasElement, "0 posts on Aug 2", "0 posts on Aug 2");
   },
 };
+
+/** A computed colour (oklab, color-mix, rgb) as sRGB through a canvas pixel. */
+function toRgb(color: string): [number, number, number] {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1;
+  canvas.height = 1;
+  const context = canvas.getContext("2d")!;
+  context.fillStyle = color;
+  context.fillRect(0, 0, 1, 1);
+  const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
+  return [r, g, b];
+}
+
+function luminance([r, g, b]: [number, number, number]) {
+  const linear = (value: number) => {
+    const channel = value / 255;
+    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+}
+
+function contrast(a: string, b: string) {
+  const [x, y] = [luminance(toRgb(a)), luminance(toRgb(b))].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+}
+
+const groundThemes = ["light", "dark", "studio", "pitchkit", "report", "paper"] as const;
+
+function ThemedGrounds() {
+  return (
+    <div className="flex w-full max-w-3xl flex-col gap-4">
+      {groundThemes.flatMap((theme) =>
+        (["neutral", "primary"] as const).map((tone) => (
+          <div
+            key={`${theme}-${tone}`}
+            data-theme={theme === "light" ? undefined : theme}
+            data-ground={`${theme}-${tone}`}
+            className="rounded-xl bg-surface p-4 text-fg"
+          >
+            <ChartCalendarHeatmap
+              aria-label={`Posts per day, ${theme}, ${tone}`}
+              days={days}
+              start="2026-08-02"
+              end="2026-08-29"
+              locale="en-US"
+              tone={tone}
+              dayLabel={(day) => `${day.value} posts on ${short(day.date)}`}
+              levelLabels={["No posts", "1 a day", "2 a day", "3 a day", "4 or more a day"]}
+            />
+          </div>
+        )),
+      )}
+    </div>
+  );
+}
+
+/** Each legend step stands out more from the card than the one before, and "no posts" differs from the lowest. */
+async function expectStepsRise(canvasElement: HTMLElement, where: string) {
+  // The cells ease their colour (fast tier): read them once a theme change has finished.
+  await Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
+  for (const ground of canvasElement.querySelectorAll<HTMLElement>("[data-ground]")) {
+    const card = getComputedStyle(ground).backgroundColor;
+    const steps = [...ground.querySelectorAll<HTMLElement>("[role=group] li")].map((step) => getComputedStyle(step).backgroundColor);
+    await expect(steps).toHaveLength(5);
+    const ratios = steps.slice(1).map((step) => contrast(step, card));
+    for (let index = 1; index < ratios.length; index++) {
+      await expect(ratios[index], `${where} ${ground.dataset.ground}: step ${index + 1} vs ${index}`).toBeGreaterThan(ratios[index - 1]);
+    }
+    await expect(toRgb(steps[0]), `${where} ${ground.dataset.ground}: no posts vs 1 a day`).not.toEqual(toRgb(steps[1]));
+    // The cells use the same shades as the legend.
+    const cell = ground.querySelector<HTMLElement>("[role=gridcell][data-level='4']");
+    if (cell != null) await expect(getComputedStyle(cell).backgroundColor).toBe(steps[4]);
+  }
+}
+
+export const StepsRiseOnEveryGround: Story = {
+  name: "steps rise against the card on light and dark grounds, themed on a wrapper and on html",
+  render: () => <ThemedGrounds />,
+  play: async ({ canvasElement }) => {
+    await expectStepsRise(canvasElement, "wrapper");
+    const html = document.documentElement;
+    const before = html.getAttribute("data-theme");
+    try {
+      html.setAttribute("data-theme", "dark");
+      await expectStepsRise(canvasElement, "html dark");
+    } finally {
+      if (before == null) html.removeAttribute("data-theme");
+      else html.setAttribute("data-theme", before);
+    }
+  },
+};

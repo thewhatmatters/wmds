@@ -9,6 +9,7 @@ import { Skeleton } from "./atoms/Skeleton/Skeleton";
 import { StickyHeader } from "./molecules/StickyHeader/StickyHeader";
 import { TileGrid } from "./molecules/TileGrid/TileGrid";
 import { Chart } from "./organisms/Chart/Chart";
+import { chartSeriesConfigFromKeys } from "../lib/chartTheme";
 import { HeroTileStack } from "./organisms/HeroTileStack/HeroTileStack";
 import { Tab } from "./organisms/Tab/Tab";
 
@@ -49,6 +50,29 @@ const cases: Record<string, () => ReactElement> = {
   TileGrid: () =>
     createElement(TileGrid, { "aria-label": "Tiles" }, createElement(TileGrid.Item, { key: "a" }, "A")),
   "Chart.RankedBars": () => createElement(Chart.RankedBars, { "aria-label": "Share", items: [{ label: "Design", value: 40 }] }),
+  "Chart.RankedBars animate initial": () =>
+    createElement(Chart.RankedBars, {
+      "aria-label": "Share",
+      animate: "initial",
+      items: [
+        { label: "Design", value: 40 },
+        { label: "Build", value: 25 },
+      ],
+    }),
+  "Chart.SegmentedBar animate initial": () =>
+    createElement(Chart.SegmentedBar, { value: 30, max: 60, animate: "initial" }),
+  "Chart.SegmentedRing animate initial": () =>
+    createElement(Chart.SegmentedRing, { value: 30, max: 60, animate: "initial" }),
+  "Chart.Cartesian animate initial": () =>
+    createElement(Chart.Cartesian, {
+      "aria-label": "Reach",
+      animate: "initial",
+      config: chartSeriesConfigFromKeys([{ key: "reach", label: "Reach" }]),
+      data: [
+        { date: new Date("2026-12-01T00:00:00Z"), reach: 4 },
+        { date: new Date("2026-12-02T00:00:00Z"), reach: 6 },
+      ],
+    }),
   Tab: () =>
     createElement(
       Tab.Group,
@@ -107,6 +131,25 @@ describe("reduced motion hydration", () => {
       await act(async () => root.unmount());
     });
   }
+
+  it("Chart.RankedBars with animate initial fills its bars at once for a reader who prefers reduced motion", async () => {
+    setReducedMotion(false);
+    const tree = () =>
+      createElement(Chart.RankedBars, { "aria-label": "Share", animate: "initial", items: [{ label: "Design", value: 40 }] });
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(tree());
+    document.body.append(container);
+    const fill = () => container.querySelector<HTMLElement>("[role=meter] > span")!;
+    expect(fill().style.transform).toContain("scaleX(0)");
+
+    setReducedMotion(true);
+    const root = await act(async () => hydrateRoot(container, tree()));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(fill().style.transform).not.toContain("scaleX(0)");
+    await act(async () => root.unmount());
+  });
 
   it("Skeleton keeps its shimmer band in the markup and hides it with CSS under reduced motion", () => {
     setReducedMotion(true);
