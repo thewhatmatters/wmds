@@ -101,6 +101,18 @@ function wordRects(label: HTMLElement) {
  * never alone on a line above the label, never over a word; figures aligned across each row.
  */
 async function checkLabels(canvasElement: HTMLElement, expectInline?: boolean) {
+  // The content width is the story's width in every browser: no classic scrollbar takes 15px of it
+  // (285 and 290 stand for 300 and 305 with one).
+  document.documentElement.style.scrollbarWidth = "none";
+  try {
+    await checkLabelsAtWidth(canvasElement, expectInline);
+  } finally {
+    document.documentElement.style.scrollbarWidth = "";
+  }
+}
+
+async function checkLabelsAtWidth(canvasElement: HTMLElement, expectInline?: boolean) {
+  await expect(document.documentElement.clientWidth).toBe(window.innerWidth);
   const group = within(canvasElement).getByRole("group", { name: "Insights metrics" });
   await waitFor(() => expect(group.querySelectorAll("[data-stat-label-row]").length).toBe(4));
   const rows = [...group.querySelectorAll<HTMLElement>("[data-stat-label-row]")];
