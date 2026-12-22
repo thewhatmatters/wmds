@@ -98,13 +98,25 @@ export const statValueSizeClasses: Record<StatSize, string> = {
   sm: `${typographyClass("section-heading")} tabular-nums tracking-tight text-fg`,
   md: `${typographyClass("page-heading")} tabular-nums tracking-tight text-fg`,
   lg: "type-display-3 tabular-nums tracking-tight text-fg",
-  // The display-3 step with its size token set on the figure: 28px up to 390, 36px from 1280.
-  xl: "type-display-3 tabular-nums tracking-tight text-fg [--text-display-3-size:clamp(1.75rem,calc(1.53rem_+_0.9vw),2.25rem)] [--text-display-3-leading:1.1] [--text-display-3-weight:400]",
+  // The display-3 step with its size token set on the figure: 28px up to 390, 36px from 1280. The knob
+  // `--stat-value-size` replaces that size (`[--stat-value-size:2.25rem]`, or `max-xl:[--stat-value-size:1.875rem]`
+  // for a phone size).
+  xl: "type-display-3 tabular-nums tracking-tight text-fg [--text-display-3-size:var(--stat-value-size,clamp(1.75rem,calc(1.53rem_+_0.9vw),2.25rem))] [--text-display-3-leading:1.1] [--text-display-3-weight:400]",
 };
 
+export const statLabelTones = ["muted", "primary"] as const;
+
+/** The label's ink: `muted` (default, the secondary text colour) or `primary` (the text colour). */
+export type StatLabelTone = (typeof statLabelTones)[number];
+
 /** The label of a size: sentence case (14px `type-label`) for `lg` and `xl`, the overline below. */
-export function statLabelClassesFor(size: StatSize): string {
-  return size === "lg" || size === "xl" ? statLabelLgClasses : cn(statLabelClasses, statLabelTextClasses);
+export function statLabelClassesFor(size: StatSize, tone: StatLabelTone = "muted"): string {
+  if (tone === "muted") {
+    return size === "lg" || size === "xl" ? statLabelLgClasses : cn(statLabelClasses, statLabelTextClasses);
+  }
+  return size === "lg" || size === "xl"
+    ? "type-label min-w-0 flex-1 text-fg"
+    : cn(typographyClass("overline"), "text-fg", statLabelTextClasses);
 }
 
 /** Visible secondary line — "vs $14,850", "of $1M goal". Figures stay tabular. */
@@ -364,9 +376,11 @@ export const statDividedTabListClasses = cn(
  * `divided`: a cell at its place (`--stat-cell-*`), padded by `--stat-divided-inset` — default the card inset
  * (`--card-media-inset`, 16px in a layout **Card**). Set the knob on the group (`lg:[--stat-divided-inset:1.5rem]`)
  * for a wider inset; the hairlines, the bar, the focus ring and the loading lines follow the cell.
+ * `--stat-divided-inset-block` sets the top and bottom alone; `--stat-divided-inset-top` the top alone (default the
+ * block inset) — `xl:[--stat-divided-inset-top:1.25rem]`; the info button follows it.
  */
 export const statDividedCellClasses = cn(
-  "border-border px-[var(--stat-divided-inset,var(--card-media-inset,1rem))] py-[var(--stat-divided-inset-block,var(--stat-divided-inset,var(--card-media-inset,1rem)))]",
+  "border-border px-[var(--stat-divided-inset,var(--card-media-inset,1rem))] pt-[var(--stat-divided-inset-top,var(--stat-divided-inset-block,var(--stat-divided-inset,var(--card-media-inset,1rem))))] pb-[var(--stat-divided-inset-block,var(--stat-divided-inset,var(--card-media-inset,1rem)))]",
   "[grid-column:var(--stat-cell-col)] [grid-row:var(--stat-cell-row)]",
   "lg:[grid-column:var(--stat-cell-col-lg)] lg:[grid-row:var(--stat-cell-row-lg)]",
 );
@@ -461,4 +475,4 @@ export const statDividedActionTapAreaClasses =
 
 /** A tab's info action in a `divided` cell: the cell inset less the overhang (8px up, 10px toward the end). */
 export const statDividedTabActionPadClasses =
-  "pe-[calc(var(--stat-divided-inset,var(--card-media-inset,1rem))_-_10px)] pt-[calc(var(--stat-divided-inset-block,var(--stat-divided-inset,var(--card-media-inset,1rem)))_-_8px)]";
+  "pe-[calc(var(--stat-divided-inset,var(--card-media-inset,1rem))_-_10px)] pt-[calc(var(--stat-divided-inset-top,var(--stat-divided-inset-block,var(--stat-divided-inset,var(--card-media-inset,1rem))))_-_8px)]";

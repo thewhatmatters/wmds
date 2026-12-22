@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { expect, within } from "storybook/test";
 import { BarChart3, Info, Receipt, Share2, Unplug, Wallet } from "lucide-react";
 import { Button } from "../../atoms/Button/Button";
 import { IconButton } from "../../atoms/IconButton/IconButton";
@@ -761,6 +761,60 @@ export const MetricTabsInCardWideInset: Story = {
       />
     </div>
   ),
+};
+
+export const BlockInsetsAndPrimaryLabels: Story = {
+  name: "Reference — block insets, primary labels, a figure size",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Opt-in knobs; the defaults are unchanged. On **Card**: `--card-inset-block` is the room above **Card.Header** and under **Card.Footer** (and the edge **Card.Media** cuts through), apart from the sides (`--card-inset`) — here 20px, 24px from 1280px. On **Stat.Group** `divided`: `--stat-divided-inset-top` is the cell's top alone (default `--stat-divided-inset-block`) — 20px from 1280px; the info button follows it. On **Stat**: `labelTone=\"primary\"` draws the label in the text colour at the same 14px medium; `--stat-value-size` replaces the `xl` figure's size — the lead 36px everywhere, the others 30px below 1280px.",
+      },
+    },
+  },
+  render: () => (
+    <div className="mx-auto w-full max-w-6xl">
+      <Card
+        variant="outlined"
+        as="section"
+        aria-label="Block insets"
+        data-card="block"
+        className="[--card-inset-block:1.25rem] xl:[--card-inset-block:1.5rem] xl:[--card-inset:1.5rem]"
+      >
+        <Card.Header start={<h2 className="type-label text-fg">Rates</h2>} />
+        <Card.Media>
+          <Stat.Group
+            aria-label="Rate figures"
+            columns={3}
+            variant="divided"
+            lead="full"
+            className="xl:[--stat-divided-inset-top:1.25rem]"
+          >
+            <Stat size="xl" labelTone="primary" label="Followers" value="18,412" className="[--stat-value-size:2.25rem]" data-stat="lead" />
+            <Stat size="xl" labelTone="primary" label="Typical reach" value="11.2K" className="max-xl:[--stat-value-size:1.875rem]" data-stat="other" />
+            <Stat size="xl" labelTone="primary" label="Engagement" value="4.1%" className="max-xl:[--stat-value-size:1.875rem]" />
+          </Stat.Group>
+        </Card.Media>
+        <Card.Body>
+          <StoryChartWell>Rates</StoryChartWell>
+        </Card.Body>
+      </Card>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const card = canvasElement.querySelector<HTMLElement>("[data-card='block']")!;
+    const wide = window.innerWidth >= 1280;
+    await expect(getComputedStyle(card).paddingTop).toBe(wide ? "24px" : "20px");
+    const lead = canvasElement.querySelector<HTMLElement>("[data-stat='lead']")!;
+    await expect(getComputedStyle(lead).paddingTop).toBe(wide ? "20px" : "16px");
+    const label = within(lead).getByText("Followers");
+    await expect(getComputedStyle(label).color).toBe(getComputedStyle(card.querySelector("h2")!).color);
+    await expect(getComputedStyle(label).fontSize).toBe("14px");
+    await expect(getComputedStyle(within(lead).getByText("18,412")).fontSize).toBe("36px");
+    const other = canvasElement.querySelector<HTMLElement>("[data-stat='other']")!;
+    await expect(getComputedStyle(within(other).getByText("11.2K")).fontSize).toBe(wide ? "36px" : "30px");
+  },
 };
 
 export const MetricTabsInCardStates: Story = {
