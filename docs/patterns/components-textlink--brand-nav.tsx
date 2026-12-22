@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.8.4 · Pattern — brand nav links
+// @thewhatmatters/wmds@0.8.5 · Pattern — brand nav links
 // Storybook: Components/TextLink → Pattern — brand nav links (?path=/story/components-textlink--brand-nav)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
