@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.6 · Pattern — theme switch
+// @thewhatmatters/wmds@0.9.7 · Pattern — theme switch
 // Storybook: Components/DisplayControls → Pattern — theme switch (?path=/story/components-displaycontrols--theme-switch)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

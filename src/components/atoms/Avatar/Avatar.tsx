@@ -45,6 +45,7 @@ export interface AvatarProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, "
   /**
    * How initials and the fallback glyph are drawn (a photo is unchanged). `ring` (default): the page ground in a
    * hairline ring, ink initials. `filled`: the fill token as ground, no ring, 12px semibold muted initials (up to `md`).
+   * Use it at `sm` (24px) and larger: at `xsm` (20px) the 12px initials nearly touch the circle.
    */
   appearance?: AvatarAppearance;
   /**

@@ -166,7 +166,7 @@ export const FilledInitials: Story = {
       docs: {
         description: {
           story:
-            "`appearance=\"filled\"` draws initials on the fill token (`bg-neutral`) with no ring, 12px semibold in the muted ink — a quiet mark in a list. `size=\"smd\"` is 32px, between `sm` (24px) and `md` (36px). Initials come from letters and digits only, by grapheme (\"🍕 Pizza Co\" → PC). `fallback=\"empty\"` shows the circle alone when there are none — a brand with no name yet, or a name of emoji — never a person glyph; with a blank name it is decorative. The name is written beside each mark, so `decorative` hides the mark from screen readers (a photo gets `alt=\"\"`) and the name is read once. A photo looks the same in either appearance.",
+            "`appearance=\"filled\"` draws initials on the fill token (`bg-neutral`) with no ring, 12px semibold in the muted ink — a quiet mark in a list. `size=\"smd\"` is 32px, between `sm` (24px) and `md` (36px). Use `filled` at `sm` (24px) and larger — at `xsm` (20px) the initials nearly touch the circle. Initials come from letters and digits only, by grapheme (\"🍕 Pizza Co\" → PC). `fallback=\"empty\"` shows the circle alone when there are none — a brand with no name yet, or a name of emoji — never a person glyph; with a blank name it is decorative. The name is written beside each mark, so `decorative` hides the mark from screen readers (a photo gets `alt=\"\"`) and the name is read once. A photo looks the same in either appearance.",
         },
       },
     },
