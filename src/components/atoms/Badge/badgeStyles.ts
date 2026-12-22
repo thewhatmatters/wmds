@@ -197,8 +197,23 @@ export const badgeCountSizeClasses: Record<BadgeSize, string> = {
   md: "min-h-[1.25rem] min-w-[1.25rem] rounded-full px-1 text-sm leading-none tabular-nums",
 };
 
-/** Icon-only circle — **TaskRows** leading done/failed (22px). */
-export const badgeIconOnlySizeClasses = "size-[1.375rem] rounded-full p-0";
+/**
+ * Icon-only circle per size. `sm` (the default) and `xs` are the 22px circle with a 12px glyph — **TaskRows**
+ * leading done/failed, **Notice**, **Toast**. `md` is a 24px circle with a 14px glyph — the post type chip over a
+ * photo, the height of an `md` label badge beside it.
+ */
+export const badgeIconOnlySizeClasses: Record<BadgeSize, string> = {
+  xs: "size-[1.375rem] rounded-full p-0",
+  sm: "size-[1.375rem] rounded-full p-0",
+  md: "size-6 rounded-full p-0",
+};
+
+/** Glyph size inside the icon-only circle — `md` takes the 14px `md` icon, the 22px circle keeps 12px. */
+export const badgeIconOnlyGlyphSize: Record<BadgeSize, BadgeSize> = {
+  xs: "sm",
+  sm: "sm",
+  md: "md",
+};
 
 /** Internal — trailing count on secondary/primary buttons. */
 export const badgeOnButtonCountClasses =

@@ -86,6 +86,23 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-badge--icon-only-over-a-photo",
+      "type": "registry:block",
+      "title": "Badge — icon only over a photo with tooltip",
+      "description": "Show code for Storybook Components/Badge → Pattern — icon only over a photo with tooltip.",
+      "dependencies": [
+        "@thewhatmatters/wmds",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-badge--icon-only-over-a-photo.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-badge--long-label",
       "type": "registry:block",
       "title": "Badge — long label that wraps",

@@ -1,19 +1,20 @@
 import { useRender } from "@base-ui/react/use-render";
-import type { ReactElement, ReactNode } from "react";
+import { forwardRef, type HTMLAttributes, type ReactElement, type ReactNode } from "react";
 import { cn } from "../../../lib/cn";
 import { Avatar, type AvatarSize } from "../Avatar/Avatar";
+import { Tooltip, type TooltipAlignment, type TooltipSide } from "../Tooltip/Tooltip";
 import { BadgeIcon } from "./BadgeIcon";
 import {
   badgeAvatarLabelSizeClasses,
   badgeBaseClasses,
   badgeCountSizeClasses,
   badgeIconGapClasses,
+  badgeIconOnlyGlyphSize,
   badgeIconOnlySizeClasses,
   badgeInteractiveClasses,
   badgeInteractiveOutlineClasses,
   badgeLabelSizeClasses,
   badgeMonoClasses,
-  badgeSolidClasses,
   badgeStatusDotClasses,
   badgeStatusDotPulseClass,
   badgeStatusDotToneClasses,
@@ -52,7 +53,21 @@ export const badgeAvatarSize: Record<BadgeSize, AvatarSize> = {
   md: "sm",
 };
 
-export interface BadgeProps {
+/**
+ * Where an icon-only badge's tooltip sits. Default: below the badge, its end edge on the badge's end edge
+ * (`side="bottom"`, `align="end"`), with no arrow.
+ */
+export interface BadgeTooltipOptions {
+  side?: TooltipSide;
+  align?: TooltipAlignment;
+  /** Draw the tooltip's arrow. Default: `false`. */
+  arrow?: boolean;
+}
+
+/** DOM props that reach the badge's element (`data-*`, `aria-*`, pointer and mouse handlers, `title`). */
+type BadgeDomProps = Omit<HTMLAttributes<HTMLSpanElement>, "children" | "className" | "id">;
+
+export interface BadgeProps extends BadgeDomProps {
   /** Status or category label. Omit for `count` or `iconOnly`. */
   children?: ReactNode;
   /** Semantic color — solid or muted fills. Default: `neutral`. */
@@ -92,8 +107,25 @@ export interface BadgeProps {
    * Mutually exclusive with `icon`, `iconOnly`, and `count`.
    */
   avatar?: BadgeAvatar;
-  /** Circular icon-only badge — **TaskRows** leading done/failed. Requires `icon`; no `children`. */
+  /**
+   * Circular icon-only badge. Requires `icon`; no `children`. `size` `sm` (default) is the 22px circle with a 12px
+   * glyph (**TaskRows** leading done/failed); `md` is a 24px circle with a 14px glyph (a post type chip over a
+   * photo). It takes `variant` and `emphasis` (`surface` over a photo). Without `label` it is decorative
+   * (`aria-hidden`).
+   */
   iconOnly?: boolean;
+  /**
+   * Accessible name of an `iconOnly` badge ("Reel"). The badge becomes `role="img"` named by it and is read in
+   * place; the glyph stays hidden. Leave it out when the words beside the badge already say it.
+   */
+  label?: string;
+  /**
+   * Show `label` in a tooltip for a mouse — `iconOnly` with `label` only. Hover opens it after the
+   * **Tooltip.Provider** delay; it adds no tab stop, never opens on touch, and screen readers hear the name once
+   * (the tip is not a description). `true` places it below the badge, end-aligned, with no arrow; pass
+   * `{ side, align, arrow }` to move it.
+   */
+  tooltip?: boolean | BadgeTooltipOptions;
   /**
    * Let a long label wrap instead of being clipped — a place name in a narrow tile. A label that fits stays one
    * line at the usual height; a longer one grows to more lines with the corners capped at 14px, and a word longer
@@ -111,9 +143,28 @@ export interface BadgeProps {
 function assertBadgePattern(
   props: Pick<
     BadgeProps,
-    "count" | "icon" | "avatar" | "iconOnly" | "children" | "render" | "mono" | "status" | "dot" | "wrap"
+    | "count"
+    | "icon"
+    | "avatar"
+    | "iconOnly"
+    | "children"
+    | "render"
+    | "mono"
+    | "status"
+    | "dot"
+    | "wrap"
+    | "label"
+    | "tooltip"
   >,
 ) {
+  if (props.label != null && !props.iconOnly) {
+    console.warn("[WMDS Badge] `label` names an `iconOnly` badge — a label badge speaks its own text.");
+  }
+
+  if (props.tooltip && (!props.iconOnly || !props.label)) {
+    console.warn("[WMDS Badge] `tooltip` shows the `label` of an `iconOnly` badge — set `iconOnly` and `label`.");
+  }
+
   if (props.wrap && (props.status || props.avatar || props.count != null || props.iconOnly)) {
     console.warn("[WMDS Badge] `wrap` applies to label and icon badges — not `status`, `avatar`, `count`, or `iconOnly`.");
   }
@@ -153,7 +204,7 @@ function assertBadgePattern(
   }
 }
 
-interface BadgeLabelProps {
+interface BadgeLabelProps extends BadgeDomProps {
   render?: ReactElement;
   id?: string;
   className: string;
@@ -168,9 +219,9 @@ interface BadgeLabelProps {
 }
 
 /** Label shell — a `<span>` by default, or badge chrome composed onto `render` (Base UI). */
-function BadgeLabel({ render, ...props }: BadgeLabelProps) {
-  return useRender({ render, defaultTagName: "span", props });
-}
+const BadgeLabel = forwardRef<HTMLSpanElement, BadgeLabelProps>(function BadgeLabel({ render, ...props }, ref) {
+  return useRender({ render, defaultTagName: "span", props, ref });
+});
 
 /**
  * Short status, count, or category label — solid, muted, outline, or surface fills.
@@ -178,7 +229,7 @@ function BadgeLabel({ render, ...props }: BadgeLabelProps) {
  * Pattern-first: label, count, icon + label, avatar + label, icon-only, muted, outline and surface emphasis,
  * mono caps, links (`render`), and the status pill.
  */
-export function Badge({
+export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge({
   children,
   variant = "neutral",
   size = "sm",
@@ -192,10 +243,13 @@ export function Badge({
   status,
   dot = false,
   wrap = false,
+  label,
+  tooltip = false,
   id,
   className,
-}: BadgeProps) {
-  assertBadgePattern({ count, icon, avatar, iconOnly, children, render, mono, status, dot, wrap });
+  ...domProps
+}, ref) {
+  assertBadgePattern({ count, icon, avatar, iconOnly, children, render, mono, status, dot, wrap, label, tooltip });
 
   const isCount = count != null && avatar == null && status == null;
   const isIconOnly = iconOnly && icon != null && !isCount && avatar == null && status == null;
@@ -209,6 +263,8 @@ export function Badge({
   if (isCount) {
     return (
       <span
+        {...domProps}
+        ref={ref}
         id={id}
         className={cn(badgeBaseClasses, surface, badgeCountSizeClasses[size], className)}
         data-variant={variant}
@@ -222,21 +278,44 @@ export function Badge({
   }
 
   if (isIconOnly) {
-    return (
+    const named = label != null && label !== "";
+    const chip = (
       <span
+        {...domProps}
+        ref={ref}
         id={id}
-        className={cn(badgeBaseClasses, badgeSolidClasses[variant], badgeIconOnlySizeClasses, className)}
+        className={cn(badgeBaseClasses, surface, badgeIconOnlySizeClasses[size], className)}
         data-variant={variant}
+        data-size={size}
+        data-emphasis={emphasis}
         data-pattern="icon-only"
-        aria-hidden
+        role={named ? "img" : undefined}
+        aria-label={named ? label : undefined}
+        aria-hidden={named ? undefined : true}
       >
-        <BadgeIcon size="sm">{icon}</BadgeIcon>
+        <BadgeIcon size={badgeIconOnlyGlyphSize[size]}>{icon}</BadgeIcon>
       </span>
+    );
+    if (!named || tooltip === false) return chip;
+    const placement = tooltip === true ? {} : tooltip;
+    return (
+      <Tooltip repeatsTriggerName>
+        <Tooltip.Trigger render={chip} />
+        <Tooltip.Content
+          side={placement.side ?? "bottom"}
+          align={placement.align ?? "end"}
+          arrow={placement.arrow ?? false}
+        >
+          {label}
+        </Tooltip.Content>
+      </Tooltip>
     );
   }
 
   return (
     <BadgeLabel
+      {...domProps}
+      ref={ref}
       render={render}
       id={id}
       className={cn(
@@ -287,4 +366,4 @@ export function Badge({
       {isWrap ? <span className={badgeWrapTextClasses}>{children}</span> : children}
     </BadgeLabel>
   );
-}
+});

@@ -43,6 +43,14 @@
       "source": "src/components/atoms/Avatar/Avatar.stories.tsx"
     },
     {
+      "id": "components-badge--icon-only-over-a-photo",
+      "title": "Components/Badge",
+      "name": "Pattern — icon only over a photo with tooltip",
+      "file": "patterns/components-badge--icon-only-over-a-photo.tsx",
+      "storybook": "?path=/story/components-badge--icon-only-over-a-photo",
+      "source": "src/components/atoms/Badge/Badge.stories.tsx"
+    },
+    {
       "id": "components-badge--long-label",
       "title": "Components/Badge",
       "name": "Pattern — long label that wraps",
