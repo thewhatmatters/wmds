@@ -397,6 +397,59 @@ export const cardBandEndClasses = [
   "@min-[64rem]/card-band:col-start-4",
 ].join(" ");
 
+export const cardGroupBreakpoints = ["base", "md", "lg", "xl"] as const;
+
+export type CardGroupBreakpoint = (typeof cardGroupBreakpoints)[number];
+
+/** **Card.Group** columns: one number, or one per breakpoint (each left out takes the one below). */
+export type CardGroupColumns =
+  number | Partial<Record<CardGroupBreakpoint, number>>;
+
+/** One column on phones, two from `md`, three from `lg`. */
+export const cardGroupDefaultColumns = {
+  base: 1,
+  md: 2,
+  lg: 3,
+} as const satisfies CardGroupColumns;
+
+/** Columns per breakpoint, each left out taking the one below; at least 1, whole. */
+export function cardGroupResolveColumns(
+  columns: CardGroupColumns = cardGroupDefaultColumns,
+): Record<CardGroupBreakpoint, number> {
+  const byBreakpoint: Partial<Record<CardGroupBreakpoint, number>> =
+    typeof columns === "number" ? { base: columns } : columns;
+  let current = 1;
+  const resolved = {} as Record<CardGroupBreakpoint, number>;
+  for (const breakpoint of cardGroupBreakpoints) {
+    const value = byBreakpoint[breakpoint];
+    if (value != null && Number.isFinite(value))
+      current = Math.max(1, Math.round(value));
+    resolved[breakpoint] = current;
+  }
+  return resolved;
+}
+
+/**
+ * **Card.Group**: a grid of cards on the page grid's gutter. Every card takes two row tracks — the band and the
+ * panel under it — so a band card (a subgrid of those two tracks) shares its band height with the tallest band in
+ * its visual row, and its panel with the tallest panel. CSS only: the server render is already aligned.
+ */
+export const cardGroupClasses = [
+  "grid w-full min-w-0 gap-x-[var(--grid-column-gap,1.5rem)] gap-y-[var(--card-group-row-gap,1.5rem)]",
+  "grid-cols-[repeat(var(--card-group-cols),minmax(0,1fr))] md:grid-cols-[repeat(var(--card-group-cols-md),minmax(0,1fr))]",
+  "lg:grid-cols-[repeat(var(--card-group-cols-lg),minmax(0,1fr))] xl:grid-cols-[repeat(var(--card-group-cols-xl),minmax(0,1fr))]",
+].join(" ");
+
+/**
+ * A band card in a **Card.Group**: the band and the panel on the group's two row tracks, no gap between them. The
+ * band's content sits at its top, so titles in a row share their first line and a shorter band's room falls under it.
+ */
+export const cardGroupBandClasses =
+  "row-span-2 grid grid-rows-subgrid gap-y-0 font-sans text-fg w-full [&>[data-card-band-header]]:justify-start";
+
+/** Any other card in a **Card.Group**: both row tracks, laid out as it is alone. */
+export const cardGroupItemClasses = "row-span-2";
+
 export const cardInsetPaddings = ["md", "none"] as const;
 
 export type CardInsetPadding = (typeof cardInsetPaddings)[number];

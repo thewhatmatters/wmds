@@ -267,6 +267,14 @@
       "source": "src/components/molecules/Card/Card.stories.tsx"
     },
     {
+      "id": "components-card-card--band-row",
+      "title": "Components/Card/Card",
+      "name": "Pattern — band cards in a row",
+      "file": "patterns/components-card-card--band-row.tsx",
+      "storybook": "?path=/story/components-card-card--band-row",
+      "source": "src/components/molecules/Card/Card.stories.tsx"
+    },
+    {
       "id": "components-card-card--band-table-card",
       "title": "Components/Card/Card",
       "name": "Pattern — header band table card",
