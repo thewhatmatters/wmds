@@ -29,6 +29,18 @@ const sizes: SelectOption[] = [
 
 const body = within(document.body);
 
+/** The overlay's enter fade is over, so the accessibility check after the play reads its real colours. */
+async function waitForOpaque(element: Element) {
+  await waitFor(
+    () => {
+      for (let node: Element | null = element; node != null; node = node.parentElement) {
+        expect(getComputedStyle(node).opacity).toBe("1");
+      }
+    },
+    { timeout: 3000 },
+  );
+}
+
 async function pressWithoutFocus(trigger: HTMLElement) {
   (document.activeElement as HTMLElement | null)?.blur();
   fireEvent.pointerDown(trigger);
@@ -55,6 +67,7 @@ export const SelectInDialog: Story = {
   },
   play: async () => {
     const dialog = await body.findByRole("dialog", { name: "Edit order" });
+    await waitForOpaque(dialog);
     const trigger = within(dialog).getByRole("combobox", { name: "Size" });
     await pressWithoutFocus(trigger);
     await waitFor(() => expect(trigger).toHaveAttribute("aria-expanded", "true"));
@@ -80,6 +93,7 @@ export const SelectInSheet: Story = {
   },
   play: async () => {
     const sheet = await body.findByRole("dialog", { name: "Filters" });
+    await waitForOpaque(sheet);
     const trigger = within(sheet).getByRole("combobox", { name: "Size" });
     await pressWithoutFocus(trigger);
     await waitFor(() => expect(trigger).toHaveAttribute("aria-expanded", "true"));
@@ -126,6 +140,7 @@ export const MoreMenuInDialog: Story = {
   },
   play: async () => {
     const dialog = await body.findByRole("dialog", { name: "Post" });
+    await waitForOpaque(dialog);
     const trigger = within(dialog).getByRole("button", { name: "Post actions" });
     await pressWithoutFocus(trigger);
     await waitFor(() => expect(body.getByRole("menuitem", { name: "Edit" })).toHaveFocus());

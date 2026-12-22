@@ -56,7 +56,7 @@ for (const [engine, type] of [["chromium", chromium], ["webkit", webkit]]) {
   check(`${engine} popover: Escape closes it`, (await page.getByRole("dialog").count()) === 0);
 
   // Combobox: the field takes focus on a press in every engine; ↓ opens, Escape closes.
-  await page.goto(story("components-combobox--city-search"), { waitUntil: "networkidle" });
+  await page.goto(story("components-combobox--default"), { waitUntil: "networkidle" });
   const field = page.getByRole("combobox").first();
   await field.waitFor();
   await field.click();
