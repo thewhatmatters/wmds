@@ -24,6 +24,16 @@ const selectShellFocusClasses = cn(
   focusRingTransitionClasses,
 );
 
+/**
+ * `soft`: the ring on keyboard focus only (`:focus-visible` inside the shell) — not on a tap or click, and not
+ * while the menu is open from one. The pill has no border, so the ring would read as a selected state.
+ */
+const selectSoftShellFocusClasses = cn(
+  "outline-none ring-2 ring-transparent ring-inset ring-offset-0",
+  "has-[:focus-visible]:ring-focus-ring",
+  focusRingTransitionClasses,
+);
+
 /** Outer pill — owns border, elevation, height, and focus ring (Search shell pattern). */
 export const selectShellClasses: Record<SelectSize, string> = {
   sm: cn(
@@ -54,26 +64,26 @@ export type SelectAppearance = (typeof selectAppearances)[number];
 
 /**
  * `appearance="soft"` — a filled pill on the muted surface: no border, no shadow, no chevron (a theme bar on a
- * phone). The same heights (md 44px, the touch target) and the inset focus ring, which marks the control.
+ * phone). The same heights (md 44px, the touch target); the inset focus ring shows on keyboard focus only.
  */
 export const selectShellSoftClasses: Record<SelectSize, string> = {
   sm: cn(
     "relative flex w-full min-w-0 items-center rounded-[var(--radius-control)] border-0 bg-muted-surface",
     inputSoloRadiusClasses.sm,
     "h-8",
-    selectShellFocusClasses,
+    selectSoftShellFocusClasses,
   ),
   md: cn(
     "relative flex w-full min-w-0 items-center rounded-[var(--radius-control)] border-0 bg-muted-surface",
     inputSoloRadiusClasses.md,
     "h-11",
-    selectShellFocusClasses,
+    selectSoftShellFocusClasses,
   ),
   lg: cn(
     "relative flex w-full min-w-0 items-center rounded-[var(--radius-control)] border-0 bg-muted-surface",
     inputSoloRadiusClasses.lg,
     "h-12",
-    selectShellFocusClasses,
+    selectSoftShellFocusClasses,
   ),
 };
 
