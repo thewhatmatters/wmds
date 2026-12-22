@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Info } from "lucide-react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { expect, waitFor } from "storybook/test";
 import { IconButton } from "../components/atoms/IconButton/IconButton";
 import { Stat } from "../components/molecules/Stat/Stat";
@@ -28,7 +29,7 @@ function Pair({ align, first = "Reach" }: { align: "stretch" | "start"; first?: 
   return (
     <div data-pair={align} className={align === "stretch" ? "grid grid-cols-2 gap-4" : "grid grid-cols-2 items-start gap-4"}>
       <Stat label={first} value="2.2K" context="Median of 6 posts" action={info(first)} />
-      <Stat label="Engagement rate" value="9.5%" context="Of the people reached" action={info("engagement rate")} />
+      <Stat label="Engagement rate" value="9.5%" context="Of those reached" action={info("engagement rate")} />
     </div>
   );
 }
@@ -49,6 +50,10 @@ export const LevelFigures: Story = {
       <Pair align="stretch" />
       <Pair align="start" />
       <Pair align="stretch" first="Engagement rate" />
+      <div data-uneven="" className="grid grid-cols-2 gap-4">
+        <Stat label="Reach" value="2.2K" context="Median of the last 6 posts on Instagram" action={info("reach")} />
+        <Stat label="Engagement rate" value="9.5%" context="Of those reached" action={info("rate")} />
+      </div>
       <div data-single="">
         <Stat label="Engagement rate" value="9.5%" context="Of the people reached" action={info("rate")} />
       </div>
@@ -75,9 +80,76 @@ export const LevelFigures: Story = {
     const firstLine = range.getClientRects()[0]!;
     const glyphCentre = glyphs[1]!.top + glyphs[1]!.height / 2;
     expect(Math.abs(glyphCentre - (firstLine.top + firstLine.height / 2))).toBeLessThanOrEqual(1);
+    // Different lines under the figures: the first paint can't know, the measured margin levels them after mount.
+    await waitFor(() => {
+      const uneven = [...canvasElement.querySelectorAll("[data-uneven] article")];
+      const [a, b] = uneven.map((tile, index) => valueOf(tile, index === 0 ? "2.2K" : "9.5%").getBoundingClientRect());
+      expect(Math.abs(a!.top - b!.top)).toBeLessThanOrEqual(0.5);
+    });
     // Not stretched, equal labels, alone: no room added.
     for (const tile of [...unstretched, ...equal, canvasElement.querySelector("[data-single] article")!]) {
       expect(rowOf(tile).style.marginBottom).toBe("");
     }
+  },
+};
+
+/** The figure's top, relative to the pair's own top. */
+const figureTops = (pair: Element) =>
+  [...pair.querySelectorAll("article")].map((tile, index) => {
+    const figure = valueOf(tile, index === 0 ? "2.2K" : "9.5%");
+    return figure.getBoundingClientRect().top - pair.getBoundingClientRect().top;
+  });
+
+export const LevelFirstPaint: Story = {
+  name: "First paint: the server markup (no script) is level at 320 and 390; after mount the figures don't move; a tile beside a map is unchanged",
+  render: () => (
+    <div data-theme="paper" className="flex flex-col gap-6 bg-body">
+      <div data-live="358" className="w-[358px]">
+        <Pair align="stretch" />
+      </div>
+      <div data-live="288" className="w-[288px]">
+        <Pair align="stretch" />
+      </div>
+      <div data-static="358" className="w-[358px]" />
+      <div data-static="288" className="w-[288px]" />
+      <div data-map="" className="grid w-[358px] grid-cols-2 gap-4">
+        <Stat label="Engagement rate" value="9.5%" context="Of the people reached" action={info("rate")} />
+        <div aria-hidden className="h-64 rounded-[var(--radius-surface-md)] bg-muted-surface" />
+      </div>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    // The server's HTML, as a page has it before any script: static markup, never hydrated.
+    const html = renderToStaticMarkup(<Pair align="stretch" />);
+    for (const width of ["358", "288"]) {
+      const host = canvasElement.querySelector<HTMLElement>(`[data-static="${width}"]`)!;
+      host.innerHTML = html;
+      const pair = host.querySelector("[data-pair]")!;
+      const [reach, rate] = [...pair.querySelectorAll("article")];
+      expect(labelLines(reach!, "Reach"), `${width}: one line`).toBe(1);
+      expect(labelLines(rate!, "Engagement rate"), `${width}: two lines`).toBe(2);
+      expect(reach!.hasAttribute("data-stat-measured")).toBe(false);
+      const [a, b] = figureTops(pair);
+      expect(Math.abs(a! - b!), `${width}: level before scripts`).toBeLessThanOrEqual(0.5);
+      // Mounted: measured, and the figures are where the first paint put them.
+      const live = canvasElement.querySelector(`[data-live="${width}"] [data-pair]`)!;
+      await waitFor(() => expect(live.querySelector("article")!.hasAttribute("data-stat-measured")).toBe(true));
+      const [c, d] = figureTops(live);
+      expect(Math.abs(c! - a!), `${width}: no move after mount`).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(d! - b!), `${width}: no move after mount`).toBeLessThanOrEqual(0.5);
+    }
+    // A plain tile stretched by a map: no tile beside it, so no room under its label, before or after mount.
+    const lone = canvasElement.querySelector("[data-map] article")!;
+    expect(getComputedStyle(rowOf(lone)).marginBottom).toBe("0px");
+    const staticLone = document.createElement("div");
+    staticLone.className = "grid w-[358px] grid-cols-2 gap-4";
+    staticLone.innerHTML = renderToStaticMarkup(
+      <>
+        <Stat label="Engagement rate" value="9.5%" context="Of the people reached" action={info("rate")} />
+        <div aria-hidden className="h-64" />
+      </>,
+    );
+    canvasElement.querySelector("[data-map]")!.after(staticLone);
+    expect(getComputedStyle(rowOf(staticLone.querySelector("article")!)).marginBottom).toBe("0px");
   },
 };
