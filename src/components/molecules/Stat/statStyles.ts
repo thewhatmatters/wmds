@@ -252,10 +252,32 @@ export const statGroupedLabelRowClasses = "flex items-start gap-2";
 export const statGroupedLabelClasses = "line-clamp-2";
 
 /**
- * A label in a `divided` cell: a word too long for the cell beside its info button (a 320px phone, two across)
- * hyphenates in the page's language, and breaks only if it still doesn't fit, instead of running under the button.
+ * A label in a `divided` cell breaks only between words: it is never narrower than its longest word. Below `sm`
+ * the gap before the info button closes from 8px to 4px. When the longest word still doesn't fit beside the
+ * button, the cell goes inline (`statDividedInline*`): the label keeps its place and the button follows its
+ * last word on the same line, wrapping with it.
  */
-export const statDividedLabelClasses = "hyphens-auto [overflow-wrap:anywhere]";
+export const statDividedLabelClasses = "min-w-[min-content]";
+
+/** A `divided` cell's label row with a plain tile's button in it: the 8px gap, 4px below `sm`. */
+export const statDividedLabelRowGapClasses = "max-sm:gap-1";
+
+/** A `divided` tab's room for its placed button: 24px (16px glyph, 8px gap), 20px below `sm`. */
+export const statDividedTabReserveClasses = "max-sm:pe-5";
+
+/** Inline: the label row and the label are plain text flow (no clamp), so the button can follow the last word. */
+export const statDividedInlineRowClasses = "block";
+
+export const statDividedInlineLabelClasses = "block";
+
+/** Inline: the button's room after the last word (16px glyph, 4px gap), one line tall; a tab's placed button moves onto it. */
+export const statDividedInlineAnchorClasses = "ms-1 inline-block h-[1lh] w-4 align-top";
+
+/**
+ * Inline: a plain tile's button after the last word — the 36px circle overhangs the line 8px above and below,
+ * and its glyph starts 4px after the word (-10px + 4px).
+ */
+export const statDividedInlineTrailClasses = "-my-2 -ms-1.5 inline-flex items-center gap-2 align-top";
 
 /** A tab's label row keeps the 24px corner free for the action placed over it. */
 export const statTabLabelRowReserveClasses = "pe-6";
