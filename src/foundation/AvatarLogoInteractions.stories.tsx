@@ -77,3 +77,24 @@ export const LogoMask: Story = {
     await expect(canvas.getByTestId("photo").querySelector("[data-logo]")).toBeNull();
   },
 };
+
+export const RingInside: Story = {
+  name: "ring: the hairline is inside the named size at every size",
+  render: () => (
+    <div className="flex items-center gap-4" data-testid="row">
+      {(["xsm", "sm", "smd", "md", "lg", "xl"] as const).map((size) => (
+        <Avatar key={size} name="Ana Thomas" size={size} />
+      ))}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const marks = canvas.getByTestId("row").querySelectorAll<HTMLElement>('[role="img"]');
+    await expect(marks).toHaveLength(6);
+    for (const mark of marks) {
+      const shadow = getComputedStyle(mark).boxShadow;
+      // The 1px ring is inset: nothing is drawn outside the named size.
+      await expect(shadow).toMatch(/inset/);
+      await expect(mark.getBoundingClientRect().width).toBe(mark.parentElement!.getBoundingClientRect().width);
+    }
+  },
+};
