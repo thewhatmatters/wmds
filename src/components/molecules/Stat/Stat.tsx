@@ -57,6 +57,8 @@ import {
   statDividedCell,
   statDividedCellClasses,
   statDividedGroupCornerClasses,
+  statDividedNarrowActionClasses,
+  statDividedNarrowTabListClasses,
   statDividedLabelClasses,
   statDividedLabelRowGapClasses,
   statDividedTabReserveClasses,
@@ -597,7 +599,10 @@ function StatBody({
   const trail = end != null || action != null;
   // A `divided` cell with an info button (no icon or `start`): when its longest word doesn't fit beside the
   // button, the button follows the label's last word instead (`inline`), so a word never splits.
-  const inlineCapable = cell && icon == null && start == null && (tab != null ? tab.reserveAction : action != null);
+  // A standalone tile (no group, no tab) takes the same layout: its label never runs under the button.
+  const standalone = !grouped && !cell && tab == null;
+  const inlineCapable =
+    (cell || standalone) && icon == null && start == null && (tab != null ? tab.reserveAction : action != null);
   const labelLayout = useDividedLabelLayout(inlineCapable && !loading);
   const inline = labelLayout.mode !== "corner";
   const sep = tab != null ? <StatTabSeparator /> : null;
@@ -646,7 +651,7 @@ function StatBody({
               className={cn(
                 statLabelClassesFor(size, labelTone),
                 grouped && !inline && statGroupedLabelClasses,
-                cell && statDividedLabelClasses,
+                (cell || (standalone && action != null)) && statDividedLabelClasses,
                 inline && statDividedInlineLabelClasses,
               )}
             >
@@ -1020,7 +1025,12 @@ function StatGroup({
   const dividedStyle = { ...statLoadingLineVars(loadingLines), ...style };
   /** `divided`: each child gets the cell of its place among the children, tabs and plain tiles alike. */
   const cellAt = (index: number): StatCell => {
-    const { base, lg, className: cellClassName, ringClassName } = statDividedCell(index, items.length, columns, lead);
+    const { base, lg, narrowRow, className: cellClassName, ringClassName } = statDividedCell(
+      index,
+      items.length,
+      columns,
+      lead,
+    );
     return {
       className: cellClassName,
       ringClassName,
@@ -1029,6 +1039,7 @@ function StatGroup({
         "--stat-cell-row": base.row,
         "--stat-cell-col-lg": lg.col,
         "--stat-cell-row-lg": lg.row,
+        "--stat-cell-row-1": narrowRow,
       } as CSSProperties,
     };
   };
@@ -1125,6 +1136,7 @@ function StatGroup({
     const rows = {
       "--stat-rows": lead === "full" ? 1 + Math.ceil((items.length - 1) / 2) : Math.ceil(items.length / 2),
       "--stat-rows-lg": Math.ceil(items.length / columns),
+      "--stat-rows-1": items.length,
     } as CSSProperties;
     return (
       <StatGroupContext.Provider value={context}>
@@ -1141,7 +1153,7 @@ function StatGroup({
             role="tablist"
             aria-label={ariaLabel}
             aria-orientation="horizontal"
-            className={statDividedTabListClasses}
+            className={cn(statDividedTabListClasses, statDividedNarrowTabListClasses)}
             style={rows}
           >
             {items.map((child, index) => (isStatTab(child) ? inCell(child, index) : null))}
@@ -1151,8 +1163,9 @@ function StatGroup({
           {items.map((child, index) => {
             if (!isStatTab(child)) return inCell(child, index);
             if (child.props.action == null || child.props.loading) return null;
-            const { base, lg } = statDividedCell(index, items.length, columns, lead);
+            const { base, lg, narrowRow } = statDividedCell(index, items.length, columns, lead);
             const cell = {
+              "--stat-tab-row-1": narrowRow,
               "--stat-tab-col": base.col,
               "--stat-tab-row": base.row,
               "--stat-tab-col-lg": lg.col,
@@ -1161,7 +1174,12 @@ function StatGroup({
             return (
               <div
                 key={child.props.tabValue}
-                className={cn(statTabActionClasses, statDividedTabActionPadClasses, statDividedActionTapAreaClasses)}
+                className={cn(
+                  statTabActionClasses,
+                  statDividedNarrowActionClasses,
+                  statDividedTabActionPadClasses,
+                  statDividedActionTapAreaClasses,
+                )}
                 style={cell}
                 data-stat-tab-action={child.props.tabValue}
               >

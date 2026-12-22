@@ -117,6 +117,21 @@ export const buttonSizeClasses: Record<ButtonSize, string> = {
   lg: `min-h-12 ${buttonHorizontalPadding.lg} py-3 text-base leading-none`,
 };
 
+/**
+ * `wrap`: a narrow button (a phone at 200% text) — the side padding gives way (12 / 12 / 14 / 16px) and the label
+ * wraps between words onto a second line, centred, instead of breaking inside a word or being cut. Each size keeps
+ * its height as a least height and grows with the lines.
+ */
+export const buttonWrapSizeClasses: Record<ButtonSize, string> = {
+  xs: "min-h-7 px-3 py-1 text-sm leading-tight",
+  sm: "min-h-9 px-3 py-1.5 text-sm leading-tight",
+  md: "min-h-11 px-3.5 py-2.5 text-sm leading-tight",
+  lg: "min-h-12 px-4 py-3 text-base leading-tight",
+};
+
+/** `wrap`: the label may shrink below its one-line width and breaks only between words (a too-long word still wraps). */
+export const buttonWrapLabelClasses = "min-w-0 text-center [overflow-wrap:break-word]";
+
 export const buttonIconSizeClasses: Record<ButtonSize, string> = {
   xs: "size-3.5",
   sm: "size-4",

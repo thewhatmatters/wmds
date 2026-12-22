@@ -25,6 +25,7 @@ import {
   chartCalendarTooltipClasses,
   chartCalendarWeekRingClasses,
 } from "./chartCalendarHeatmapStyles";
+import { hideOverlappingLabels } from "./chartLabelFit";
 import { chartExplorationEmptyClasses, chartTooltipLabelClasses } from "./chartStyles";
 
 export {
@@ -215,6 +216,7 @@ export function ChartCalendarHeatmap({
   const [hovered, setHovered] = useState<string | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
+  const monthsRef = useRef<HTMLDivElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
   // A tap (touch or pen) focuses the day too, but on touch nothing may cover the grid: the tap
   // picks the week and the line under the grid says it. Keyboard and mouse focus show the label.
@@ -296,13 +298,26 @@ export function ChartCalendarHeatmap({
     focusDate(next);
   }
 
+  // Month names that would touch the one before are hidden (a narrow card or large text), never printed over it.
+  useLayoutEffect(() => {
+    const row = monthsRef.current;
+    if (row == null) return undefined;
+    const fit = () => hideOverlappingLabels(row.children, { rtl: getComputedStyle(row).direction === "rtl" });
+    fit();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(fit);
+    observer.observe(row);
+    void document.fonts?.ready.then(fit);
+    return () => observer.disconnect();
+  }, [model.months, locale]);
+
   const rows = Array.from({ length: 7 }, (_, weekday) => model.cells.filter((cell) => cell.weekday === weekday));
   const monthFormat = new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" });
 
   return (
     <div className={cn(chartCalendarRootClasses, className)} style={style} data-slot="chart-calendar-heatmap">
       <div ref={frameRef} className={chartCalendarFrameClasses}>
-        <div className={chartCalendarMonthsClasses} aria-hidden>
+        <div ref={monthsRef} className={chartCalendarMonthsClasses} aria-hidden>
           {model.months.map((month) => (
             <span key={month.month} className={chartCalendarMonthLabelClasses} style={{ left: `${(month.week / weekCount) * 100}%` }}>
               {monthFormat.format(new Date(`${month.month}T00:00:00Z`))}

@@ -360,8 +360,25 @@ export function statGroupDividedGridClasses(columns: StatGroupColumns): string {
     4: "lg:grid-cols-4",
   };
 
-  return cn("grid grid-cols-2 border-b border-border", lgCols[columns]);
+  return cn("@container/stat-row grid grid-cols-2 border-b border-border", lgCols[columns]);
 }
+
+/**
+ * `divided`, narrow: when the row is under 14rem (a cell under about 7rem — a phone at 200% text) every cell takes a
+ * row of its own, with the rule between rows, so a label, its info button and a figure never break or get cut. The
+ * width is in rem, so it follows the text size. It wins over the two-across and `lg` placements.
+ */
+export const statDividedNarrowCellClasses = cn(
+  "@max-[14rem]/stat-row:[grid-column:1/-1] @max-[14rem]/stat-row:[grid-row:var(--stat-cell-row-1)]",
+  "@max-[14rem]/stat-row:border-s-0",
+);
+
+/** `divided`, narrow: the tablist spans one row per cell. */
+export const statDividedNarrowTabListClasses = "@max-[14rem]/stat-row:[grid-row:1/span_var(--stat-rows-1)]";
+
+/** `divided`, narrow: a tab's info action over its own row. */
+export const statDividedNarrowActionClasses =
+  "@max-[14rem]/stat-row:[grid-column:1/-1] @max-[14rem]/stat-row:[grid-row:var(--stat-tab-row-1)]";
 
 /**
  * `divided`: the tablist spans the whole grid (a subgrid), so each tab takes the cell of its place among
@@ -430,7 +447,23 @@ export function statDividedCell(index: number, count: number, columns: StatGroup
     base.topEnd && "before:rounded-se-[var(--stat-group-corner)]",
     lg.topEnd ? "lg:before:rounded-se-[var(--stat-group-corner)]" : base.topEnd && "lg:before:rounded-se-none",
   );
-  return { base, lg, className, ringClassName };
+  // Narrow (one column): a rule under every cell but the last; only the first meets the card's top corners.
+  const last = index === count - 1;
+  const narrowClassName = cn(
+    statDividedNarrowCellClasses,
+    last ? "@max-[14rem]/stat-row:border-b-0" : "@max-[14rem]/stat-row:border-b",
+  );
+  const narrowRingClassName =
+    index === 0
+      ? "@max-[14rem]/stat-row:before:rounded-se-[var(--stat-group-corner)]"
+      : "@max-[14rem]/stat-row:before:rounded-ss-none @max-[14rem]/stat-row:before:rounded-se-none";
+  return {
+    base,
+    lg,
+    narrowRow: index + 1,
+    className: cn(className, narrowClassName),
+    ringClassName: cn(ringClassName, narrowRingClassName),
+  };
 }
 
 /**

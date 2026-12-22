@@ -1,4 +1,5 @@
 import { AxisBottom, AxisLeft } from "@visx/axis";
+import { hideOverlappingLabels } from "./chartLabelFit";
 import { curveLinear, curveMonotoneX } from "@visx/curve";
 import { localPoint } from "@visx/event";
 import { GridColumns, GridRows } from "@visx/grid";
@@ -785,8 +786,17 @@ export function ChartCartesianAxisBottom() {
   const lastPoint = data[data.length - 1];
   const lastTime = lastPoint != null ? xAccessor(lastPoint).getTime() : Number.NaN;
   const isLastPointDate = (value: Date | { valueOf(): number }) => value.valueOf() === lastTime;
+  const axisRef = useRef<SVGGElement>(null);
+  // Tick labels that would touch the one before are hidden (every month passed as a tick, a narrow plot, large
+  // text); the last — the latest point — always shows.
+  useLayoutEffect(() => {
+    const axis = axisRef.current;
+    if (axis == null) return;
+    hideOverlappingLabels(axis.querySelectorAll(".visx-axis-tick text"), { keepLast: true });
+  });
 
   return (
+    <g ref={axisRef}>
     <AxisBottom
       top={innerHeight}
       scale={xScale}
@@ -818,6 +828,7 @@ export function ChartCartesianAxisBottom() {
         className: tickFont === "mono" ? chartCartesianAxisTickLabelMonoClasses : chartCartesianAxisTickLabelClasses,
       })}
     />
+    </g>
   );
 }
 

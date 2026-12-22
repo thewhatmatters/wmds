@@ -19,7 +19,7 @@ export const priceListSizes = ["md", "lg"] as const;
 /** `md` (default) — a label-size name. `lg` — the name and price a step up, in the heading face (a menu). */
 export type PriceListSize = (typeof priceListSizes)[number];
 
-const priceListRootBase = "m-0 grid w-full min-w-0 list-none gap-x-4 p-0";
+const priceListRootBase = "@container/price-list m-0 grid w-full min-w-0 list-none gap-x-4 p-0";
 
 /**
  * The list is the grid and each row a subgrid of it, so prices line up down the list. The price track
@@ -43,21 +43,40 @@ export const priceListRuleClasses: Record<PriceListRule, string> = {
   none: "",
 };
 
-const priceListNameBase = "col-start-1 row-start-1 m-0 min-w-0 [overflow-wrap:anywhere]";
+/**
+ * Narrow: under 14rem (a phone at 200% text — in rem, so it follows the text size) the name, the note and the price
+ * each take the whole row, one under the other, the price at the start. Words then break only between words, and a
+ * word longer than the row still wraps.
+ */
+const priceListNarrowCellClasses =
+  "@max-[14rem]/price-list:col-span-full @max-[14rem]/price-list:[overflow-wrap:break-word]";
+
+const priceListNameBase = cn(
+  "col-start-1 row-start-1 m-0 min-w-0 [overflow-wrap:anywhere]",
+  priceListNarrowCellClasses,
+);
 
 export const priceListNameClasses: Record<PriceListSize, string> = {
   md: cn(priceListNameBase, typographyClass("ui-label")),
   lg: cn(priceListNameBase, "type-heading-3 text-fg"),
 };
 
-const priceListNoteBase = "col-start-1 row-start-2 m-0 min-w-0 type-body text-muted [overflow-wrap:anywhere]";
+const priceListNoteBase = cn(
+  "col-start-1 row-start-2 m-0 min-w-0 type-body text-muted [overflow-wrap:anywhere]",
+  priceListNarrowCellClasses,
+  "@max-[14rem]/price-list:row-start-2",
+);
 
 export const priceListNoteClasses: Record<PriceListLayout, string> = {
   inline: cn(priceListNoteBase, "md:col-start-2 md:row-start-1"),
   stacked: priceListNoteBase,
 };
 
-const priceListPriceBase = "col-start-2 row-start-1 m-0 min-w-0 text-end tabular-nums";
+const priceListPriceBase = cn(
+  "col-start-2 row-start-1 m-0 min-w-0 text-end tabular-nums",
+  priceListNarrowCellClasses,
+  "@max-[14rem]/price-list:row-start-auto @max-[14rem]/price-list:text-start",
+);
 
 const priceListPriceSizeClasses: Record<PriceListSize, string> = {
   md: typographyClass("ui-label"),
