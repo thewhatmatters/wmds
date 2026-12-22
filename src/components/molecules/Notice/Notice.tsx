@@ -199,8 +199,8 @@ export function Notice({
       <div className={noticeContentClasses}>
         {title != null ? <p className={noticeTitleClasses}>{title}</p> : null}
         {children != null ? <div className={noticeBodyClasses}>{children}</div> : null}
-        {action != null ? <div className={noticeActionClasses}>{action}</div> : null}
       </div>
+      {action != null ? <div className={noticeActionClasses}>{action}</div> : null}
       {dismissible ? (
         <IconButton
           size="xs"

@@ -619,6 +619,14 @@
       "source": "src/components/molecules/CheckboxGroup/CheckboxGroup.stories.tsx"
     },
     {
+      "id": "components-chip--picked-tags",
+      "title": "Components/Chip",
+      "name": "Pattern — picked tags",
+      "file": "patterns/components-chip--picked-tags.tsx",
+      "storybook": "?path=/story/components-chip--picked-tags",
+      "source": "src/components/molecules/Chip/Chip.stories.tsx"
+    },
+    {
       "id": "components-codeinput--sign-in-code-pattern",
       "title": "Components/CodeInput",
       "name": "Pattern — sign-in code",
