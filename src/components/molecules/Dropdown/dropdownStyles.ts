@@ -16,6 +16,10 @@ import { cn } from "../../../lib/cn";
 export const dropdownMenuClasses = cn(
   "z-50 flex max-h-60 flex-col overflow-hidden rounded-[var(--radius-surface)] border border-border-control bg-surface shadow-soft-sm",
   motionTransition("fast"),
+  // The panel is placed by its `top` / `left` / `max-height` each time its anchor moves; none of them may ease, or
+  // the list trails its field. Without a property of its own the panel would ease every property under reduced
+  // motion, where the page's CSS gives each element a 0.01ms transition (with normal motion its duration is 0).
+  "transition-none",
 );
 
 /** The scroller inside {@link dropdownMenuClasses}: holds the listbox or menu role, the padding, and the rows. */
