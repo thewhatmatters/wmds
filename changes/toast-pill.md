@@ -1,0 +1,16 @@
+---
+bump: patch
+---
+**Toast: above an element, a pill shape, and a time that stops.**
+
+- **Toaster** `above`: show the toast above an element (a bar, or an open **Popover**, **Sheet** or **Dialog** through an element inside it) — centred, 12px over it, 16px or more from each side, next in the Tab order. Change the element and the toast fades out and in at the new place. `null`, no room above it, or a modal over it: the message is read out at once and the toast waits with its full time.
+- **Toaster** `shape="pill"`: as wide as its words, 48px high, fully round, with 36px buttons. `card` stays the default and looks the same.
+- Every toast stops its time while the pointer is on it or focus is inside, and starts the full time again after.
+- `toast.focus(id)` moves focus to the toast's action. Focus goes back when the toast closes: to `returnFocus()`, or where it was.
+- New toast options: `announcement` (what screen readers hear in place of the words), `returnFocus`, `onClose`, and `tone: "loading"` (a spinner).
+- Escape in a toast closes that toast only. A press on a toast no longer closes an open **Popover**.
+- New pattern: **Components/Toast → Pattern — editing bar**. New type: `ToastShape`.
+
+### Consumer actions
+
+- None. Code that lists every `ToastTone` (a `Record<ToastTone, …>`) adds `loading`.

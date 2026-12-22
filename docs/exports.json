@@ -1296,12 +1296,13 @@
       "name": "Toast",
       "tier": "organism",
       "category": "Overlay",
-      "summary": "Temporary notifications in a layered deck.",
+      "summary": "Temporary notifications in a layered deck, or one above a bar or panel.",
       "storybook": {
         "title": "Components/Toast",
         "docs": "?path=/docs/components-toast--docs"
       },
       "patterns": [
+        "components-toast--editing-bar-pattern",
         "components-toast--stacked-notifications"
       ]
     },

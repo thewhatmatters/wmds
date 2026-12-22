@@ -3526,6 +3526,23 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-toast--editing-bar-pattern",
+      "type": "registry:block",
+      "title": "Toast — editing bar",
+      "description": "Show code for Storybook Components/Toast → Pattern — editing bar.",
+      "dependencies": [
+        "@thewhatmatters/wmds",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-toast--editing-bar-pattern.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-toast--stacked-notifications",
       "type": "registry:block",
       "title": "Toast — stacked notifications",

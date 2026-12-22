@@ -14,6 +14,7 @@ import {
 } from "react";
 import { cn } from "../../../lib/cn";
 import { useFloatingLayer } from "../../../lib/floatingLayer";
+import { isToastEvent } from "../../../lib/toastLayer";
 import { OverlayPanelHeader } from "../Dialog/OverlayPanelHeader";
 import { Sheet } from "../Sheet/Sheet";
 import { useSheetContext } from "../Sheet/SheetContext";
@@ -133,7 +134,17 @@ function PopoverRoot({ open: openProp, defaultOpen = false, onOpenChange, phone 
           {children}
         </Sheet>
       ) : (
-        <BasePopover.Root open={open} onOpenChange={(next) => setOpen(next)}>
+        <BasePopover.Root
+          open={open}
+          onOpenChange={(next, details) => {
+            // A press on a toast, or focus moving into one, is not a press outside the popover.
+            if (!next && isToastEvent(details.event)) {
+              details.cancel();
+              return;
+            }
+            setOpen(next);
+          }}
+        >
           {children}
         </BasePopover.Root>
       )}

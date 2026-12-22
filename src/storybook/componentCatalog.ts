@@ -144,7 +144,7 @@ export const componentCatalog: readonly ComponentCatalogEntry[] = [
   { name: "Panel", category: "Overlay", title: "Components/Panel", description: "Non-blocking edge rail; the page stays interactive." },
   { name: "Popover", category: "Overlay", title: "Components/Popover", description: "Anchored, non-modal panel of any content beside its trigger; a bottom Sheet on phones when asked." },
   { name: "Sheet", category: "Overlay", title: "Components/Sheet", description: "Dismissible bottom drawer or side panel that blocks the page; Sheet.Outside keeps page links on the scrim beside it." },
-  { name: "Toast", category: "Overlay", title: "Components/Toast", description: "Temporary notifications in a layered deck." },
+  { name: "Toast", category: "Overlay", title: "Components/Toast", description: "Temporary notifications in a layered deck, or one above a bar or panel." },
   { name: "Tooltip", category: "Overlay", title: "Components/Tooltip", description: "Short supplemental label on hover and focus." },
 
   // Table & list

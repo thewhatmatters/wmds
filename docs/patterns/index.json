@@ -1739,6 +1739,14 @@
       "source": "src/components/molecules/TileGrid/TileGrid.stories.tsx"
     },
     {
+      "id": "components-toast--editing-bar-pattern",
+      "title": "Components/Toast",
+      "name": "Pattern — editing bar",
+      "file": "patterns/components-toast--editing-bar-pattern.tsx",
+      "storybook": "?path=/story/components-toast--editing-bar-pattern",
+      "source": "src/components/organisms/Toast/Toast.stories.tsx"
+    },
+    {
       "id": "components-toast--stacked-notifications",
       "title": "Components/Toast",
       "name": "Pattern — stacked notifications",

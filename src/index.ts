@@ -1142,6 +1142,7 @@ export {
   type ToastOptions,
   type ToastPosition,
   type ToastRecord,
+  type ToastShape,
   type ToastTone,
 } from "./components/organisms/Toast/Toast";
 export {

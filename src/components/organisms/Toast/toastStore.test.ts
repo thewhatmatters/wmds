@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   getToastSnapshot,
+  holdToast,
   toast,
 } from "./toastStore";
 
@@ -62,5 +63,49 @@ describe("toast manager", () => {
       title: "Synced",
       tone: "success",
     });
+  });
+
+  it("stops the time while held, and starts it again in full when the last hold lets go", () => {
+    vi.useFakeTimers();
+    const id = toast.add({ title: "Hidden", duration: 1000 });
+    vi.advanceTimersByTime(900);
+    const pointer = holdToast(id);
+    const focus = holdToast(id);
+    vi.advanceTimersByTime(5000);
+    pointer();
+    // An update doesn't start the time of a held toast.
+    toast.update(id, { title: "Still hidden" });
+    vi.advanceTimersByTime(5000);
+    expect(getToastSnapshot()).toHaveLength(1);
+    focus();
+    focus();
+    vi.advanceTimersByTime(999);
+    expect(getToastSnapshot()).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(getToastSnapshot()).toEqual([]);
+  });
+
+  it("calls onClose once the toast has gone, so the next one can follow, and not on a replacement", () => {
+    const closed: string[] = [];
+    const next = () => {
+      closed.push("first");
+      toast.add({ id: "bar", title: "Next", duration: null });
+    };
+    toast.add({ id: "bar", title: "First", duration: null, onClose: next });
+    toast.add({ id: "bar", title: "Second", duration: null, onClose: next });
+    expect(closed).toEqual([]);
+    toast.dismiss("bar");
+    toast.dismiss("gone");
+    expect(closed).toEqual(["first"]);
+    expect(getToastSnapshot()).toMatchObject([{ id: "bar", title: "Next" }]);
+  });
+
+  it("counts a new message, not a new duration, as something to announce", () => {
+    const id = toast.add({ title: "Saving…", tone: "loading", duration: null });
+    const first = getToastSnapshot()[0]!.revision;
+    toast.update(id, { duration: 3000 });
+    expect(getToastSnapshot()[0]!.revision).toBe(first);
+    toast.update(id, { title: "Saved", tone: "success" });
+    expect(getToastSnapshot()[0]!.revision).toBeGreaterThan(first);
   });
 });
