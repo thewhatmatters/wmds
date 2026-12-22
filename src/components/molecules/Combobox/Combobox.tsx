@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useId,
   useLayoutEffect,
   useMemo,
@@ -142,6 +143,13 @@ export interface ComboboxProps {
    * given to screen readers as the field's description.
    */
   disabledReason?: string;
+  /**
+   * The field can't take a pick now, for a reason the person can act on ("Remove a tag to add another").
+   * The reason is the field's text (the placeholder, on the muted fill), and its description for screen
+   * readers; the field stays in the tab order (`aria-disabled`, read-only), opens no list and takes no
+   * typing. Leave it out (or `undefined`) when the field is available. Not with `disabled`, which wins.
+   */
+  unavailableReason?: string;
   required?: boolean;
   /** Form name: a hidden input carries the chosen value on submit. */
   name?: string;
@@ -196,6 +204,7 @@ export function Combobox({
   messagePosition,
   disabled = false,
   disabledReason,
+  unavailableReason,
   required,
   name,
   id: idProp,
@@ -204,6 +213,9 @@ export function Combobox({
   const generatedId = useId();
   const controlId = idProp ?? generatedId;
   const statusId = `${controlId}-results`;
+  const unavailable = !disabled && unavailableReason != null;
+  /** The reason read with the field: why it is disabled, or why it is unavailable. */
+  const reason = disabled ? disabledReason : unavailableReason;
   const inputRef = useRef<HTMLInputElement>(null);
   const menuNode = useRef<HTMLDivElement | null>(null);
   const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
@@ -381,6 +393,12 @@ export function Combobox({
     );
   }
 
+  // Unavailable while the list is open (the pick that reached a limit): the list goes.
+  const closeMenu = menu.close;
+  useEffect(() => {
+    if (unavailable && menu.open) closeMenu();
+  }, [unavailable, menu.open, closeMenu]);
+
   // Place the list again once its rows are drawn: its height decides above or below.
   const menuOpen = menu.open;
   const reposition = menu.reposition;
@@ -390,7 +408,7 @@ export function Combobox({
   }, [menuOpen, listState, shown.length, total, menu.menuStyle != null]);
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.nativeEvent.isComposing) return;
+    if (event.nativeEvent.isComposing || unavailable) return;
     if (event.key === "Escape" && !menu.open && text !== "") {
       // APG: a second Escape clears the field.
       event.preventDefault();
@@ -425,7 +443,7 @@ export function Combobox({
       {...menu.rootProps}
       onKeyDown={(event) => {
         // The field's own handler ran first: a key it took (Enter during a search) isn't the menu's.
-        if (!event.defaultPrevented) menu.rootProps.onKeyDown(event);
+        if (!event.defaultPrevented && !unavailable) menu.rootProps.onKeyDown(event);
       }}
       onBlur={(event) => {
         menu.rootProps.onBlur(event);
@@ -447,11 +465,14 @@ export function Combobox({
         aria-controls={expanded ? menu.menuProps.id : undefined}
         aria-activedescendant={activeId}
         aria-label={label == null ? ariaLabel : undefined}
-        aria-describedby={disabled && disabledReason != null ? `${statusId} ${controlId}-disabled` : statusId}
+        aria-describedby={reason != null ? `${statusId} ${controlId}-disabled` : statusId}
+        aria-disabled={unavailable || undefined}
+        readOnly={unavailable || undefined}
+        muted={unavailable}
         aria-required={required || undefined}
         label={label}
         description={description}
-        placeholder={disabled && disabledReason != null ? disabledReason : placeholder}
+        placeholder={reason ?? placeholder}
         size={size}
         width={width}
         status={status}
@@ -462,7 +483,7 @@ export function Combobox({
         loadingLabel={loadingText}
         icon={<SearchIcon strokeWidth={2} />}
         endAction={
-          clearable && !disabled && text !== "" ? (
+          clearable && !disabled && !unavailable && text !== "" ? (
             <IconButton
               inset
               size={size}
@@ -478,17 +499,17 @@ export function Combobox({
             />
           ) : undefined
         }
-        value={text}
+        value={unavailable ? "" : text}
         onChange={handleChange}
         onKeyDown={handleKeyDown}
         onClick={() => {
-          if (!menu.open && !disabled) menu.openMenu("initial");
+          if (!menu.open && !disabled && !unavailable) menu.openMenu("initial");
         }}
       />
       {name != null ? <input type="hidden" name={name} value={value ?? ""} /> : null}
-      {disabled && disabledReason != null ? (
+      {reason != null ? (
         <span id={`${controlId}-disabled`} className="sr-only">
-          {disabledReason}
+          {reason}
         </span>
       ) : null}
       {/* Results count for screen readers, polite so typing isn't interrupted. */}
