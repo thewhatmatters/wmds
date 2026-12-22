@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.8.1 · Pattern — side nav (settings)
+// @thewhatmatters/wmds@0.8.2 · Pattern — side nav (settings)
 // Storybook: Components/NavList → Pattern — side nav (settings) (?path=/story/components-navlist--side-nav-settings)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.8.1 · Pattern — daily bars
+// @thewhatmatters/wmds@0.8.2 · Pattern — daily bars
 // Storybook: Components/Chart → Pattern — daily bars (?path=/story/components-chart--daily-bars)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
