@@ -252,10 +252,11 @@ export const statGroupedLabelRowClasses = "flex items-start gap-2";
 export const statGroupedLabelClasses = "line-clamp-2";
 
 /**
- * A label in a `divided` cell: a word too long for the cell beside its info button (a 320px phone, two across)
- * hyphenates in the page's language, and breaks only if it still doesn't fit, instead of running under the button.
+ * A label in a `divided` cell breaks only between words: it is never narrower than its longest word, so a
+ * word wider than the label box (Engagement in a 300px phone row, two across) takes the 8px gap before the
+ * info glyph instead of splitting, clipping or running past the cell.
  */
-export const statDividedLabelClasses = "hyphens-auto [overflow-wrap:anywhere]";
+export const statDividedLabelClasses = "min-w-[min-content]";
 
 /** A tab's label row keeps the 24px corner free for the action placed over it. */
 export const statTabLabelRowReserveClasses = "pe-6";
