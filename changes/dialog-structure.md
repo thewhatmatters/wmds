@@ -3,7 +3,9 @@ bump: minor
 ---
 **Dialog: one header, body and footer frame for every dialog (#225).**
 
-- **Dialog.Body** (new) holds the content. It scrolls between a pinned header and footer, with 16px padding on phones and 24px from 640px. On open, the first text field takes focus.
+- **Dialog.Body** (new) holds the content. It scrolls between a pinned header and footer, with 16px padding on phones and 24px from 640px.
+  - `description` is now the body's first paragraph (14px, muted, at every width), no longer a caption under the title.
+  - On open, the first text field takes focus. The focus ring shows only when a key opened the dialog; after a mouse it shows once focus moves on (Tab).
 - **Dialog.Footer** (new) takes `primary`, `cancel`, `start` and `children`. Its buttons are **Button** `sm` (36px) from 640px. Below 640px they fill the row at 44px.
   - A disabled `primary` with a `disabledReason` is `aria-disabled`, stays focusable and shows the reason in a **Tooltip**.
   - `status: "loading"` reads "Saving…".
@@ -13,7 +15,7 @@ bump: minor
   - The default is `card` for `sm` / `md` and `full` for `lg` / `xl` / `full`. `lg` used to stay a card on phones.
   - The phone switch is now 640px for every size, including `full`. It used to be 768px.
 - **Dialog** `unsaved` (new) makes Escape, the close and Cancel ask "Discard changes?" first, and turns off scrim dismiss. Its words are in `labels`.
-- **AlertDialog**: the title is 17px semibold. Below 640px the two buttons share the row.
+- **AlertDialog**: the title is 17px semibold. Cancel is **Button** `secondary` (it was `ghost`). Below 640px the two buttons share the row, and `placement="sheet-on-mobile"` switches at 640px (it was 768px). The buttons stay 44px.
 - Deprecated (they still render and warn once in development):
   - `footer` is wrapped in **Dialog.Footer**;
   - `fullOnMobile` maps to `phone="full"`;

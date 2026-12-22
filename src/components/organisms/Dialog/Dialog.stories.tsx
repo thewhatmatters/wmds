@@ -685,7 +685,7 @@ export const AlertDialogSheetOnMobile: Story = {
       docs: {
         description: {
           story:
-            "`placement=\"sheet-on-mobile\"`: below `md` (768px) the confirm sits on the bottom edge, full width, square at the bottom and clear of the home indicator; from `md` it is the centred panel. Same focus, Escape and scrim rules.",
+            "`placement=\"sheet-on-mobile\"`: below 640px the confirm sits on the bottom edge, full width, square at the bottom and clear of the home indicator; from 640px it is the centred panel. Same focus, Escape and scrim rules.",
         },
       },
     },

@@ -30,18 +30,18 @@ export const dialogPanelSizeClasses: Record<DialogSize, string> = {
 
 export const alertDialogPlacements = ["center", "sheet-on-mobile"] as const;
 
-/** **AlertDialog** `placement`: centred everywhere, or a bottom sheet below `md` and centred from `md`. */
+/** **AlertDialog** `placement`: centred everywhere, or a bottom sheet below 640px and centred from 640px. */
 export type AlertDialogPlacement = (typeof alertDialogPlacements)[number];
 
-/** `sheet-on-mobile`: below `md` the overlay drops its margin and holds the panel on the bottom edge. */
-export const dialogOverlayRootSheetOnMobileClasses = "max-md:items-end max-md:p-0";
+/** `sheet-on-mobile`: below 640px the overlay drops its margin and holds the panel on the bottom edge. */
+export const dialogOverlayRootSheetOnMobileClasses = "max-sm:items-end max-sm:p-0";
 
 /**
- * `sheet-on-mobile`: below `md` the panel runs edge to edge, square at the bottom, and keeps its footer
- * above the home indicator. From `md` it is the centred panel.
+ * `sheet-on-mobile`: below 640px the panel runs edge to edge, square at the bottom, and keeps its footer
+ * above the home indicator. From 640px it is the centred panel.
  */
 export const dialogPanelSheetOnMobileClasses =
-  "max-md:max-w-none max-md:rounded-b-none max-md:pb-[env(safe-area-inset-bottom)] max-md:max-h-[85dvh]";
+  "max-sm:max-w-none max-sm:rounded-b-none max-sm:pb-[env(safe-area-inset-bottom)] max-sm:max-h-[85dvh]";
 
 /** `size="full"` — no margin around the panel below 640px, a wider one from 640px up. */
 export const dialogOverlayRootFullClasses = "p-6 max-sm:p-0";
@@ -299,13 +299,11 @@ export const dialogFrameHeaderFullOnMobileClasses = "max-sm:box-content max-sm:p
 /** The title and its description — 16px above and below when the description makes the header grow. */
 export const dialogFrameHeaderTextClasses = "flex min-w-0 flex-1 flex-col";
 
-export const dialogFrameHeaderTextWithDescriptionClasses = "py-4";
-
 /** Title — `type-heading-3` (17px, semibold), one line, truncated; the whole text stays in the heading. */
 export const dialogFrameTitleClasses = "type-heading-3 min-w-0 truncate text-fg";
 
-/** Description under the title — caption, muted. */
-export const dialogFrameDescriptionClasses = cn(typographyClass("caption"), "text-muted");
+/** `description` — the first paragraph of the body, under the header: 14px (`type-body`), muted, at every width. */
+export const dialogFrameDescriptionClasses = cn(typographyClass("body"), "text-muted");
 
 /** Deprecated `headerStart` / `headerEnd` content keeps its own size. */
 export const dialogFrameHeaderSlotClasses = "flex shrink-0 items-center gap-1";
@@ -354,3 +352,10 @@ export const dialogFrameFooterStartClasses = "flex min-w-0 items-center gap-2 ma
  */
 export const dialogFrameFooterActionsClasses =
   "flex min-w-0 flex-1 items-center justify-end gap-2 max-sm:*:flex-1 max-sm:[&_:is(a,button)]:h-11 max-sm:[&_:is(a,button)]:min-h-11 max-sm:[&_:is(a,button)]:w-full";
+
+/**
+ * A dialog opened by a pointer: the first field takes focus without the keyboard ring, until focus
+ * moves on. Opened by a key, the ring shows. The attribute is set by the dialog, never by an app.
+ */
+export const dialogQuietFocusClasses =
+  "data-[quiet-focus]:[&_:focus-visible]:!ring-0 data-[quiet-focus]:[&_:focus-visible]:!ring-offset-0 data-[quiet-focus]:[&_:focus-visible]:!outline-none";

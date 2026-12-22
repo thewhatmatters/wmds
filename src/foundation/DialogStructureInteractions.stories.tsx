@@ -444,6 +444,140 @@ export const AlertDialogFrame: Story = {
   },
 };
 
+/** The input's box-shadow — the ring is a box-shadow, so it changes when the ring shows. */
+function ringlessShadow(input: HTMLElement) {
+  return getComputedStyle(input).boxShadow;
+}
+
+function OpenWaysFixture() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button role="secondary" onClick={() => setOpen(true)}>
+        Open
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog.Content title={TITLE}>
+          <Dialog.Body>
+            <Input label="Email" />
+            <Input label="Name" />
+          </Dialog.Body>
+        </Dialog.Content>
+      </Dialog>
+    </>
+  );
+}
+
+export const FocusRingByOpener: Story = {
+  name: "Opened by a mouse: focus in, no ring until Tab; opened by a key: the ring",
+  ...at("desktop1440"),
+  render: () => <OpenWaysFixture />,
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: "Open" });
+    // A mouse opens it: the first field has focus and draws no ring.
+    await userEvent.click(trigger);
+    let email = await portal().findByRole("textbox", { name: "Email" });
+    await waitFor(() => expect(email).toHaveFocus());
+    const { dialog } = await settled();
+    expect(dialog.hasAttribute("data-quiet-focus")).toBe(true);
+    const quiet = ringlessShadow(email);
+    // Typing keeps it quiet; Tab moves on and the ring is back.
+    await userEvent.keyboard("a");
+    expect(dialog.hasAttribute("data-quiet-focus")).toBe(true);
+    await userEvent.tab();
+    const name = portal().getByRole("textbox", { name: "Name" });
+    await waitFor(() => expect(name).toHaveFocus());
+    expect(dialog.hasAttribute("data-quiet-focus")).toBe(false);
+    expect(getComputedStyle(name).boxShadow).not.toBe(quiet);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(portal().queryByRole("dialog")).not.toBeInTheDocument());
+    // A key opens it: the first field has focus and draws the ring.
+    await waitFor(() => expect(trigger).toHaveFocus());
+    await userEvent.keyboard("{Enter}");
+    email = await portal().findByRole("textbox", { name: "Email" });
+    await waitFor(() => expect(email).toHaveFocus());
+    const keyed = await settled();
+    expect(keyed.dialog.hasAttribute("data-quiet-focus")).toBe(false);
+    expect(getComputedStyle(email).boxShadow).not.toBe(quiet);
+  },
+};
+
+export const DescriptionUnderHeader: Story = {
+  name: "description: the body's first paragraph, 14px muted, on a phone",
+  ...at("phone390"),
+  render: () => (
+    <Dialog open onOpenChange={() => undefined}>
+      <Dialog.Content title={TITLE} description="Choose where the digest goes.">
+        <Dialog.Body>
+          <Input label="Email" />
+        </Dialog.Body>
+      </Dialog.Content>
+    </Dialog>
+  ),
+  play: async () => {
+    const { dialog, header, body } = await settled();
+    const description = portal().getByText("Choose where the digest goes.");
+    expect(header.contains(description)).toBe(false);
+    expect(body.firstElementChild).toBe(description);
+    expect(getComputedStyle(description).fontSize).toBe("14px");
+    const probe = document.createElement("p");
+    probe.className = "text-muted";
+    dialog.append(probe);
+    expect(getComputedStyle(description).color).toBe(getComputedStyle(probe).color);
+    probe.remove();
+    expect(dialog).toHaveAccessibleDescription("Choose where the digest goes.");
+  },
+};
+
+function SheetAlert() {
+  return (
+    <AlertDialog
+      open
+      onOpenChange={() => undefined}
+      placement="sheet-on-mobile"
+      title="Disconnect Instagram?"
+      description="Your kit stops updating until you connect again."
+      confirmLabel="Disconnect"
+      confirmRole="destructive"
+      onConfirm={() => undefined}
+    />
+  );
+}
+
+async function alertPanel() {
+  const dialog = await portal().findByRole("alertdialog", { name: "Disconnect Instagram?" });
+  await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"), { timeout: 3000 });
+  const cancel = portal().getByRole("button", { name: "Cancel" });
+  const panel = cancel.closest("[data-layout]") as HTMLElement | null;
+  return { dialog, cancel, panel: panel ?? (dialog.firstElementChild as HTMLElement) };
+}
+
+export const AlertSheetEdge639: Story = {
+  name: "AlertDialog sheet-on-mobile at 639: bottom edge, full width; Cancel secondary",
+  ...at("edge639"),
+  render: () => <SheetAlert />,
+  play: async () => {
+    const { cancel } = await alertPanel();
+    expect(cancel).toHaveAttribute("data-role", "secondary");
+    const surface = cancel.closest("footer")!.parentElement!.getBoundingClientRect();
+    expect(Math.round(surface.width)).toBe(window.innerWidth);
+    expect(Math.round(surface.bottom)).toBe(window.innerHeight);
+  },
+};
+
+export const AlertSheetEdge640: Story = {
+  name: "AlertDialog sheet-on-mobile at 640: the centred panel; 44px buttons",
+  ...at("edge640"),
+  render: () => <SheetAlert />,
+  play: async () => {
+    const { cancel } = await alertPanel();
+    const surface = cancel.closest("footer")!.parentElement!.getBoundingClientRect();
+    expect(surface.width).toBeLessThan(window.innerWidth);
+    expect(surface.bottom).toBeLessThan(window.innerHeight);
+    expect(Math.round(cancel.getBoundingClientRect().height)).toBe(44);
+  },
+};
+
 export const DeprecatedPropsStillRender: Story = {
   name: "Deprecated footer and fullOnMobile still render (and map to the new frame)",
   ...at("phone390"),

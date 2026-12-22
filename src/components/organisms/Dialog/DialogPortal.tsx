@@ -1,8 +1,8 @@
-import { useCallback, useRef, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, type FocusEvent, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { cn } from "../../../lib/cn";
-import { useOverlayLifecycle } from "../../../lib/dialogOverlay";
+import { lastInputModality, trackInputModality, useOverlayLifecycle } from "../../../lib/dialogOverlay";
 import { motionTransitionProp } from "../../../lib/motion";
 import { useDialogContext } from "./DialogContext";
 import {
@@ -15,6 +15,7 @@ import {
   dialogOverlayRootWithOutsideClasses,
   dialogPanelBoxFullClasses,
   dialogPanelBoxFullOnMobileClasses,
+  dialogQuietFocusClasses,
 } from "./dialogStyles";
 
 export interface DialogPortalProps {
@@ -55,6 +56,12 @@ export function DialogPortal({
   } = useDialogContext("DialogPortal");
 
   const panelRef = useRef<HTMLDivElement>(null);
+  /** The element that took focus on open while the ring is held back (a pointer opened the dialog). */
+  const quietTarget = useRef<EventTarget | null>(null);
+
+  useEffect(() => {
+    trackInputModality();
+  }, []);
 
   // Escape and the scrim go through the Dialog's close request, so unsaved changes ask first.
   const close = useCallback(() => {
@@ -113,11 +120,25 @@ export function DialogPortal({
             ref={(element: HTMLDivElement | null) => {
               panelRef.current = element;
               setLayer?.(element);
+              // Opened by a pointer: focus still moves in, but the first field draws no keyboard ring
+              // until focus moves on (Tab). Opened by a key, the ring shows as usual.
+              if (element != null && !element.hasAttribute("data-focus-checked")) {
+                element.setAttribute("data-focus-checked", "");
+                quietTarget.current = null;
+                if (lastInputModality() === "pointer") element.setAttribute("data-quiet-focus", "");
+              }
+            }}
+            onFocus={(event: FocusEvent<HTMLDivElement>) => {
+              const panel = event.currentTarget;
+              if (!panel.hasAttribute("data-quiet-focus")) return;
+              if (quietTarget.current == null) quietTarget.current = event.target;
+              else if (quietTarget.current !== event.target) panel.removeAttribute("data-quiet-focus");
             }}
             className={cn(
               // The boxes around the panel span the window to centre it; they take no presses, so a
               // press beside, above or below the panel reaches the scrim (dismissOnBackdrop).
               "pointer-events-none relative z-[1] flex w-full justify-center",
+              dialogQuietFocusClasses,
               fill && dialogPanelBoxFullClasses,
               fillOnMobile && dialogPanelBoxFullOnMobileClasses,
             )}

@@ -303,3 +303,34 @@ function restoreFocus(panel: HTMLElement, opener: HTMLElement | null) {
     if (now == null || now === document.body || panel.contains(now)) focusMainContent();
   });
 }
+
+let lastModality: "pointer" | "keyboard" = "keyboard";
+let modalityTracked = false;
+
+/**
+ * Remember whether the last press was a pointer or a key (listens once, on the document, capturing) — so
+ * a dialog opened by a mouse can move focus into its first field without drawing the keyboard ring.
+ */
+export function trackInputModality(): void {
+  if (modalityTracked || typeof document === "undefined") return;
+  modalityTracked = true;
+  document.addEventListener(
+    "pointerdown",
+    () => {
+      lastModality = "pointer";
+    },
+    true,
+  );
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      lastModality = "keyboard";
+    },
+    true,
+  );
+}
+
+export function lastInputModality(): "pointer" | "keyboard" {
+  return lastModality;
+}

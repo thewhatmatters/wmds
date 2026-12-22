@@ -60,8 +60,8 @@ export interface AlertDialogProps {
   /** Escape — default `true`. */
   dismissOnEscape?: boolean;
   /**
-   * `center` (default), or `sheet-on-mobile`: a bottom sheet below `md` (edge to edge, rising from the
-   * bottom, footer clear of the home indicator) and the centred panel from `md`.
+   * `center` (default), or `sheet-on-mobile`: a bottom sheet below 640px (edge to edge, rising from the
+   * bottom, footer clear of the home indicator) and the centred panel from 640px.
    */
   placement?: AlertDialogPlacement;
   /**
@@ -163,7 +163,7 @@ export function AlertDialog({
           <footer className={cn(overlayPanelDialogFooterClasses, alertDialogFooterPhoneClasses)}>
             <Button
               size={buttonSize}
-              role="ghost"
+              role="secondary"
               disabled={cancelDisabled || confirmStatus === "loading"}
               data-alert-dialog-cancel="true"
               onClick={handleCancel}

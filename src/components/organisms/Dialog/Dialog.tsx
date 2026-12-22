@@ -36,7 +36,6 @@ import {
   dialogFrameHeaderFullOnMobileClasses,
   dialogFrameHeaderSlotClasses,
   dialogFrameHeaderTextClasses,
-  dialogFrameHeaderTextWithDescriptionClasses,
   dialogFramePanelClasses,
   dialogFrameTitleClasses,
   dialogHeaderLayouts,
@@ -172,6 +171,9 @@ interface DialogFrameState {
   hasFooter: boolean;
   moreBelow: boolean;
   setMoreBelow: (value: boolean) => void;
+  /** The `description` paragraph, drawn first in the body (the loose region, else Dialog.Body). */
+  lead: ReactNode;
+  leadIn: "loose" | "body";
 }
 
 const DialogFrameContext = createContext<DialogFrameState | null>(null);
@@ -319,7 +321,6 @@ function DialogContent({
   const fillOnMobile = phoneFull && size !== "full";
   const { titleId, descriptionId } = useDialogContext("Dialog.Content");
   const hasTitle = title != null;
-  const hasDescription = description != null && hasTitle;
 
   // Sort the children: Dialog.Body and Dialog.Footer as they are; anything else goes in a body.
   const items = Children.toArray(children);
@@ -330,7 +331,13 @@ function DialogContent({
   );
   const legacyFooter = footer != null ? <DialogFooter>{footer}</DialogFooter> : null;
   const hasFooter = footers.length > 0 || legacyFooter != null;
-  const descriptionInBody = description != null && !hasTitle;
+  const lead =
+    description != null ? (
+      <p id={descriptionId} className={dialogFrameDescriptionClasses}>
+        {description}
+      </p>
+    ) : null;
+  const leadIn: "loose" | "body" = loose.length > 0 || !hasBodyPart ? "loose" : "body";
 
   const [moreBelow, setMoreBelow] = useState(false);
 
@@ -361,16 +368,11 @@ function DialogContent({
             className={cn(dialogFrameHeaderClasses, phoneFull && dialogFrameHeaderFullOnMobileClasses)}
           >
             {headerStart != null ? <div className={dialogFrameHeaderSlotClasses}>{headerStart}</div> : null}
-            <div className={cn(dialogFrameHeaderTextClasses, hasDescription && dialogFrameHeaderTextWithDescriptionClasses)}>
+            <div className={dialogFrameHeaderTextClasses}>
               {hasTitle ? (
                 <h2 id={titleId} className={dialogFrameTitleClasses}>
                   {title}
                 </h2>
-              ) : null}
-              {hasDescription ? (
-                <p id={descriptionId} className={dialogFrameDescriptionClasses}>
-                  {description}
-                </p>
               ) : null}
             </div>
             {headerEnd != null ? <div className={dialogFrameHeaderSlotClasses}>{headerEnd}</div> : null}
@@ -378,14 +380,9 @@ function DialogContent({
           </div>
         ) : null}
 
-        <DialogFrameContext.Provider value={{ phoneFull, hasFooter, moreBelow, setMoreBelow }}>
-          {descriptionInBody || loose.length > 0 ? (
-            <DialogBodyRegion stack={false}>
-              {descriptionInBody ? (
-                <p id={descriptionId} className="text-muted">
-                  {description}
-                </p>
-              ) : null}
+        <DialogFrameContext.Provider value={{ phoneFull, hasFooter, moreBelow, setMoreBelow, lead, leadIn }}>
+          {(lead != null && leadIn === "loose") || loose.length > 0 ? (
+            <DialogBodyRegion stack={loose.length === 0} lead={leadIn === "loose"}>
               {loose}
             </DialogBodyRegion>
           ) : null}
@@ -410,7 +407,12 @@ function DialogClose() {
   );
 }
 
-function DialogBodyRegion({ stack, className, children }: DialogBodyProps & { stack: boolean }) {
+function DialogBodyRegion({
+  stack,
+  lead = false,
+  className,
+  children,
+}: DialogBodyProps & { stack: boolean; lead?: boolean }) {
   const frame = useDialogFrame("Dialog.Body");
   /** A tall body scrolls; it takes the focus then so a keyboard can scroll it. State, not a ref: the portal mounts on open. */
   const [element, setElement] = useState<HTMLDivElement | null>(null);
@@ -428,6 +430,7 @@ function DialogBodyRegion({ stack, className, children }: DialogBodyProps & { st
         className,
       )}
     >
+      {lead ? frame.lead : null}
       {children}
     </div>
   );
@@ -435,8 +438,9 @@ function DialogBodyRegion({ stack, className, children }: DialogBodyProps & { st
 
 /** The dialog's content — the only part that scrolls; fields 20px apart. */
 function DialogBody({ children, className }: DialogBodyProps) {
+  const frame = useDialogFrame("Dialog.Body");
   return (
-    <DialogBodyRegion stack className={className}>
+    <DialogBodyRegion stack lead={frame.leadIn === "body"} className={className}>
       {children}
     </DialogBodyRegion>
   );
