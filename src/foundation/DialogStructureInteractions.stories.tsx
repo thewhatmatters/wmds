@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../components/atoms/Button/Button";
 import { Input } from "../components/atoms/Input/Input";
+import { Notice } from "../components/molecules/Notice/Notice";
 import { AlertDialog } from "../components/organisms/Dialog/AlertDialog";
 import { Dialog, type DialogContentProps, type DialogSize } from "../components/organisms/Dialog/Dialog";
 
@@ -765,4 +766,59 @@ export const AlertDialogWithDescription: Story = {
     expect(dialog.querySelector("[data-alert-dialog-body]")).not.toBeNull();
     await expect(dialog).toHaveAccessibleDescription("Your kit stops updating until you connect again.");
   },
+};
+
+function NoticeFooterFixture() {
+  return (
+    <Dialog open onOpenChange={() => undefined}>
+      <Dialog.Content size="md" title="Rates">
+        <Dialog.Body>
+          {Array.from({ length: 12 }, (_, index) => (
+            <Input key={index} label={`Rate ${index + 1}`} defaultValue="450" />
+          ))}
+        </Dialog.Body>
+        <Dialog.Footer
+          notice={<Notice tone="error">Couldn&apos;t save your rates. Try again.</Notice>}
+          cancel
+          primary={{ label: "Save" }}
+        />
+      </Dialog.Content>
+    </Dialog>
+  );
+}
+
+async function checkFooterNotice() {
+  const { footer } = await settled("Rates");
+  const notice = footer!.querySelector<HTMLElement>("[data-dialog-footer-notice]")!;
+  expect(notice).not.toBeNull();
+  expect(notice).toHaveTextContent("Couldn't save your rates. Try again.");
+  const cancel = within(footer!).getByRole("button", { name: "Cancel" }).getBoundingClientRect();
+  const save = within(footer!).getByRole("button", { name: "Save" }).getBoundingClientRect();
+  const box = notice.getBoundingClientRect();
+  const style = getComputedStyle(footer!);
+  const inner = footer!.getBoundingClientRect();
+  // Full width of the footer's content box, above the buttons with a 12px gap.
+  expect(Math.round(box.width)).toBe(Math.round(inner.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)));
+  expect(Math.round(cancel.top - box.bottom)).toBe(12);
+  expect(Math.round(save.top)).toBe(Math.round(cancel.top));
+  // The footer keeps its hairline (the body scrolls under it here) above the notice.
+  await waitFor(() => expect(footer).toHaveAttribute("data-ruled"));
+  expect(style.borderTopWidth).toBe("1px");
+  expect(box.top).toBeGreaterThan(inner.top);
+  // The notice reads before the buttons.
+  expect(notice.compareDocumentPosition(within(footer!).getByRole("button", { name: "Cancel" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+}
+
+export const FooterNotice390: Story = {
+  name: "Dialog.Footer notice at 390: a full-width row 12px above the buttons, under the hairline",
+  ...at("phone390"),
+  render: () => <NoticeFooterFixture />,
+  play: checkFooterNotice,
+};
+
+export const FooterNotice1440: Story = {
+  name: "Dialog.Footer notice at 1440: a full-width row 12px above the buttons, under the hairline",
+  ...at("desktop1440"),
+  render: () => <NoticeFooterFixture />,
+  play: checkFooterNotice,
 };

@@ -336,6 +336,12 @@ export const dialogFrameBodyLastFullOnMobileClasses = "max-sm:pb-[calc(1rem+env(
 export const dialogFrameFooterClasses =
   "flex shrink-0 items-center gap-2 border-t px-6 pt-2 pb-6 max-sm:px-4";
 
+/** With a `notice`: the notice takes a full-width row of its own, 12px above the buttons. */
+export const dialogFrameFooterWithNoticeClasses = "flex-wrap gap-y-3";
+
+/** `notice` — a full-width row at the top of the footer, under the hairline and above the buttons. */
+export const dialogFrameFooterNoticeClasses = "w-full min-w-0 basis-full";
+
 /** The hairline above the footer: `border` while the body scrolls under it, else transparent. */
 export const dialogFrameFooterRuledClasses = "border-border";
 

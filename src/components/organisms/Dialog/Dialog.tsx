@@ -27,6 +27,8 @@ import {
   dialogFrameDescriptionClasses,
   dialogFrameFooterActionsClasses,
   dialogFrameFooterClasses,
+  dialogFrameFooterNoticeClasses,
+  dialogFrameFooterWithNoticeClasses,
   dialogFrameFooterCardOnMobileClasses,
   dialogFrameFooterFullOnMobileClasses,
   dialogFrameFooterRuledClasses,
@@ -164,6 +166,11 @@ export interface DialogFooterProps {
   cancel?: boolean | { label?: string; onClick?: () => void };
   /** Content at the footer's start — a position ("3 of 12"), previous and next. */
   start?: ReactNode;
+  /**
+   * A full-width row above the buttons, under the footer's hairline — a **Notice** that a save failed
+   * ("Couldn't save your rates. Try again."), so it sits by the action it is about.
+   */
+  notice?: ReactNode;
   /** One-off actions in place of `primary` / `cancel` — a single **Button** `size="sm"` such as Done. */
   children?: ReactNode;
 }
@@ -478,7 +485,7 @@ function DialogBody({ children, className }: DialogBodyProps) {
 }
 
 /** Pinned under the body: Cancel, then the primary action; a hairline above it while the body scrolls under it. */
-function DialogFooter({ primary, cancel, start, children }: DialogFooterProps) {
+function DialogFooter({ primary, cancel, start, notice, children }: DialogFooterProps) {
   const frame = useDialogFrame("Dialog.Footer");
   const { requestClose, onOpenChange, layer } = useDialogContext("Dialog.Footer");
   const reasonId = useId();
@@ -511,8 +518,14 @@ function DialogFooter({ primary, cancel, start, children }: DialogFooterProps) {
         dialogFrameFooterClasses,
         frame.moreBelow ? dialogFrameFooterRuledClasses : dialogFrameFooterUnruledClasses,
         frame.phoneFull ? dialogFrameFooterFullOnMobileClasses : dialogFrameFooterCardOnMobileClasses,
+        notice != null && dialogFrameFooterWithNoticeClasses,
       )}
     >
+      {notice != null ? (
+        <div data-dialog-footer-notice="" className={dialogFrameFooterNoticeClasses}>
+          {notice}
+        </div>
+      ) : null}
       {start != null ? <div className={dialogFrameFooterStartClasses}>{start}</div> : null}
       <div className={dialogFrameFooterActionsClasses}>
         {children}

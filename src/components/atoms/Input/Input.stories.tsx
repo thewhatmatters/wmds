@@ -381,3 +381,79 @@ export const AffixReference: Story = {
     </div>
   ),
 };
+
+function MutedFields() {
+  return (
+    <div className="flex flex-col gap-4">
+      <Input label="Reel rate" prefix="$" prefixLabel="dollars" defaultValue="450" muted />
+      <Input label="Story rate" prefix="$" prefixLabel="dollars" defaultValue="180" />
+      <Input label="Note" defaultValue="Usage rights extra" muted />
+    </div>
+  );
+}
+
+export const MutedReference: Story = {
+  name: "Reference — muted field, light and dark",
+  args: { label: "Muted" },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`muted`: a switched-off field that still takes typing — the muted fill and the muted value ink (4.5:1), focusable and editable, not `disabled`. Beside a field that is on.",
+      },
+    },
+  },
+  render: function MutedRender() {
+    return (
+      <div className="flex w-full flex-col gap-6 md:flex-row">
+        <section className="min-w-0 flex-1 bg-body p-4" data-testid="light">
+          <MutedFields />
+        </section>
+        <section data-theme="dark" className="min-w-0 flex-1 bg-body p-4 text-fg" data-testid="dark">
+          <MutedFields />
+        </section>
+      </div>
+    );
+  },
+};
+
+/** 100px at 320, 112px at 390, 136px from 530: the whole pill. */
+const rateFieldWidth = "clamp(6.25rem, 17.15vw + 2.82rem, 8.5rem)";
+
+export const OuterWidthReference: Story = {
+  name: "Reference — outer width and the status icon off",
+  args: { label: "Rate" },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`fieldWidth` is the whole pill as a CSS length — the prefix, suffix and padding sit inside it, so fields with different affixes line up (here 100px at 320, 112px at 390, 136px on desktop, through `clamp()`). It wins over `width`, which counts characters and adds the affix on top. `statusIcon={false}` drops the trailing icon when the app's own message under the field shows one; the edge keeps the status colour, and the field points at that message with `aria-describedby`.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex w-full flex-col gap-6">
+      <div className="flex flex-wrap gap-3">
+        <Input label="Reel" prefix="$" prefixLabel="dollars" fieldWidth={rateFieldWidth} defaultValue="450" inputMode="decimal" />
+        <Input label="Growth" prefix="+" prefixLabel="plus" suffix="%" suffixLabel="percent" fieldWidth={rateFieldWidth} defaultValue="12" inputMode="decimal" />
+        <Input label="Retainer" prefix="$" prefixLabel="dollars" suffix="/mo" suffixLabel="per month" fieldWidth={rateFieldWidth} defaultValue="90" inputMode="decimal" />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Input
+          label="Story rate"
+          prefix="$"
+          prefixLabel="dollars"
+          fieldWidth={rateFieldWidth}
+          defaultValue="0"
+          inputMode="decimal"
+          status="error"
+          statusIcon={false}
+          aria-describedby="story-rate-error"
+        />
+        <p id="story-rate-error" className="text-error">
+          Enter a rate above $0.
+        </p>
+      </div>
+    </div>
+  ),
+};

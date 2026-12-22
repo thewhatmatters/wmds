@@ -42,6 +42,7 @@ import {
   inputInlineClasses,
   inputMonoFaceClasses,
   inputShellClasses,
+  inputMutedClasses,
   inputSizeClasses,
   inputSoloFocusRingBaseClasses,
   inputSoloFocusRingColorClasses,
@@ -55,7 +56,13 @@ import {
   type InputStatus,
 } from "./inputShellStyles";
 import { isAutofillField } from "./autofillFields";
-import { fieldWidthBandStyle, fieldWidthStyle, type FieldWidth } from "./fieldWidth";
+import {
+  fieldOuterWidthBandStyle,
+  fieldOuterWidthStyle,
+  fieldWidthBandStyle,
+  fieldWidthStyle,
+  type FieldWidth,
+} from "./fieldWidth";
 
 export { fieldWidths, type FieldWidth } from "./fieldWidth";
 
@@ -90,6 +97,12 @@ export interface InputProps
   /** Monospace value — `type-code` instead of the sans face. For a read-only key or id. */
   mono?: boolean;
   /**
+   * A field that is switched off but still takes typing (a rate whose toggle is off): the muted fill and the
+   * muted value ink. It stays focusable and editable and is not `disabled` — use `disabled` for a field
+   * people can't change.
+   */
+  muted?: boolean;
+  /**
    * Trailing inset inside the shell — pass {@link Badge} ("Optional" or "Required", whichever is the
    * exception in the form). Atoms cannot import Badge; compose at call site. Combinable with
    * `status` / `loading`: the status icon comes first, then the badge. Screen readers hear it as part
@@ -108,6 +121,16 @@ export interface InputProps
    * `full`. Free-form answers stay full width (Form layout L7). The label and hint keep their own width.
    */
   width?: FieldWidth;
+  /**
+   * The whole pill's width as a CSS length ("6.25rem"), the prefix, suffix, icon and padding inside it —
+   * so fields with different affixes line up in a row. Wins over `width`; never wider than the container.
+   */
+  fieldWidth?: string;
+  /**
+   * `false` hides the status icon at the field's trailing end while the edge keeps the status colour —
+   * when the app's own message under the field already shows one. Default `true`; `loading` still spins.
+   */
+  statusIcon?: boolean;
   /**
    * Short text drawn inside the pill before the value — a currency sign or a sign ("$", "+"). Muted,
    * never part of `value`. Not with `icon` (the leading slot is one or the other) or `inline`.
@@ -261,7 +284,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     endBadge,
     endAction,
     width = "full",
+    fieldWidth,
+    statusIcon = true,
     mono = false,
+    muted = false,
     inline = false,
     prefix,
     suffix,
@@ -284,7 +310,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     },
     [ref],
   );
-  warnStatusWithoutMessage("Input", status, message);
+  // The app's own message, linked by aria-describedby, stands in for `message` when the icon is off.
+  if (statusIcon || ariaDescribedBy == null) warnStatusWithoutMessage("Input", status, message);
   const generatedId = useId();
   const controlId = idProp ?? generatedId;
   assertInputA11y({ label, "aria-label": rest["aria-label"], "aria-labelledby": rest["aria-labelledby"] });
@@ -296,7 +323,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   assertEndBadge(hasEndBadge, rest.autoComplete);
   assertInputAffix(prefix, suffix, icon, inline);
   const hasAffix = !inline && (prefix != null || suffix != null);
-  const showTrailingStatusIcon = !hasMessage && (loading || status != null);
+  const showTrailingStatusIcon = !hasMessage && (loading || (status != null && statusIcon));
   const showLeadingIcon = icon != null && !(hasAffix && prefix != null);
   const trailingPadding = resolveTrailingPadding(size, hasEndBadge, showTrailingStatusIcon, hasEndAction);
   // Labels and placeholders F8: the hint sits between the label and the field and stays when a message shows.
@@ -466,7 +493,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         messagePosition={messagePosition}
         // Under a short field the band runs past it, so its far corner rounds too.
         className={
-          width === "full" ? undefined : messagePosition === "bottom" ? "rounded-tr-[1.375rem]" : "rounded-br-[1.375rem]"
+          width === "full" && fieldWidth == null ? undefined : messagePosition === "bottom" ? "rounded-tr-[1.375rem]" : "rounded-br-[1.375rem]"
         }
       />
     ) : null;
@@ -488,16 +515,24 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         inputAffixFocusRingColorClasses[solidStatus ?? "default"],
         className,
       );
-  const widthStyle = inline ? undefined : fieldWidthStyle(width, widthChrome);
+  const widthStyle = inline
+    ? undefined
+    : fieldWidth != null
+      ? fieldOuterWidthStyle(fieldWidth)
+      : fieldWidthStyle(width, widthChrome);
+  const bandStyle =
+    fieldWidth != null ? fieldOuterWidthBandStyle(fieldWidth) : fieldWidthBandStyle(width, widthChrome);
   const control = (
     <div
       // With a message the shell takes the band's width and the field inside keeps its own.
-      style={withMessage && !inline ? fieldWidthBandStyle(width, widthChrome) : widthStyle}
-      className={
+      style={withMessage && !inline ? bandStyle : widthStyle}
+      className={cn(
         withMessage
           ? inputCompoundShellClassesFor(size, status)
-          : cn(inline ? "relative flex min-w-0 flex-1 items-center" : inputControlStackClasses)
-      }
+          : cn(inline ? "relative flex min-w-0 flex-1 items-center" : inputControlStackClasses),
+        muted && inputMutedClasses,
+      )}
+      data-muted={muted ? "" : undefined}
     >
       {withMessage && messagePosition === "top" ? statusBanner : null}
       <div
