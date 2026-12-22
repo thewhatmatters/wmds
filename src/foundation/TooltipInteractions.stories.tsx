@@ -110,3 +110,58 @@ export const ControlledProviderDelay: Story = {
     });
   },
 };
+
+function DisabledReasonFixture() {
+  const [presses, setPresses] = useState(0);
+  return (
+    <div className="flex flex-col items-center gap-6">
+      <Tooltip.Provider delay={0}>
+        <Tooltip openOnTap>
+          <Tooltip.Trigger render={<Button disabled onClick={() => setPresses((count) => count + 1)}>Publish</Button>} />
+          <Tooltip.Content>Add a cover photo to publish.</Tooltip.Content>
+        </Tooltip>
+      </Tooltip.Provider>
+      <p data-testid="presses">{presses}</p>
+      <p>Elsewhere</p>
+    </div>
+  );
+}
+
+export const AriaDisabledButtonReason: Story = {
+  name: "Tooltip — an aria-disabled Button shows its reason on hover, tap and focus; presses do nothing",
+  render: () => <DisabledReasonFixture />,
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "Publish" });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    // The pointer reaches the button: hover is not swallowed.
+    expect(getComputedStyle(button).pointerEvents).not.toBe("none");
+    await userEvent.hover(button);
+    const tip = await waitFor(() => {
+      const element = document.querySelector('[role="tooltip"]');
+      expect(element).toHaveTextContent("Add a cover photo to publish.");
+      return element as HTMLElement;
+    });
+    await waitFor(() => expect(tip).toBeVisible());
+    // A press does nothing.
+    await userEvent.click(button);
+    expect(canvas.getByTestId("presses")).toHaveTextContent("0");
+    await userEvent.unhover(button);
+    await userEvent.click(canvas.getByText("Elsewhere"));
+    await waitFor(() => expect(document.querySelector('[role="tooltip"]')).toBeNull());
+
+    // Touch: a tap opens it and keeps it; a tap elsewhere closes it.
+    await userEvent.pointer({ keys: "[TouchA]", target: button });
+    await waitFor(() => expect(document.querySelector('[role="tooltip"]')).toHaveTextContent("Add a cover photo to publish."));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(document.querySelector('[role="tooltip"]')).not.toBeNull();
+    expect(canvas.getByTestId("presses")).toHaveTextContent("0");
+    await userEvent.pointer({ keys: "[TouchA]", target: canvas.getByText("Elsewhere") });
+    await waitFor(() => expect(document.querySelector('[role="tooltip"]')).toBeNull());
+
+    // Keyboard: focus opens it; Enter does nothing.
+    button.focus();
+    await waitFor(() => expect(document.querySelector('[role="tooltip"]')).toHaveTextContent("Add a cover photo to publish."));
+    await userEvent.keyboard("{Enter}");
+    expect(canvas.getByTestId("presses")).toHaveTextContent("0");
+  },
+};

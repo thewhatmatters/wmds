@@ -276,3 +276,34 @@ export const SwitchTouchTapArea: Story = {
     expect(Math.round(row.getBoundingClientRect().height)).toBe(28);
   },
 };
+
+function OffSwitchPage({ theme }: { theme: "light" | "dark" }) {
+  return (
+    <div data-theme={theme === "dark" ? "dark" : undefined} data-testid="page" className="bg-body p-6">
+      <Switch label="Weekly digest" />
+    </div>
+  );
+}
+
+function offTrackContrast(root: HTMLElement) {
+  const input = within(root).getByRole("switch", { name: "Weekly digest" });
+  const track = input.nextElementSibling as HTMLElement;
+  const page = within(root).getByTestId("page");
+  return contrast(getComputedStyle(track).borderTopColor, getComputedStyle(page).backgroundColor);
+}
+
+export const SwitchOffTrackLight: Story = {
+  name: "Switch off: the track's edge is 3:1 on the page (light)",
+  render: () => <OffSwitchPage theme="light" />,
+  play: async ({ canvasElement }) => {
+    expect(offTrackContrast(canvasElement)).toBeGreaterThanOrEqual(3);
+  },
+};
+
+export const SwitchOffTrackDark: Story = {
+  name: "Switch off: the track's edge is 3:1 on the page (dark)",
+  render: () => <OffSwitchPage theme="dark" />,
+  play: async ({ canvasElement }) => {
+    expect(offTrackContrast(canvasElement)).toBeGreaterThanOrEqual(3);
+  },
+};

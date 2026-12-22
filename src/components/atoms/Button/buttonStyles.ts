@@ -53,33 +53,33 @@ export const buttonBaseClasses =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-body " +
   // Disabled (Buttons rule U6): 70% keeps every role's label at 3:1 or more on its own fill.
   "disabled:cursor-not-allowed disabled:pointer-events-none disabled:opacity-70 " +
-  "aria-disabled:cursor-not-allowed aria-disabled:pointer-events-none aria-disabled:opacity-70 " +
+  "aria-disabled:cursor-not-allowed aria-disabled:opacity-70 " +
   "no-underline";
 
 export const buttonRoleClasses: Record<ButtonRole, string> = {
   primary:
-    "bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-active",
+    "bg-primary text-primary-foreground not-aria-disabled:hover:bg-primary-hover not-aria-disabled:active:bg-primary-active",
   secondary:
-    "bg-secondary text-secondary-foreground shadow-raised hover:bg-secondary-hover active:bg-secondary-active",
+    "bg-secondary text-secondary-foreground shadow-raised not-aria-disabled:hover:bg-secondary-hover not-aria-disabled:active:bg-secondary-active",
   ghost:
-    "bg-transparent text-ghost-foreground hover:bg-ghost-hover active:bg-ghost-active",
+    "bg-transparent text-ghost-foreground not-aria-disabled:hover:bg-ghost-hover not-aria-disabled:active:bg-ghost-active",
   destructive:
-    "bg-error text-on-error hover:bg-error-hover active:bg-error-active",
+    "bg-error text-on-error not-aria-disabled:hover:bg-error-hover not-aria-disabled:active:bg-error-active",
   /** Light pill on the navy field. Brand ink on white: #011272 (light), #5566e0 (dark, 4.81:1). */
-  inverse: "bg-on-brand text-brand shadow-raised hover:bg-on-brand-hover active:bg-on-brand-hover",
+  inverse: "bg-on-brand text-brand shadow-raised not-aria-disabled:hover:bg-on-brand-hover not-aria-disabled:active:bg-on-brand-hover",
   /** Hairline outline, transparent fill. Gallery intro action. */
-  outline: "border border-fg bg-transparent text-fg hover:bg-ghost-hover active:bg-ghost-active",
+  outline: "border border-fg bg-transparent text-fg not-aria-disabled:hover:bg-ghost-hover not-aria-disabled:active:bg-ghost-active",
   /**
    * Hairline on a brand-navy field. Border and label are `--color-on-brand` (white).
    * Hover uses the inverse fill (`--color-on-brand-hover`) and brand ink so the label stays readable.
    */
   "inverse-outline":
-    "border border-on-brand bg-transparent text-on-brand hover:bg-on-brand-hover hover:text-brand active:bg-on-brand-hover active:text-brand",
+    "border border-on-brand bg-transparent text-on-brand not-aria-disabled:hover:bg-on-brand-hover not-aria-disabled:hover:text-brand not-aria-disabled:active:bg-on-brand-hover not-aria-disabled:active:text-brand",
 };
 
 /** `role="outline"` with `emphasis="quiet"` — the same outline on the quiet `border-border` hairline. */
 export const buttonOutlineQuietClasses =
-  "border border-border bg-transparent text-fg hover:bg-ghost-hover active:bg-ghost-active";
+  "border border-border bg-transparent text-fg not-aria-disabled:hover:bg-ghost-hover not-aria-disabled:active:bg-ghost-active";
 
 /** Content alignment inside a pill (and IconButton / status pills, which stay centered). */
 export const buttonAlignClasses: Record<ButtonAlign, string> = {
@@ -139,7 +139,7 @@ export const buttonRowBaseClasses =
   motionTransition("fast") +
   " focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring " +
   "disabled:cursor-not-allowed disabled:pointer-events-none disabled:opacity-70 " +
-  "aria-disabled:cursor-not-allowed aria-disabled:pointer-events-none aria-disabled:opacity-70";
+  "aria-disabled:cursor-not-allowed aria-disabled:opacity-70";
 
 export const buttonRowLayoutClasses =
   "h-auto min-h-0 rounded-md px-1.5 py-1 text-left font-normal " +
@@ -160,7 +160,7 @@ export const buttonNavLayoutClasses =
 export function buttonNavStateClasses(selected: boolean): string {
   return selected
     ? "bg-secondary text-secondary-foreground"
-    : "bg-transparent text-muted hover:bg-ghost-hover hover:text-fg";
+    : "bg-transparent text-muted not-aria-disabled:hover:bg-ghost-hover not-aria-disabled:hover:text-fg";
 }
 
 /** The reason beside a disabled button (Buttons rule U6): supporting type, muted ink (9.8:1). */

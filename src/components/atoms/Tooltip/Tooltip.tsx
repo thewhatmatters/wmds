@@ -8,7 +8,11 @@ import type {
 import {
   createContext,
   useContext,
+  useEffect,
   useId,
+  useRef,
+  useState,
+  type PointerEvent,
   type ReactElement,
   type ReactNode,
 } from "react";
@@ -49,6 +53,12 @@ export interface TooltipProps {
   open?: boolean;
   onOpenChange?: (open: boolean, details: TooltipOpenChangeDetails) => void;
   disabled?: boolean;
+  /**
+   * A tap (touch or pen) on the trigger opens it too, and a tap anywhere else closes it — for the reason
+   * a disabled control can't be used, which touch screens would otherwise never show. Hover and focus
+   * open it as usual. Uncontrolled only (leave `open` out).
+   */
+  openOnTap?: boolean;
 }
 
 export interface TooltipTriggerProps
@@ -81,6 +91,12 @@ export interface TooltipContentProps {
 
 const TooltipDescriptionContext = createContext<string | null>(null);
 
+interface TooltipTapState {
+  openFromTap: (trigger: Element) => void;
+}
+
+const TooltipTapContext = createContext<TooltipTapState | null>(null);
+
 /** Shares hover timing across a group of tooltips. */
 export function TooltipProvider({
   children,
@@ -102,19 +118,56 @@ export function TooltipRoot({
   open,
   onOpenChange,
   disabled,
+  openOnTap = false,
 }: TooltipProps) {
   const descriptionId = useId();
+  const tapControlled = openOnTap && open === undefined;
+  const [innerOpen, setInnerOpen] = useState(defaultOpen ?? false);
+  const tappedTrigger = useRef<Element | null>(null);
+  const [tapOpen, setTapOpen] = useState(false);
+
+  // Opened by a tap: the next tap outside the trigger closes it.
+  useEffect(() => {
+    if (!tapOpen) return;
+    function onPointerDown(event: globalThis.PointerEvent) {
+      if (tappedTrigger.current?.contains(event.target as Node)) return;
+      setTapOpen(false);
+      setInnerOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () => document.removeEventListener("pointerdown", onPointerDown, true);
+  }, [tapOpen]);
+
+  const tap: TooltipTapState | null = tapControlled
+    ? {
+        openFromTap: (trigger) => {
+          tappedTrigger.current = trigger;
+          setTapOpen(true);
+          setInnerOpen(true);
+        },
+      }
+    : null;
 
   return (
     <TooltipDescriptionContext.Provider value={descriptionId}>
-      <BaseTooltip.Root
-        defaultOpen={defaultOpen}
-        open={open}
-        onOpenChange={onOpenChange}
-        disabled={disabled}
-      >
-        {children}
-      </BaseTooltip.Root>
+      <TooltipTapContext.Provider value={tap}>
+        <BaseTooltip.Root
+          defaultOpen={tapControlled ? undefined : defaultOpen}
+          open={tapControlled ? innerOpen : open}
+          onOpenChange={(next, details) => {
+            if (tapControlled) {
+              // A tap-opened tooltip stays until the next tap elsewhere.
+              if (!next && tapOpen && details.reason !== "escape-key") return;
+              setTapOpen(false);
+              setInnerOpen(next);
+            }
+            onOpenChange?.(next, details);
+          }}
+          disabled={disabled}
+        >
+          {children}
+        </BaseTooltip.Root>
+      </TooltipTapContext.Provider>
     </TooltipDescriptionContext.Provider>
   );
 }
@@ -127,11 +180,21 @@ export function TooltipTrigger({
   ...props
 }: TooltipTriggerProps) {
   const descriptionId = useContext(TooltipDescriptionContext);
+  const tap = useContext(TooltipTapContext);
   const descriptionIds = [ariaDescribedBy, descriptionId].filter(Boolean).join(" ");
 
   return (
     <BaseTooltip.Trigger
       {...props}
+      {...(tap != null
+        ? {
+            closeOnClick: false,
+            onPointerUp: (event: PointerEvent<Element>) => {
+              props.onPointerUp?.(event as never);
+              if (event.pointerType !== "mouse") tap.openFromTap(event.currentTarget);
+            },
+          }
+        : null)}
       render={render}
       className={className}
       aria-describedby={descriptionIds || undefined}
