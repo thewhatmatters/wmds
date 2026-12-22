@@ -493,14 +493,7 @@ export const MarketingHeroPattern: Story = {
     await waitFor(() => {
       expect(openProjectModal).toHaveBeenCalled();
     });
-    // The accessibility check after the play reads colours: let the nav's and the hero's finite transitions
-    // end first (normal motion runs in the test browser), so it never reads a fill mid-fade.
-    await Promise.all(
-      document
-        .getAnimations()
-        .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
-        .map((animation) => animation.finished.catch(() => undefined)),
-    );
+    await settleFiniteAnimations();
   },
 };
 
@@ -534,6 +527,20 @@ function expectGalleryMeetsFooter(root: ParentNode) {
   const main = root.querySelector("main");
   if (!(main instanceof HTMLElement)) throw new Error("guide host missing");
   expect(main.getBoundingClientRect().height).toBeLessThanOrEqual(1);
+}
+
+/**
+ * The accessibility check after a play reads colours: let finite transitions (the nav collapsing after a scroll, the
+ * hero) end first (normal motion runs in the test browser), so it never reads a fill mid-fade.
+ */
+async function settleFiniteAnimations() {
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  await Promise.all(
+    document
+      .getAnimations()
+      .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+      .map((animation) => animation.finished.catch(() => undefined)),
+  );
 }
 
 function scrollToY(top: number) {
@@ -589,6 +596,7 @@ export const ExpandFooterHandoff: Story = {
     const scale = canvasElement.querySelector<HTMLElement>("[data-footer-reveal='scale']");
     if (!scale) throw new Error("footer scale layer missing");
     expect(scale.getBoundingClientRect().top).toBeLessThanOrEqual(sectionBottom + 1);
+    await settleFiniteAnimations();
   },
 };
 
