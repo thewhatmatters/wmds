@@ -221,7 +221,7 @@ function SoftAndOutline() {
 }
 
 export const SoftTrigger: Story = {
-  name: "appearance soft: a filled pill, no border or chevron, still a 44px listbox trigger with a 3:1 focus ring",
+  name: "appearance soft: a filled pill, no border or chevron, still a 44px listbox trigger; a 3:1 focus ring on keyboard focus only",
   render: () => <SoftAndOutline />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -243,8 +243,10 @@ export const SoftTrigger: Story = {
       // It still announces a list.
       await expect(soft).toHaveAttribute("aria-haspopup", "listbox");
       await expect(soft).toHaveAttribute("aria-expanded", "false");
-      // Keyboard focus draws the inset ring: 3:1 on the fill and on the bar around it.
-      soft.focus();
+      // Keyboard focus (Tab from the outline select) draws the inset ring: 3:1 on the fill and on the bar around it.
+      outline.focus();
+      await userEvent.tab();
+      await expect(soft).toHaveFocus();
       const bar = rgbOf(getComputedStyle(canvas.getByTestId(`${scheme}-bar`)).backgroundColor);
       const fill = rgbOf(getComputedStyle(softShell).backgroundColor, `rgb(${bar.join(",")})`);
       // The ring fades in on the fast tier: wait for it to settle.
@@ -257,8 +259,16 @@ export const SoftTrigger: Story = {
         { timeout: 2000 },
       );
       // Open: aria-expanded follows, and the menu's edge holds 3:1 on the white card and on its own fill.
+      // A tap or click opens the menu without the ring: it is for keyboard focus only.
+      soft.blur();
       await userEvent.click(soft);
       await waitFor(() => expect(soft).toHaveAttribute("aria-expanded", "true"));
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      // The ring follows :focus-visible, not focus or the open menu: a real tap or click leaves it off (a test's
+      // synthetic click can't clear the browser's keyboard modality, so assert the pairing).
+      const ringOn = shadowColor(getComputedStyle(softShell).boxShadow) !== "transparent";
+      await expect(ringOn).toBe(soft.matches(":focus-visible"));
+      await expect(softShell.className).not.toMatch(/focus-within:|data-\[open=true\]:/);
       const menu = await within(document.body).findByRole("listbox");
       const card = rgbOf(getComputedStyle(canvas.getByTestId(`${scheme}-card`)).backgroundColor);
       const panel = rgbOf(getComputedStyle(menu).backgroundColor, `rgb(${card.join(",")})`);
@@ -268,6 +278,7 @@ export const SoftTrigger: Story = {
       await expect(contrastOf(edge, panel)).toBeGreaterThanOrEqual(3);
       await userEvent.keyboard("{Escape}");
       await waitFor(() => expect(soft).toHaveAttribute("aria-expanded", "false"));
+      soft.blur();
     }
   },
 };
