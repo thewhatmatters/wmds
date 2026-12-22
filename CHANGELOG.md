@@ -13,6 +13,10 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 
 With a phone keyboard up, a centred **Dialog** card moves with the visible area. When that area moved while the keyboard stayed up (the page scrolling under the keyboard), the card moved but an open **Combobox** or **Select** list stayed where it was and covered the field, until the next keystroke. The list now measures again once the card is at its new place, so it stays under the field, for a jump or for many small steps. While the card slides as the keyboard opens or closes, the list is placed again each frame before that frame is drawn, and once more when the slide ends. With reduced motion the card moves at once and the list moves with it.
 
+**Dialog: with Reduce Motion on, an open list stays under its field above a phone keyboard.**
+
+With the system's Reduce Motion setting on, the page's CSS gives every element a 0.01ms transition of every property. The **Dialog** overlay (whose padding places the card above a phone keyboard), the card's height cap and the **Dropdown** panel had no transition of their own, so each of them eased to its new place instead of jumping. An open **Combobox** or **Select** list then measured the card at its old place and covered the field. Each of the three now has no transition at all, so the card and the list are at their new places in the first frame after the move. If Reduce Motion is switched on while the page is open, the card no longer runs its slide either. Nothing changes with normal motion: these elements never eased before.
+
 **Also in this release: everything listed under 0.9.7.** 0.9.7 was tagged but never published to npm, so 0.9.8 is the first published version with its changes:
 
 - **Badge**: a 24px icon chip (`iconOnly` `size="md"`) with `emphasis`, `label` and a hover `tooltip`; `textSize="sm"` (12px sans at any size); ref and DOM props forwarded. **Tooltip** `repeatsTriggerName`.
@@ -26,7 +30,7 @@ With a phone keyboard up, a centred **Dialog** card moves with the visible area.
 
 ### Consumer actions
 
-None for the fix above. Coming from 0.9.6, also take the 0.9.7 actions, repeated here:
+None for the fixes above. Coming from 0.9.6, also take the 0.9.7 actions, repeated here:
 
 - To show a post's type over its photo, copy **Components/Badge → Pattern — icon only over a photo with tooltip**.
 - If you pasted **Components/Badge → Pattern — icon only over a photo with tooltip**, re-copy it: the rank is `textSize="sm"` (12px sans), not `mono`.
