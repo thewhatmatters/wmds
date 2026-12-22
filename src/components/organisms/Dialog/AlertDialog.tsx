@@ -6,6 +6,7 @@ import { DialogPortal } from "./DialogPortal";
 import { DialogProvider, useDialogLabelIds } from "./DialogContext";
 import {
   alertDialogFooterPhoneClasses,
+  alertDialogFooterWrapClasses,
   alertDialogCloseClasses,
   alertDialogTitleClasses,
   dialogPanelSheetOnMobileClasses,
@@ -47,6 +48,12 @@ export interface AlertDialogProps {
    * Cancel keeps initial focus; pair a field with `confirmDisabled`.
    */
   children?: ReactNode;
+  /**
+   * A **Notice** at the top of the body, above the description — the confirm failed ("Couldn't delete the
+   * version. Try again."). Give it `tone="error"` and `live` so it is read as it appears; the dialog stays
+   * open and Cancel keeps its place.
+   */
+  notice?: ReactNode;
   cancelLabel?: string;
   confirmLabel: string;
   /** Confirm button role — default `primary`; use `destructive` for irreversible actions. */
@@ -91,6 +98,7 @@ export function AlertDialog({
   title,
   description,
   children,
+  notice,
   cancelLabel = "Cancel",
   confirmLabel,
   confirmRole = "primary",
@@ -172,8 +180,13 @@ export function AlertDialog({
           />
 
           {/* No description and no children: no body, so the buttons sit under the title (the discard guard). */}
-          {description != null || children != null ? (
+          {description != null || children != null || notice != null ? (
           <div className={overlayPanelDialogBodyScrollClasses} data-alert-dialog-body="">
+            {notice != null ? (
+              <div data-alert-dialog-notice="" className={description != null || children != null ? "mb-3" : undefined}>
+                {notice}
+              </div>
+            ) : null}
             {description != null ? (
               <p id={descriptionId} className={dialogBodyMutedClasses}>
                 {description}
@@ -185,7 +198,7 @@ export function AlertDialog({
           </div>
           ) : null}
 
-          <footer className={cn(overlayPanelDialogFooterClasses, alertDialogFooterPhoneClasses)}>
+          <footer className={cn(overlayPanelDialogFooterClasses, alertDialogFooterWrapClasses, alertDialogFooterPhoneClasses)}>
             <Button
               size={buttonSize}
               role="secondary"

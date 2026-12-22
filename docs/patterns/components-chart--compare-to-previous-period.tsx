@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.8 · Pattern — compare to previous period
+// @thewhatmatters/wmds@0.9.9 · Pattern — compare to previous period
 // Storybook: Components/Chart → Pattern — compare to previous period (?path=/story/components-chart--compare-to-previous-period)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

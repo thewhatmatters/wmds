@@ -9,9 +9,12 @@ import { segmentedDisabledClasses, segmentedFocusRingClasses } from "../../../li
 import { useChipFilterGroup } from "./ChipFilterGroup";
 import {
   chipBaseClasses,
+  chipFilledClasses,
   chipIconGapClasses,
   chipReadOnlyClasses,
   chipRemovableGapClasses,
+  chipRemovableLabelClasses,
+  chipRemoveTapAreaClasses,
   chipSelectedClasses,
   chipSizeClasses,
   chipUnselectedClasses,
@@ -35,6 +38,16 @@ export interface ChipProps {
   onSelectedChange?: (selected: boolean) => void;
   /** Removable token — trailing × dismiss. Not combinable with filter group. */
   onRemove?: () => void;
+  /**
+   * The remove button's name when `children` is not one string ("Remove Beekeeping, waiting"). Default
+   * "Remove {children}".
+   */
+  removeLabel?: string;
+  /**
+   * Removable chips only. `surface` (default) — the raised surface with a hairline; `filled` — the grey
+   * fill with no hairline, for picked tags under a field.
+   */
+  appearance?: "surface" | "filled";
   /** Leading Lucide icon. */
   icon?: ReactElement;
   /** Trailing count — filter rails only; not with `onRemove`. */
@@ -127,6 +140,8 @@ export function Chip({
   selected: selectedProp,
   onSelectedChange,
   onRemove,
+  removeLabel,
+  appearance = "surface",
   icon,
   count,
   readOnly = false,
@@ -140,7 +155,14 @@ export function Chip({
     inGroup,
   );
 
+  if (onRemove != null && removeLabel == null && typeof children !== "string" && typeof children !== "number") {
+    console.warn("[WMDS Chip] A removable chip whose children are not one string needs `removeLabel`.");
+  }
+  if (appearance !== "surface" && onRemove == null) {
+    console.warn("[WMDS Chip] `appearance` is for removable chips (`onRemove`).");
+  }
   const label = resolveChipLabel(children);
+  const removeName = removeLabel ?? `Remove ${label}`;
   const isRemovable = onRemove != null;
   const isSelected = useChipSelected(value, selectedProp, inGroup, group);
   const showIcon = icon != null;
@@ -172,21 +194,23 @@ export function Chip({
           chipBaseClasses,
           shellSizeClass,
           showIcon && chipIconGapClasses[size],
-          chipSelectedClasses,
+          appearance === "filled" ? chipFilledClasses : chipSelectedClasses,
           className,
         )}
         data-pattern="removable"
+        data-appearance={appearance}
         data-size={size}
       >
         {showIcon && icon ? <ChipLeadingIcon size={size} icon={icon} /> : null}
-        <span className="min-w-0">{children}</span>
+        <span className={chipRemovableLabelClasses}>{children}</span>
         <IconButton
           inset
           size={size}
           role="ghost"
           icon={<X strokeWidth={2} />}
-          aria-label={`Remove ${label}`}
-          title={`Remove ${label}`}
+          aria-label={removeName}
+          title={removeName}
+          className={chipRemoveTapAreaClasses[size]}
           disabled={disabled}
           onClick={(event) => {
             event.stopPropagation();
