@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.6 · Pattern — muted (a quiet cell)
+// @thewhatmatters/wmds@0.9.7 · Pattern — muted (a quiet cell)
 // Storybook: Components/Card/Card → Pattern — muted (a quiet cell) (?path=/story/components-card-card--muted)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

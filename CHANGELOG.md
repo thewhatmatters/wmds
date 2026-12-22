@@ -7,6 +7,65 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.9.7
+
+**Badge: a 24px icon chip with a name and a hover tooltip, for a post's type over its photo.**
+
+- **Badge** `iconOnly` `size="md"` is a 24px circle with a 14px glyph. `sm` (the default) stays the 22px circle with a 12px glyph, so **TaskRows**, **Notice**, **Toast** and **SelectableCard** look the same.
+- **Badge** `iconOnly` now takes `emphasis`: `surface` is the rank pill's fill (surface, ink glyph, no edge). The default `solid` is unchanged.
+- **Badge** `label` names an icon-only badge: `role="img"` with `aria-label`, the glyph stays hidden. Without `label` it stays decorative (`aria-hidden`), as before.
+- **Badge** `tooltip` (with `iconOnly` and `label`) shows the label in a **Tooltip** for a mouse: below the chip, end-aligned, no arrow, after the **Tooltip.Provider** delay. It adds no tab stop, never opens on touch, and screen readers hear the name once. `tooltip={{ side, align, arrow }}` moves it.
+- **Badge** forwards its ref and DOM props (`data-*`, `aria-*`, pointer handlers, `title`) on every pattern, so it can be a **Tooltip.Trigger** `render` target.
+- **Tooltip** `repeatsTriggerName`: for a tip that repeats the trigger's own name, the trigger gets no `aria-describedby` and the popup is hidden from screen readers.
+- New **Components/Badge → Pattern — icon only over a photo with tooltip** (`PostTypeTiles`) and **Reference — icon only over photos at 390, light and dark**.
+
+Patch, not minor: every new prop is opt-in and no existing Badge or Tooltip renders differently (checked against every Badge, TaskRows, Notice, Toast, SelectableCard and Tooltip story, light and dark).
+
+**Button plain end arrow, Badge 12px text, Avatar 32px, filled initials, an empty state and emoji-safe initials, Stat info button tap area.**
+
+- **Button** `endIconAppearance="plain"` draws `endIcon` as the glyph alone after the label, in the label's colour at the leading `icon` size. The default `square` (the accent square) is unchanged. `data-end-icon` now carries the appearance (`square` or `plain`) instead of an empty value. New **Pattern — plain end arrow**.
+- **Badge** `textSize="sm"` sets 12px sans at any size (the 24px `md` pill with the 12px text `mono` uses), for every emphasis. The default follows `size` as before. **Pattern — icon only over a photo with tooltip** now uses it for the rank in place of `mono`.
+- **Avatar** `size="smd"` is 32px, between `sm` (24px) and `md` (36px). `appearance="filled"` draws initials and the fallback glyph on the fill token with no ring, 12px semibold muted up to `md` (8.5:1 on the light page, 6.1:1 on the dark page, 5.3:1 on a dark card). The default `ring` is unchanged. `fallback="empty"` shows the circle alone, same size and ground, when there are no initials (a brand with no name yet, or a name of emoji only): no person glyph, decorative with a blank `name`, else named by it. The default `icon` (the person glyph) is unchanged. `decorative` hides the mark from screen readers (a photo gets `alt=""`; initials, the glyph and the empty circle get `aria-hidden`; a `presence` label stays) for a row that already writes the name beside it, so the name is read once — no `aria-hidden` wrapper needed. New **Pattern — filled initials**.
+- **Avatar** initials are taken by grapheme from letters and digits only: "🍕 Pizza Co" gives PC, "👩‍🍳 Kitchen" KI, "Éclair Bakery" ÉB. Before, an emoji could give half a character, so the server and the browser drew different initials and React threw a hydration error (418). A name of emoji only ("🍕🍔") now gives no initials and shows the fallback.
+- **Stat**: a standalone Stat's `action` button gets the 44px touch layer a `divided` cell's has (36px drawn, 44px tap on a coarse pointer), clear of the label and the value. Nothing moves.
+
+Patch: every change is opt-in or invisible, and the defaults render the same.
+
+**Card band: every title at the same height, end controls on the inset's edge, info after the last word; header info opens on a tap.**
+
+- **Card** `variant="band"`: the title row is always 28px, with or without info or `end`, and the band's content starts 12px from its top, so a one-line title sits 16px down whatever the band holds — beside an info button, an aside, an `end` control, all of them or none — in a **Card.Group** and alone. A lone one-line band looks as before (52px, title centred). A band whose content is taller than one line moves 2px down inside it; a band without info or `end` whose aside or range stacks under the title gains 4px.
+- **Card** `variant="band"` `end`: a control taller than 28px (a 44px **MoreMenu** text trigger, a 36px button) is centred on the title row and no longer makes the band taller (a band with one was 64px; it is 52px).
+- **Card** `variant="band"` `end`: a control with no fill at rest at the end of the slot — a ghost **Button** `xs` / `sm` / `md`, a **MoreMenu** text trigger or kebab, a ghost **IconButton** — moves out by its own padding, so its label, chevron or glyph ends on the inset content's edge (the figures under it) at every width and in RTL. It was 13px short from `md` and 9px short below it. Its hover fill and focus ring stay inside the card. Filled and outlined controls (**SegmentedControl**, a secondary button) and a ghost `lg` button keep their place.
+- **Card** `variant="band"` with `info`: the info button follows the title's last word 6px after it, also when the title wraps (it was after the widest line's box, 27–39px away on a phone) and never takes a line of its own, even after a word too long for a line. It stays outside the heading, so the heading's name is the title alone, and keeps its focus ring, touch area and tooltip.
+- **Card.Header** `info` (a string, any header): the info button opens its tooltip on a tap as well as on hover and focus — a tap on a phone showed nothing — and a tap elsewhere or Escape closes it. On a touch screen the 28px button takes taps in a 44px square.
+
+**Combobox: a pinned row. Dialog: a centred card moves above a phone keyboard.**
+
+- **Combobox** `options[].pinned`: the row stays first whatever is typed (a fallback such as "First letter"). It is not one of the results: the read-out count, `maxResults` and the "N more" line leave it out. While someone types, the first match under it is the active row ("se" + Enter picks Sephora); with no match the pinned row is active and the live region says `emptyText` (the list shows the pinned row, not the empty line); with nothing typed the picked row is active, as before. Lists without a pinned row are unchanged. New **Pattern — pinned option** (`LogoField`).
+- **Combobox** in a dialog (`role="dialog"` / `"alertdialog"`): the list stays below the field whenever about two rows (96px) fit there, and scrolls inside, so it never covers the field's label above a phone keyboard. Outside a dialog the placement is unchanged.
+- **Dialog** (centred card, `phone="card"`): while a phone keyboard is up — the visible area at least 150px shorter than the window and a text field focused — the card moves to 16px under the top of what is visible and fits in it (its body scrolls), and slides back when the keyboard closes (at once under reduced motion). Pinch zoom, a short window and a browser bar sliding away don't move it. Open menus in the card follow it.
+- `dropdownMenuPlacement` takes an optional fifth argument, `stayBelowAt` (px).
+
+**Dropdown panels: a scrollbar keeps the panel's rounded corners.**
+
+- **Dropdown.Menu**, **Select**, **Combobox**, **MoreMenu**, **Breadcrumb**'s folded path and the **Tab** / **SiteNav** More menu: with scrollbars always shown (macOS "Show scroll bars: Always", Windows, Linux), a long list drew its scrollbar square past the panel's top and bottom corners. The panel is now two elements: an outer panel (edge, corners, fill, shadow, position and max height; `data-dropdown-panel`) that clips, around the list that scrolls and keeps the `listbox` / `menu` role, its name, `id`, and the 2px inset. The panel's size, shadow and row positions are unchanged, and a list that doesn't scroll looks the same.
+- **Dropdown.Menu**: `className` and `style` land on the outer panel; every other prop (`id`, `ref`, `role`, names, handlers, `data-*`) stays on the `ul`.
+
+**marquee-track: pause it with `data-marquee-paused`.**
+
+`marquee-track` (`motion.css`) paused only on hover and on focus inside its `group`. It now also pauses while that `group` element carries `data-marquee-paused`, and carries on from the same place when the attribute is removed. No component, no JavaScript and no visible control come with it; hover, focus and reduced motion are unchanged. **Foundations → Motion → Marquee track** shows it.
+
+### Consumer actions
+
+- None. To show a post's type over its photo, copy **Components/Badge → Pattern — icon only over a photo with tooltip**.
+- If you pasted **Components/Badge → Pattern — icon only over a photo with tooltip**, re-copy it: the rank is `textSize="sm"` (12px sans), not `mono`.
+- An `aria-hidden` wrapper around an **Avatar** whose name is written beside it can become `decorative` on the Avatar.
+- Code that matched `[data-end-icon=""]` on a Button matches `[data-end-icon]` or `[data-end-icon="square"]` instead.
+- If an app added its own margin to line a band's `end` control up with the inset content, remove it.
+- None. Apps that keep a fallback row at the top with their own filter can drop it and pass `pinned: true` on that option instead (re-copy **Pattern — pinned option** if you used a hand-made version).
+- None. A test or style that read the menu's fill, edge, corners or shadow from the `listbox` / `menu` element reads them from its `[data-dropdown-panel]` ancestor now.
+None. To pause a marquee from the app (a dialog open over it, the app's own Pause), set `data-marquee-paused` on the element with the `group` class around the track and remove it to resume.
+
 ## 0.9.6
 
 **Card: a header band shows the title only; the range and any description go in the info tooltip.**
