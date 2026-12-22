@@ -38,7 +38,7 @@ const shortDate = (date: string) =>
   new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 const posts = (count: number) => `${count} ${count === 1 ? "post" : "posts"}`;
 
-export function PostingActivityDemo() {
+export function PostingActivityDemo({ tone }: { tone?: "neutral" | "primary" } = {}) {
   const [week, setWeek] = useState<ChartCalendarHeatmapWeek | null>(null);
   const total = postingActivityDays.reduce((sum, day) => sum + day.value, 0);
   return (
@@ -50,6 +50,7 @@ export function PostingActivityDemo() {
         </div>
         <Chart.CalendarHeatmap
           aria-label="Posts per day in the last year"
+          tone={tone}
           days={postingActivityDays}
           start={postingActivityStart}
           phoneStart={postingActivityPhoneStart}
