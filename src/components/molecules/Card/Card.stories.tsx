@@ -1786,12 +1786,12 @@ export function TopPostsCard({ posts, total }: { posts: RankedPost[]; total: num
         aside={\`\${total} posts · ranked by reach\`}
       />
       <Card.Inset padding="none">
-        <Table aria-label="Posts that did the work" inset className="scroll-fade-x">
+        <Table aria-label="Posts that did the work" inset className="scroll-fade-x [--scroll-fade-size:min(12%,40px,calc(31.25vw-80px))]">
           <TableHeader tone="muted">
             <TableRow>
               <TableHead>Post</TableHead>
-              <TableHead className="md:w-30">Posted</TableHead>
-              <TableHead align="end" className="md:w-27.5">Reach</TableHead>
+              <TableHead className="px-[clamp(0.5rem,calc(6.25vw-12px),0.75rem)] md:w-30">Posted</TableHead>
+              <TableHead align="end" className="px-[clamp(0.5rem,calc(6.25vw-12px),0.75rem)] md:w-27.5">Reach</TableHead>
               <TableHead align="end" className="md:w-27.5">Saves</TableHead>
               <TableHead align="end" className="md:w-27.5">Shares</TableHead>
             </TableRow>
@@ -1800,10 +1800,10 @@ export function TopPostsCard({ posts, total }: { posts: RankedPost[]; total: num
             {posts.map((post) => (
               <TableRow key={post.id}>
                 <TableCell>
-                  <span className="line-clamp-2 max-w-[calc(55vw-4rem)] md:line-clamp-none md:max-w-none">{post.title}</span>
+                  <span className="line-clamp-3 max-w-[calc(55vw-4rem)] md:line-clamp-none md:max-w-none">{post.title}</span>
                 </TableCell>
-                <TableCell>{day.format(post.posted)}</TableCell>
-                <TableCell align="end">{count.format(post.reach)}</TableCell>
+                <TableCell className="px-[clamp(0.5rem,calc(6.25vw-12px),0.75rem)]">{day.format(post.posted)}</TableCell>
+                <TableCell align="end" className="px-[clamp(0.5rem,calc(6.25vw-12px),0.75rem)]">{count.format(post.reach)}</TableCell>
                 <TableCell align="end">{count.format(post.saves)}</TableCell>
                 <TableCell align="end">{count.format(post.shares)}</TableCell>
               </TableRow>
@@ -1820,7 +1820,7 @@ export const BandChartCard: Story = {
   name: "Pattern — header band chart card",
   parameters: withStoryCopySource(
     {
-      wmdsLayout: "padded",
+      wmdsLayout: "fullscreen",
       docs: {
         description: {
           story:
@@ -1830,24 +1830,38 @@ export const BandChartCard: Story = {
     },
     bandChartCardCode,
   ),
-  render: () => <ReachPerDayCard days={reachDays} range="Nov 22 to Dec 21" />,
+  // On the page grid, so a phone canvas has the 16px page margin an app page has (the table fits at 320 on it).
+  render: () => (
+    <div className="grid-page">
+      <div className="col-span-full">
+        <ReachPerDayCard days={reachDays} range="Nov 22 to Dec 21" />
+      </div>
+    </div>
+  ),
 };
 
 export const BandTableCard: Story = {
   name: "Pattern — header band table card",
   parameters: withStoryCopySource(
     {
-      wmdsLayout: "padded",
+      wmdsLayout: "fullscreen",
       docs: {
         description: {
           story:
-            'A table in a band card: **Card.Header** `title`, `info` and an `aside` text line; **Card.Inset** `padding="none"` holds a **Table** `inset` (first and last columns 20px from the panel\'s edges) with a grey **TableHeader** `tone="muted"` row. The header cells set the column widths from `md` (the post title takes the rest). Below `md` the title is capped at about 55% of a full-width panel (`55vw` less the cell and page room) and wraps to two lines, so on a phone Posted and Reach show beside it; the rest scrolls sideways under a `scroll-fade-x` fade at the panel\'s edge, gone at the end of the scroll.',
+            'A table in a band card: **Card.Header** `title`, `info` and an `aside` text line; **Card.Inset** `padding="none"` holds a **Table** `inset` (first and last columns 20px from the panel\'s edges) with a grey **TableHeader** `tone="muted"` row. The header cells set the column widths from `md` (the post title takes the rest). Below `md` the title is capped at about 55% of a full-width panel (`55vw` less the cell and page room) and wraps to three lines at most; the Posted and Reach cell sides scale from 12px at 384px wide to 8px at 320 and the fade from 40px to 20px, so on a phone down to 320 Posted and Reach show in full beside it; the rest scrolls sideways under a `scroll-fade-x` fade at the panel\'s edge, gone at the end of the scroll.',
         },
       },
     },
     bandTableCardCode,
   ),
-  render: () => <TopPostsCard posts={rankedPosts} total={12} />,
+  // On the page grid, so a phone canvas has the 16px page margin an app page has (the table fits at 320 on it).
+  render: () => (
+    <div className="grid-page">
+      <div className="col-span-full">
+        <TopPostsCard posts={rankedPosts} total={12} />
+      </div>
+    </div>
+  ),
 };
 
 export const BandAnatomy: Story = {

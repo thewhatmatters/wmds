@@ -6,6 +6,7 @@ import {
   ReachPerDayCard,
   TopPostsCard,
 } from "../components/molecules/Card/cardBandSpecimen";
+import { Card } from "../components/molecules/Card/Card";
 import { contrastRatio, textContrastMinimum } from "../lib/contrast";
 
 /**
@@ -38,7 +39,7 @@ const viewports = {
   },
 };
 
-function Cards({ width }: { width?: number }) {
+function Cards({ width }: { width?: number | string }) {
   return (
     <div
       className="grid gap-6 bg-body p-4"
@@ -147,7 +148,7 @@ const fadeEndOn = (region: HTMLElement) => {
   return value !== "" && value !== "0px" && !value.includes("(0*");
 };
 
-/** 390: the post title takes about 55% of the panel and wraps to two lines, so Posted and Reach show unscrolled. */
+/** 390: the post title takes about 55% of the panel and wraps (three lines at most, shown in full), so Posted and Reach show unscrolled. */
 async function expectTitleColumnAndFade(
   table: ReturnType<typeof parts>[number],
   region: HTMLElement,
@@ -160,10 +161,12 @@ async function expectTitleColumnAndFade(
   await expect(box(reach).right).toBeLessThanOrEqual(box(region).right + 0.5);
   const title = table.card.querySelector<HTMLElement>("tbody td span")!;
   const lineHeight = parseFloat(getComputedStyle(title).lineHeight);
+  // The title wraps (three lines at most) and shows in full.
   await expect(Math.round(box(title).height / lineHeight)).toBeLessThanOrEqual(
-    2,
+    3,
   );
   await expect(box(title).height).toBeGreaterThan(lineHeight * 1.5);
+  await expect(title.scrollHeight).toBeLessThanOrEqual(title.clientHeight + 1);
   // A soft fade on the panel's end edge while more is off to the right; none at the end of the scroll. A CSS mask:
   // nothing in the DOM, nothing to focus or announce.
   await expect(getComputedStyle(region).maskImage).toContain("linear-gradient");
@@ -171,6 +174,40 @@ async function expectTitleColumnAndFade(
   region.scrollLeft = region.scrollWidth;
   await waitFor(() => expect(fadeEndOn(region)).toBe(false));
   region.scrollLeft = 0;
+  await waitFor(() => expect(fadeEndOn(region)).toBe(true));
+}
+
+/**
+ * 320: every post title shows in full on three lines at most (no ellipsis), and Post, Posted and Reach end before the
+ * 20px fade at the panel's edge, so no figure or label sits under it at the start of the scroll.
+ */
+async function expectColumnsFitAt320(
+  table: ReturnType<typeof parts>[number],
+  region: HTMLElement,
+) {
+  for (const title of table.card.querySelectorAll<HTMLElement>(
+    "tbody td span",
+  )) {
+    const lineHeight = parseFloat(getComputedStyle(title).lineHeight);
+    await expect(title.scrollHeight).toBeLessThanOrEqual(
+      title.clientHeight + 1,
+    );
+    await expect(
+      Math.round(box(title).height / lineHeight),
+    ).toBeLessThanOrEqual(3);
+  }
+  await document.fonts.ready;
+  const fadeStart = box(region).right - 20;
+  const rows = [...table.card.querySelectorAll<HTMLTableRowElement>("tr")];
+  for (const row of rows) {
+    const [post, posted, reach] = [...row.cells];
+    for (const cell of [post, posted, reach]) {
+      const style = getComputedStyle(cell);
+      const textRight = box(cell).right - parseFloat(style.paddingRight);
+      await expect(textRight).toBeLessThanOrEqual(fadeStart + 0.5);
+      await expect(cell.scrollWidth).toBeLessThanOrEqual(cell.clientWidth);
+    }
+  }
   await waitFor(() => expect(fadeEndOn(region)).toBe(true));
 }
 
@@ -187,9 +224,13 @@ export const PhoneRowsAt390: Story = {
 export const PhoneRowsAt320: Story = {
   globals: { viewport: { value: "phone320", isRotated: false } },
   parameters: { viewport: { options: viewports } },
-  render: () => <Cards />,
+  // 100vw wide: a phone's scrollbar overlays the page, so its layout width is 100vw. A desktop Chromium on Linux (CI)
+  // keeps a 15px classic-scrollbar strip inside 100vw (grid.css `scrollbar-gutter: stable`); this lays the cards out
+  // at the phone's width without touching the document.
+  render: () => <Cards width="100vw" />,
   play: async ({ canvasElement }) => {
-    await expectPhoneRows(canvasElement, 320);
+    const { table, region } = await expectPhoneRows(canvasElement, 320);
+    await expectColumnsFitAt320(table, region);
   },
 };
 
@@ -304,6 +345,71 @@ export const LongHeaderWrapsAt320: Story = {
   render: () => <LongCards />,
   play: async ({ canvasElement }) => {
     await expectLongHeaders(canvasElement, 320, false);
+  },
+};
+
+/** An `end` that renders nothing — a control the app leaves out for this person. */
+function NoControl() {
+  return null;
+}
+
+/** Band cards with no end control: left out, `false`, and a component that renders nothing. */
+function NoEndCards() {
+  const cases = [
+    { key: "none", end: undefined },
+    { key: "false", end: false },
+    { key: "empty", end: <NoControl /> },
+  ];
+  return (
+    <div className="grid gap-6 bg-body p-4">
+      {cases.map(({ key, end }) => (
+        <Card key={key} variant="band" data-no-end={key}>
+          <Card.Header
+            title="Followers"
+            info="Accounts following you at the end of each day."
+            meta="Nov 22 to Dec 21"
+            aside="12,480 followers"
+            end={end}
+          />
+          <Card.Inset>
+            <p className="type-body text-muted">Chart</p>
+          </Card.Inset>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+/** 320: with no end content there is no slot — the range sits 2px under the title, as on a band without a switch. */
+export const NoEndAt320: Story = {
+  globals: { viewport: { value: "phone320", isRotated: false } },
+  parameters: { viewport: { options: viewports } },
+  render: () => <NoEndCards />,
+  play: async ({ canvasElement }) => {
+    for (const card of canvasElement.querySelectorAll<HTMLElement>(
+      "[data-no-end]",
+    )) {
+      const header = card.querySelector<HTMLElement>(
+        "[data-card-band-header]",
+      )!;
+      const title = card.querySelector<HTMLElement>("h3")!;
+      const group = title.parentElement!;
+      const meta = card.querySelector<HTMLElement>("[data-card-band-meta]")!;
+      const aside = card.querySelector<HTMLElement>("[data-card-band-aside]")!;
+      // Nothing in the header but the title group, the range and the aside takes room.
+      const parts = [...header.firstElementChild!.children].filter(
+        (child) => box(child).height > 0,
+      );
+      await expect(parts).toEqual([group, meta, aside]);
+      // The range 2px under the title row; the aside 8px under the range.
+      await expect(box(meta).top - box(group).bottom).toBeCloseTo(2, 0);
+      await expect(box(aside).top - box(meta).bottom).toBeCloseTo(8, 0);
+      // The title group runs the full width of the header row.
+      await expect(box(group).right).toBeCloseTo(
+        box(header.firstElementChild!).right,
+        0,
+      );
+    }
   },
 };
 

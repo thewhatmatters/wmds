@@ -361,7 +361,9 @@ function CardHeader({
     infoLabel ??
     (typeof title === "string" ? `About ${title}` : "More information");
   // A row with a 28px control (info, or `end` in a band) pads the heading so its first line centres on the control.
-  const controlRow = info != null || (variant === "band" && end != null);
+  // `end={false}` or `end={cond && <Control />}` is no end: no slot, no room.
+  const hasEnd = end != null && end !== false && end !== true && end !== "";
+  const controlRow = info != null || (variant === "band" && hasEnd);
   const heading =
     title != null ? (
       <TitleElement
@@ -415,7 +417,7 @@ function CardHeader({
               {asideContent}
             </div>
           ) : null}
-          {end != null ? <div className={cardBandEndClasses}>{end}</div> : null}
+          {hasEnd ? <div className={cardBandEndClasses}>{end}</div> : null}
         </div>
       </div>
     );

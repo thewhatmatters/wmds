@@ -206,13 +206,18 @@ export function TopPostsCard({
         <Table
           aria-label="Posts that did the work"
           inset
-          className="scroll-fade-x"
+          className="scroll-fade-x [--scroll-fade-size:min(12%,40px,calc(31.25vw-80px))]"
         >
           <TableHeader tone="muted">
             <TableRow>
               <TableHead>Post</TableHead>
-              <TableHead className="md:w-30">Posted</TableHead>
-              <TableHead align="end" className="md:w-27.5">
+              <TableHead className="px-[clamp(0.5rem,calc(6.25vw-12px),0.75rem)] md:w-30">
+                Posted
+              </TableHead>
+              <TableHead
+                align="end"
+                className="px-[clamp(0.5rem,calc(6.25vw-12px),0.75rem)] md:w-27.5"
+              >
                 Reach
               </TableHead>
               <TableHead align="end" className="md:w-27.5">
@@ -227,12 +232,19 @@ export function TopPostsCard({
             {posts.map((post) => (
               <TableRow key={post.id}>
                 <TableCell>
-                  <span className="line-clamp-2 max-w-[calc(55vw-4rem)] md:line-clamp-none md:max-w-none">
+                  <span className="line-clamp-3 max-w-[calc(55vw-4rem)] md:line-clamp-none md:max-w-none">
                     {post.title}
                   </span>
                 </TableCell>
-                <TableCell>{day.format(post.posted)}</TableCell>
-                <TableCell align="end">{count.format(post.reach)}</TableCell>
+                <TableCell className="px-[clamp(0.5rem,calc(6.25vw-12px),0.75rem)]">
+                  {day.format(post.posted)}
+                </TableCell>
+                <TableCell
+                  align="end"
+                  className="px-[clamp(0.5rem,calc(6.25vw-12px),0.75rem)]"
+                >
+                  {count.format(post.reach)}
+                </TableCell>
                 <TableCell align="end">{count.format(post.saves)}</TableCell>
                 <TableCell align="end">{count.format(post.shares)}</TableCell>
               </TableRow>

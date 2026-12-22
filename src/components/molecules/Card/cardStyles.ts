@@ -390,8 +390,9 @@ export const cardBandAsideClasses = [
   "@min-[64rem]/card-band:mt-0 @min-[64rem]/card-band:ms-4 @min-[64rem]/card-band:justify-end",
 ].join(" ");
 
+/** `end`: hidden when what it holds renders nothing (a control left out for this person), so no slot is kept. */
 export const cardBandEndClasses = [
-  "order-2 col-start-2 row-start-1 ms-auto flex min-h-7 shrink-0 items-center gap-2 self-start",
+  "order-2 col-start-2 row-start-1 ms-auto flex min-h-7 shrink-0 items-center gap-2 self-start empty:hidden",
   "@min-[40rem]/card-band:col-start-3 @min-[40rem]/card-band:ms-4",
   "@min-[64rem]/card-band:col-start-4",
 ].join(" ");
