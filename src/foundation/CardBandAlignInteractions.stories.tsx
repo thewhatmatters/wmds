@@ -614,6 +614,12 @@ export const WrappedTitles: Story = {
   ),
 };
 
+const sweepTitles = [
+  "Reach week by week",
+  "Supercalifragilisticexpialidocious",
+  "Reach per day across every connected account",
+];
+
 /**
  * Every width from 120px to 360px: the info button stays on the title's last line, 6px after its last word, even
  * where the title alone just fills the line.
@@ -622,21 +628,25 @@ export const InfoNeverAloneAnyWidth: Story = {
   ...at("phone390"),
   render: () => (
     <Page>
-      <div data-sweep="" style={{ width: 120 }}>
-        <BandCard testId="sweep" title="Reach week by week" info={infoText} />
-      </div>
-      <div data-sweep-rtl="" dir="rtl" style={{ width: 120 }}>
-        <BandCard testId="sweep-rtl" title="Reach week by week" info={infoText} />
-      </div>
+      {sweepTitles.map((title, index) => (
+        <div key={title}>
+          <div data-sweep="" style={{ width: 120 }}>
+            <BandCard testId={`sweep-${index}`} title={title} info={infoText} />
+          </div>
+          <div data-sweep-rtl="" dir="rtl" style={{ width: 120 }}>
+            <BandCard testId={`sweep-rtl-${index}`} title={title} info={infoText} />
+          </div>
+        </div>
+      ))}
     </Page>
   ),
   play: async ({ canvasElement }) => {
     await document.fonts.ready;
-    for (const [selector, rtl] of [
-      ["[data-sweep]", false],
-      ["[data-sweep-rtl]", true],
-    ] as const) {
-      const frame = canvasElement.querySelector<HTMLElement>(selector)!;
+    const frames = [
+      ...canvasElement.querySelectorAll<HTMLElement>("[data-sweep], [data-sweep-rtl]"),
+    ];
+    for (const frame of frames) {
+      const rtl = frame.dir === "rtl";
       const card = frame.querySelector<HTMLElement>("[data-testid]")!;
       const button = within(card).getByRole("button", { name: /^About / });
       const misses: number[] = [];
@@ -648,7 +658,7 @@ export const InfoNeverAloneAnyWidth: Story = {
         const centre = info.top + info.height / 2 - (last.top + last.height / 2);
         if (Math.abs(gap - 6) > 1 || Math.abs(centre) > 1) misses.push(width);
       }
-      await expect(misses).toEqual([]);
+      await expect(misses, frame.textContent ?? "").toEqual([]);
     }
   },
 };

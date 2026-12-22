@@ -382,10 +382,18 @@ export const cardBandTitleClasses =
 export const cardBandTitleInlineClasses = "inline whitespace-normal";
 
 /**
- * The info control after the band heading: 6px after the last word, on a box the height of the line (20px) so the
- * 28px button (centred on it, 4px over above and below, inside the group's padding) never makes the line taller.
+ * A band heading with info: its last line ends in 34px of room (the 6px gap and the 28px button), so the line
+ * breaker carries the last word — or the last piece of a word too long for a line — onto the line with the button,
+ * and never breaks between them.
  */
-export const cardBandInfoClasses = "ms-1.5 inline-flex h-5 items-center align-top";
+export const cardBandTitleInfoRoomClasses = "pe-[2.125rem]";
+
+/**
+ * The info control after the band heading, drawn over the room the heading keeps for it (6px after the last word)
+ * on a box the height of the line (20px), so the 28px button (centred on it, 4px over above and below, inside the
+ * group's padding) never makes the line taller.
+ */
+export const cardBandInfoClasses = "-ms-7 inline-flex h-5 w-7 items-center align-top";
 
 /** The header row's range: 2px under the title (the row gap is 8px), and beside it from 40rem. */
 export const cardBandMetaClasses = [

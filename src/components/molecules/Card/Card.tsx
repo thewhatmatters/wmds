@@ -29,6 +29,7 @@ import {
   cardBandTitleControlRowClasses,
   cardBandTitleFlowClasses,
   cardBandTitleGroupClasses,
+  cardBandTitleInfoRoomClasses,
   cardBandTitleInlineClasses,
   cardBandTitleSlotClasses,
   cardHeaderMetaClasses,
@@ -439,9 +440,9 @@ function CardHeader({
       <TitleElement
         className={cn(
           cardBandTitleClasses,
-          band
-            ? cardBandTitleInlineClasses
-            : info != null && cardBandTitleControlRowClasses,
+          band && cardBandTitleInlineClasses,
+          band && info != null && cardBandTitleInfoRoomClasses,
+          !band && info != null && cardBandTitleControlRowClasses,
         )}
       >
         {title}
