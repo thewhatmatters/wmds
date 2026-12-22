@@ -1,6 +1,8 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { composeStories } from "@storybook/react-vite";
 import { expect, userEvent, waitFor } from "storybook/test";
+import * as selectableCardStories from "./SelectableCard.stories";
 import {
   SelectableCard,
   type SelectableCardColumns,
@@ -26,6 +28,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const viewports = {
+  phone320: { name: "Phone 320", styles: { width: "320px", height: "700px" }, type: "mobile" as const },
   phone390: { name: "Phone 390", styles: { width: "390px", height: "844px" }, type: "mobile" as const },
   desktop1280: { name: "Desktop 1280", styles: { width: "1280px", height: "800px" }, type: "desktop" as const },
 };
@@ -414,24 +417,57 @@ export const FlushTilesOnDesktop: Story = {
   },
 };
 
-export const FlushMetaStaysWhole: Story = {
-  name: "appearance flush rows: meta stays on one line and truncates instead of wrapping",
+const { FeaturedPostPickerFull } = composeStories(selectableCardStories);
+
+/** Every "type · date" line in the featured picker: the date whole, a break only after the dot. */
+async function expectDatesWhole(canvasElement: HTMLElement) {
+  const kinds = [...canvasElement.querySelectorAll<HTMLElement>("span.flex-wrap")].filter((kind) => kind.children.length === 2);
+  // Eight posts in the picker, four in the featured list.
+  await expect(kinds.length).toBe(12);
+  for (const kind of kinds) {
+    const [type, date] = [...kind.children] as HTMLElement[];
+    const dateStyle = getComputedStyle(date!);
+    // The date is one line and never cut.
+    await expect(dateStyle.whiteSpace).toBe("nowrap");
+    await expect(date!.scrollWidth).toBeLessThanOrEqual(date!.clientWidth + 1);
+    await expect(date!.getBoundingClientRect().height).toBeLessThanOrEqual(parseFloat(dateStyle.lineHeight) + 1);
+    await expect(date!.getBoundingClientRect().right).toBeLessThanOrEqual(kind.getBoundingClientRect().right + 1);
+    // The type keeps its dot and stays on one line; it is cut only when that one word cannot fit.
+    await expect(type!.textContent).toMatch(/\u00a0·$/);
+    const typeStyle = getComputedStyle(type!);
+    await expect(type!.getBoundingClientRect().height).toBeLessThanOrEqual(parseFloat(typeStyle.lineHeight) + 1);
+    if (type!.scrollWidth > type!.clientWidth + 1) {
+      await expect(Math.round(type!.getBoundingClientRect().width)).toBe(Math.round(kind.getBoundingClientRect().width));
+    }
+  }
+}
+
+export const FeaturedDatesWholeAt390: Story = {
+  name: "featured post picker at 390: dates stay whole, lines break only after the dot",
   globals: { viewport: { value: "phone390", isRotated: false } },
   parameters: { viewport: { options: viewports } },
-  render: () => (
-    <div className="w-40">
-      <Picker layout="responsive" appearance="flush" mediaSize="lg" meta initial={["Bread"]} />
-    </div>
-  ),
+  render: () => <FeaturedPostPickerFull />,
   play: async ({ canvasElement }) => {
-    for (const meta of canvasElement.querySelectorAll<HTMLElement>('[data-slot="selectable-card-meta"]')) {
-      const style = getComputedStyle(meta);
-      expect(style.whiteSpace).toBe("nowrap");
-      expect(style.textOverflow).toBe("ellipsis");
-      expect(meta.getBoundingClientRect().height).toBeLessThanOrEqual(parseFloat(style.lineHeight) + 1);
-      // The text column ends inside the row, before the mark.
-      const row = meta.closest("label")!.getBoundingClientRect();
-      expect(meta.getBoundingClientRect().right).toBeLessThanOrEqual(row.right);
+    await expectDatesWhole(canvasElement);
+    // At a phone width no type is cut: "Carousel ·" stays whole, on the date's line or above it.
+    for (const kind of canvasElement.querySelectorAll<HTMLElement>("ol span.flex-wrap")) {
+      const type = kind.children[0] as HTMLElement;
+      await expect(type.scrollWidth).toBeLessThanOrEqual(type.clientWidth + 1);
+    }
+  },
+};
+
+export const FeaturedDatesWholeAt320: Story = {
+  name: "featured post picker at 320: dates stay whole, lines break only after the dot",
+  globals: { viewport: { value: "phone320", isRotated: false } },
+  parameters: { viewport: { options: viewports } },
+  render: () => <FeaturedPostPickerFull />,
+  play: async ({ canvasElement }) => {
+    await expectDatesWhole(canvasElement);
+    // Under 20rem the buttons take their own line, so no featured title is cut.
+    for (const kind of canvasElement.querySelectorAll<HTMLElement>("ol span.flex-wrap")) {
+      const type = kind.children[0] as HTMLElement;
+      await expect(type.scrollWidth).toBeLessThanOrEqual(type.clientWidth + 1);
     }
   },
 };

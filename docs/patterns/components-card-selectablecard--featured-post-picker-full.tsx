@@ -29,8 +29,19 @@ export interface FeaturedPostsProps {
 
 const limit = 6;
 
-/** Keeps "Photo · Aug 28" on one line: no-break spaces, so a narrow row truncates it instead. */
-const unbroken = (text: string) => text.replace(/ /g, " ");
+/**
+ * "Carousel · Aug 26": the date never splits or truncates. A narrow line breaks only after the dot
+ * ("Carousel ·" then "Aug 26"); the type truncates only when its one word cannot fit.
+ */
+function PostKind({ kind }: { kind: string }) {
+  const [type, date] = kind.split(" · ");
+  return (
+    <span className="flex min-w-0 flex-wrap gap-x-[0.25em]">
+      <span className="max-w-full truncate">{date ? `${type} ·` : type}</span>
+      {date ? <span className="whitespace-nowrap">{date.replace(/ /g, " ")}</span> : null}
+    </span>
+  );
+}
 
 export function FeaturedPosts({ posts, initialPicks, onPicksChange }: FeaturedPostsProps) {
   const [picks, setPicks] = useState(initialPicks);
@@ -76,7 +87,7 @@ export function FeaturedPosts({ posts, initialPicks, onPicksChange }: FeaturedPo
               key={post.id}
               value={post.id}
               media={<img src={post.image} alt={post.alt} />}
-              meta={unbroken(post.kind)}
+              meta={<PostKind kind={post.kind} />}
               title={`${post.reach} reach`}
               description={`${post.likes} likes · ${post.saves} saves`}
             />
@@ -92,58 +103,63 @@ export function FeaturedPosts({ posts, initialPicks, onPicksChange }: FeaturedPo
           {featured.map((post, index) => {
             const first = index === 0;
             const last = index === featured.length - 1;
-            const name = unbroken(post.kind);
+            const name = post.kind;
             return (
-              <li key={post.id}>
-                <Card variant="outlined" padding="md" className="flex-row items-center gap-3 py-2">
+              <li key={post.id} className="@container">
+                <Card variant="outlined" padding="md" className="flex-row flex-wrap items-center gap-x-3 gap-y-1 py-2">
                   <span className="type-supporting w-4 text-muted tabular-nums">{index + 1}</span>
                   <img src={post.image} alt="" className="size-10 shrink-0 rounded-[var(--radius-surface-sm)] object-cover" />
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="type-label truncate">{name}</span>
+                    <span className="type-label">
+                      <PostKind kind={post.kind} />
+                    </span>
                     <span className="type-supporting text-muted">{post.reach} reach</span>
                   </span>
                   {/* Up on the first row and Down on the last stay, disabled with the reason, so the columns line up. */}
-                  <Tooltip>
-                    <Tooltip.Trigger
-                      render={
-                        <IconButton
-                          role="ghost"
-                          size="sm"
-                          aria-label={`Move ${name} up`}
-                          aria-describedby={first ? `${post.id}-first` : undefined}
-                          title=""
-                          icon={<ArrowUp />}
-                          disabled={first}
-                          onClick={() => move(index, -1)}
-                        />
-                      }
+                  {/* Under 20rem the buttons take their own line, so the title keeps room for "Carousel ·". */}
+                  <span className="flex shrink-0 items-center gap-3 @max-xs:w-full @max-xs:justify-end">
+                    <Tooltip>
+                      <Tooltip.Trigger
+                        render={
+                          <IconButton
+                            role="ghost"
+                            size="sm"
+                            aria-label={`Move ${name} up`}
+                            aria-describedby={first ? `${post.id}-first` : undefined}
+                            title=""
+                            icon={<ArrowUp />}
+                            disabled={first}
+                            onClick={() => move(index, -1)}
+                          />
+                        }
+                      />
+                      <Tooltip.Content>{first ? "Already first" : "Move up"}</Tooltip.Content>
+                    </Tooltip>
+                    <Tooltip>
+                      <Tooltip.Trigger
+                        render={
+                          <IconButton
+                            role="ghost"
+                            size="sm"
+                            aria-label={`Move ${name} down`}
+                            aria-describedby={last ? `${post.id}-last` : undefined}
+                            title=""
+                            icon={<ArrowDown />}
+                            disabled={last}
+                            onClick={() => move(index, 1)}
+                          />
+                        }
+                      />
+                      <Tooltip.Content>{last ? "Already last" : "Move down"}</Tooltip.Content>
+                    </Tooltip>
+                    <IconButton
+                      role="ghost"
+                      size="sm"
+                      aria-label={`Remove ${name}`}
+                      icon={<X />}
+                      onClick={() => change(picks.filter((id) => id !== post.id))}
                     />
-                    <Tooltip.Content>{first ? "Already first" : "Move up"}</Tooltip.Content>
-                  </Tooltip>
-                  <Tooltip>
-                    <Tooltip.Trigger
-                      render={
-                        <IconButton
-                          role="ghost"
-                          size="sm"
-                          aria-label={`Move ${name} down`}
-                          aria-describedby={last ? `${post.id}-last` : undefined}
-                          title=""
-                          icon={<ArrowDown />}
-                          disabled={last}
-                          onClick={() => move(index, 1)}
-                        />
-                      }
-                    />
-                    <Tooltip.Content>{last ? "Already last" : "Move down"}</Tooltip.Content>
-                  </Tooltip>
-                  <IconButton
-                    role="ghost"
-                    size="sm"
-                    aria-label={`Remove ${name}`}
-                    icon={<X />}
-                    onClick={() => change(picks.filter((id) => id !== post.id))}
-                  />
+                  </span>
                   {first ? (
                     <span id={`${post.id}-first`} hidden>
                       Already first

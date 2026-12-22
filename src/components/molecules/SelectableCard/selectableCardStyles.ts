@@ -170,11 +170,11 @@ export const selectableCardTextClasses: Record<SelectableCardLayout, string> = {
   responsive: "flex min-w-0 flex-1 flex-col gap-0.5 md:flex-none md:gap-1",
 };
 
-/** `meta` above the title in a grid card or tile, after the description in a list row; one line, truncated. */
+/** `meta` above the title in a grid card or tile, after the description in a list row. */
 export const selectableCardMetaOrderClasses: Record<SelectableCardLayout, string> = {
-  grid: "order-first truncate",
-  list: "order-last truncate",
-  responsive: "order-last truncate md:order-first",
+  grid: "order-first min-w-0",
+  list: "order-last min-w-0",
+  responsive: "order-last min-w-0 md:order-first",
 };
 
 /** Text sits in from a media card's edge the same 8px the picture does, plus 4px. */
