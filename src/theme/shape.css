@@ -26,4 +26,7 @@
   --radius-surface-sm: calc(var(--radius-surface) * 0.5);
   --radius-card-shell: var(--radius-surface);
   --radius-card-body: max(0px, calc(var(--radius-surface) - 2px));
+  /* Header band card (Card variant="band"): the grey shell at 14px and its white inset 6px inside at 10px. */
+  --radius-card-band: var(--radius-card-body);
+  --radius-card-inset: max(0px, calc(var(--radius-surface) - 6px));
 }

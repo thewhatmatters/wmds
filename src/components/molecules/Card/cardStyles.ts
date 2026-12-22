@@ -6,7 +6,7 @@ export const cardShapes = ["flush", "rounded"] as const;
 
 export type CardShape = (typeof cardShapes)[number];
 
-export const cardVariants = ["surface", "outlined", "muted", "ghost", "glass", "dashed"] as const;
+export const cardVariants = ["surface", "outlined", "muted", "ghost", "glass", "dashed", "band"] as const;
 
 export type CardVariant = (typeof cardVariants)[number];
 
@@ -57,6 +57,22 @@ export const cardMutedClasses = "bg-muted-surface border border-border";
  */
 export const cardDashedClasses = "border border-dashed border-border-control bg-transparent text-muted";
 
+/**
+ * Header band: the page's muted fill on an emphasized hairline, no shadow. A 52px band holds the title (with its
+ * info control and range) and, at its end, supplemental data and controls; **Card.Inset** is the surface panel
+ * under it, 6px inside the shell. In light themes the fill is the page colour, so the edge draws the card.
+ */
+export const cardBandClasses = "bg-muted-surface border border-border-emphasized";
+
+/** The band shell's corner (`--radius-card-band`, 14px at the default surface radius). */
+export const cardBandShapeClasses: Record<CardShape, string> = {
+  flush: "",
+  rounded: "rounded-[var(--radius-card-band)]",
+};
+
+/** Band card stack: the band and the insets sit edge to edge (each inset keeps its own 6px bottom margin). */
+export const cardBandShellClasses = "min-h-0 overflow-hidden";
+
 export const cardVariantClasses: Record<CardVariant, string> = {
   surface: "bg-surface",
   outlined: "bg-card shadow-soft-card",
@@ -64,6 +80,7 @@ export const cardVariantClasses: Record<CardVariant, string> = {
   ghost: "bg-transparent",
   glass: cardGlassClasses,
   dashed: cardDashedClasses,
+  band: cardBandClasses,
 };
 
 export const cardLayoutVariantClasses: Record<CardVariant, string> = {
@@ -73,6 +90,7 @@ export const cardLayoutVariantClasses: Record<CardVariant, string> = {
   ghost: "bg-transparent",
   glass: cardGlassClasses,
   dashed: cardDashedClasses,
+  band: cardBandClasses,
 };
 
 export const cardRootPaddingClasses: Record<CardPadding, string> = {
@@ -291,3 +309,54 @@ export const cardTerminalStageClasses = "flex min-h-0 flex-1 flex-col";
 export const cardTerminalFrameElementClasses = "min-h-0 w-full flex-1 border-0 bg-surface";
 
 export const cardTerminalMessageClasses = `${typographyClass("caption")} px-3 py-4 text-muted`;
+
+/**
+ * Band header: at least 52px, 16px sides on phones and 20px from `md`. A grid on the header's own width — below
+ * 40rem: title and controls, then the range, then the supplemental data; from 40rem the range joins the title line
+ * and the supplemental data takes a line under it; from 64rem everything is one line. Spacing is margins, not gaps,
+ * so a part that is left out leaves no space.
+ */
+export const cardBandHeaderClasses = "@container/card-band flex min-h-13 shrink-0 flex-col justify-center px-4 py-2.5 md:px-5";
+
+export const cardBandHeaderGridClasses = [
+  "grid grid-cols-[minmax(0,1fr)_auto] items-center",
+  "@min-[40rem]/card-band:grid-cols-[auto_minmax(0,1fr)_auto]",
+  "@min-[64rem]/card-band:grid-cols-[auto_minmax(0,1fr)_auto_auto]",
+].join(" ");
+
+/** Title group: the heading and its info control, 6px apart; the heading keeps one line. */
+export const cardBandTitleGroupClasses = "col-start-1 row-start-1 flex min-w-0 items-center gap-1.5";
+
+export const cardBandTitleClasses = "min-w-0 truncate type-label text-fg";
+
+export const cardBandMetaClasses = [
+  "col-span-2 col-start-1 row-start-2 mt-0.5 min-w-0 truncate type-supporting text-muted",
+  "@min-[40rem]/card-band:col-span-1 @min-[40rem]/card-band:col-start-2 @min-[40rem]/card-band:row-start-1",
+  "@min-[40rem]/card-band:mt-0 @min-[40rem]/card-band:ms-2",
+].join(" ");
+
+export const cardBandAsideClasses = [
+  "col-span-2 col-start-1 row-start-3 mt-2 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 type-supporting text-muted",
+  "@min-[40rem]/card-band:col-span-3 @min-[40rem]/card-band:row-start-2",
+  "@min-[64rem]/card-band:col-span-1 @min-[64rem]/card-band:col-start-3 @min-[64rem]/card-band:row-start-1",
+  "@min-[64rem]/card-band:mt-0 @min-[64rem]/card-band:ms-4 @min-[64rem]/card-band:justify-end",
+].join(" ");
+
+export const cardBandEndClasses = [
+  "col-start-2 row-start-1 ms-4 flex shrink-0 items-center gap-2",
+  "@min-[40rem]/card-band:col-start-3",
+  "@min-[64rem]/card-band:col-start-4",
+].join(" ");
+
+export const cardInsetPaddings = ["md", "none"] as const;
+
+export type CardInsetPadding = (typeof cardInsetPaddings)[number];
+
+/** **Card.Inset**: the surface panel 6px inside a band card's sides and bottom, on the emphasized hairline. */
+export const cardInsetClasses =
+  "mx-1.5 mb-1.5 flex min-w-0 flex-col overflow-hidden rounded-[var(--radius-card-inset)] border border-border-emphasized bg-surface";
+
+export const cardInsetPaddingClasses: Record<CardInsetPadding, string> = {
+  md: "px-5 pb-4 pt-5",
+  none: "",
+};

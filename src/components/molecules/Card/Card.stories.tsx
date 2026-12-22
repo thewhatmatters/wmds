@@ -39,6 +39,15 @@ import {
   cardTitleClasses,
   cardVariants,
 } from "./Card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../atoms/Table/Table";
+import {
+  ReachCardWithStats,
+  ReachPerDayCard,
+  TopPostsCard,
+  rankedPosts,
+  reachDays,
+  reachDaysWithoutPosts,
+} from "./cardBandSpecimen";
 
 function mutedText(className: string) {
   return `${className} text-muted`;
@@ -1398,4 +1407,320 @@ export const GlassKnobs: Story = {
     await expect(style.backdropFilter).toContain("blur(24px)");
     await expect(style.backgroundColor).toMatch(/[/,] ?0\.4\)$/);
   },
+};
+
+const bandChartCardCode = `
+"use client";
+
+import { useState } from "react";
+import { BarChart3, LayoutGrid } from "lucide-react";
+import {
+  ButtonIcon,
+  Card,
+  Chart,
+  SegmentedControl,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  chartBarSeriesEntry,
+  chartReferenceSeriesEntry,
+  type ChartCartesianBarTone,
+  type ChartCartesianPin,
+  type ChartCartesianPoint,
+  type ChartSeriesConfig,
+} from "@thewhatmatters/wmds";
+
+export type ReachDay = {
+  date: Date;
+  previousDate: Date;
+  reach: number | null;
+  previous: number | null;
+  post: ChartCartesianPin | null;
+};
+
+const chartConfig: ChartSeriesConfig = {
+  reach: chartBarSeriesEntry("Reach per day"),
+  previous: chartReferenceSeriesEntry("Previous 30 days", { dateKey: "previousDate", mark: "tick" }),
+};
+
+const pinsKey: ChartSeriesConfig = {
+  pins: chartBarSeriesEntry("Pins mark posts", { barFill: "series", color: "var(--color-border-emphasized)" }),
+};
+
+const count = new Intl.NumberFormat("en-US");
+const short = new Intl.NumberFormat("en-US", { notation: "compact" });
+const day = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+
+export function ReachPerDayCard({ days, range }: { days: ReachDay[]; range: string }) {
+  const [view, setView] = useState("chart");
+  const points: ChartCartesianPoint[] = days.map((entry, index) => ({
+    date: entry.date,
+    previousDate: entry.previousDate,
+    reach: entry.reach,
+    previous: entry.previous,
+    index,
+  }));
+  const best = Math.max(...days.map((entry) => entry.reach ?? 0));
+  const hasPins = days.some((entry) => entry.post != null);
+  const legendConfig = hasPins ? { ...chartConfig, ...pinsKey } : chartConfig;
+  const dayAt = (point: ChartCartesianPoint) => days[Number(point.index)];
+  const barTone = (point: ChartCartesianPoint): ChartCartesianBarTone =>
+    point.reach === best ? "emphasis" : "default";
+  const pointLabel = (point: ChartCartesianPoint) => {
+    const post = dayAt(point)?.post;
+    const reach = typeof point.reach === "number" ? count.format(point.reach) : "not reported";
+    return \`\${day.format(point.date)}: reach \${reach}\${post != null ? \`, post: \${post.alt}\` : ""}\`;
+  };
+
+  return (
+    <Card variant="band">
+      <Card.Header
+        title="Reach per day"
+        info="Accounts reached each day. A tick marks the same day in the previous 30 days."
+        meta={range}
+        aside={view === "chart" ? <Chart.Legend config={legendConfig} /> : null}
+        end={
+          <SegmentedControl aria-label="View" size="sm" value={view} onValueChange={setView}>
+            <SegmentedControl.Item
+              value="chart"
+              start={
+                <ButtonIcon size="xs">
+                  <BarChart3 strokeWidth={2} />
+                </ButtonIcon>
+              }
+            >
+              Chart
+            </SegmentedControl.Item>
+            <SegmentedControl.Item
+              value="table"
+              start={
+                <ButtonIcon size="xs">
+                  <LayoutGrid strokeWidth={2} />
+                </ButtonIcon>
+              }
+            >
+              Table
+            </SegmentedControl.Item>
+          </SegmentedControl>
+        }
+      />
+      {view === "chart" ? (
+        <Card.Inset>
+          <Chart.Cartesian
+            data={points}
+            config={chartConfig}
+            minHeight={260}
+            tickFont="mono"
+            yTickFormat={(value) => short.format(value)}
+            barTone={barTone}
+            pointLabel={pointLabel}
+            pin={(point) => dayAt(point)?.post ?? null}
+            aria-label="Reach per day"
+          />
+        </Card.Inset>
+      ) : (
+        <Card.Inset padding="none">
+          <Table aria-label="Reach per day" inset>
+            <TableHeader tone="muted">
+              <TableRow>
+                <TableHead>Day</TableHead>
+                <TableHead align="end">Reach</TableHead>
+                <TableHead align="end">Previous 30 days</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {days.map((entry) => (
+                <TableRow key={entry.date.toISOString()}>
+                  <TableCell>{day.format(entry.date)}</TableCell>
+                  <TableCell align="end">{entry.reach != null ? count.format(entry.reach) : "Not reported"}</TableCell>
+                  <TableCell align="end">{entry.previous != null ? count.format(entry.previous) : "Not reported"}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Card.Inset>
+      )}
+    </Card>
+  );
+}
+`;
+
+const bandTableCardCode = `
+import { Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@thewhatmatters/wmds";
+
+export type RankedPost = {
+  id: string;
+  title: string;
+  posted: Date;
+  reach: number;
+  saves: number;
+  shares: number;
+};
+
+const count = new Intl.NumberFormat("en-US");
+const day = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+
+export function TopPostsCard({ posts, total }: { posts: RankedPost[]; total: number }) {
+  return (
+    <Card variant="band">
+      <Card.Header
+        title="Posts that did the work"
+        info="The posts with the most reach in this range."
+        aside={\`\${total} posts · ranked by reach\`}
+      />
+      <Card.Inset padding="none">
+        <Table aria-label="Posts that did the work" inset className="scroll-fade-x">
+          <TableHeader tone="muted">
+            <TableRow>
+              <TableHead>Post</TableHead>
+              <TableHead className="md:w-30">Posted</TableHead>
+              <TableHead align="end" className="md:w-27.5">Reach</TableHead>
+              <TableHead align="end" className="md:w-27.5">Saves</TableHead>
+              <TableHead align="end" className="md:w-27.5">Shares</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {posts.map((post) => (
+              <TableRow key={post.id}>
+                <TableCell>
+                  <span className="line-clamp-2 max-w-[calc(55vw-4rem)] md:line-clamp-none md:max-w-none">{post.title}</span>
+                </TableCell>
+                <TableCell>{day.format(post.posted)}</TableCell>
+                <TableCell align="end">{count.format(post.reach)}</TableCell>
+                <TableCell align="end">{count.format(post.saves)}</TableCell>
+                <TableCell align="end">{count.format(post.shares)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Card.Inset>
+    </Card>
+  );
+}
+`;
+
+export const BandChartCard: Story = {
+  name: "Pattern — header band chart card",
+  parameters: withStoryCopySource(
+    {
+      wmdsLayout: "padded",
+      docs: {
+        description: {
+          story:
+            "**Card** `variant=\"band\"`: a 52px header band on the muted fill — **Card.Header** `title`, `info` (an **IconButton** `xs` with a **Tooltip**), `meta` (the range), `aside` (**Chart.Legend**; \"Pins mark posts\" joins it only while the chart has pins) and `end` (a **SegmentedControl** `sm` Chart / Table switch) — over a **Card.Inset** surface panel 6px inside the card. The table view is the same inset with `padding=\"none\"` and a **Table** `inset` under a **TableHeader** `tone=\"muted\"`. Below 40rem of card width the range moves under the title, and below 64rem the legend takes its own line.",
+        },
+      },
+    },
+    bandChartCardCode,
+  ),
+  render: () => <ReachPerDayCard days={reachDays} range="Nov 22 to Dec 21" />,
+};
+
+export const BandTableCard: Story = {
+  name: "Pattern — header band table card",
+  parameters: withStoryCopySource(
+    {
+      wmdsLayout: "padded",
+      docs: {
+        description: {
+          story:
+            "A table in a band card: **Card.Header** `title`, `info` and an `aside` text line; **Card.Inset** `padding=\"none\"` holds a **Table** `inset` (first and last columns 20px from the panel's edges) with a grey **TableHeader** `tone=\"muted\"` row. The header cells set the column widths from `md` (the post title takes the rest). Below `md` the title is capped at about 55% of a full-width panel (`55vw` less the cell and page room) and wraps to two lines, so on a phone Posted and Reach show beside it; the rest scrolls sideways under a `scroll-fade-x` fade at the panel's edge, gone at the end of the scroll.",
+        },
+      },
+    },
+    bandTableCardCode,
+  ),
+  render: () => <TopPostsCard posts={rankedPosts} total={12} />,
+};
+
+export const BandAnatomy: Story = {
+  name: "Reference — header band anatomy",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "The band card in light and dark: the shell is `--color-muted-surface` on a `border-emphasized` hairline (`--radius-card-band`, 14px); **Card.Inset** is `--color-surface` on the same hairline (`--radius-card-inset`, 10px), 6px inside the sides and bottom. `padding=\"md\"` (20px sides and top, 16px bottom) and `padding=\"none\"`.",
+      },
+    },
+  },
+  render: () => (
+    <div className="grid w-full gap-6 lg:grid-cols-2">
+      {(["light", "dark"] as const).map((theme) => (
+        <div key={theme} data-theme={theme} className="grid gap-4 bg-body p-4 text-fg">
+          <Card variant="band" data-band-anatomy={theme}>
+            <Card.Header title="Inset padding md" info="The panel's padding for a chart." meta="Range" aside="Supplemental" />
+            <Card.Inset>
+              <p className="type-body text-muted">Chart</p>
+            </Card.Inset>
+          </Card>
+          <Card variant="band">
+            <Card.Header title="Inset padding none" aside="12 rows" />
+            <Card.Inset padding="none">
+              <Table aria-label={`Rows, ${theme}`} inset>
+                <TableHeader tone="muted">
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead align="end">Value</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow>
+                    <TableCell>First</TableCell>
+                    <TableCell align="end">1,200</TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </Card.Inset>
+          </Card>
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+export const BandAtPhoneWidth: Story = {
+  name: "Reference — header band at 390",
+  globals: { viewport: { value: "mobile", isRotated: false } },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Both band cards at phone width: title, info and the switch on the first line, the range under them, then the legend (or the supplemental text) on its own line. The table scrolls sideways inside its panel.",
+      },
+    },
+  },
+  render: () => (
+    <div className="grid w-full max-w-[390px] gap-4">
+      <ReachPerDayCard days={reachDays} range="Nov 22 to Dec 21" />
+      <TopPostsCard posts={rankedPosts} total={12} />
+    </div>
+  ),
+};
+
+export const BandWithoutPins: Story = {
+  name: "Reference — header band chart without pins",
+  parameters: {
+    docs: {
+      description: {
+        story: "With no posts in the range the chart draws no pins and the legend drops \"Pins mark posts\".",
+      },
+    },
+  },
+  render: () => <ReachPerDayCard days={reachDaysWithoutPosts} range="Nov 22 to Dec 21" />,
+};
+
+export const BandWithStatTiles: Story = {
+  name: "Reference — header band with stat tiles",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Reference only, not a pattern: a row of **Stat** tiles above the plot inside the one **Card.Inset**, the shape a dashboard can take later.",
+      },
+    },
+  },
+  render: () => <ReachCardWithStats days={reachDays} range="Nov 22 to Dec 21" />,
 };

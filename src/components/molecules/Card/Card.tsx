@@ -7,15 +7,30 @@ import {
   type ReactNode,
 } from "react";
 import { Badge } from "../../atoms/Badge/Badge";
+import { IconButton } from "../../atoms/IconButton/IconButton";
+import { IconButtonInfoGlyph } from "../../atoms/IconButton/iconButtonGlyphs";
 import { Skeleton } from "../../atoms/Skeleton/Skeleton";
+import { Tooltip } from "../../atoms/Tooltip/Tooltip";
 import { cn } from "../../../lib/cn";
 import {
   cardAddressClasses,
+  cardBandAsideClasses,
+  cardBandClasses,
+  cardBandEndClasses,
+  cardBandHeaderClasses,
+  cardBandHeaderGridClasses,
+  cardBandMetaClasses,
+  cardBandShapeClasses,
+  cardBandShellClasses,
+  cardBandTitleClasses,
+  cardBandTitleGroupClasses,
   cardBareShellClasses,
   cardBaseClasses,
   cardBodyTextClasses,
   cardBodyWellClasses,
   cardDividerClasses,
+  cardInsetClasses,
+  cardInsetPaddingClasses,
   cardLayoutBodyOccupantInsetXClasses,
   cardLayoutBodyOccupantPadYClasses,
   cardLayoutBodyOccupantDotGridWellClasses,
@@ -49,6 +64,7 @@ import {
   cardTitleClasses,
   cardVariantClasses,
   type CardBodyVariant,
+  type CardInsetPadding,
   type CardMediaBleed,
   type CardPadding,
   type CardShape,
@@ -59,6 +75,7 @@ import {
 
 export type {
   CardBodyVariant,
+  CardInsetPadding,
   CardMediaBleed,
   CardPadding,
   CardShape,
@@ -68,6 +85,7 @@ export type {
 } from "./cardStyles";
 export {
   cardBodyVariants,
+  cardInsetPaddings,
   cardMediaBleeds,
   cardPaddings,
   cardShapes,
@@ -93,6 +111,9 @@ export interface CardProps extends HTMLAttributes<HTMLElement> {
    * surface where blur isn't available or the visitor asks for reduced transparency.
    * `dashed` is an empty slot: a dashed `border-control` edge, no fill, no shadow, muted text — a place still to
    * fill ("Pick up to 2 more") beside filled cards. Not a control.
+   * `band` is a header band card: the muted fill on an emphasized hairline (14px corners, no shadow), a 52px
+   * **Card.Header** band (`title`, `info`, `meta`, `aside`, `end`) and a **Card.Inset** surface panel 6px inside it
+   * holding the chart or the table.
    */
   variant?: CardVariant;
   /**
@@ -154,14 +175,43 @@ export interface CardBodyProps extends Omit<CardSectionProps, "title"> {
   message?: string;
 }
 
-export interface CardHeaderProps extends CardSectionProps {
+export const cardHeaderTitleElements = ["h2", "h3", "h4", "p"] as const;
+export type CardHeaderTitleElement = (typeof cardHeaderTitleElements)[number];
+
+export interface CardHeaderProps extends Omit<CardSectionProps, "title"> {
   /** Start slot — title + subtitle, or any leading cluster. */
   start?: ReactNode;
   /** End slot — kebab, chips-as-tabs, Badge, or any trailing cluster. Always packs to the right. */
   end?: ReactNode;
+  /** The card's heading (`ui-label`, one line). An alternative to `start`; in a `band` card it leads the band. */
+  title?: ReactNode;
+  /** The heading's element. Default `h3`. */
+  titleAs?: CardHeaderTitleElement;
+  /**
+   * Info after the title. A string is the text of a **Tooltip** on an **IconButton** `xs` (Lucide **Info**, muted)
+   * named by `infoLabel`; pass a node for anything else (a **Popover** trigger).
+   */
+  info?: ReactNode;
+  /** Name of the info button when `info` is a string. Default "About {title}" (when `title` is text). */
+  infoLabel?: string;
+  /** The range or subtitle, in the caption style: on the title line from 40rem, under it below. */
+  meta?: ReactNode;
+  /**
+   * Supplemental data before `end` — a **Chart.Legend**, or a text line such as "12 posts · ranked by reach". In a
+   * `band` card it sits at the band's end from 64rem and takes its own line under the title below.
+   */
+  aside?: ReactNode;
+}
+
+export interface CardInsetProps extends HTMLAttributes<HTMLDivElement> {
+  children?: ReactNode;
+  /** `md` (default): 20px sides and top, 16px bottom — a chart. `none`: content that lays itself out (a table). */
+  padding?: CardInsetPadding;
+  className?: CardLayoutClassName;
 }
 
 const CardPaddingContext = createContext<CardPadding>("none");
+const CardVariantContext = createContext<CardVariant>("surface");
 const CardBodyTerminalContext = createContext(false);
 
 function useCardPadding() {
@@ -205,14 +255,18 @@ function CardRoot({
   const terminalBody = bodyTerminal ?? inferredBodyTerminal;
   const omitHeader = headerless ?? inferredHeaderless;
   const flushTerminal = hasTerminalFrame && !hasFooter;
+  const band = variant === "band" && (isLayout || bare);
 
   return (
     <CardPaddingContext.Provider value={padding}>
+      <CardVariantContext.Provider value={variant}>
       <CardBodyTerminalContext.Provider value={terminalBody}>
         <Component
           className={cn(
             cardBaseClasses,
-            bare
+            band
+              ? cn(cardBandShellClasses, cardBandShapeClasses[shape], cardBandClasses)
+              : bare
               ? cn(cardBareShellClasses, cardLayoutShellShapeClasses[shape], cardLayoutVariantClasses[variant])
               : isLayout
               ? cn(
@@ -240,7 +294,24 @@ function CardRoot({
           {children}
         </Component>
       </CardBodyTerminalContext.Provider>
+      </CardVariantContext.Provider>
     </CardPaddingContext.Provider>
+  );
+}
+
+function CardHeaderInfo({ info, label }: { info: ReactNode; label: string }) {
+  if (typeof info !== "string") return <>{info}</>;
+  return (
+    <Tooltip.Provider>
+      <Tooltip>
+        <Tooltip.Trigger
+          render={
+            <IconButton role="ghost" tone="muted" size="xs" title="" icon={<IconButtonInfoGlyph />} aria-label={label} />
+          }
+        />
+        <Tooltip.Content>{info}</Tooltip.Content>
+      </Tooltip>
+    </Tooltip.Provider>
   );
 }
 
@@ -249,10 +320,66 @@ function CardHeader({
   children,
   start,
   end,
+  title,
+  titleAs: TitleElement = "h3",
+  info,
+  infoLabel,
+  meta,
+  aside,
   ...props
 }: CardHeaderProps) {
   const padding = useCardPadding();
+  const variant = useContext(CardVariantContext);
   const startContent = start ?? children;
+  const resolvedInfoLabel = infoLabel ?? (typeof title === "string" ? `About ${title}` : "More information");
+  const heading =
+    title != null ? (
+      <TitleElement className={cardBandTitleClasses} title={typeof title === "string" ? title : undefined}>
+        {title}
+      </TitleElement>
+    ) : null;
+  const infoControl = info != null ? <CardHeaderInfo info={info} label={resolvedInfoLabel} /> : null;
+  const asideContent =
+    aside == null ? null : typeof aside === "string" ? <span>{aside}</span> : aside;
+
+  if (variant === "band") {
+    return (
+      // A div, not a header: a band card is a region of the page, never its banner.
+      <div className={cn(cardBandHeaderClasses, className)} data-card-band-header="" {...props}>
+        <div className={cardBandHeaderGridClasses}>
+          {heading != null || infoControl != null || startContent != null ? (
+            <div className={cardBandTitleGroupClasses}>
+              {heading ?? startContent}
+              {infoControl}
+            </div>
+          ) : null}
+          {meta != null ? <p className={cardBandMetaClasses} data-card-band-meta="">{meta}</p> : null}
+          {asideContent != null ? <div className={cardBandAsideClasses} data-card-band-aside="">{asideContent}</div> : null}
+          {end != null ? <div className={cardBandEndClasses}>{end}</div> : null}
+        </div>
+      </div>
+    );
+  }
+
+  if (title != null || info != null || meta != null || aside != null) {
+    return (
+      <header className={cn(cardSectionPaddingClasses[padding].header, className)} {...props}>
+        <div className={cardLayoutHeaderStartClasses}>
+          <div className={cardBandTitleGroupClasses}>
+            {heading ?? startContent}
+            {infoControl}
+          </div>
+          {meta != null ? <p className={cn(cardBandMetaClasses, "mt-0.5")}>{meta}</p> : null}
+        </div>
+        {asideContent != null || end != null ? (
+          <div className={cardLayoutHeaderEndClasses}>
+            {asideContent}
+            {end}
+          </div>
+        ) : null}
+      </header>
+    );
+  }
 
   return (
     <header className={cn(cardSectionPaddingClasses[padding].header, className)} {...props}>
@@ -385,6 +512,15 @@ function CardDivider({ className, ...props }: HTMLAttributes<HTMLHRElement>) {
   return <hr className={cn(cardDividerClasses, className)} {...props} />;
 }
 
+/** The surface panel of a `band` card: 6px inside its sides and bottom, on the emphasized hairline. */
+function CardInset({ className, children, padding = "md", ...props }: CardInsetProps) {
+  return (
+    <div className={cn(cardInsetClasses, cardInsetPaddingClasses[padding], className)} data-card-inset={padding} {...props}>
+      {children}
+    </div>
+  );
+}
+
 /**
  * Content surface — **Header**, **Body**, **Footer** composition slots.
  * Layout cards (`padding="none"`) — shell + optional **Header** (`start` | `end`) + **Body** slot
@@ -400,6 +536,7 @@ export const Card = Object.assign(CardRoot, {
   Footer: CardFooter,
   Media: CardMedia,
   Divider: CardDivider,
+  Inset: CardInset,
 });
 
 export {

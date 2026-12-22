@@ -1026,3 +1026,40 @@ export const ApprovalsWithSheet: Story = {
     approvalsWithSheetCode,
   ),
 };
+
+export const MutedHeaderRow: Story = {
+  name: "Reference — muted header row",
+  args: { children: null },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "**TableHeader** `tone=\"muted\"` beside the default, light and dark: the header row on the muted fill, 40px tall, labels in the caption style and the secondary ink. **Table** `inset` sets the first and last columns 20px from the edges, for a table in a band card's **Card.Inset** (`padding=\"none\"`).",
+      },
+    },
+  },
+  render: () => (
+    <div className="grid w-full gap-6 lg:grid-cols-2">
+      {(["light", "dark"] as const).map((theme) => (
+        <div key={theme} data-theme={theme} className="grid gap-4 bg-surface p-4 text-fg">
+          {(["default", "muted"] as const).map((tone) => (
+            <Table key={tone} aria-label={`Header ${tone}, ${theme}`} inset={tone === "muted"}>
+              <TableHeader tone={tone}>
+                <TableRow>
+                  <TableHead>Post</TableHead>
+                  <TableHead align="end">Reach</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TableRow>
+                  <TableCell>Patio opening day at Suerte</TableCell>
+                  <TableCell align="end">4,120</TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+          ))}
+        </div>
+      ))}
+    </div>
+  ),
+};

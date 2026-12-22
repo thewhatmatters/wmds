@@ -1,0 +1,201 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { rankedPosts, reachDays, ReachPerDayCard, TopPostsCard } from "../components/molecules/Card/cardBandSpecimen";
+import { contrastRatio, textContrastMinimum } from "../lib/contrast";
+
+/**
+ * Card `variant="band"`: the 52px band, the inset 6px inside the card, the rows a phone stacks, the table that scrolls
+ * inside its panel, keyboard order, and the dark roles. Run via `npm run test:interactions`.
+ */
+const meta = {
+  title: "Internal/Interactions/Card header band",
+  tags: ["test", "!dev", "!autodocs"],
+  parameters: {
+    docs: { disable: true },
+    layout: "fullscreen",
+    wmdsLayout: "fullscreen",
+  },
+} satisfies Meta;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const viewports = {
+  phone390: { name: "Phone 390", styles: { width: "390px", height: "844px" }, type: "mobile" as const },
+  phone320: { name: "Phone 320", styles: { width: "320px", height: "700px" }, type: "mobile" as const },
+};
+
+function Cards({ width }: { width?: number }) {
+  return (
+    <div className="grid gap-6 bg-body p-4" style={width != null ? { width } : undefined}>
+      <ReachPerDayCard days={reachDays} range="Nov 22 to Dec 21" />
+      <TopPostsCard posts={rankedPosts} total={12} />
+    </div>
+  );
+}
+
+const box = (element: Element) => element.getBoundingClientRect();
+
+function hex(color: string) {
+  const [r, g, b] = color.match(/\d+(\.\d+)?/g)!.slice(0, 3).map(Number);
+  return `#${[r, g, b].map((value) => Math.round(value).toString(16).padStart(2, "0")).join("")}`;
+}
+
+function parts(root: HTMLElement) {
+  const cards = [...root.querySelectorAll<HTMLElement>("[data-variant='band']")];
+  return cards.map((card) => ({
+    card,
+    header: card.querySelector<HTMLElement>("[data-card-band-header]")!,
+    inset: card.querySelector<HTMLElement>("[data-card-inset]")!,
+    title: card.querySelector<HTMLElement>("h3")!,
+    meta: card.querySelector<HTMLElement>("[data-card-band-meta]"),
+  }));
+}
+
+/** 1440: one band line — title, info, range, then the legend and the switch at the end. */
+export const DesktopBand: Story = {
+  render: () => <Cards width={1200} />,
+  play: async ({ canvasElement }) => {
+    const [chart, table] = parts(canvasElement);
+    await waitFor(() => expect(chart.card.querySelector("svg[aria-label='Reach per day']")).not.toBeNull());
+    for (const { card, header, inset } of [chart, table]) {
+      await expect(Math.round(box(header).height)).toBe(52);
+      const c = box(card);
+      const i = box(inset);
+      // 1px shell edge + 6px margin on the sides and bottom; the inset starts right under the band.
+      await expect(i.left - c.left).toBeCloseTo(7, 0);
+      await expect(c.right - i.right).toBeCloseTo(7, 0);
+      await expect(c.bottom - i.bottom).toBeCloseTo(7, 0);
+      await expect(i.top).toBeCloseTo(box(header).bottom, 0);
+      await expect(getComputedStyle(inset).borderTopLeftRadius).toBe("10px");
+      await expect(getComputedStyle(card).borderTopLeftRadius).toBe("14px");
+    }
+    // Title, range, legend and switch on one line.
+    const line = box(chart.title).top;
+    await expect(Math.abs(box(chart.meta!).top - line)).toBeLessThan(6);
+    const legend = chart.card.querySelector("[role='list']")!;
+    const switcher = chart.card.querySelector("[role='radiogroup']")!;
+    await expect(Math.abs(box(legend).top - line)).toBeLessThan(10);
+    await expect(box(legend).right).toBeLessThan(box(switcher).left);
+    // "Pins mark posts" joins the legend while the chart has pins.
+    await expect(legend.textContent).toContain("Pins mark posts");
+    // The table's muted header row is 40px.
+    const head = table.card.querySelector("thead tr")!;
+    await expect(Math.round(box(head).height)).toBe(40);
+  },
+};
+
+async function expectPhoneRows(canvasElement: HTMLElement, width: number) {
+  const [chart, table] = parts(canvasElement);
+  await waitFor(() => expect(chart.card.querySelector("svg[aria-label='Reach per day']")).not.toBeNull());
+  // Range under the title, legend under the range, the switch on the title line.
+  await expect(box(chart.meta!).top).toBeGreaterThan(box(chart.title).bottom - 1);
+  const legend = chart.card.querySelector("[role='list']")!;
+  await expect(box(legend).top).toBeGreaterThan(box(chart.meta!).bottom - 1);
+  const switcher = chart.card.querySelector("[role='radiogroup']")!;
+  await expect(box(switcher).top).toBeLessThan(box(chart.meta!).top);
+  // Nothing in the band runs past the card; the page does not scroll sideways.
+  const column = box(chart.card.parentElement!);
+  await expect(window.innerWidth).toBe(width);
+  for (const { card, header } of [chart, table]) {
+    await expect(header.scrollWidth).toBeLessThanOrEqual(header.clientWidth);
+    // The card stays inside the 16px page padding.
+    await expect(box(card).right).toBeLessThanOrEqual(column.right - 16 + 0.5);
+  }
+  // The table scrolls inside its panel.
+  const region = table.card.querySelector<HTMLElement>("[role='region']")!;
+  await expect(region.scrollWidth).toBeGreaterThan(region.clientWidth);
+  return { table, region };
+}
+
+/** The end fade's width: a calc of the fade size, times 0 when it is off (the start of the scroll-driven reveal). */
+const fadeEndOn = (region: HTMLElement) => {
+  const value = getComputedStyle(region).getPropertyValue("--scroll-fade-e").replace(/\s+/g, "");
+  return value !== "" && value !== "0px" && !value.includes("(0*");
+};
+
+/** 390: the post title takes about 55% of the panel and wraps to two lines, so Posted and Reach show unscrolled. */
+async function expectTitleColumnAndFade(table: ReturnType<typeof parts>[number], region: HTMLElement) {
+  const inset = box(table.inset);
+  const heads = [...table.card.querySelectorAll<HTMLElement>("thead th")];
+  const [post, posted, reach] = heads;
+  await expect(box(post).width).toBeLessThanOrEqual(inset.width * 0.57);
+  await expect(box(posted).right).toBeLessThanOrEqual(box(region).right + 0.5);
+  await expect(box(reach).right).toBeLessThanOrEqual(box(region).right + 0.5);
+  const title = table.card.querySelector<HTMLElement>("tbody td span")!;
+  const lineHeight = parseFloat(getComputedStyle(title).lineHeight);
+  await expect(Math.round(box(title).height / lineHeight)).toBeLessThanOrEqual(2);
+  await expect(box(title).height).toBeGreaterThan(lineHeight * 1.5);
+  // A soft fade on the panel's end edge while more is off to the right; none at the end of the scroll. A CSS mask:
+  // nothing in the DOM, nothing to focus or announce.
+  await expect(getComputedStyle(region).maskImage).toContain("linear-gradient");
+  await waitFor(() => expect(fadeEndOn(region)).toBe(true));
+  region.scrollLeft = region.scrollWidth;
+  await waitFor(() => expect(fadeEndOn(region)).toBe(false));
+  region.scrollLeft = 0;
+  await waitFor(() => expect(fadeEndOn(region)).toBe(true));
+}
+
+export const PhoneRowsAt390: Story = {
+  globals: { viewport: { value: "phone390", isRotated: false } },
+  parameters: { viewport: { options: viewports } },
+  render: () => <Cards />,
+  play: async ({ canvasElement }) => {
+    const { table, region } = await expectPhoneRows(canvasElement, 390);
+    await expectTitleColumnAndFade(table, region);
+  },
+};
+
+export const PhoneRowsAt320: Story = {
+  globals: { viewport: { value: "phone320", isRotated: false } },
+  parameters: { viewport: { options: viewports } },
+  render: () => <Cards />,
+  play: async ({ canvasElement }) => {
+    await expectPhoneRows(canvasElement, 320);
+  },
+};
+
+/** Tab: info → switch; the info tooltip opens on focus; the switch swaps the chart for the table. */
+export const KeyboardAndSwitch: Story = {
+  render: () => <Cards width={1200} />,
+  play: async ({ canvasElement }) => {
+    const [chart] = parts(canvasElement);
+    const scope = within(chart.card);
+    const info = scope.getByRole("button", { name: "About Reach per day" });
+    info.focus();
+    await waitFor(() => expect(document.body.textContent).toContain("A tick marks the same day"));
+    await userEvent.tab();
+    const chartRadio = scope.getByRole("radio", { name: /Chart/ });
+    await expect(chartRadio).toHaveFocus();
+    await userEvent.keyboard("{ArrowRight}");
+    await waitFor(() => expect(chart.card.querySelector("table")).not.toBeNull());
+    await expect(scope.getByRole("radio", { name: /Table/ })).toHaveFocus();
+    // The table view has no chart legend.
+    await expect(chart.card.querySelector("[role='list']")).toBeNull();
+  },
+};
+
+/** Dark: the band on the muted fill, the inset on the surface, text at AA on both. */
+export const DarkRoles: Story = {
+  render: () => (
+    <div data-theme="dark">
+      <Cards width={1200} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const [, table] = parts(canvasElement);
+    const band = hex(getComputedStyle(table.card).backgroundColor);
+    const inset = hex(getComputedStyle(table.inset).backgroundColor);
+    await expect(band).toBe("#1b1b1b");
+    await expect(inset).toBe("#262626");
+    const title = hex(getComputedStyle(table.title).color);
+    const aside = hex(getComputedStyle(table.card.querySelector("[data-card-band-aside]")!).color);
+    const cell = hex(getComputedStyle(table.card.querySelector("tbody td")!).color);
+    const headCell = hex(getComputedStyle(table.card.querySelector("thead th")!).color);
+    const headRow = hex(getComputedStyle(table.card.querySelector("thead tr")!).backgroundColor);
+    await expect(contrastRatio(title, band)).toBeGreaterThanOrEqual(textContrastMinimum);
+    await expect(contrastRatio(aside, band)).toBeGreaterThanOrEqual(textContrastMinimum);
+    await expect(contrastRatio(cell, inset)).toBeGreaterThanOrEqual(textContrastMinimum);
+    await expect(contrastRatio(headCell, headRow)).toBeGreaterThanOrEqual(textContrastMinimum);
+  },
+};
