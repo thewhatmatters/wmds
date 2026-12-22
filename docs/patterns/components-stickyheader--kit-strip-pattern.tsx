@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.8.2 · Pattern — collapsing profile strip
+// @thewhatmatters/wmds@0.8.3 · Pattern — collapsing profile strip
 // Storybook: Components/StickyHeader → Pattern — collapsing profile strip (?path=/story/components-stickyheader--kit-strip-pattern)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

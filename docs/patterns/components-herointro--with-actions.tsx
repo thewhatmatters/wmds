@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.8.2 · Pattern — with description and actions
+// @thewhatmatters/wmds@0.8.3 · Pattern — with description and actions
 // Storybook: Components/HeroIntro → Pattern — with description and actions (?path=/story/components-herointro--with-actions)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

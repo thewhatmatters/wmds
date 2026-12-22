@@ -7,6 +7,27 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.8.3
+
+**Chart.Cartesian: the tooltip stays inside the screen at the bottom of the viewport.**
+
+- **Chart.Cartesian** tooltip: near the plot's top the tooltip opens below the point; when that would run past the bottom of the viewport (a chart low on a phone), it now opens above instead, the way it already flips left at the right edge; on a bar chart it ends 8px above the selected bar's focus frame, so the frame stays whole (with no room for both, it stays 8px inside the top of the screen). Above the point, when that would run past the top of the viewport, it opens below. When neither side fits, it stays on its side and is moved back inside, 8px from the edge. Touch, mouse and keyboard tooltips all follow it; charts whose tooltips fit draw exactly as before.
+
+**Select `appearance="soft"`: the focus ring shows on keyboard focus only.**
+
+- The soft trigger drew its 2px inset ring whenever it had focus or its menu was open, so a tap or click showed a ring that read as a selected state. It now follows `:focus-visible`: on Tab or arrow-key focus, not on a tap or click. `outline` (the default) is unchanged.
+
+**Stat.Group: `lead="full"` for a divided row — one lead figure across, two under it, on phones.**
+
+- **Stat.Group** `lead`: `"full"` (opt-in) puts the first cell of a `variant="divided"` row across the whole first row below lg (the lead figure, such as Followers) and the rest two across under it. The hairlines are drawn for that layout: one under the lead, one between the two below, and the rule under the row, the same colour in light and dark. From lg the row is `columns` across, as without it. Default unchanged (two across from the first cell). Works with **Stat.Tab** cells too. `StatGroupLead` is exported.
+- New **Components/Stat → Pattern — lead figure on phones** (`KitFigures`) and **Reference — lead figure at 390, light and dark**.
+
+### Consumer actions
+
+None.
+- PitchKit's Kit figures (Pitchkit theme, phone): add `lead="full"` to the divided **Stat.Group**, or copy **Pattern — lead figure on phones**.
+- None otherwise.
+
 ## 0.8.2
 
 **Badge: `size="xs"` — a 16px pill for a tag inside a control (a tab's "Pro").**
