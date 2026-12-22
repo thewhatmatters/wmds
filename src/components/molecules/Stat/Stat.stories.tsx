@@ -9,6 +9,7 @@ import { cardLayoutBodyOccupantInsetXClasses } from "../Card/cardStyles";
 import { PageHeader } from "../PageHeader/PageHeader";
 import { Stat, statSizes, statVariants } from "./Stat";
 import { storyCopySource, storyMetaDocsDefaults, withStoryCopySource } from "../../../lib/storyCopySource";
+import { lockedViewportStory } from "../../../lib/viewports";
 
 const meta = {
   title: "Components/Stat",
@@ -978,4 +979,142 @@ export function StudioInNumbers() {
   );
 }
 `),
+};
+
+const leadFigureCode = `
+import { Card, Stat } from "@thewhatmatters/wmds";
+
+export interface KitFiguresProps {
+  followers: string;
+  engagementRate: string;
+  averageReach: string;
+}
+
+export function KitFigures({ followers, engagementRate, averageReach }: KitFiguresProps) {
+  return (
+    <Card variant="outlined" as="section" aria-label="Audience">
+      <Card.Media>
+        <Stat.Group aria-label="Audience figures" columns={3} variant="divided" lead="full">
+          <Stat size="xl" label="Followers" value={followers} />
+          <Stat size="xl" label="Engagement rate" value={engagementRate} />
+          <Stat size="xl" label="Average reach" value={averageReach} />
+        </Stat.Group>
+      </Card.Media>
+    </Card>
+  );
+}
+`;
+
+const phoneViewport = lockedViewportStory("mobile");
+
+function KitFigures({
+  followers,
+  engagementRate,
+  averageReach,
+  label = "Audience",
+}: {
+  followers: string;
+  engagementRate: string;
+  averageReach: string;
+  label?: string;
+}) {
+  return (
+    <Card variant="outlined" as="section" aria-label={label}>
+      <Card.Media>
+        <Stat.Group aria-label="Audience figures" columns={3} variant="divided" lead="full">
+          <Stat size="xl" label="Followers" value={followers} />
+          <Stat size="xl" label="Engagement rate" value={engagementRate} />
+          <Stat size="xl" label="Average reach" value={averageReach} />
+        </Stat.Group>
+      </Card.Media>
+    </Card>
+  );
+}
+
+/** The three cells of each `lead="full"` row in the canvas, with their boxes and hairlines. */
+async function expectLeadLayout(canvasElement: HTMLElement) {
+  const groups = [...canvasElement.querySelectorAll<HTMLElement>('[data-variant="divided"]')];
+  await expect(groups.length).toBeGreaterThan(0);
+  const phone = window.innerWidth < 1024;
+  for (const group of groups) {
+    const cells = [...group.children] as HTMLElement[];
+    await expect(cells).toHaveLength(3);
+    const [lead, second, third] = cells.map((cell) => ({ cell, box: cell.getBoundingClientRect(), style: getComputedStyle(cell) }));
+    const groupBox = group.getBoundingClientRect();
+    // One rule under the row; every hairline the same colour as it.
+    const rule = getComputedStyle(group);
+    await expect(rule.borderBottomWidth).toBe("1px");
+    if (phone) {
+      // The lead takes the whole first row; the other two sit side by side under it.
+      await expect(Math.round(lead!.box.width)).toBe(Math.round(groupBox.width));
+      await expect(Math.round(second!.box.top)).toBe(Math.round(lead!.box.bottom));
+      await expect(Math.round(third!.box.top)).toBe(Math.round(second!.box.top));
+      await expect(Math.round(second!.box.width + third!.box.width)).toBe(Math.round(groupBox.width));
+      // Hairlines: under the lead, between the two below, none on the outer edges or above the rule.
+      await expect(lead!.style.borderBottomWidth).toBe("1px");
+      await expect(lead!.style.borderInlineStartWidth).toBe("0px");
+      await expect(second!.style.borderInlineStartWidth).toBe("0px");
+      await expect(third!.style.borderInlineStartWidth).toBe("1px");
+      await expect(second!.style.borderBottomWidth).toBe("0px");
+      await expect(third!.style.borderBottomWidth).toBe("0px");
+      await expect(lead!.style.borderBottomColor).toBe(rule.borderBottomColor);
+      await expect(third!.style.borderInlineStartColor).toBe(rule.borderBottomColor);
+    } else {
+      // From lg: three across, as without `lead`.
+      await expect(Math.round(second!.box.top)).toBe(Math.round(lead!.box.top));
+      await expect(Math.round(third!.box.top)).toBe(Math.round(lead!.box.top));
+      await expect(lead!.style.borderInlineStartWidth).toBe("0px");
+      await expect(second!.style.borderInlineStartWidth).toBe("1px");
+      await expect(third!.style.borderInlineStartWidth).toBe("1px");
+      for (const cell of [lead, second, third]) await expect(cell!.style.borderBottomWidth).toBe("0px");
+    }
+  }
+}
+
+export const LeadFigure: Story = {
+  name: "Pattern — lead figure on phones",
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "**Stat.Group** `variant=\"divided\"` `lead=\"full\"`: below lg the first figure (Followers) takes the whole first row and the other two sit side by side under it, with a hairline under the lead, one between the two, and the rule under the row. From lg the row is `columns` across, the same as without `lead`.",
+        },
+      },
+    },
+    leadFigureCode,
+  ),
+  render: () => (
+    <div className="mx-auto w-full max-w-3xl">
+      <KitFigures followers="18,412" engagementRate="6.1%" averageReach="9,240" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await expectLeadLayout(canvasElement);
+  },
+};
+
+export const LeadFigurePhone: Story = {
+  name: "Reference — lead figure at 390, light and dark",
+  globals: phoneViewport.globals,
+  parameters: {
+    ...phoneViewport.parameters,
+    docs: {
+      ...phoneViewport.parameters.docs,
+      description: { story: "`lead=\"full\"` on a phone, light and dark: one figure across, two under it." },
+    },
+  },
+  render: () => (
+    <div className="flex w-full flex-col gap-6">
+      <section className="bg-body p-4" data-testid="light">
+        <KitFigures label="Audience, light" followers="18,412" engagementRate="6.1%" averageReach="9,240" />
+      </section>
+      <section data-theme="dark" className="bg-body p-4 text-fg" data-testid="dark">
+        <KitFigures label="Audience, dark" followers="18,412" engagementRate="6.1%" averageReach="9,240" />
+      </section>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await expectLeadLayout(canvasElement);
+  },
 };
