@@ -46,6 +46,12 @@ function fakeVisualViewport() {
       Object.assign(fake, next);
       fake.dispatchEvent(new Event("resize"));
     },
+    /** The visible area moves without changing size (the page scrolled under a keyboard): a `scroll` event. */
+    scrollTo(offsetTop: number) {
+      fake.offsetTop = offsetTop;
+      fake.pageTop = offsetTop;
+      fake.dispatchEvent(new Event("scroll"));
+    },
     restore() {
       delete (window as { visualViewport?: unknown }).visualViewport;
     },
@@ -213,3 +219,100 @@ export const ReducedMotion: Story = {
     }
   },
 };
+
+/** Resolves just after the next `wmds:floating-reposition` has been handled (and its update committed). */
+const afterReposition = () =>
+  new Promise<void>((resolve) => window.addEventListener("wmds:floating-reposition", () => resolve(), { once: true }));
+
+const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+
+/** The open list's panel, and how far its top sits under the field's bottom. */
+function listGap(field: HTMLElement) {
+  const panel = body().getByRole("listbox", { name: "Logo" }).closest<HTMLElement>("[data-dropdown-panel]")!;
+  return Math.round(panel.getBoundingClientRect().top - field.getBoundingClientRect().bottom);
+}
+
+async function openList() {
+  if (body().queryByRole("listbox", { name: "Logo" }) == null) await userEvent.keyboard("{ArrowDown}");
+  await body().findByRole("listbox", { name: "Logo" });
+  await nextFrame();
+}
+
+type ListMove = "jump" | "steps" | "keyboard";
+
+/** The open list stays under the field while the card moves: the visible area jumps, creeps, or a keyboard opens and closes. */
+function listFollowsCard(move: ListMove, reduced: boolean): Story {
+  return {
+    name: `${reduced ? "reduced motion: " : ""}the open list follows the card (${move})`,
+    render: () => (
+      <MotionConfig reducedMotion={reduced ? "always" : "never"}>
+        <AddBrand />
+      </MotionConfig>
+    ),
+    play: async ({ canvasElement }) => {
+      const viewport = fakeVisualViewport();
+      try {
+        const { field } = await openAndFocusLogo(canvasElement);
+        const visible = window.innerHeight - 336;
+        if (move === "keyboard") {
+          // The list is open before the keyboard rises; it follows the card's slide up, then back down.
+          await openList();
+          const gap = listGap(field);
+          viewport.set({ height: visible });
+          await settle();
+          expect(cardTop()).toBe(16);
+          expect(listGap(field)).toBe(gap);
+          viewport.set({ height: window.innerHeight });
+          if (!reduced) {
+            // The card slides back down (on `top`), and the list keeps to the field on the way.
+            const box = body().getByRole("dialog").querySelector<HTMLElement>("[data-dialog-size]")!.parentElement!;
+            await nextFrame();
+            expect(window.matchMedia("(prefers-reduced-motion: reduce)").matches).toBe(false);
+            expect(box.style.transition).toContain("top");
+            // Each frame of the slide places the list again before that frame paints: read it just after.
+            const tops = new Set<number>();
+            for (let frame = 0; frame < 4; frame += 1) {
+              await afterReposition();
+              tops.add(cardTop());
+              expect(Math.abs(listGap(field) - gap)).toBeLessThanOrEqual(1);
+            }
+            expect(tops.size).toBeGreaterThan(1);
+          }
+          await settle();
+          expect(listGap(field)).toBe(gap);
+        } else {
+          viewport.set({ height: visible });
+          await settle();
+          await openList();
+          const gap = listGap(field);
+          const top = cardTop();
+          if (move === "jump") {
+            viewport.scrollTo(60);
+            await nextFrame();
+            await nextFrame();
+            expect(cardTop()).toBe(top + 60);
+            expect(listGap(field)).toBe(gap);
+          } else {
+            for (let step = 1; step <= 12; step += 1) {
+              viewport.scrollTo(step * 5);
+              await nextFrame();
+            }
+            await nextFrame();
+            expect(cardTop()).toBe(top + 60);
+            expect(listGap(field)).toBe(gap);
+          }
+        }
+        await userEvent.keyboard("{Escape}");
+      } finally {
+        viewport.restore();
+      }
+    },
+  };
+}
+
+export const ListFollowsJump = listFollowsCard("jump", false);
+export const ListFollowsSteps = listFollowsCard("steps", false);
+export const ListFollowsKeyboard = listFollowsCard("keyboard", false);
+export const ListFollowsJumpReduced = listFollowsCard("jump", true);
+export const ListFollowsStepsReduced = listFollowsCard("steps", true);
+export const ListFollowsKeyboardReduced = listFollowsCard("keyboard", true);

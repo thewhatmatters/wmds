@@ -42,7 +42,8 @@ export default defineConfig({
           browser: {
             enabled: true,
             headless: true,
-            provider: playwright({}),
+            // Motion on, whatever the machine's setting (CI has none): stories that test reduced motion set it themselves.
+            provider: playwright({ contextOptions: { reducedMotion: 'no-preference' } }),
             instances: [{
               browser: 'chromium'
             }]
