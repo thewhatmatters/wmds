@@ -96,6 +96,7 @@
     "check:docs": "node scripts/generate-package-docs.mjs --check",
     "check:show-code": "node scripts/check-show-code.mjs",
     "check:overlays-webkit": "node scripts/check-overlay-keyboard-webkit.mjs",
+    "check:menus-webkit": "node scripts/check-menus-webkit.mjs",
     "check:touch-targets": "node scripts/check-touch-targets.mjs",
     "check:tab-resize": "node scripts/check-tab-resize.mjs"
   },
