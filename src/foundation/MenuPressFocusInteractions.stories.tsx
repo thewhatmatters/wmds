@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
+import { expect, fireEvent, screen, userEvent, waitFor, within } from "storybook/test";
 import { Select, type SelectOption } from "../components/molecules/Select/Select";
 import { Dialog } from "../components/organisms/Dialog/Dialog";
 import { MoreMenu } from "../components/organisms/MoreMenu/MoreMenu";
@@ -27,7 +27,6 @@ const sizes: SelectOption[] = [
   { value: "l", label: "Large" },
 ];
 
-const body = within(document.body);
 
 /** The overlay's enter fade is over, so the accessibility check after the play reads its real colours. */
 async function waitForOpaque(element: Element) {
@@ -66,7 +65,7 @@ export const SelectInDialog: Story = {
     );
   },
   play: async () => {
-    const dialog = await body.findByRole("dialog", { name: "Edit order" });
+    const dialog = await screen.findByRole("dialog", { name: "Edit order" });
     await waitForOpaque(dialog);
     const trigger = within(dialog).getByRole("combobox", { name: "Size" });
     await pressWithoutFocus(trigger);
@@ -74,7 +73,7 @@ export const SelectInDialog: Story = {
     await expect(document.activeElement).toBe(trigger);
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(trigger).toHaveAttribute("aria-expanded", "false"));
-    await expect(body.getByRole("dialog", { name: "Edit order" })).toBeInTheDocument();
+    await expect(screen.getByRole("dialog", { name: "Edit order" })).toBeInTheDocument();
     await expect(document.activeElement).toBe(trigger);
   },
 };
@@ -92,7 +91,7 @@ export const SelectInSheet: Story = {
     );
   },
   play: async () => {
-    const sheet = await body.findByRole("dialog", { name: "Filters" });
+    const sheet = await screen.findByRole("dialog", { name: "Filters" });
     await waitForOpaque(sheet);
     const trigger = within(sheet).getByRole("combobox", { name: "Size" });
     await pressWithoutFocus(trigger);
@@ -100,7 +99,7 @@ export const SelectInSheet: Story = {
     await expect(document.activeElement).toBe(trigger);
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(trigger).toHaveAttribute("aria-expanded", "false"));
-    await expect(body.getByRole("dialog", { name: "Filters" })).toBeInTheDocument();
+    await expect(screen.getByRole("dialog", { name: "Filters" })).toBeInTheDocument();
   },
 };
 
@@ -139,14 +138,14 @@ export const MoreMenuInDialog: Story = {
     );
   },
   play: async () => {
-    const dialog = await body.findByRole("dialog", { name: "Post" });
+    const dialog = await screen.findByRole("dialog", { name: "Post" });
     await waitForOpaque(dialog);
     const trigger = within(dialog).getByRole("button", { name: "Post actions" });
     await pressWithoutFocus(trigger);
-    await waitFor(() => expect(body.getByRole("menuitem", { name: "Edit" })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("menuitem", { name: "Edit" })).toHaveFocus());
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(trigger).toHaveAttribute("aria-expanded", "false"));
-    await expect(body.getByRole("dialog", { name: "Post" })).toBeInTheDocument();
+    await expect(screen.getByRole("dialog", { name: "Post" })).toBeInTheDocument();
     await expect(document.activeElement).toBe(trigger);
   },
 };
