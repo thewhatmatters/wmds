@@ -14,6 +14,7 @@ import { createPortal, flushSync } from "react-dom";
 import { AnimatePresence, MotionConfigContext, motion, useReducedMotion } from "motion/react";
 import { cn } from "../../../lib/cn";
 import { FloatingLayerProvider } from "../../../lib/floatingLayer";
+import { NestedMenuContext, useNestedMenuCount } from "../../../lib/nestedMenu";
 import { lastInputModality, trackInputModality, useOverlayLifecycle } from "../../../lib/dialogOverlay";
 import { readMotionDurationSeconds, motionTransitionProp } from "../../../lib/motion";
 import { requestFloatingReposition } from "../../../lib/floatingReposition";
@@ -171,9 +172,16 @@ export function DialogPortal({
     returnFocusRef: triggerRef,
   });
 
+  const { report: reportMenuOpen, menuOpen } = useNestedMenuCount();
+
   function handleBackdropClick(event: MouseEvent<HTMLDivElement>) {
     const target = event.target as Node;
     if (panelRef.current?.contains(target)) {
+      return;
+    }
+    // A menu open inside takes this press (it closes the menu); the overlay stays.
+    if (menuOpen()) {
+      event.preventDefault();
       return;
     }
     // A press on the scrim must never move focus: it would land on <body>, outside the dialog, and
@@ -264,7 +272,9 @@ export function DialogPortal({
               exit={{ scale: 0.98, y: 4 }}
               transition={motionTransitionProp("medium")}
             >
-              <FloatingLayerProvider value={floatingLayer}>{children}</FloatingLayerProvider>
+              <FloatingLayerProvider value={floatingLayer}>
+                <NestedMenuContext.Provider value={reportMenuOpen}>{children}</NestedMenuContext.Provider>
+              </FloatingLayerProvider>
             </motion.div>
             {setOutsideSlot != null ? (
               <div ref={setOutsideSlot} data-dialog-outside="" className={dialogOutsideSlotClasses} />
