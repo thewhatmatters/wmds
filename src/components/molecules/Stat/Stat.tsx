@@ -664,7 +664,9 @@ function StatBody({
               <div
                 className={cn(
                   action != null ? (grouped ? statGroupedTrailClasses : statLabelTrailClasses) : statLabelEndClasses,
-                  cell && action != null && statDividedActionTapAreaClasses,
+                  // The 44px touch layer: a divided cell, and a standalone Stat (its label row is the button's height, so
+                  // the layer stays clear of the label and the value). A grid cell's trail overhangs its label, so not there.
+                  (cell || !grouped) && action != null && statDividedActionTapAreaClasses,
                 )}
               >
                 {end}

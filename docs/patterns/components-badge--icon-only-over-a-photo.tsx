@@ -36,7 +36,7 @@ export function PostTypeTiles({ posts }: { posts: TypedPost[] }) {
         {posts.map((post, index) => (
           <li key={post.id} className="relative">
             <img src={post.image} alt={post.caption} className="aspect-[4/5] w-full rounded-[var(--radius-card-body)] object-cover" />
-            <Badge size="md" emphasis="surface" mono className="absolute start-2 top-2">
+            <Badge size="md" emphasis="surface" textSize="sm" className="absolute start-2 top-2">
               {`#${index + 1}`}
             </Badge>
             <Badge

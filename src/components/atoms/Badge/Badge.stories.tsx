@@ -17,6 +17,7 @@ const meta = {
     size: { control: "select", options: ["sm", "md"] },
     emphasis: { control: "select", options: ["solid", "muted", "outline", "surface"] },
     mono: { control: "boolean" },
+    textSize: { control: "select", options: ["default", "sm"] },
     render: { control: false },
     count: { control: "number" },
     icon: { control: false },
@@ -640,7 +641,7 @@ function PostTypeTiles({ posts }: { posts: TypedPost[] }) {
         {posts.map((post, index) => (
           <li key={post.id} className="relative">
             <img src={post.image} alt={post.caption} className="aspect-[4/5] w-full rounded-[var(--radius-card-body)] object-cover" />
-            <Badge size="md" emphasis="surface" mono className="absolute start-2 top-2">
+            <Badge size="md" emphasis="surface" textSize="sm" className="absolute start-2 top-2">
               {`#${index + 1}`}
             </Badge>
             <Badge
@@ -678,7 +679,7 @@ export const IconOnlyOverAPhoto: Story = {
       docs: {
         description: {
           story:
-            "A post's type as a 24px chip in the top-end corner of its photo, opposite the rank: `iconOnly` `size=\"md\"` (a 14px glyph) on `emphasis=\"surface\"`, the same fill as the rank. `label` names it (`role=\"img\"`, the glyph hidden), so a screen reader hears \"#2, Carousel\" in the tile's order. `tooltip` shows the word below the chip, end-aligned and with no arrow, for a mouse at any width, after the **Tooltip.Provider** delay. It adds no tab stop, never opens on touch, and the name is read once (the tip is not a description). Place it with `className` (layout only).",
+            "A post's type as a 24px chip in the top-end corner of its photo, opposite the rank (the 24px `md` pill with 12px sans, `textSize=\"sm\"`): `iconOnly` `size=\"md\"` (a 14px glyph) on `emphasis=\"surface\"`, the same fill as the rank. `label` names it (`role=\"img\"`, the glyph hidden), so a screen reader hears \"#2, Carousel\" in the tile's order. `tooltip` shows the word below the chip, end-aligned and with no arrow, for a mouse at any width, after the **Tooltip.Provider** delay. It adds no tab stop, never opens on touch, and the name is read once (the tip is not a description). Place it with `className` (layout only).",
         },
       },
     },
@@ -717,7 +718,7 @@ export function PostTypeTiles({ posts }: { posts: TypedPost[] }) {
         {posts.map((post, index) => (
           <li key={post.id} className="relative">
             <img src={post.image} alt={post.caption} className="aspect-[4/5] w-full rounded-[var(--radius-card-body)] object-cover" />
-            <Badge size="md" emphasis="surface" mono className="absolute start-2 top-2">
+            <Badge size="md" emphasis="surface" textSize="sm" className="absolute start-2 top-2">
               {\`#\${index + 1}\`}
             </Badge>
             <Badge
@@ -787,6 +788,11 @@ export const IconOnlyOverAPhotoThemes: Story = {
         await expect(chip).toHaveAttribute("aria-label", postTypeLabel[typedPosts[index]!.type]);
         await expect(chip).not.toHaveAttribute("tabindex");
         await expect(chip).not.toHaveAttribute("aria-describedby");
+        // The rank beside it: the 24px md pill with 12px sans.
+        const rank = chip.closest("li")!.querySelector<HTMLElement>("[data-text-size='sm']")!;
+        await expect(Math.round(rank.getBoundingClientRect().height)).toBe(24);
+        await expect(getComputedStyle(rank).fontSize).toBe("12px");
+        await expect(getComputedStyle(rank).fontFamily).not.toMatch(/mono/i);
         // Opposite the rank, at the same 8px inset.
         const tile = chip.closest("li")!.getBoundingClientRect();
         await expect(Math.round(tile.right - box.right)).toBe(8);

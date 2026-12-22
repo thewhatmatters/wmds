@@ -44,6 +44,9 @@ export { buttonStatusHoldMs, defaultStatusLabels, getNextButtonStatus } from "./
 /** Layout-only — not for colors, borders, or typography overrides. */
 export type ButtonLayoutClassName = string;
 
+/** How `endIcon` is drawn — on the accent square (default) or the glyph alone. */
+export type ButtonEndIconAppearance = "square" | "plain";
+
 export interface ButtonProps
   extends Omit<
     ButtonHTMLAttributes<HTMLButtonElement>,
@@ -115,6 +118,11 @@ export interface ButtonProps
    * or `layout="row"` / `layout="nav"`.
    */
   endIcon?: ReactElement;
+  /**
+   * How `endIcon` is drawn. `square` (default) puts the glyph on the filled accent square; `plain` draws the
+   * glyph alone after the label in the label's colour, at the leading `icon` size — an arrow after "See the kit".
+   */
+  endIconAppearance?: ButtonEndIconAppearance;
   /** Inset nav row — `layout="nav"` only. Sets quiet selected fill + `aria-current`. */
   selected?: boolean;
   /**
@@ -279,6 +287,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     count,
     mono = false,
     endIcon,
+    endIconAppearance = "square",
     selected = false,
     render,
     external = false,
@@ -437,7 +446,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       data-align={align}
       data-emphasis={role === "outline" ? (emphasis ?? "strong") : undefined}
       data-mono={mono ? "" : undefined}
-      data-end-icon={endIcon ? "" : undefined}
+      data-end-icon={endIcon ? endIconAppearance : undefined}
       data-external={isExternal ? "" : undefined}
     >
       {icon ? <ButtonIcon size={size}>{icon}</ButtonIcon> : null}
@@ -449,9 +458,13 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         <SquareArrowOutUpRight className={buttonExternalIconClasses} strokeWidth={2} aria-hidden />
       ) : null}
       {endIcon ? (
-        <span className={buttonEndIconSquareClasses}>
-          <ButtonIcon size="xs">{endIcon}</ButtonIcon>
-        </span>
+        endIconAppearance === "plain" ? (
+          <ButtonIcon size={size}>{endIcon}</ButtonIcon>
+        ) : (
+          <span className={buttonEndIconSquareClasses}>
+            <ButtonIcon size="xs">{endIcon}</ButtonIcon>
+          </span>
+        )
       ) : null}
       {count != null ? <ButtonBadge value={count} /> : null}
     </ButtonPill>,

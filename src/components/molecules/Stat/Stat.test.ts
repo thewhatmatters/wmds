@@ -297,3 +297,35 @@ describe("Stat.Tab", () => {
     expect(view.querySelector("[role='group'] > article")).not.toBeNull();
   });
 });
+
+describe("Stat action tap area", () => {
+  let root: Root | undefined;
+  let container: HTMLDivElement | undefined;
+
+  afterEach(() => {
+    act(() => {
+      root?.unmount();
+    });
+    container?.remove();
+    root = undefined;
+    container = undefined;
+  });
+
+  it("gives a standalone Stat's action the 44px touch layer", () => {
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    act(() => {
+      root?.render(
+        createElement(Stat, {
+          label: "Followers",
+          value: "18,412",
+          action: createElement(Button, { role: "ghost", size: "sm", "aria-label": "About followers", children: "i" }),
+        }),
+      );
+    });
+    const button = container.querySelector("button")!;
+    expect(button.parentElement!.className).toContain("pointer-coarse:[&>button]:after:-inset-1");
+    expect(button.parentElement!.className).toContain("[&>button]:relative");
+  });
+});

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
 import { Avatar, avatarSizes } from "./Avatar";
 import { avatarSizePx } from "./avatarStyles";
 import { Dropdown } from "../../molecules/Dropdown/Dropdown";
@@ -154,6 +155,147 @@ export const SizesReference: Story = {
       ))}
     </ul>
   ),
+};
+
+const filledBrands = ["Noor Haddad", "🍕 Pizza Co", "Kai", "🍕🍔", ""];
+
+export const FilledInitials: Story = {
+  name: "Pattern — filled initials",
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "`appearance=\"filled\"` draws initials on the fill token (`bg-neutral`) with no ring, 12px semibold in the muted ink — a quiet mark in a list. `size=\"smd\"` is 32px, between `sm` (24px) and `md` (36px). Initials come from letters and digits only, by grapheme (\"🍕 Pizza Co\" → PC). `fallback=\"empty\"` shows the circle alone when there are none — a brand with no name yet, or a name of emoji — never a person glyph; with a blank name it is decorative. A photo looks the same in either appearance.",
+        },
+      },
+    },
+    `
+import { Avatar } from "@thewhatmatters/wmds";
+
+export function BrandList({ brands }: { brands: { id: string; name: string; src?: string }[] }) {
+  return (
+    <ul className="flex flex-col gap-3">
+      {brands.map((brand) => (
+        <li key={brand.id} className="flex items-center gap-3">
+          <Avatar name={brand.name} src={brand.src} size="smd" appearance="filled" fallback="empty" />
+          <span>{brand.name || "Unnamed brand"}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+`,
+  ),
+  render: () => (
+    <ul className="type-body flex flex-col gap-3 text-fg">
+      {filledBrands.map((name) => (
+        <li key={name || "unnamed"} className="flex items-center gap-3">
+          <Avatar name={name} size="smd" appearance="filled" fallback="empty" />
+          <span>{name || "Unnamed brand"}</span>
+        </li>
+      ))}
+    </ul>
+  ),
+};
+
+function rgbOf(css: string, over: number[]) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1;
+  const context = canvas.getContext("2d")!;
+  context.fillStyle = `rgb(${over.join(",")})`;
+  context.fillRect(0, 0, 1, 1);
+  context.fillStyle = css;
+  context.fillRect(0, 0, 1, 1);
+  return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+}
+
+function contrastOf(a: number[], b: number[]) {
+  const luminance = (color: number[]) => {
+    const [r, g, bl] = color.map((value) => {
+      const c = value / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * bl!;
+  };
+  const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (high! + 0.05) / (low! + 0.05);
+}
+
+export const FilledThemes: Story = {
+  name: "Reference — filled initials, light and dark",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`appearance=\"filled\"` at every size beside the default ring, on the page and on a card, light and dark. The muted initials hold 4.5:1 on the fill on both grounds.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex w-full flex-col gap-4">
+      {(["light", "dark"] as const).map((scheme) => (
+        <section
+          key={scheme}
+          data-testid={scheme}
+          data-theme={scheme === "dark" ? "dark" : undefined}
+          className="flex flex-col gap-4 bg-body p-4 text-fg"
+        >
+          {(["body", "surface"] as const).map((ground) => (
+            <div
+              key={ground}
+              data-ground={ground}
+              className={ground === "surface" ? "flex flex-col gap-3 rounded-[var(--radius-card-shell)] bg-surface p-4" : "flex flex-col gap-3"}
+            >
+              {(["ring", "filled"] as const).map((appearance) => (
+                <div key={appearance} className="flex flex-wrap items-center gap-3">
+                  {avatarSizes.map((size) => (
+                    <Avatar key={size} name="Noor Haddad" size={size} appearance={appearance} />
+                  ))}
+                  <code className="type-supporting text-muted">{`${ground} · ${appearance}`}</code>
+                </div>
+              ))}
+              {(["ring", "filled"] as const).map((appearance) => (
+                <div key={`empty-${appearance}`} className="flex flex-wrap items-center gap-3">
+                  {avatarSizes.map((size) => (
+                    <Avatar key={size} name="" size={size} appearance={appearance} fallback="empty" />
+                  ))}
+                  <code className="type-supporting text-muted">{`${ground} · ${appearance} · empty`}</code>
+                </div>
+              ))}
+            </div>
+          ))}
+        </section>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    for (const scheme of ["light", "dark"]) {
+      for (const ground of ["body", "surface"]) {
+        const box = canvasElement.querySelector<HTMLElement>(`[data-testid="${scheme}"] [data-ground="${ground}"]`)!;
+        const groundColor = getComputedStyle(ground === "body" ? box.closest("section")! : box).backgroundColor;
+        const under = rgbOf(groundColor, [255, 255, 255]);
+        const smd = box.querySelector<HTMLElement>("[data-size='smd'][data-appearance='filled']")!;
+        await expect(Math.round(smd.getBoundingClientRect().width)).toBe(32);
+        const shell = smd.querySelector<HTMLElement>("[role='img']")!;
+        const fill = rgbOf(getComputedStyle(shell).backgroundColor, under);
+        const initials = shell.firstElementChild as HTMLElement;
+        const ink = rgbOf(getComputedStyle(initials).color, fill);
+        const ratio = contrastOf(ink, fill);
+        shell.dataset.contrast = ratio.toFixed(2);
+        await expect(getComputedStyle(initials).fontSize).toBe("12px");
+        await expect(getComputedStyle(initials).fontWeight).toBe("600");
+        await expect(getComputedStyle(shell).boxShadow).toBe("none");
+        await expect(ratio).toBeGreaterThanOrEqual(4.5);
+        // The empty circle: the same 32px box and ground as the initials mark, nothing inside, hidden.
+        const empty = box.querySelector<HTMLElement>("[data-size='smd'][data-appearance='filled'] [data-fallback='empty']")!;
+        await expect(Math.round(empty.getBoundingClientRect().width)).toBe(32);
+        await expect(getComputedStyle(empty).backgroundColor).toBe(getComputedStyle(shell).backgroundColor);
+        await expect(empty.childElementCount).toBe(0);
+        await expect(empty).toHaveAttribute("aria-hidden", "true");
+      }
+    }
+  },
 };
 
 export const DropdownRow: Story = {

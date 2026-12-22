@@ -86,6 +86,22 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-avatar--filled-initials",
+      "type": "registry:block",
+      "title": "Avatar — filled initials",
+      "description": "Show code for Storybook Components/Avatar → Pattern — filled initials.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-avatar--filled-initials.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-badge--icon-only-over-a-photo",
       "type": "registry:block",
       "title": "Badge — icon only over a photo with tooltip",
@@ -389,6 +405,23 @@
       "files": [
         {
           "path": "docs/patterns/components-button-button--outline-mono.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
+      "name": "components-button-button--plain-end-arrow",
+      "type": "registry:block",
+      "title": "Button — plain end arrow",
+      "description": "Show code for Storybook Components/Button/Button → Pattern — plain end arrow.",
+      "dependencies": [
+        "@thewhatmatters/wmds",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-button-button--plain-end-arrow.tsx",
           "type": "registry:component"
         }
       ],

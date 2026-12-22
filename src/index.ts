@@ -1,9 +1,13 @@
 /** Package export surface — grows as Components ship. See src/package.manifest.ts for the full manifest. */
 export {
   Avatar,
+  avatarAppearances,
+  avatarFallbacks,
   avatarSizeForCluster,
   avatarSizePx,
   avatarSizes,
+  type AvatarAppearance,
+  type AvatarFallback,
   type AvatarLayoutClassName,
   type AvatarPresence,
   type AvatarProps,
@@ -33,6 +37,7 @@ export {
   buttonWidths,
   type ButtonAlign,
   type ButtonEmphasis,
+  type ButtonEndIconAppearance,
   type ButtonWidth,
   type ButtonLayout,
   type ButtonLayoutClassName,
