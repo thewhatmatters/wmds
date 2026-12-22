@@ -7,6 +7,36 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.9.8
+
+**Dialog: an open list follows the card above a phone keyboard.**
+
+With a phone keyboard up, a centred **Dialog** card moves with the visible area. When that area moved while the keyboard stayed up (the page scrolling under the keyboard), the card moved but an open **Combobox** or **Select** list stayed where it was and covered the field, until the next keystroke. The list now measures again once the card is at its new place, so it stays under the field, for a jump or for many small steps. While the card slides as the keyboard opens or closes, the list is placed again each frame before that frame is drawn, and once more when the slide ends. With reduced motion the card moves at once and the list moves with it.
+
+**Also in this release: everything listed under 0.9.7.** 0.9.7 was tagged but never published to npm, so 0.9.8 is the first published version with its changes:
+
+- **Badge**: a 24px icon chip (`iconOnly` `size="md"`) with `emphasis`, `label` and a hover `tooltip`; `textSize="sm"` (12px sans at any size); ref and DOM props forwarded. **Tooltip** `repeatsTriggerName`.
+- **Button** `endIconAppearance="plain"`.
+- **Avatar** `size="smd"` (32px), `appearance="filled"`, `fallback="empty"`, `decorative`, and initials by grapheme from letters and digits only.
+- **Stat**: a standalone Stat's info `action` takes taps in 44px.
+- **Card** `variant="band"`: titles at one height, `end` controls on the inset's edge, info after the title's last word; **Card.Header** `info` opens on a tap.
+- **Combobox** `options[].pinned`; a centred **Dialog** card moves above a phone keyboard.
+- **Dropdown** panels keep their rounded corners beside a scrollbar.
+- `marquee-track` pauses while its `group` carries `data-marquee-paused`.
+
+### Consumer actions
+
+None for the fix above. Coming from 0.9.6, also take the 0.9.7 actions, repeated here:
+
+- To show a post's type over its photo, copy **Components/Badge → Pattern — icon only over a photo with tooltip**.
+- If you pasted **Components/Badge → Pattern — icon only over a photo with tooltip**, re-copy it: the rank is `textSize="sm"` (12px sans), not `mono`.
+- An `aria-hidden` wrapper around an **Avatar** whose name is written beside it can become `decorative` on the Avatar.
+- Code that matched `[data-end-icon=""]` on a Button matches `[data-end-icon]` or `[data-end-icon="square"]` instead.
+- If an app added its own margin to line a band's `end` control up with the inset content, remove it.
+- Apps that keep a fallback row at the top with their own filter can drop it and pass `pinned: true` on that option instead (re-copy **Pattern — pinned option** if you used a hand-made version).
+- A test or style that read the menu's fill, edge, corners or shadow from the `listbox` / `menu` element reads them from its `[data-dropdown-panel]` ancestor now.
+- To pause a marquee from the app (a dialog open over it, the app's own Pause), set `data-marquee-paused` on the element with the `group` class around the track and remove it to resume.
+
 ## 0.9.7
 
 **Badge: a 24px icon chip with a name and a hover tooltip, for a post's type over its photo.**
