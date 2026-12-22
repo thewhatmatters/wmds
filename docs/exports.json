@@ -78,6 +78,7 @@
         "docs": "?path=/docs/components-badge--docs"
       },
       "patterns": [
+        "components-badge--long-label",
         "components-badge--outline-tags",
         "components-badge--over-a-photo",
         "components-badge--status-pill",

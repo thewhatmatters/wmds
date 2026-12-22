@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
-import { Calendar, Check, CircleCheck, Tag, X } from "lucide-react";
+import { Calendar, Check, CircleCheck, MapPin, Tag, X } from "lucide-react";
 import { withStoryCopySource } from "../../../lib/storyCopySource";
 import { lockedViewportStory } from "../../../lib/viewports";
 import { Button } from "../Button/Button";
@@ -22,6 +22,7 @@ const meta = {
     iconOnly: { control: "boolean" },
     status: { control: "select", options: ["active", "idle", "success", "failed", "warning"] },
     dot: { control: "boolean" },
+    wrap: { control: "boolean" },
     children: { control: "text" },
   },
   args: {
@@ -49,6 +50,7 @@ const meta = {
 | **With icon** | \`icon\` (Lucide) + \`variant\` + label |
 | **With avatar** | \`avatar={{ src, alt }}\` + \`variant\` + label — round **Avatar**, sized to the badge |
 | **Icon only** | \`iconOnly\` + \`icon\` + \`variant\` — **TaskRows** leading done/failed |
+| **Long label** | \`wrap\` — one line when it fits; a longer label wraps onto more lines (14px corners) instead of being clipped |
 
 Solid semantic fills for status and category labels. **Variants:** \`neutral\` (categories), \`info\`, \`success\`, \`warning\`, \`destructive\` (errors and irreversible outcomes).
 
@@ -56,6 +58,7 @@ Solid semantic fills for status and category labels. **Variants:** \`neutral\` (
 
 - **Do** badge states that need attention — errors, warnings, follow-up items.
 - **Do** keep labels to one or two words; use surrounding text for detail.
+- **Do** set \`wrap\` when the label is data you don't control (a place name) and the badge sits in a narrow box. Anchor it in its parent — pinned to the bottom, it grows upward.
 - **Do** use \`status\` for a run, a cadence ("Every 2 days"), or freshness ("Last checked 1d ago"). The pill is cluster height and tabular.
 - **Do** pair **Status** \`variant="dot"\` beside a label in a list row. The status pill paints its own 8px dot — do not nest **Status** inside **Badge**.
 - **Don't** badge every healthy row — if all items show green "Active", none stand out.
@@ -463,6 +466,123 @@ export const OverAPhotoPhone: Story = {
       await expect(getComputedStyle(rank).fontFamily).toMatch(/mono/i);
     }
   },
+};
+
+const longPlace = "Llanfairpwllgwyngyll, United Kingdom";
+
+function LocationTileSpecimen({ location }: { location: string }) {
+  return (
+    <div className="relative aspect-square w-full overflow-hidden rounded-[var(--radius-card-body)]">
+      <img src="/sample/media-patio.svg" alt="" className="absolute inset-0 size-full object-cover" />
+      <div className="absolute inset-x-3 bottom-3 flex">
+        <Badge emphasis="surface" size="md" icon={<MapPin />} wrap>
+          {location}
+        </Badge>
+      </div>
+    </div>
+  );
+}
+
+export const LongLabel: Story = {
+  name: "Pattern — long label that wraps",
+  render: () => (
+    <div className="grid w-full max-w-[320px] grid-cols-2 gap-3">
+      <LocationTileSpecimen location="Bristol, United Kingdom" />
+      <LocationTileSpecimen location={longPlace} />
+    </div>
+  ),
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "`wrap` on a place name in a narrow tile. A label that fits is one line at the usual height; a longer one wraps at spaces and after commas, and a word longer than the line breaks anywhere, so nothing is clipped. The corners cap at 14px once it wraps. The badge is pinned to the tile's bottom edge, so it grows upward.",
+        },
+      },
+    },
+    `
+import { Badge } from "@thewhatmatters/wmds";
+import { MapPin } from "lucide-react";
+
+export function LocationTile({ image, location }: { image: string; location: string }) {
+  return (
+    <div className="relative aspect-square w-full overflow-hidden rounded-[var(--radius-card-body)]">
+      <img src={image} alt="" className="absolute inset-0 size-full object-cover" />
+      <div className="absolute inset-x-3 bottom-3 flex">
+        <Badge emphasis="surface" size="md" icon={<MapPin />} wrap>
+          {location}
+        </Badge>
+      </div>
+    </div>
+  );
+}
+`,
+  ),
+};
+
+const wrapWidths = [320, 390] as const;
+
+function WrapWidthFrame({ width }: { width: (typeof wrapWidths)[number] }) {
+  return (
+    <div className="flex flex-col gap-3" style={{ width }} data-testid={`wrap-${width}`}>
+      <p className="text-xs text-muted">{width}px</p>
+      {(["xs", "sm", "md"] as const).map((size) => (
+        <div key={size} className="grid grid-cols-2 gap-3">
+          <div className="flex min-w-0 flex-col items-start gap-2 overflow-hidden rounded-[var(--radius-card-body)] border border-border p-2">
+            <Badge size={size} variant="info">
+              Default
+            </Badge>
+            <Badge size={size} emphasis="outline" mono>
+              {longPlace}
+            </Badge>
+          </div>
+          <div className="flex min-w-0 flex-col items-start gap-2 rounded-[var(--radius-card-body)] border border-border p-2">
+            <Badge size={size} variant="info" wrap>
+              Default
+            </Badge>
+            <Badge size={size} emphasis="outline" mono wrap>
+              {longPlace}
+            </Badge>
+            <Badge size={size} emphasis="muted" icon={<MapPin />} wrap>
+              {longPlace}
+            </Badge>
+          </div>
+        </div>
+      ))}
+      <div className="grid grid-cols-2 gap-3">
+        <LocationTileSpecimen location="Bristol, United Kingdom" />
+        <LocationTileSpecimen location={longPlace} />
+      </div>
+    </div>
+  );
+}
+
+export const LongLabelWidths: Story = {
+  name: "Reference — wrap at 320 and 390, light and dark",
+  parameters: {
+    wmdsLayout: "padded",
+    docs: {
+      description: {
+        story:
+          "Each row: on the left a default badge and the same long label without `wrap` (clipped by its box); on the right with `wrap` — a short label is the same one-line pill, the long one wraps. `xs`, `sm` and `md`, then the location tile, in a 320px and a 390px column, light and dark.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex w-full flex-col gap-6">
+      {(["light", "dark"] as const).map((scheme) => (
+        <section
+          key={scheme}
+          data-theme={scheme === "dark" ? "dark" : undefined}
+          className="flex flex-wrap items-start gap-8 bg-body p-4 text-fg"
+        >
+          {wrapWidths.map((width) => (
+            <WrapWidthFrame key={width} width={width} />
+          ))}
+        </section>
+      ))}
+    </div>
+  ),
 };
 
 export const IconOnly: Story = {
