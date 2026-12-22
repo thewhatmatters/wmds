@@ -399,17 +399,17 @@ export const MutedReference: Story = {
     docs: {
       description: {
         story:
-          "`muted`: a switched-off field that still takes typing — the muted fill and the muted value ink (4.5:1), focusable and editable, not `disabled`. Beside a field that is on.",
+          "`muted`: a switched-off field that still takes typing — the fill token (`bg-neutral`) and the muted value ink (4.5:1) inside the control edge (3:1), focusable and editable, not `disabled`. Beside a field that is on.",
       },
     },
   },
   render: function MutedRender() {
     return (
       <div className="flex w-full flex-col gap-6 md:flex-row">
-        <section className="min-w-0 flex-1 bg-body p-4" data-testid="light">
+        <section className="min-w-0 flex-1 bg-surface p-4" data-testid="light">
           <MutedFields />
         </section>
-        <section data-theme="dark" className="min-w-0 flex-1 bg-body p-4 text-fg" data-testid="dark">
+        <section data-theme="dark" className="min-w-0 flex-1 bg-surface p-4 text-fg" data-testid="dark">
           <MutedFields />
         </section>
       </div>

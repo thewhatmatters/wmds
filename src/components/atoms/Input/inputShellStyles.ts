@@ -368,7 +368,7 @@ export const inputAffixTextClasses: Record<InputSize, string> = {
  * control wrapper, so it reaches the input and the shell whatever their own classes; `!` beats the surface fill.
  */
 export const inputMutedClasses =
-  "[&_input]:!bg-muted-surface [&_input]:!text-muted [&_[data-input-shell]]:!bg-muted-surface [&_[data-input-shell]_input]:!bg-transparent";
+  "[&_input]:!bg-neutral [&_input]:!text-muted [&_[data-input-shell]]:!bg-neutral [&_[data-input-shell]_input]:!bg-transparent";
 
 /** The pill around an affixed field — keyboard focus on the input rings the shell; disabled dims it. */
 export const inputAffixShellClasses = cn(
