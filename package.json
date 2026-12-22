@@ -97,7 +97,8 @@
     "check:show-code": "node scripts/check-show-code.mjs",
     "check:overlays-webkit": "node scripts/check-overlay-keyboard-webkit.mjs",
     "check:touch-targets": "node scripts/check-touch-targets.mjs",
-    "check:tab-resize": "node scripts/check-tab-resize.mjs"
+    "check:tab-resize": "node scripts/check-tab-resize.mjs",
+    "check:carousel-overlay": "node scripts/check-carousel-overlay.mjs"
   },
   "peerDependencies": {
     "@visx/visx": "^4.0.0",

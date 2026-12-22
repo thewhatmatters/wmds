@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { Carousel } from "./Carousel";
+import { Carousel, type CarouselLabels, type CarouselProps } from "./Carousel";
 
 function render(props: Partial<Parameters<typeof Carousel>[0]> = {}) {
   return renderToString(
@@ -75,5 +75,56 @@ describe("Carousel on the server", () => {
   it("does not change the markup with the new props left at their defaults", () => {
     expect(render({ counter: false })).toBe(render());
     expect(render({ activeIndex: undefined, onIndexChange: undefined })).toBe(render());
+  });
+});
+
+describe("Carousel with its controls on the picture, on the server", () => {
+  const overlay = (count: number, labels?: CarouselLabels) =>
+    renderToString(
+      createElement(
+        Carousel,
+        { "aria-label": "Post by Maya", controls: "overlay", labels },
+        ...Array.from({ length: count }, (_, index) => createElement(Carousel.Item, { key: index }, `Slide ${index}`)),
+      ),
+    );
+
+  it("shows the first slide with its count and the two arrows, and no scrubber", () => {
+    const html = overlay(5);
+    expect(html).toContain("Slide 0");
+    expect(html).toContain(">1 of 5<");
+    expect(html).toContain('aria-label="Previous slide"');
+    expect(html).toContain('aria-label="Next slide"');
+    expect(html).not.toContain("data-carousel-progress");
+    expect(html).not.toContain("scroll-fade-x");
+  });
+
+  it("names the group once and keeps the row out of the tab order", () => {
+    const html = overlay(5);
+    expect(html.match(/aria-label="Post by Maya"/g)).toHaveLength(1);
+    expect(html).not.toContain('role="region"');
+    expect(html).toMatch(/tabindex="-1"[^>]*data-carousel-viewport|data-carousel-viewport[^>]*tabindex="-1"/);
+    expect(html).not.toContain('tabindex="0"');
+  });
+
+  it("says nothing until someone moves the slides", () => {
+    expect(overlay(5)).toMatch(/data-carousel-announcement[^>]*><\/|<[^>]*data-carousel-announcement[^>]*><\//);
+  });
+
+  it("has no arrows and no count with one slide", () => {
+    const html = overlay(1);
+    expect(html).toContain("Slide 0");
+    expect(html).not.toContain("<button");
+    expect(html).not.toContain("data-carousel-count");
+  });
+
+  it("does not take the props of a row", () => {
+    const name = { "aria-label": "Post by Maya", controls: "overlay" } as const;
+    // @ts-expect-error overlay slides never loop
+    const loop: CarouselProps = { ...name, loop: true };
+    // @ts-expect-error overlay slides never play on their own
+    const autoplay: CarouselProps = { ...name, autoplay: true };
+    // @ts-expect-error a slide is always the full width
+    const itemWidth: CarouselProps = { ...name, itemWidth: 80 };
+    expect([loop, autoplay, itemWidth]).toHaveLength(3);
   });
 });

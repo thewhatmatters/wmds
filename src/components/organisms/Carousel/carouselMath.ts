@@ -120,3 +120,21 @@ export function carouselActiveIndex(itemOffsets: readonly number[], position: nu
   }
   return nearest;
 }
+
+/** Speed, in px a second, past which letting go counts as a flick to the next slide. */
+export const carouselFlickVelocity = 200;
+
+/**
+ * Where a one-slide-at-a-time row rests after a drag that began on `origin`: a flick goes to the neighbour the drag was
+ * heading for (or back to `origin` when it turned round), a slow release to the nearest. Never more than one
+ * slide from `origin`.
+ */
+export function carouselPagedRest(points: readonly number[], origin: number, position: number, velocity: number): number {
+  const before = carouselStep(points, origin, -1);
+  const after = carouselStep(points, origin, 1);
+  if (Math.abs(velocity) > carouselFlickVelocity) {
+    if (velocity > 0) return position < origin ? origin : after;
+    return position > origin ? origin : before;
+  }
+  return carouselNearestSnap([before, origin, after], position);
+}

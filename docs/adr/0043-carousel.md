@@ -40,3 +40,14 @@ Approved by Randy on 2026-10-13. Three opt-in props; none changes the default be
 - **`activeIndex`** moves the row to an item when it changes (animated, except the first value, which is applied at once). It is not locked: the visitor can still scroll away, and the row does not snap back until `activeIndex` changes again. Pair it with `onIndexChange` to hold the index in state.
 - Rejected: counting snap points instead of items (the count would not match the item names), and announcing every scroll step.
 
+
+## Addendum — controls on the picture
+
+Approved by Randy for thewhatmatters/pitchkit issue 173. `controls="overlay"` is a third value beside `true` and `false`; the other two keep their markup and behavior.
+
+- **A value of `controls`, not a second component.** The scroller, the drag, the keys and the resting index are shared. The props that make no sense for one full-width slide (`itemWidth`, `snap`, `bleed`, `fade`, `progress`, `counter`, `cursor`) and those that must stay off (`loop`, `autoplay`) are type errors with it.
+- **The row is not a tab stop.** The two arrows are, and Left and Right work from either. axe reports `scrollable-region-focusable` on the row, because it looks for a stop inside the scroller and the arrows sit beside it. Everything the row holds is reached with them (WCAG 2.1.1), so the stories exclude that one rule for that one element, and nothing else.
+- **One slide a swipe.** `scroll-snap-stop: always` alone let a hard flick skip a slide in Chromium. While a finger is down, slides more than one away lose their snap point, so the browser has nowhere further to rest.
+- **The count and the speech are apart.** The count changes at halfway and is `aria-hidden`. A polite region says the slide once the row has rested, so three quick presses say only the last. `labels.announcement` words it per slide.
+- **The focus ring is two-toned** (ink and surface), so one of the two always stands out from the photo behind it.
+- Rejected: a callback for the first pointer, touch or focus. The app owns the box and can listen there.
