@@ -84,6 +84,7 @@ import {
   type StatGroupColumns,
   type StatGroupLead,
   type StatGroupVariant,
+  type StatLabelTone,
   type StatSize,
   type StatTrendDirection,
   type StatVariant,
@@ -94,6 +95,7 @@ export type {
   StatGroupColumns,
   StatGroupLead,
   StatGroupVariant,
+  StatLabelTone,
   StatSize,
   StatTrendDirection,
   StatVariant,
@@ -103,6 +105,7 @@ export {
   statGroupColumns,
   statGroupGridClasses,
   statGroupVariants,
+  statLabelTones,
   statSizes,
   statTrendDirections,
   statVariants,
@@ -151,6 +154,11 @@ export interface StatProps extends Omit<HTMLAttributes<HTMLElement>, "children" 
    * ("+38%", "−0.4 pts"), which is what a screen reader hears.
    */
   contextTone?: StatContextTone;
+  /**
+   * The label's ink: `muted` (default, the secondary text colour) or `primary` (the text colour), at the same
+   * size and weight — 14px medium for `lg` and `xl`.
+   */
+  labelTone?: StatLabelTone;
   /**
    * One tabular line under the figure — for example "3 new" or "vs last scan".
    * Hidden while `loading` or `unavailable`.
@@ -363,6 +371,7 @@ interface StatBodyProps {
   trend?: StatTrend;
   context?: ReactNode;
   contextTone?: StatContextTone;
+  labelTone?: StatLabelTone;
   detail?: ReactNode;
   icon?: ReactNode;
   action?: ReactNode;
@@ -569,6 +578,7 @@ function StatBody({
   trend,
   context,
   contextTone = "neutral",
+  labelTone = "muted",
   detail,
   icon,
   action,
@@ -634,7 +644,7 @@ function StatBody({
             <span
               ref={labelLayout.labelRef}
               className={cn(
-                statLabelClassesFor(size),
+                statLabelClassesFor(size, labelTone),
                 grouped && !inline && statGroupedLabelClasses,
                 cell && statDividedLabelClasses,
                 inline && statDividedInlineLabelClasses,
@@ -721,6 +731,7 @@ function StatRoot({
   trend,
   context,
   contextTone,
+  labelTone,
   detail,
   icon,
   action,
@@ -762,6 +773,7 @@ function StatRoot({
         trend={trend}
         context={context}
         contextTone={contextTone}
+        labelTone={labelTone}
         detail={detail}
         icon={icon}
         action={action}
@@ -832,6 +844,7 @@ function StatTab({
   trend,
   context,
   contextTone,
+  labelTone,
   detail,
   icon,
   action,
@@ -906,6 +919,7 @@ function StatTab({
         trend={trend}
         context={context}
         contextTone={contextTone}
+        labelTone={labelTone}
         detail={detail}
         icon={icon}
         unavailable={unavailable}
