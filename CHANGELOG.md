@@ -7,6 +7,131 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.9.9
+
+**Visible changes: look at these in your app before you ship it.** They need no code, but they change how existing screens look.
+
+- **Dialogs:** the first line of a **Dialog** starts closer under the header (26px under the title from 640px and 22px below it; it was 44px and 32px). Check every dialog, and remove negative margins an app added for this.
+- **Phone panels:** a **Popover** with `phone="sheet"` has a 17px title on the close button's line (it was 14px and higher). The desktop panel's title moves about 8px down, onto the same line.
+- **Single number tiles:** a **Stat** on its own with an info button has its label at the top padding and its icon on the padding line (both sat 8 to 10px further in).
+- **Avatars with a ring** (initials, the person glyph, the empty circle): 2px smaller on the outside. Photos are unchanged.
+- **Popover** and **HoverCard** panels: a 1px edge and a softer, wider shadow.
+
+**AlertDialog: an optional close button.**
+
+- **AlertDialog** `showClose` (default `false`) adds the **Dialog** close — a 44px ghost **IconButton** with Lucide X, named "Close" (`closeLabel`) — at the end of the title's line, without growing it. It does what Cancel does (`onCancel`, then closes) and is off while Cancel is. Cancel keeps the first focus.
+
+**Avatar: a one-colour logo in the text colour.**
+
+- **Avatar** `logo` (with `appearance="filled"`): a one-colour logo file (an SVG, or a PNG with transparency) drawn as a CSS mask in the text colour, so it follows light, dark and kit themes — 22px in the 32px size (`smd`), 16px in the 24px size (`sm`), centred. Only the file's shape is used; its own colours never show. While the file loads the filled circle is empty; a file that fails (a mask has no error event, so Avatar loads it once more to check) shows the initials, or the `fallback`. Forced colours draw it in the system text colour. A file from another origin needs CORS (`Access-Control-Allow-Origin`), as every CSS mask does. A photo (`src`) wins over `logo`; `ring` ignores it. Named by `name`, or hidden with `decorative`.
+- New: **Components/Avatar → Pattern — one-colour logo** (`BrandLogoList`).
+
+**Avatar: the ring is drawn inside the named size. Visible change: every bordered avatar is 2px smaller on the outside.**
+
+- **Avatar** `appearance="ring"` (the default) with initials, the person glyph or `fallback="empty"`: the 1px hairline was drawn outside the box, so a 32px avatar showed 34px and a 24px one 26px. It is now inside: the named size is the outer size at every size (20, 24, 32, 36, 48, 128px), the same as a photo; the initials and the glyph stay centred. Nothing around an avatar moves — the ring never took layout space — but the drawn circle is 1px smaller on each side.
+- Unchanged: photos (they have no ring), `appearance="filled"` (no ring), the logo, and the presence dot.
+- Where it shows in WMDS: **MoreMenu** account trigger without a photo, **Badge** `avatar` without a photo, and the patterns that use initials avatars — **AppShell** (sidebar and rail), **ChatDock** / **PromptBar** mark, **PageHeader** app header, **StickyHeader**, **LinkTile** source mark, **Avatar → Pattern — dropdown row**, **Guides/Profile typography**.
+
+**Card: a pill shape.**
+
+- **Card** `shape="pill"`: a fixed 28px corner whatever the theme sets for surfaces (16px by default, 20px in `studio` and `pitchkit`, square in `report`) — a floating bar or a short card. The radius knobs inside the card (`--radius-card-shell` 28px, `--radius-card-body` and `--radius-card-band` 26px, `--radius-card-inset` 22px) follow it, so a body well or an inset keeps the outer curve. `cardShapes` now lists `pill`.
+
+**Card and Stat: top and bottom room apart from the sides, a label in the text colour, a figure size.**
+
+- **Card** (layout): the knob `--card-inset-block` (default 16px, as before) sets the room above **Card.Header**, under **Card.Footer** and the edge **Card.Media** cuts through, apart from the side inset `--card-inset`.
+- **Stat.Group** `variant="divided"`: the knob `--stat-divided-inset-top` sets a cell's top alone (default `--stat-divided-inset-block`, as before); a tab's info button follows it.
+- **Stat** / **Stat.Tab**: `labelTone` `muted` (default, as before) / `primary` draws the label in the text colour at the same size and weight. The knob `--stat-value-size` replaces the `xl` figure's size (default 28px on phones → 36px from 1280px, as before).
+- New export: `statLabelTones`, type `StatLabelTone`.
+
+**Combobox: what a tag picker needs.**
+
+- **Combobox** in a **Dialog**: a list below its field now ends above the dialog's footer instead of covering Cancel and Save. Lists elsewhere are unchanged.
+- **Combobox** `listHeight="lg"`: the list runs to about 310px (default `md`, 240px, unchanged) and, when more rows match than fit, ends halfway through a row so it plainly scrolls.
+- **Combobox** `listAppearance="floating"`: the list 8px under the field on the **Popover** edge (the `border` hairline and `shadow-floating`). Default unchanged.
+- **Combobox** option `action`: a row after the results ("Suggest “Beekeeping”"), never filtered out and not counted. With no other match, `emptyText` and `emptyDescription` sit above it, the empty text in the full text colour, and the action row is highlighted.
+- **Combobox** option `unavailable`: a row that is shown and reached by ↓ / ↑ but not picked by Enter or a tap (an "Added" tag) — `aria-disabled`, the muted text colour instead of 50% opacity, never the row a search highlights.
+- **Combobox** `closeOnSelect={false}`: the list stays open after a pick, with the focus in the field.
+- **Combobox**: a row's `end` text is part of its name ("Food, Added"); option `endLabel` gives the words when `end` is not text.
+- **Combobox**: every new search (new text, not loading) highlights its first pickable row, with server results (`filter={false}`) too — before, only when the rows changed.
+- **Combobox** and **Input** `labelEnd`: short muted text at the end of the label's line ("3 of 5"), tabular, also read as the field's description.
+- New: **Components/Combobox → Pattern — tag picker**.
+
+- **Combobox** in a **Dialog**: the list stays above the dialog's footer only while two rows still fit under the field; with a phone keyboard up it keeps to the visible area and stays below the field, as before.
+- **Combobox**: clearing the text and pressing Enter now does what leaving the field does (with a pinned row it used to bring the old pick back). Opening the list and pressing Enter without typing still keeps the pick.
+
+**Combobox: an unavailable state that stays focusable.**
+
+- **Combobox** `unavailableReason`: the field can't take a pick now ("Remove a tag to add another"). The reason is the field's text (the placeholder, in the muted text colour on the muted fill, 4.5:1 or more) and its description for screen readers; the field stays in the tab order (`aria-disabled`, read-only), opens no list on a click or an arrow key, takes no typing, and an open list closes. `disabled` is unchanged and wins when both are set.
+
+**Dialog: the body starts closer under the header.**
+
+- **Dialog**: under the header (title and close), **Dialog.Body** — and a `description` or loose content — now starts 6px down instead of 24px (16px on phones), so the first line sits 26px under the title from 640px and 22px below it (was 44px and 32px). A dialog with no header keeps the full padding. **AlertDialog** is unchanged.
+
+**Popover and HoverCard: a visible edge. Card: a floating variant.**
+
+- **Popover** and **HoverCard** panels: a 1px `border` edge and the new floating shadow, `shadow-floating` (0 8px 24px black at 10% in light themes, 32% in dark ones), in place of the near-white edge and `shadow-soft-sm`, so the panel no longer melts into white cards behind it.
+- **Card** `variant="floating"`: the same surface for a bar fixed over the page or a panel — `bg-surface`, a 1px `border` edge and `shadow-floating`.
+- New token: `--shadow-floating` (`shadow-floating`).
+
+**Chart.CalendarHeatmap: the steps rise on dark grounds themed on a wrapper.**
+
+- **Chart.CalendarHeatmap**: with `data-theme="dark"` or `"studio"` on a section rather than on `<html>` (a kit theme), the steps ran backwards — one post a day was the brightest square and "4 or more" the dimmest — because the shades mixed toward the page's light ink and light muted surface. They now read the theme's own tokens, so each step stands out more from the card than the one before on every ground, the legend matches the squares, and "No posts" stays apart from the lowest step. Light themes, and dark set on `<html>`, are unchanged.
+
+**Notice and Chip: actions that fit a narrow notice, and chips for picked tags.**
+
+- **Notice**: in a notice under 24rem wide (a phone, or any notice at 200% text) the action row takes the whole width, under the icon too, so buttons stay inside the notice; wider, the actions line up with the copy as before. A button never grows past the row. On a touch screen the close button takes taps in a 44 × 44px area (the 28px circle is unchanged).
+- **Chip** `appearance="filled"` (removable chips): the grey fill with no hairline, for tags picked under a field. Default `surface` is unchanged.
+- **Chip** `removeLabel`: the remove button's name when `children` is not one string ("Remove Beekeeping, waiting"); before, such a chip's × was "Remove item". A removable chip whose children are not a string and has no `removeLabel` now warns in development.
+- **Chip**: a removable chip's label that wraps lines up at the start, beside its ×. One-line chips look the same.
+- **Chip**: on a touch screen the remove × takes taps in a 44 × 44px area; it reaches 4px past the chip's end, so keep at least 8px between chips.
+- New: **Components/Chip → Pattern — picked tags**, **Components/Notice → Reference — actions in a narrow notice**.
+
+**Menus inside a Popover, and an AlertDialog error.**
+
+- **MoreMenu**: the menu now opens in a portal (the open overlay it sits in, else the page), so inside a **Popover** it opens at its trigger instead of somewhere else in the panel. It also flips above the trigger when it doesn't fit below and there is more room above, and its height stops at the screen's edge. Tab from an open menu moves on from the trigger, as before.
+- **Popover**, **Sheet** and **Dialog** (and a **Popover**'s phone sheet): while a menu or list inside is open (**MoreMenu**, **Select**, **Combobox**), Escape and a press outside — on a sheet or dialog, a press on the scrim — close that menu and leave the panel open. The menu counts until the press is over (the click after it), so a press held for a moment behaves the same. With no menu open they close the panel as before.
+- Menus (**MoreMenu**, **Breadcrumb**, **Tab** and **SiteNav** More): after a press outside closes a menu whose row had the focus, the focus goes back to the trigger, unless the press lands on a control or a link (which takes it). Before, the focus was lost with the row.
+- **AlertDialog** `notice`: a **Notice** at the top of the body, above the description, for a confirm that failed. The description still describes the dialog.
+- **AlertDialog**: when Cancel and the confirm don't fit side by side (200% text on a phone, a long label) they wrap onto lines of their own instead of running out of the panel.
+- New: **Components/Popover → Reference — menus inside**, **Components/Dialog → Reference — alert dialog with an error**.
+
+**Popover: the title sits on the close button's line.**
+
+- **Popover.Content**: the title's first line is centred on the close (it sat about 8px higher). A longer title wraps under that line; the description follows it as before.
+- **Popover** `phone="sheet"`: the bottom sheet's title is the dialog title (17px semibold, it was 14px), on the close's line too.
+- Other **Sheet**s, **Panel** and the dialogs are unchanged.
+
+**Chart.RankedBars: no hydration mismatch with reduced motion.**
+
+- **Chart.RankedBars** `animate="initial"`: the server HTML starts each bar at zero, but a reader who prefers reduced motion got bars at full width on the first client render, so React reported a hydration mismatch (error 418 in production) and re-rendered. The first frame now depends on `animate` alone — bars start at zero on the server and on hydration — and reduced motion fills them at once (no duration). **Chart.SegmentedBar**, **Chart.SegmentedRing** and **Chart.Cartesian** were checked and hydrate cleanly; they are now covered by the same test.
+
+**Chart.CalendarHeatmap: the hidden week table no longer widens a narrow page.**
+
+- **Chart.CalendarHeatmap** with `table="hidden"` (the default): the screen-reader table of week totals had `sr-only` on the `table` itself, and a table ignores `width: 1px`, or `height: 1px`, so at 320px with 200% text the page scrolled sideways, and at any width the page had empty scroll room under the chart (about 500px for a year). The table now sits in an `sr-only` block. Nothing visible changes; screen readers read the same table. No other WMDS component puts `sr-only` on a table.
+
+**Stat: a standalone info button lines up as in a divided cell.**
+
+- **Stat** on its own (not in a **Stat.Group**) with an `action`: the 36px **IconButton** now overhangs the label row (8px up and down, 10px toward the end), as a `divided` cell's does. Its glyph ends on the padding line (24px from the edge in a 24px card, 20px on phones) and the label starts at the top padding, where before both sat 8–10px further in. The 44px touch layer is unchanged.
+
+### Consumer actions
+
+- None. To use it: `showClose` on **AlertDialog** — **Components/Dialog → Reference — alert dialog with a close button**.
+None. A brand list with one-colour logos: pass `logo` with `appearance="filled"`, or paste **Pattern — one-colour logo**.
+None. A layout that counted on the 2px outside the ring (an avatar overlapping a neighbour by exactly its ring) looks 1px further apart on each side.
+- None. Code that switches over every `CardShape` value gets a third case, `pill`.
+- None. To use them: `[--card-inset-block:1.25rem] xl:[--card-inset-block:1.5rem]` on the **Card**, `xl:[--stat-divided-inset-top:1.25rem]` on the **Stat.Group**, `labelTone="primary"` and `[--stat-value-size:2.25rem]` on a **Stat** — **Components/Stat → Reference — block insets, primary labels, a figure size**.
+- None. A tag picker can paste **Pattern — tag picker** (`TagPicker`) in place of its own workarounds (a disabled "No tag matches" row, clicking the field to reopen the list).
+- None. To use it: `unavailableReason={full ? "Remove a tag to add another" : undefined}` — **Components/Combobox → Reference — unavailable at a limit**.
+- None. Remove any negative top margin or padding override an app added to pull a dialog's first field up.
+- None. A bar built on `Card variant="surface"` with its own border or shadow classes can use `variant="floating"` instead.
+- A removable **Chip** with a non-string label (an icon and two words): pass `removeLabel`.
+- Picked tags under a field: `appearance="filled"`, or paste **Pattern — picked tags**.
+- A test that finds an open **MoreMenu**'s menu inside its own container: look in `document.body` (the menu is in a portal now).
+- A failed confirm in an **AlertDialog**: pass `notice={<Notice tone="error" live>…</Notice>}` instead of putting the error in `children`.
+None.
+None.
+None.
+
 ## 0.9.8
 
 **Dialog: an open list follows the card above a phone keyboard.**

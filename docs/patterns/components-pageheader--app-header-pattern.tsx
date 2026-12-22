@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.8 · Pattern — app header
+// @thewhatmatters/wmds@0.9.9 · Pattern — app header
 // Storybook: Components/PageHeader → Pattern — app header (?path=/story/components-pageheader--app-header-pattern)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
