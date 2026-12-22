@@ -901,6 +901,7 @@ export {
 } from "./components/organisms/Confetti/Confetti";
 export {
   MoreMenu,
+  moreMenuTriggerAppearances,
   moreMenuTriggers,
   type MoreMenuAvatar,
   type MoreMenuHeader,
@@ -908,6 +909,7 @@ export {
   type MoreMenuLayoutClassName,
   type MoreMenuProps,
   type MoreMenuTrigger,
+  type MoreMenuTriggerAppearance,
 } from "./components/organisms/MoreMenu/MoreMenu";
 export {
   AlertDialog,

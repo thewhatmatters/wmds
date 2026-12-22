@@ -532,3 +532,64 @@ export const SortMenuTextTrigger: Story = {
     expect(within(reopened).getByRole("menuitemradio", { name: "Newest" })).toHaveAttribute("aria-checked", "true");
   },
 };
+
+function SortLinkFixture() {
+  const [sort, setSort] = useState("reach");
+  const options = [
+    { id: "reach", label: "Reach" },
+    { id: "likes", label: "Likes" },
+  ];
+  return (
+    <MoreMenu
+      aria-label="Sort posts"
+      trigger="text"
+      triggerAppearance="link"
+      label={`Sorted by ${options.find((option) => option.id === sort)?.label}`}
+      items={options.map((option) => ({ ...option, selected: option.id === sort }))}
+      onAction={setSort}
+    />
+  );
+}
+
+export const SortMenuLinkTrigger: Story = {
+  name: "MoreMenu — link text trigger: underlined words, no fill or chevron, 44px, focus ring, same menu",
+  render: () => <SortLinkFixture />,
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: "Sorted by Reach" });
+    const style = getComputedStyle(trigger);
+    // Plain underlined words: no fill, no chevron, no edge.
+    expect(style.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(style.textDecorationLine).toContain("underline");
+    expect(style.borderTopWidth).toBe("0px");
+    expect(trigger.querySelector("svg")).toBeNull();
+    // A 44px-tall tap target.
+    expect(Math.round(trigger.getBoundingClientRect().height)).toBe(44);
+    expect(trigger).toHaveAttribute("aria-haspopup", "menu");
+    expect(trigger).not.toHaveAttribute("aria-label");
+
+    // Keyboard focus draws the ring (a box-shadow with spread in the focus colour).
+    expect(style.boxShadow).toBe("none");
+    await userEvent.tab();
+    expect(trigger).toHaveFocus();
+    await waitFor(() => expect(getComputedStyle(trigger).boxShadow).not.toBe("none"));
+
+    // The same menu: menuitemradio rows, arrows, Escape back to the trigger.
+    await userEvent.keyboard("{Enter}");
+    const menu = await body().findByRole("menu", { name: "Sort posts" });
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    const rows = within(menu).getAllByRole("menuitemradio");
+    expect(rows.map((row) => row.getAttribute("aria-checked"))).toEqual(["true", "false"]);
+    await waitFor(() => expect(rows[0]).toHaveFocus());
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Sorted by Likes" })).toHaveFocus());
+
+    // Leave it open for the accessibility scan.
+    await userEvent.click(canvas.getByRole("button", { name: "Sorted by Likes" }));
+    await body().findByRole("menu", { name: "Sort posts" });
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(body().queryByRole("menu")).toBeNull());
+    expect(canvas.getByRole("button", { name: "Sorted by Likes" })).toHaveFocus();
+    await userEvent.click(canvas.getByRole("button", { name: "Sorted by Likes" }));
+    await body().findByRole("menu", { name: "Sort posts" });
+  },
+};

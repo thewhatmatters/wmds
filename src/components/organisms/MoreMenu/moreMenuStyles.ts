@@ -1,6 +1,7 @@
 import { cn } from "../../../lib/cn";
 import { motionTransition } from "../../../lib/motion";
 import { typographyClass } from "../../../lib/typography";
+import { textLinkFocusClasses } from "../../atoms/TextLink/textLinkStyles";
 
 /** MoreMenu root — inline with header clusters; menu positions via fixed coords. */
 export const moreMenuRootClasses = "relative inline-flex shrink-0";
@@ -34,3 +35,17 @@ export const moreMenuTextTriggerLabelClasses = "inline-flex items-center gap-1.5
 
 /** `trigger="text"` — a 16px chevron in the label's ink. */
 export const moreMenuTextTriggerChevronClasses = "size-4 shrink-0 stroke-current";
+
+/**
+ * `trigger="text"` `triggerAppearance="link"` — plain underlined words, no fill and no chevron: the hairline
+ * underline darkens on hover and while open, a 44px-tall hit area, and the link focus ring.
+ */
+export const moreMenuLinkTriggerClasses = cn(
+  "relative inline-flex min-h-11 shrink-0 cursor-pointer items-center bg-transparent p-0 text-fg whitespace-nowrap",
+  typographyClass("ui-label"),
+  "underline decoration-solid decoration-border-emphasized underline-offset-4",
+  "transition-[color,text-decoration-color] hover:decoration-fg aria-expanded:decoration-fg",
+  motionTransition("fast"),
+  textLinkFocusClasses,
+  "aria-disabled:cursor-default aria-disabled:opacity-70 aria-disabled:hover:decoration-border-emphasized",
+);

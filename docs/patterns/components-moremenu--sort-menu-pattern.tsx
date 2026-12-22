@@ -22,6 +22,7 @@ export function SortMenu({ options, value, onChange }: SortMenuProps) {
     <MoreMenu
       aria-label="Sort posts"
       trigger="text"
+      triggerAppearance="link"
       label={`Sorted by ${current?.label ?? ""}`}
       items={options.map((option) => ({
         id: option.id,

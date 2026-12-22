@@ -19,6 +19,7 @@ import {
   moreMenuHeaderTitleClasses,
   moreMenuMaxWidthPx,
   moreMenuRootClasses,
+  moreMenuLinkTriggerClasses,
   moreMenuTextTriggerChevronClasses,
   moreMenuTextTriggerLabelClasses,
 } from "./moreMenuStyles";
@@ -27,6 +28,11 @@ export const moreMenuTriggers = ["kebab", "text"] as const;
 
 /** `kebab` (default) — the three-dot **IconButton**; `text` — a ghost **Button** with the `label` and a chevron. */
 export type MoreMenuTrigger = (typeof moreMenuTriggers)[number];
+
+export const moreMenuTriggerAppearances = ["pill", "link"] as const;
+
+/** `trigger="text"`: `pill` (default) — the ghost pill with a chevron; `link` — plain underlined words. */
+export type MoreMenuTriggerAppearance = (typeof moreMenuTriggerAppearances)[number];
 
 export type MoreMenuItem = {
   /** Stable action id — passed to `onAction`. */
@@ -90,6 +96,11 @@ export interface MoreMenuProps {
   trigger?: MoreMenuTrigger;
   /** The visible words of a `trigger="text"` button — "Sorted by Reach". It is the button's name. */
   label?: string;
+  /**
+   * `trigger="text"` only: `pill` (default) — the ghost pill with a chevron; `link` — plain underlined words with
+   * no fill and no chevron, 44px tall, with the link focus ring (a sort line over a list). Same menu either way.
+   */
+  triggerAppearance?: MoreMenuTriggerAppearance;
   className?: MoreMenuLayoutClassName;
 }
 
@@ -156,6 +167,7 @@ export function MoreMenu({
   header,
   trigger = "kebab",
   label,
+  triggerAppearance = "pill",
   className,
 }: MoreMenuProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -215,6 +227,21 @@ export function MoreMenu({
           <span aria-hidden className="contents">
             <Avatar name={avatar.name} src={avatar.src} size="md" />
           </span>
+        </button>
+      ) : trigger === "text" && triggerAppearance === "link" ? (
+        <button
+          ref={triggerRef}
+          type="button"
+          {...triggerAria}
+          // The visible words name the button (the menu keeps `aria-label`).
+          aria-label={undefined}
+          aria-disabled={disabled || undefined}
+          className={moreMenuLinkTriggerClasses}
+          onClick={() => {
+            if (!disabled) menu.toggle();
+          }}
+        >
+          {label}
         </button>
       ) : trigger === "text" ? (
         <Button
