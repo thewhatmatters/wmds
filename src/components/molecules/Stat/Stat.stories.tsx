@@ -400,7 +400,7 @@ export const StandaloneInfoTapArea: Story = {
     docs: {
       description: {
         story:
-          "A **Stat** on its own (not in a **Stat.Group**) with an info `action`: the **IconButton** `sm` is drawn at 36px, and on a touch screen an invisible layer brings its tap area to 44px, as in a grid or `divided` cell. Nothing moves; the layer stays clear of the value under the label. `md` and `lg` sizes.",
+          "A **Stat** on its own (not in a **Stat.Group**) with an info `action`: the **IconButton** `sm` is drawn at 36px and overhangs the label row as in a `divided` cell (8px up and down, 10px toward the end), so its glyph ends on the padding line and the label starts at the top padding. On a touch screen an invisible layer brings its tap area to 44px. `md` and `lg` sizes.",
       },
     },
   },
@@ -419,6 +419,19 @@ export const StandaloneInfoTapArea: Story = {
       await expect(Math.round(box.height)).toBe(36);
       await expect(button.parentElement!.className).toContain("pointer-coarse:[&>button]:after:-inset-1");
       await expect(getComputedStyle(button).position).toBe("relative");
+      // The glyph ends on the tile's padding line; the label starts at the top padding.
+      // The tile: the nearest ancestor with padding.
+      let shell = button.parentElement!;
+      while (parseFloat(getComputedStyle(shell).paddingTop) === 0) shell = shell.parentElement!;
+      const style = getComputedStyle(shell);
+      const shellBox = shell.getBoundingClientRect();
+      const glyph = button.querySelector("svg")!.getBoundingClientRect();
+      const contentEnd = shellBox.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+      const contentTop = shellBox.top + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop);
+      await expect(Math.abs(glyph.right - contentEnd)).toBeLessThanOrEqual(1);
+      // The label row (the trail's parent) starts at the top padding.
+      const labelRow = button.parentElement!.parentElement!;
+      await expect(Math.abs(labelRow.getBoundingClientRect().top - contentTop)).toBeLessThanOrEqual(1);
     }
   },
 };

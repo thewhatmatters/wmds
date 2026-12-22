@@ -102,6 +102,22 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-avatar--filled-logo",
+      "type": "registry:block",
+      "title": "Avatar — one-colour logo",
+      "description": "Show code for Storybook Components/Avatar → Pattern — one-colour logo.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-avatar--filled-logo.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-badge--icon-only-over-a-photo",
       "type": "registry:block",
       "title": "Badge — icon only over a photo with tooltip",
@@ -1250,6 +1266,23 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-chip--picked-tags",
+      "type": "registry:block",
+      "title": "Chip — picked tags",
+      "description": "Show code for Storybook Components/Chip → Pattern — picked tags.",
+      "dependencies": [
+        "@thewhatmatters/wmds",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-chip--picked-tags.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-codeinput--sign-in-code-pattern",
       "type": "registry:block",
       "title": "CodeInput — sign-in code",
@@ -1292,6 +1325,23 @@
       "files": [
         {
           "path": "docs/patterns/components-combobox--server-search.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
+      "name": "components-combobox--tag-picker-pattern",
+      "type": "registry:block",
+      "title": "Combobox — tag picker",
+      "description": "Show code for Storybook Components/Combobox → Pattern — tag picker.",
+      "dependencies": [
+        "@thewhatmatters/wmds",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-combobox--tag-picker-pattern.tsx",
           "type": "registry:component"
         }
       ],

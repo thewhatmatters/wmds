@@ -19,15 +19,32 @@ import { Dropdown } from "../Dropdown/Dropdown";
 import {
   dropdownMenuMinHeightPx,
   dropdownMenuPlacement,
+  dropdownMenuViewportMarginPx,
   measureDropdownMenuStyle,
   readDropdownViewport,
 } from "../Dropdown/dropdownMenuPosition";
-import { dropdownMenuClasses, dropdownMenuListClasses, dropdownMenuScrollerClasses } from "../Dropdown/dropdownStyles";
-import { stepEnabled, useDropdownMenu } from "../Dropdown/useDropdownMenu";
-import { comboboxPinnedActiveIndex, comboboxResultsMessage, filterComboboxOptions } from "./comboboxFilter";
-import { comboboxClearTapAreaClasses } from "./comboboxStyles";
+import {
+  dropdownMenuClasses,
+  dropdownMenuFloatingClasses,
+  dropdownMenuListClasses,
+  dropdownMenuScrollerClasses,
+} from "../Dropdown/dropdownStyles";
+import { useDropdownMenu } from "../Dropdown/useDropdownMenu";
+import {
+  comboboxFirstPickableIndex,
+  comboboxPeekHeightFor,
+  comboboxPinnedActiveIndex,
+  comboboxResultsMessage,
+  filterComboboxOptions,
+} from "./comboboxFilter";
+import {
+  comboboxClearTapAreaClasses,
+  comboboxListMaxHeightPx,
+  comboboxListOffsetPx,
+  comboboxUnavailableRowClasses,
+} from "./comboboxStyles";
 
-export { comboboxPinnedActiveIndex, filterComboboxOptions } from "./comboboxFilter";
+export { comboboxFirstPickableIndex, comboboxPinnedActiveIndex, filterComboboxOptions } from "./comboboxFilter";
 
 /** Layout-only — width, margin, grid placement. */
 export type ComboboxLayoutClassName = string;
@@ -44,6 +61,24 @@ export type ComboboxOption = {
   /** Extra words that match the typed text but aren't shown (a category, a former name). */
   keywords?: readonly string[];
   disabled?: boolean;
+  /**
+   * Shown and reached but not pickable — a tag already added ("Added" in `end`). Muted text (not the 50%
+   * of `disabled`), `aria-disabled`; ↓ / ↑ stop on it, Enter and a tap do nothing, and it is never the row
+   * a new search highlights.
+   */
+  unavailable?: boolean;
+  /**
+   * What screen readers hear for `end` when it is not plain text (an icon and a word). A string or number
+   * `end` is read as it is; either way it joins the row's name after the label and the description.
+   */
+  endLabel?: string;
+  /**
+   * An action row after the results — "Suggest “Beekeeping”". It is never filtered out and not one of the
+   * results (not counted, not in "N more"). When nothing else matches, `emptyText` and `emptyDescription`
+   * stay above it at full strength and the action row is the highlighted one. Picking it calls
+   * `onValueChange` with its `value`, like any row.
+   */
+  action?: boolean;
   /**
    * Keep this row at the top of the list whatever is typed — a fallback such as "First letter" above a
    * list of logos. It is never filtered out and not counted in the results, the read-out count or the
@@ -116,6 +151,24 @@ export interface ComboboxProps {
   clearable?: boolean;
   /** The clear control's name. Default "Clear". */
   clearLabel?: string;
+  /**
+   * Close the list after a pick. Default `true`. `false` keeps it open with the focus in the field, for
+   * picking several in a row (tags): the app keeps the picks and clears the text (`inputValue`).
+   */
+  closeOnSelect?: boolean;
+  /**
+   * The list's height: `md` (default) up to 240px; `lg` up to about 310px, and when more rows match than
+   * fit it ends halfway through a row, so it plainly scrolls. Either way it stays inside the visible
+   * screen and, in a **Dialog**, above the dialog's footer.
+   */
+  listHeight?: "md" | "lg";
+  /**
+   * `default` — the list 4px under the field on the control edge. `floating` — 8px under it, with the
+   * softer edge **Popover** uses (a 1px `border` hairline and the floating shadow).
+   */
+  listAppearance?: "default" | "floating";
+  /** Short muted text at the end of the label's line — a count ("3 of 5"); also read as the field's description. */
+  labelEnd?: ReactNode;
   /** Rows rendered at once; type to narrow the rest. Default 50, so a list of thousands stays quick. */
   maxResults?: number;
   /** Take what was typed as the value when it matches no option (Enter or leaving the field). */
@@ -163,6 +216,17 @@ export interface ComboboxProps {
  */
 export const comboboxMenuPlacement = dropdownMenuPlacement;
 
+/** `listHeight="lg"`: measure the drawn rows and end the list halfway through the last one that shows. */
+function comboboxPeekHeight(scroller: HTMLElement, maxHeight: number, contentHeight: number): number {
+  const top = scroller.getBoundingClientRect().top - scroller.scrollTop;
+  const rows = [...scroller.querySelectorAll<HTMLElement>('[role="option"]')].map((row) => {
+    const box = row.getBoundingClientRect();
+    return { top: box.top - top, height: box.height };
+  });
+  // The panel's border (1px a side) and the scroller's bottom padding sit outside the rows.
+  return comboboxPeekHeightFor(rows, maxHeight, contentHeight, 1);
+}
+
 /**
  * Searchable select — the **Input** pill with a search icon over a **Dropdown** listbox that narrows as
  * people type (Dropdowns C7: lists of 16 or more). WAI-ARIA combobox with list autocomplete: focus stays
@@ -191,6 +255,10 @@ export function Combobox({
   clearable = false,
   clearLabel = "Clear",
   maxResults = 50,
+  closeOnSelect = true,
+  listHeight = "md",
+  listAppearance = "default",
+  labelEnd,
   allowCustom = false,
   pickExactMatchOnBlur = true,
   label,
@@ -237,9 +305,14 @@ export function Combobox({
 
   // A pinned row stays first whatever is typed and is not one of the results.
   const pinnedOptions = useMemo(() => options.filter((option) => option.pinned === true), [options]);
+  // Action rows ("Suggest …") come after the results and are not one of them.
+  const actionOptions = useMemo(() => options.filter((option) => option.action === true && option.pinned !== true), [options]);
   const unpinned = useMemo(
-    () => (pinnedOptions.length > 0 ? options.filter((option) => option.pinned !== true) : options),
-    [options, pinnedOptions.length],
+    () =>
+      pinnedOptions.length > 0 || actionOptions.length > 0
+        ? options.filter((option) => option.pinned !== true && option.action !== true)
+        : options,
+    [options, pinnedOptions.length, actionOptions.length],
   );
   function resultsFor(text: string): readonly ComboboxOption[] {
     return filter === false ? unpinned : filter(unpinned, text);
@@ -250,8 +323,8 @@ export function Combobox({
   );
   const results = useMemo(() => matches.slice(0, Math.max(1, maxResults)), [matches, maxResults]);
   const shown = useMemo(
-    () => (pinnedOptions.length > 0 ? [...pinnedOptions, ...results] : results),
-    [pinnedOptions, results],
+    () => (pinnedOptions.length > 0 || actionOptions.length > 0 ? [...pinnedOptions, ...results, ...actionOptions] : results),
+    [pinnedOptions, results, actionOptions],
   );
   const total = Math.max(totalResults ?? matches.length, results.length);
   const loadingShown = useDelayedLoading(loading, { delay: 300 });
@@ -300,10 +373,11 @@ export function Combobox({
   }
 
   function pick(option: ComboboxOption) {
+    if (option.unavailable || option.disabled) return;
     setPicked(option);
     commit(option.value);
     setText(null);
-    menu.close();
+    if (closeOnSelect) menu.close();
     inputRef.current?.focus();
   }
 
@@ -314,7 +388,10 @@ export function Combobox({
   function settleDraft(via: "blur" | "enter") {
     if (draft == null) return;
     const typed = draft.trim();
-    const exact = options.filter((option) => option.label.toLowerCase() === typed.toLowerCase() && !option.disabled);
+    const exact = options.filter(
+      (option) =>
+        option.label.toLowerCase() === typed.toLowerCase() && !option.disabled && !option.unavailable && !option.action,
+    );
     const exactPicks = via === "enter" || pickExactMatchOnBlur || allowCustom;
     // Only an exact label that names one option: two "Austin"s leave the choice to the list.
     if (exactPicks && exact.length === 1) {
@@ -326,30 +403,51 @@ export function Combobox({
     setText(null);
   }
 
+  const selectedIndex = shown.findIndex((option) => option.value === value);
   const menu = useDropdownMenu({
     rows: shown,
     triggerRef: inputRef,
     focus: "trigger",
     editable: true,
-    initialIndex: shown.findIndex((option) => option.value === value),
+    initialIndex: selectedIndex >= 0 ? selectedIndex : comboboxFirstPickableIndex(shown),
     measure: () => {
       const anchor = inputRef.current?.parentElement;
       if (anchor == null) return null;
       const style = measureDropdownMenuStyle(anchor, []);
+      const rect = anchor.getBoundingClientRect();
+      const offset = comboboxListOffsetPx[listAppearance];
       // The border (1px a side) is outside scrollHeight.
       const content = menuNode.current != null ? menuNode.current.scrollHeight + 2 : null;
       // In a dialog a list above the field would cover its label and the fields over it (a phone keyboard
       // leaves little room below): it stays below while about two rows fit, and scrolls inside.
-      const inDialog = anchor.closest('[role="dialog"], [role="alertdialog"]') != null;
+      const dialog = anchor.closest('[role="dialog"], [role="alertdialog"]');
+      const viewport = readDropdownViewport();
+      // Below the field in a dialog, the list ends above the dialog's footer, never over Save.
+      // When that leaves less than two rows (a phone keyboard up), the footer is not the limit: the list
+      // keeps to the visible viewport and stays below the field.
+      const footer = dialog?.querySelector("[data-dialog-footer]")?.getBoundingClientRect();
+      const aboveFooter =
+        footer != null &&
+        footer.top > rect.bottom &&
+        footer.top - rect.bottom - offset - dropdownMenuViewportMarginPx >= dropdownMenuMinHeightPx;
+      const placement = dropdownMenuPlacement(
+        rect,
+        aboveFooter ? { ...viewport, bottom: Math.min(viewport.bottom, footer.top) } : viewport,
+        content,
+        "bottom",
+        dialog != null ? dropdownMenuMinHeightPx : undefined,
+        comboboxListMaxHeightPx[listHeight],
+        offset,
+      );
+      const maxHeight =
+        listHeight === "lg" && typeof placement.maxHeight === "number" && menuNode.current != null && content != null
+          ? comboboxPeekHeight(menuNode.current, placement.maxHeight, content)
+          : placement.maxHeight;
       return {
         ...style,
-        ...dropdownMenuPlacement(
-          anchor.getBoundingClientRect(),
-          readDropdownViewport(),
-          content,
-          "bottom",
-          inDialog ? dropdownMenuMinHeightPx : undefined,
-        ),
+        ...(placement.bottom == null ? { top: rect.bottom + offset } : null),
+        ...placement,
+        maxHeight,
       };
     },
     onChoose: (index) => {
@@ -360,12 +458,15 @@ export function Combobox({
 
   // Server search: the rows on screen belong to the text before this keystroke, so no row is active
   // (no aria-activedescendant, Enter picks nothing) until the results change or ↓ / ↑ choose one.
-  const resultsKey = `${loading ? 1 : 0}|${shown.map((option) => option.value).join("\u0000")}`;
-  const [seenResults, setSeenResults] = useState({ key: resultsKey, rows: shown });
+  // Results that came back for a new text (not loading) are a new search too, even with the same rows.
+  const resultsKey = `${loading ? 1 : `0|${query}`}|${shown.map((option) => option.value).join("\u0000")}`;
+  const [seenResults, setSeenResults] = useState({ key: resultsKey, rows: shown, query });
   if (seenResults.key !== resultsKey) {
-    setSeenResults({ key: resultsKey, rows: shown });
+    setSeenResults({ key: resultsKey, rows: shown, query });
     if (filter === false && !loading) {
-      const chosen = menu.activeIndex >= 0 ? seenResults.rows[menu.activeIndex]?.value : undefined;
+      // A new search starts again at the first row; the same search keeps a row chosen with ↓ / ↑.
+      const chosen =
+        menu.activeIndex >= 0 && seenResults.query === query ? seenResults.rows[menu.activeIndex]?.value : undefined;
       // New results: a row chosen with ↓ / ↑ during the search stays chosen only if it is still there;
       // with no row chosen, the first row is active again, as with a local filter.
       menu.setActiveIndex(
@@ -373,7 +474,7 @@ export function Combobox({
           ? shown.findIndex((option) => option.value === chosen)
           : pinnedOptions.length > 0
             ? comboboxPinnedActiveIndex(shown, query.trim() !== "", shown.findIndex((option) => option.value === value))
-            : stepEnabled(shown, -1, 1),
+            : comboboxFirstPickableIndex(shown),
       );
     }
   }
@@ -381,13 +482,18 @@ export function Combobox({
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const next = event.target.value;
     setText(next);
-    if (filter === false || pinnedOptions.length === 0) {
-      menu.openMenu(filter === false ? -1 : "first");
+    if (filter === false) {
+      menu.openMenu(-1);
+      return;
+    }
+    if (pinnedOptions.length === 0) {
+      // The first row a pick can take, never an unavailable one.
+      menu.openMenu(comboboxFirstPickableIndex([...resultsFor(next).slice(0, Math.max(1, maxResults)), ...actionOptions]));
       return;
     }
     // With a pinned row: the first match under it, the pinned row when nothing matches, and with the
     // text emptied the picked row. The rows are the ones this text shows, not the ones on screen now.
-    const nextRows = [...pinnedOptions, ...resultsFor(next).slice(0, Math.max(1, maxResults))];
+    const nextRows = [...pinnedOptions, ...resultsFor(next).slice(0, Math.max(1, maxResults)), ...actionOptions];
     menu.openMenu(
       comboboxPinnedActiveIndex(nextRows, next.trim() !== "", nextRows.findIndex((option) => option.value === value)),
     );
@@ -413,6 +519,12 @@ export function Combobox({
       // APG: a second Escape clears the field.
       event.preventDefault();
       setText("");
+    } else if (event.key === "Enter" && draft != null && draft.trim() === "") {
+      // The person emptied the text: Enter does what leaving does, never brings the old pick back (with a
+      // pinned row the picked row stays active while the text is empty, so the menu would choose it).
+      event.preventDefault();
+      settleDraft("enter");
+      menu.close();
     } else if (event.key === "Enter" && loading && draft != null) {
       // Results are on the way: Enter picks nothing and the typed text stays, so typing can go on.
       event.preventDefault();
@@ -429,6 +541,30 @@ export function Combobox({
   // The line in place of results: under a pinned row too, except "no matches" (the pinned row is the answer).
   const showListLine =
     listLine != null && (shown.length === 0 || (listState !== "results" && !(listState === "empty" && pinnedOptions.length > 0)));
+
+  // With action rows and no results, the line ("No tag matches …") sits above them, at full strength.
+  const lineAboveRows = actionOptions.length > 0 && shown.length > 0;
+  const listLineNode = (
+    <div
+      // The list's id when there are no rows; under a pinned row the listbox has it.
+      id={shown.length === 0 ? menu.menuProps.id : undefined}
+      aria-busy={loading || undefined}
+      className="flex flex-col gap-0.5 px-3.5 py-2 pointer-coarse:min-h-11 pointer-coarse:justify-center"
+    >
+      <p
+        className={cn(
+          typographyClass("body"),
+          "m-0",
+          listState === "error" || (lineAboveRows && listState === "empty") ? "text-fg" : "text-muted",
+        )}
+      >
+        {listLine}
+      </p>
+      {listState === "empty" && emptyDescription != null ? (
+        <p className={cn(typographyClass("caption"), "m-0 text-muted")}>{emptyDescription}</p>
+      ) : null}
+    </div>
+  );
 
   function clear() {
     setPicked(null);
@@ -476,6 +612,7 @@ export function Combobox({
         muted={unavailable}
         aria-required={required || undefined}
         label={label}
+        labelEnd={labelEnd}
         description={description}
         placeholder={reason ?? placeholder}
         size={size}
@@ -527,7 +664,7 @@ export function Combobox({
           data-dropdown-panel=""
           style={menu.menuProps.style}
           data-side={menu.menuStyle.bottom != null ? "top" : "bottom"}
-          className={dropdownMenuClasses}
+          className={listAppearance === "floating" ? dropdownMenuFloatingClasses : dropdownMenuClasses}
         >
           <div
             ref={(node) => {
@@ -536,6 +673,7 @@ export function Combobox({
             }}
             className={dropdownMenuScrollerClasses}
           >
+            {showListLine && lineAboveRows ? listLineNode : null}
             {shown.length > 0 ? (
               <ul
                 id={menu.menuProps.id}
@@ -547,21 +685,25 @@ export function Combobox({
               >
                 {shown.map((option, index) => {
                   const isSelected = option.value === value;
+                  const endName =
+                    option.endLabel ??
+                    (!isSelected && (typeof option.end === "string" || typeof option.end === "number") ? String(option.end) : undefined);
+                  const rowName = [option.label, option.description, endName].filter((part) => part != null && part !== "");
                   return (
                     <li key={option.value} role="presentation">
                       <Dropdown.Item
                         {...menu.rowProps(index)}
                         role="option"
-                        // One name with a pause: "Springfield, Illinois".
-                        aria-label={option.description != null ? `${option.label}, ${option.description}` : undefined}
+                        // One name with pauses: "Springfield, Illinois", "Food, Added".
+                        aria-label={rowName.length > 1 ? rowName.join(", ") : undefined}
                         aria-selected={isSelected}
-                        aria-disabled={option.disabled || undefined}
+                        aria-disabled={option.disabled || option.unavailable || undefined}
                         selected={isSelected}
                         disabled={option.disabled}
                         truncate={false}
                         start={option.start}
                         end={option.end}
-                        className="pointer-coarse:min-h-11"
+                        className={cn("pointer-coarse:min-h-11", option.unavailable && comboboxUnavailableRowClasses)}
                         // Keep focus in the field: it owns the keyboard and names the active option.
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={() => pick(option)}
@@ -593,18 +735,7 @@ export function Combobox({
                 })}
               </ul>
             ) : null}
-            {showListLine ? (
-              <div
-                // The list's id when there are no rows; under a pinned row the listbox has it.
-                id={shown.length === 0 ? menu.menuProps.id : undefined}
-                aria-busy={loading || undefined}
-                className="flex flex-col gap-0.5 px-3.5 py-2 pointer-coarse:min-h-11 pointer-coarse:justify-center">
-                <p className={cn(typographyClass("body"), "m-0", listState === "error" ? "text-fg" : "text-muted")}>{listLine}</p>
-                {listState === "empty" && emptyDescription != null ? (
-                  <p className={cn(typographyClass("caption"), "m-0 text-muted")}>{emptyDescription}</p>
-                ) : null}
-              </div>
-            ) : null}
+            {showListLine && !lineAboveRows ? listLineNode : null}
             {listState === "results" && results.length < total ? (
               // Not a row and not focusable; the live region already said it.
               <p aria-hidden className={cn(typographyClass("caption"), "sticky bottom-0 m-0 bg-surface px-3.5 py-2 text-muted")}>
