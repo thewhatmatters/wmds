@@ -433,30 +433,28 @@ const monoSizeEmphases = ["solid", "muted", "outline"] as const;
 
 function MonoSizeGrid() {
   return (
-    <div className="grid grid-cols-[auto_repeat(3,auto)] items-center justify-start gap-x-6 gap-y-3">
-      <span />
-      {monoSizeEmphases.map((emphasis) => (
-        <span key={emphasis} className="type-eyebrow text-muted">
-          {emphasis}
-        </span>
-      ))}
+    <div className="flex flex-col gap-4">
       {(["sm", "md"] as const).map((size) =>
         [false, true].map((mono) => (
-          <div key={`${size}-${mono}`} className="contents">
+          <div key={`${size}-${mono}`} className="flex flex-col gap-2">
             <span className="type-supporting text-muted">
               {size}
               {mono ? " mono" : ""}
             </span>
-            {monoSizeEmphases.map((emphasis) => (
-              <span key={emphasis} className="flex items-center gap-2" data-testid={`badge-${size}-${mono ? "mono" : "plain"}-${emphasis}`}>
-                <Badge size={size} emphasis={emphasis} mono={mono}>
-                  Pro
-                </Badge>
-                <Badge size={size} emphasis={emphasis} mono={mono}>
-                  Design systems
-                </Badge>
-              </span>
-            ))}
+            <div className="flex flex-wrap items-center gap-2">
+              {monoSizeEmphases.map((emphasis) => (
+                <span key={emphasis} className="contents">
+                  <span data-testid={`badge-${size}-${mono ? "mono" : "plain"}-${emphasis}`} className="inline-flex">
+                    <Badge size={size} emphasis={emphasis} mono={mono}>
+                      Pro
+                    </Badge>
+                  </span>
+                  <Badge size={size} emphasis={emphasis} mono={mono}>
+                    Design systems
+                  </Badge>
+                </span>
+              ))}
+            </div>
           </div>
         )),
       )}
@@ -467,19 +465,20 @@ function MonoSizeGrid() {
 export const MonoBySize: Story = {
   name: "Reference — mono by size",
   parameters: {
+    wmdsLayout: "padded",
     docs: {
       description: {
         story:
-          "`mono` follows `size`. `sm` mono is 10px caps (`--font-size-xs`, one step under the 12px `sm` label) with the 0.12em tracking, so in the 20px pill it reads at the weight of a plain `sm` label — a tab's \"Pro\" badge. `md` mono is 12px, the face, size and tracking of **Button** `mono`. Light and dark side by side.",
+          "`mono` follows `size`. `sm` mono is 10px caps (`--font-size-xs`, one step under the 12px `sm` label) with the 0.12em tracking, so in the 20px pill it reads at the weight of a plain `sm` label — a tab's \"Pro\" badge. `md` mono is 12px, the face, size and tracking of **Button** `mono`. Solid, muted and outline in each row; light and dark side by side.",
       },
     },
   },
   render: () => (
-    <div className="flex flex-col gap-6 md:flex-row">
-      <section className="rounded-[var(--radius-card-shell)] bg-body p-6" data-testid="light">
+    <div className="flex w-full flex-col gap-6 md:flex-row">
+      <section className="min-w-0 flex-1 rounded-[var(--radius-card-shell)] bg-body p-6" data-testid="light">
         <MonoSizeGrid />
       </section>
-      <section data-theme="dark" className="rounded-[var(--radius-card-shell)] bg-body p-6 text-fg" data-testid="dark">
+      <section data-theme="dark" className="min-w-0 flex-1 rounded-[var(--radius-card-shell)] bg-body p-6 text-fg" data-testid="dark">
         <MonoSizeGrid />
       </section>
     </div>
