@@ -7,6 +7,16 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.9.3
+
+**Input `muted` takes the WMDS fill token.**
+
+- **Input** `muted`: the background is now the fill token (`bg-neutral`, #efefef on white in light, the 10% white step in dark) in place of the page colour (`bg-muted-surface`, #f8f8f8), so a switched-off field reads as filled on a white card. The `border-control` edge stays (3:1 on the surface around it), and the muted value is 9.1:1 on the fill in light and 5.3:1 in dark.
+
+### Consumer actions
+
+- None.
+
 ## 0.9.2
 
 **Meter: an 8px `lg` goal bar and a `pulsing` fill.**
