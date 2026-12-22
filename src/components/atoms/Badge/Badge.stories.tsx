@@ -1,9 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
-import { Calendar, Check, CircleCheck, MapPin, Tag, X } from "lucide-react";
+import { Calendar, Check, CircleCheck, Clapperboard, Copy, Image as ImageIcon, MapPin, Tag, Video, X } from "lucide-react";
+import type { ReactElement } from "react";
 import { withStoryCopySource } from "../../../lib/storyCopySource";
 import { lockedViewportStory } from "../../../lib/viewports";
 import { Button } from "../Button/Button";
+import { Tooltip } from "../Tooltip/Tooltip";
 import { Badge, badgeVariants, type BadgeVariant } from "./Badge";
 
 const meta = {
@@ -20,6 +22,8 @@ const meta = {
     icon: { control: false },
     avatar: { control: false },
     iconOnly: { control: "boolean" },
+    label: { control: "text" },
+    tooltip: { control: "boolean" },
     status: { control: "select", options: ["active", "idle", "success", "failed", "warning"] },
     dot: { control: "boolean" },
     wrap: { control: "boolean" },
@@ -49,7 +53,8 @@ const meta = {
 | **Count** | \`count\` + \`variant\` |
 | **With icon** | \`icon\` (Lucide) + \`variant\` + label |
 | **With avatar** | \`avatar={{ src, alt }}\` + \`variant\` + label — round **Avatar**, sized to the badge |
-| **Icon only** | \`iconOnly\` + \`icon\` + \`variant\` — **TaskRows** leading done/failed |
+| **Icon only** | \`iconOnly\` + \`icon\` + \`variant\` — **TaskRows** leading done/failed (22px, decorative) |
+| **Icon chip over a photo** | \`iconOnly\` \`size="md"\` \`emphasis="surface"\` + \`label\` + \`tooltip\` — a 24px chip with a 14px glyph, named by \`label\` (\`role="img"\`), the word in a tooltip for a mouse |
 | **Long label** | \`wrap\` — one line when it fits; a longer label wraps onto more lines (14px corners) instead of being clipped |
 
 Solid semantic fills for status and category labels. **Variants:** \`neutral\` (categories), \`info\`, \`success\`, \`warning\`, \`destructive\` (errors and irreversible outcomes).
@@ -64,6 +69,8 @@ Solid semantic fills for status and category labels. **Variants:** \`neutral\` (
 - **Don't** badge every healthy row — if all items show green "Active", none stand out.
 - **Don't** use a plain badge for dates. Cadence and freshness go on a \`status="idle"\` pill; other dates stay supporting text.
 - **Don't** make badges clickable for actions — use **Button**. A tag that navigates (a category, an author) composes onto a link with \`render={<a href />}\`.
+- **Do** give an icon-only badge a \`label\` when the icon is the only place the meaning shows (a post's type over its photo). Leave it out when the words beside the badge already say it.
+- **Do** add \`tooltip\` to a labelled icon chip so a mouse can read the word. It never adds a tab stop or opens on touch; the name is read once. Never put anything in it that the label doesn't say.
 - **Don't** use badges as decoration. The one sanctioned decorative use is inline emphasis in a marketing hero — **Components/HeroTileStack → Pattern — marketing hero**.
         `.trim(),
       },
@@ -600,6 +607,193 @@ export const IconOnly: Story = {
       <Badge variant="destructive" icon={<X strokeWidth={3.5} />} iconOnly />
     </div>
   ),
+};
+
+export type PostType = "reel" | "carousel" | "feed" | "video";
+
+const postTypeIcon: Record<PostType, ReactElement> = {
+  reel: <Clapperboard />,
+  carousel: <Copy />,
+  feed: <ImageIcon />,
+  video: <Video />,
+};
+
+const postTypeLabel: Record<PostType, string> = {
+  reel: "Reel",
+  carousel: "Carousel",
+  feed: "Feed post",
+  video: "Video",
+};
+
+interface TypedPost {
+  id: string;
+  caption: string;
+  image: string;
+  type: PostType;
+}
+
+/** Live mirror of the Show code below. */
+function PostTypeTiles({ posts }: { posts: TypedPost[] }) {
+  return (
+    <Tooltip.Provider>
+      <ol className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {posts.map((post, index) => (
+          <li key={post.id} className="relative">
+            <img src={post.image} alt={post.caption} className="aspect-[4/5] w-full rounded-[var(--radius-card-body)] object-cover" />
+            <Badge size="md" emphasis="surface" mono className="absolute start-2 top-2">
+              {`#${index + 1}`}
+            </Badge>
+            <Badge
+              iconOnly
+              size="md"
+              emphasis="surface"
+              icon={postTypeIcon[post.type]}
+              label={postTypeLabel[post.type]}
+              tooltip
+              className="absolute end-2 top-2"
+            />
+          </li>
+        ))}
+      </ol>
+    </Tooltip.Provider>
+  );
+}
+
+const typedPosts: TypedPost[] = [
+  { id: "soup", caption: "Weeknight soup, three ways", image: "/sample/media-dish.svg", type: "reel" },
+  { id: "patio", caption: "Patio lunch", image: "/sample/media-patio.svg", type: "carousel" },
+  { id: "studio", caption: "Studio shelf in morning light", image: "/sample/media-light.svg", type: "feed" },
+  { id: "room", caption: "Dining room at night", image: "/sample/media-room.svg", type: "video" },
+];
+
+export const IconOnlyOverAPhoto: Story = {
+  name: "Pattern — icon only over a photo with tooltip",
+  render: () => (
+    <div className="w-full max-w-4xl">
+      <PostTypeTiles posts={typedPosts} />
+    </div>
+  ),
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "A post's type as a 24px chip in the top-end corner of its photo, opposite the rank: `iconOnly` `size=\"md\"` (a 14px glyph) on `emphasis=\"surface\"`, the same fill as the rank. `label` names it (`role=\"img\"`, the glyph hidden), so a screen reader hears \"#2, Carousel\" in the tile's order. `tooltip` shows the word below the chip, end-aligned and with no arrow, for a mouse at any width, after the **Tooltip.Provider** delay. It adds no tab stop, never opens on touch, and the name is read once (the tip is not a description). Place it with `className` (layout only).",
+        },
+      },
+    },
+    `
+import { Badge, Tooltip } from "@thewhatmatters/wmds";
+import { Clapperboard, Copy, Image as ImageIcon, Video } from "lucide-react";
+import type { ReactElement } from "react";
+
+export type PostType = "reel" | "carousel" | "feed" | "video";
+
+const postTypeIcon: Record<PostType, ReactElement> = {
+  reel: <Clapperboard />,
+  carousel: <Copy />,
+  feed: <ImageIcon />,
+  video: <Video />,
+};
+
+const postTypeLabel: Record<PostType, string> = {
+  reel: "Reel",
+  carousel: "Carousel",
+  feed: "Feed post",
+  video: "Video",
+};
+
+export interface TypedPost {
+  id: string;
+  caption: string;
+  image: string;
+  type: PostType;
+}
+
+export function PostTypeTiles({ posts }: { posts: TypedPost[] }) {
+  return (
+    <Tooltip.Provider>
+      <ol className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {posts.map((post, index) => (
+          <li key={post.id} className="relative">
+            <img src={post.image} alt={post.caption} className="aspect-[4/5] w-full rounded-[var(--radius-card-body)] object-cover" />
+            <Badge size="md" emphasis="surface" mono className="absolute start-2 top-2">
+              {\`#\${index + 1}\`}
+            </Badge>
+            <Badge
+              iconOnly
+              size="md"
+              emphasis="surface"
+              icon={postTypeIcon[post.type]}
+              label={postTypeLabel[post.type]}
+              tooltip
+              className="absolute end-2 top-2"
+            />
+          </li>
+        ))}
+      </ol>
+    </Tooltip.Provider>
+  );
+}
+`,
+  ),
+};
+
+export const IconOnlyOverAPhotoThemes: Story = {
+  name: "Reference — icon only over photos at 390, light and dark",
+  globals: phoneViewport.globals,
+  parameters: {
+    ...phoneViewport.parameters,
+    docs: {
+      ...phoneViewport.parameters.docs,
+      description: {
+        story:
+          "The type chip over a pale, a mid and a dark photo, light and dark: a 24px circle, an opaque surface fill, no edge, and the glyph at 3:1 or more on the fill.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex w-full flex-col gap-6">
+      {(["light", "dark"] as const).map((scheme) => (
+        <section
+          key={scheme}
+          data-testid={scheme}
+          data-theme={scheme === "dark" ? "dark" : undefined}
+          className="flex flex-col gap-4 bg-body p-4 text-fg"
+        >
+          <PostTypeTiles posts={typedPosts} />
+        </section>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    for (const scheme of ["light", "dark"]) {
+      const panel = canvasElement.querySelector<HTMLElement>(`[data-testid="${scheme}"]`)!;
+      const chips = [...panel.querySelectorAll<HTMLElement>("[data-pattern='icon-only']")];
+      await expect(chips.length).toBe(typedPosts.length);
+      for (const [index, chip] of chips.entries()) {
+        const box = chip.getBoundingClientRect();
+        await expect(Math.round(box.width)).toBe(24);
+        await expect(Math.round(box.height)).toBe(24);
+        const glyph = chip.querySelector<HTMLElement>("span")!.getBoundingClientRect();
+        await expect(Math.round(glyph.width)).toBe(14);
+        const style = getComputedStyle(chip);
+        await expect(style.backgroundColor).not.toMatch(/rgba\(.*,\s*0(\.\d+)?\)$/);
+        await expect(style.borderTopWidth).toBe("0px");
+        const fill = rgbOf(style.backgroundColor);
+        await expect(contrastOf(rgbOf(style.color, `rgb(${fill.join(",")})`), fill)).toBeGreaterThanOrEqual(3);
+        // Named in place, no tab stop, no description.
+        await expect(chip).toHaveAttribute("role", "img");
+        await expect(chip).toHaveAttribute("aria-label", postTypeLabel[typedPosts[index]!.type]);
+        await expect(chip).not.toHaveAttribute("tabindex");
+        await expect(chip).not.toHaveAttribute("aria-describedby");
+        // Opposite the rank, at the same 8px inset.
+        const tile = chip.closest("li")!.getBoundingClientRect();
+        await expect(Math.round(tile.right - box.right)).toBe(8);
+        await expect(Math.round(box.top - tile.top)).toBe(8);
+      }
+    }
+  },
 };
 
 export const StatusLabels: Story = {

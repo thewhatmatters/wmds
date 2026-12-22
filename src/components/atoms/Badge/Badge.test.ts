@@ -101,3 +101,118 @@ describe("Badge status pill", () => {
     expect(container?.querySelector(".size-2")).toBeNull();
   });
 });
+
+describe("Badge icon only", () => {
+  let root: Root | undefined;
+  let container: HTMLDivElement | undefined;
+
+  afterEach(() => {
+    act(() => {
+      root?.unmount();
+    });
+    container?.remove();
+    root = undefined;
+    container = undefined;
+    vi.restoreAllMocks();
+  });
+
+  function render(node: ReturnType<typeof createElement>) {
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    act(() => {
+      root?.render(node);
+    });
+    return container;
+  }
+
+  it("keeps the default 22px solid circle, decorative, with the 12px glyph", () => {
+    const view = render(createElement(Badge, { variant: "success", iconOnly: true, icon: createElement(CalendarIcon) }));
+    const chip = view.querySelector<HTMLElement>("[data-pattern='icon-only']")!;
+    expect(chip.className).toContain("size-[1.375rem]");
+    expect(chip.className).toContain("bg-success");
+    expect(chip.getAttribute("aria-hidden")).toBe("true");
+    expect(chip.getAttribute("role")).toBeNull();
+    expect(chip.querySelector("span")?.className).toContain("size-3 ");
+  });
+
+  it("draws md as a 24px circle with a 14px glyph and honours surface emphasis", () => {
+    const view = render(
+      createElement(Badge, {
+        iconOnly: true,
+        size: "md",
+        emphasis: "surface",
+        icon: createElement(CalendarIcon),
+        label: "Reel",
+      }),
+    );
+    const chip = view.querySelector<HTMLElement>("[data-pattern='icon-only']")!;
+    expect(chip.className).toContain("size-6");
+    expect(chip.className).toContain("bg-surface");
+    expect(chip.className).toContain("text-fg");
+    expect(chip.className).not.toContain("border");
+    expect(chip.className).not.toContain("shadow-raised");
+    expect(chip.getAttribute("data-emphasis")).toBe("surface");
+    expect(chip.querySelector("span")?.className).toContain("size-3.5");
+  });
+
+  it("is a named image with label, the glyph hidden, and no tab stop", () => {
+    const view = render(
+      createElement(Badge, { iconOnly: true, size: "md", emphasis: "surface", icon: createElement(CalendarIcon), label: "Reel" }),
+    );
+    const chip = view.querySelector<HTMLElement>("[data-pattern='icon-only']")!;
+    expect(chip.getAttribute("role")).toBe("img");
+    expect(chip.getAttribute("aria-label")).toBe("Reel");
+    expect(chip.getAttribute("aria-hidden")).toBeNull();
+    expect(chip.querySelector("span")?.getAttribute("aria-hidden")).toBe("true");
+    expect(chip.hasAttribute("tabindex")).toBe(false);
+  });
+
+  it("forwards its ref and DOM props on every pattern", () => {
+    const refs: (HTMLSpanElement | null)[] = [];
+    const onPointerEnter = vi.fn();
+    render(
+      createElement(
+        "div",
+        null,
+        createElement(Badge, { ref: (node: HTMLSpanElement | null) => void refs.push(node), title: "label", onPointerEnter, children: "Label" }),
+        createElement(Badge, { ref: (node: HTMLSpanElement | null) => void refs.push(node), title: "count", count: 3 }),
+        createElement(Badge, {
+          ref: (node: HTMLSpanElement | null) => void refs.push(node),
+          title: "icon",
+          iconOnly: true,
+          icon: createElement(CalendarIcon),
+          label: "Reel",
+        }),
+      ),
+    );
+    expect(refs.filter(Boolean).map((node) => node?.getAttribute("title"))).toEqual(["label", "count", "icon"]);
+  });
+
+  it("wraps a named chip in a tooltip trigger that adds no tab stop and no description", () => {
+    const view = render(
+      createElement(Badge, {
+        iconOnly: true,
+        size: "md",
+        emphasis: "surface",
+        icon: createElement(CalendarIcon),
+        label: "Carousel",
+        tooltip: true,
+      }),
+    );
+    const chip = view.querySelector<HTMLElement>("[data-pattern='icon-only']")!;
+    expect(chip.tagName).toBe("SPAN");
+    expect(chip.hasAttribute("data-base-ui-tooltip-trigger")).toBe(true);
+    expect(chip.hasAttribute("tabindex")).toBe(false);
+    expect(chip.hasAttribute("aria-describedby")).toBe(false);
+    expect(chip.getAttribute("role")).toBe("img");
+    expect(chip.getAttribute("aria-label")).toBe("Carousel");
+  });
+
+  it("warns when tooltip has no label to show", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(createElement(Badge, { iconOnly: true, icon: createElement(CalendarIcon), tooltip: true }));
+    expect(warn).toHaveBeenCalled();
+    expect(container?.querySelector("[data-base-ui-tooltip-trigger]")).toBeNull();
+  });
+});

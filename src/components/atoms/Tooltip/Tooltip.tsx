@@ -60,6 +60,12 @@ export interface TooltipProps {
    * open it as usual. Uncontrolled only (leave `open` out).
    */
   openOnTap?: boolean;
+  /**
+   * The tip repeats the trigger's own accessible name — an icon with an `aria-label` ("Reel"), shown as a word
+   * for a mouse. The trigger gets no `aria-describedby` and the popup is hidden from screen readers, so the
+   * name is read once, not again as a description. Leave it off when the tip adds anything to the name.
+   */
+  repeatsTriggerName?: boolean;
 }
 
 export interface TooltipTriggerProps
@@ -90,7 +96,10 @@ export interface TooltipContentProps {
   className?: string;
 }
 
+/** The popup's id, or `null` when the tip repeats the trigger's name and describes nothing. */
 const TooltipDescriptionContext = createContext<string | null>(null);
+/** The tip repeats the trigger's name: hide the popup from screen readers. */
+const TooltipRepeatsNameContext = createContext(false);
 
 interface TooltipTapState {
   openFromTap: (trigger: Element) => void;
@@ -120,6 +129,7 @@ export function TooltipRoot({
   onOpenChange,
   disabled,
   openOnTap = false,
+  repeatsTriggerName = false,
 }: TooltipProps) {
   const descriptionId = useId();
   const tapControlled = openOnTap && open === undefined;
@@ -151,24 +161,26 @@ export function TooltipRoot({
 
   return (
     <TooltipDescriptionContext.Provider value={descriptionId}>
-      <TooltipTapContext.Provider value={tap}>
-        <BaseTooltip.Root
-          defaultOpen={tapControlled ? undefined : defaultOpen}
-          open={tapControlled ? innerOpen : open}
-          onOpenChange={(next, details) => {
-            if (tapControlled) {
-              // A tap-opened tooltip stays until the next tap elsewhere.
-              if (!next && tapOpen && details.reason !== "escape-key") return;
-              setTapOpen(false);
-              setInnerOpen(next);
-            }
-            onOpenChange?.(next, details);
-          }}
-          disabled={disabled}
-        >
-          {children}
-        </BaseTooltip.Root>
-      </TooltipTapContext.Provider>
+      <TooltipRepeatsNameContext.Provider value={repeatsTriggerName}>
+        <TooltipTapContext.Provider value={tap}>
+          <BaseTooltip.Root
+            defaultOpen={tapControlled ? undefined : defaultOpen}
+            open={tapControlled ? innerOpen : open}
+            onOpenChange={(next, details) => {
+              if (tapControlled) {
+                // A tap-opened tooltip stays until the next tap elsewhere.
+                if (!next && tapOpen && details.reason !== "escape-key") return;
+                setTapOpen(false);
+                setInnerOpen(next);
+              }
+              onOpenChange?.(next, details);
+            }}
+            disabled={disabled}
+          >
+            {children}
+          </BaseTooltip.Root>
+        </TooltipTapContext.Provider>
+      </TooltipRepeatsNameContext.Provider>
     </TooltipDescriptionContext.Provider>
   );
 }
@@ -182,7 +194,8 @@ export function TooltipTrigger({
 }: TooltipTriggerProps) {
   const descriptionId = useContext(TooltipDescriptionContext);
   const tap = useContext(TooltipTapContext);
-  const descriptionIds = [ariaDescribedBy, descriptionId].filter(Boolean).join(" ");
+  const repeatsName = useContext(TooltipRepeatsNameContext);
+  const descriptionIds = [ariaDescribedBy, repeatsName ? null : descriptionId].filter(Boolean).join(" ");
 
   return (
     <BaseTooltip.Trigger
@@ -222,6 +235,7 @@ export function TooltipContent({
   className,
 }: TooltipContentProps) {
   const descriptionId = useContext(TooltipDescriptionContext);
+  const repeatsName = useContext(TooltipRepeatsNameContext);
   const layer = useFloatingLayer();
 
   return (
@@ -239,6 +253,7 @@ export function TooltipContent({
         <BaseTooltip.Popup
           id={descriptionId ?? undefined}
           role="tooltip"
+          aria-hidden={repeatsName || undefined}
           className={cn(tooltipPopupClasses, className)}
         >
           {arrow ? <BaseTooltip.Arrow className={tooltipArrowClasses} /> : null}
