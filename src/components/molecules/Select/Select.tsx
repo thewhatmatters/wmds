@@ -27,11 +27,13 @@ import {
   selectTriggerCaretSlotClasses,
   selectTriggerInnerClasses,
   selectTriggerLabelClasses,
+  selectTriggerFitLabelClasses,
+  selectTriggerSizerClasses,
   selectTriggerPlaceholderClasses,
   selectTriggerStartClasses,
   type SelectSize,
 } from "./selectStyles";
-import { fieldOuterWidthStyle, fieldWidthStyle, type FieldWidth } from "../../atoms/Input/fieldWidth";
+import { fieldWidthStyle, type FieldWidth } from "../../atoms/Input/fieldWidth";
 
 export type { SelectSize } from "./selectStyles";
 export { selectAppearances, selectSizes } from "./selectStyles";
@@ -68,7 +70,9 @@ export interface SelectProps {
   width?: FieldWidth;
   /**
    * The trigger's whole width as a CSS length ("8.5rem"), the padding and caret inside it, so a select
-   * lines up with **Input** `fieldWidth` fields in a row. Wins over `width`; never wider than the container.
+   * lines up with **Input** `fieldWidth` fields in a row. A least width, not a cap: when the longest option
+   * is wider, the select grows to fit it, so the chosen value is never cut. Wins over `width`; never wider
+   * than the container.
    */
   fieldWidth?: string;
   /**
@@ -225,7 +229,11 @@ export function Select({
   const soft = appearance === "soft";
   const shellClasses = soft ? selectShellSoftClasses[size] : selectShellClasses[size];
   const widthChrome = soft ? selectSoftWidthChrome[size] : selectWidthChrome[size];
-  const widthStyle = fieldWidth != null ? fieldOuterWidthStyle(fieldWidth) : fieldWidthStyle(width, widthChrome);
+  // `fieldWidth` is the least width: the select grows to its longest option so a choice is never cut.
+  const widthStyle =
+    fieldWidth != null
+      ? { width: "fit-content", minWidth: `min(${fieldWidth}, 100%)`, maxWidth: "100%" }
+      : fieldWidthStyle(width, widthChrome);
   if (native && options.some((option) => option.start != null || option.end != null)) {
     console.warn("[WMDS Select] Native options show text only: `start` / `end` are dropped. Pass `native={false}` to keep them.");
   }
@@ -295,14 +303,27 @@ export function Select({
               {selectedOption.start}
             </span>
           ) : null}
-          <span
-            className={cn(
-              selectTriggerLabelClasses,
-              selectedLabel == null && selectTriggerPlaceholderClasses,
-            )}
-          >
-            {selectedLabel ?? placeholder}
-          </span>
+          {fieldWidth != null ? (
+            <span className={selectTriggerFitLabelClasses}>
+              <span className={cn(selectTriggerLabelClasses, selectedLabel == null && selectTriggerPlaceholderClasses)}>
+                {selectedLabel ?? placeholder}
+              </span>
+              {[placeholder, ...options.map((option) => option.label)].map((text, index) =>
+                typeof text === "string" ? (
+                  <span key={index} aria-hidden data-label={text} className={selectTriggerSizerClasses} />
+                ) : null,
+              )}
+            </span>
+          ) : (
+            <span
+              className={cn(
+                selectTriggerLabelClasses,
+                selectedLabel == null && selectTriggerPlaceholderClasses,
+              )}
+            >
+              {selectedLabel ?? placeholder}
+            </span>
+          )}
           {soft ? null : (
             <span className={selectTriggerCaretSlotClasses[size]} aria-hidden>
               <span

@@ -388,17 +388,24 @@ export const SideTopFlipsBelow: Story = {
 /** The PitchKit Rates widths: 100px at 320, 112px at 390, 136px from 530 — the whole trigger. */
 const rateWidth = "clamp(6.25rem, 17.15vw + 2.82rem, 8.5rem)";
 
+/** Options that fit inside 100px, so the trigger is exactly its fieldWidth. */
+const shortCadences: SelectOption[] = [
+  { value: "day", label: "Day" },
+  { value: "week", label: "Week" },
+  { value: "year", label: "Year" },
+];
+
 function OuterWidthRow() {
   return (
     <div className="flex flex-wrap items-end gap-3 p-4">
       <Input label="Retainer" prefix="$" suffix="/mo" suffixLabel="per month" fieldWidth={rateWidth} defaultValue="900" />
-      <Select label="Billing" options={cadences} defaultValue="month" fieldWidth={rateWidth} />
-      <Select label="Billing small" size="sm" options={cadences} defaultValue="month" fieldWidth={rateWidth} />
-      <Select label="Billing soft" appearance="soft" options={cadences} defaultValue="month" fieldWidth={rateWidth} />
-      <Select label="Billing chars" options={cadences} defaultValue="month" width="10ch" fieldWidth="8.5rem" />
-      <Select label="Billing default" options={cadences} defaultValue="month" width="10ch" />
+      <Select label="Billing" options={shortCadences} defaultValue="week" fieldWidth={rateWidth} />
+      <Select label="Billing small" size="sm" options={shortCadences} defaultValue="week" fieldWidth={rateWidth} />
+      <Select label="Billing soft" appearance="soft" options={shortCadences} defaultValue="week" fieldWidth={rateWidth} />
+      <Select label="Billing chars" options={shortCadences} defaultValue="week" width="10ch" fieldWidth="8.5rem" />
+      <Select label="Billing default" options={shortCadences} defaultValue="week" width="10ch" />
       <div data-wide-box="" className="w-[120px]">
-        <Select label="Billing wide" options={cadences} defaultValue="month" fieldWidth="40rem" />
+        <Select label="Billing wide" options={shortCadences} defaultValue="week" fieldWidth="40rem" />
       </div>
     </div>
   );
@@ -445,4 +452,61 @@ export const FieldWidthAt1440: Story = {
   globals: { viewport: { value: "desktop1440", isRotated: false } },
   render: () => <OuterWidthRow />,
   play: async ({ canvasElement }) => checkSelectOuterWidth(canvasElement, 136),
+};
+
+/** The width a field's text takes in its own font. */
+function textWidth(element: HTMLElement, text: string) {
+  const context = document.createElement("canvas").getContext("2d")!;
+  const style = getComputedStyle(element);
+  context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  return context.measureText(text).width;
+}
+
+/** The PitchKit Rates row: a two-affix field at 136px, and a select with fieldWidth under its longest option. */
+function RatesRowFit() {
+  return (
+    <div className="flex flex-wrap items-end gap-3 p-4">
+      <Input label="Retainer" prefix="$" suffix="/mo" suffixLabel="per month" fieldWidth="8.5rem" defaultValue="900" />
+      <Select label="Billing" options={cadences} defaultValue="month" fieldWidth="6.25rem" />
+    </div>
+  );
+}
+
+async function checkNothingCut(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement);
+  // The two-affix field is 136px and its value shows whole.
+  const retainer = canvas.getByLabelText("Retainer") as HTMLInputElement;
+  const shell = retainer.closest("[data-input-shell]")!.getBoundingClientRect();
+  await expect(Math.abs(shell.width - 136)).toBeLessThanOrEqual(0.5);
+  const style = getComputedStyle(retainer);
+  const room = retainer.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  await expect(textWidth(retainer, retainer.value)).toBeLessThanOrEqual(room);
+
+  // The select grows past its 100px fieldWidth to its longest option; the chosen value is never cut.
+  const trigger = canvas.getByRole("combobox", { name: "Billing" });
+  const label = () => trigger.querySelector<HTMLElement>(".truncate")!;
+  await expect((trigger.parentElement as HTMLElement).getBoundingClientRect().width).toBeGreaterThan(100);
+  for (const choice of ["Per month", "Per campaign", "Per year"]) {
+    await userEvent.click(trigger);
+    await userEvent.click(await within(document.body).findByRole("option", { name: choice }));
+    await waitFor(() => expect(label()).toHaveTextContent(choice));
+    await expect(label().scrollWidth).toBeLessThanOrEqual(label().clientWidth);
+    await expect(textWidth(label(), choice)).toBeLessThanOrEqual(label().getBoundingClientRect().width + 0.5);
+  }
+  // The trigger's text is only the chosen value (the sizers add none).
+  await expect(trigger.textContent).toBe("Per year");
+}
+
+export const NothingCutAt320: Story = {
+  name: "Rates row at 320: a two-affix field shows its whole value; a select grows to its longest option",
+  globals: { viewport: { value: "narrow320", isRotated: false } },
+  render: () => <RatesRowFit />,
+  play: async ({ canvasElement }) => checkNothingCut(canvasElement),
+};
+
+export const NothingCutAt390: Story = {
+  name: "Rates row at 390: a two-affix field shows its whole value; a select grows to its longest option",
+  globals: { viewport: { value: "mobile", isRotated: false } },
+  render: () => <RatesRowFit />,
+  play: async ({ canvasElement }) => checkNothingCut(canvasElement),
 };
