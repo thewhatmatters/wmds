@@ -418,6 +418,9 @@ export const FormDialog: Story = {
 
 export const FooterNotice: Story = {
   name: "Reference — a notice in the footer",
+  play: async () => {
+    await waitForOpen("Rates");
+  },
   parameters: {
     docs: {
       description: {
