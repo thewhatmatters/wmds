@@ -116,6 +116,17 @@ export const badgeMonoClasses: Record<BadgeSize, string> = {
 };
 
 /**
+ * `textSize="sm"` — sans text at `--font-size-sm` (12px), the size **`mono`** takes at `sm` and `md`, in the badge's
+ * own box: the 24px `md` pill with 12px sans (a rank over a photo, beside a 24px icon chip). `sm` is already 12px and
+ * `xs` keeps its 10px. `!` beats the size class's text size.
+ */
+export const badgeTextSizeSmClasses: Record<BadgeSize, string> = {
+  xs: "",
+  sm: "",
+  md: "!text-[length:var(--font-size-sm)]",
+};
+
+/**
  * A badge composed onto a link (`render`): an underline on hover, the hairline darkens on an
  * outline badge, the focus ring, and a 44px-tall hit area around the 20–24px pill.
  */

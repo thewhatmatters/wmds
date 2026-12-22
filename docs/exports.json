@@ -65,7 +65,8 @@
         "docs": "?path=/docs/components-avatar--docs"
       },
       "patterns": [
-        "components-avatar--dropdown-row"
+        "components-avatar--dropdown-row",
+        "components-avatar--filled-initials"
       ]
     },
     {
@@ -133,6 +134,7 @@
         "components-button-button--link-render",
         "components-button-button--multi-state-badge",
         "components-button-button--outline-mono",
+        "components-button-button--plain-end-arrow",
         "components-button-button--primary-action",
         "components-button-button--row-hug",
         "components-button-button--row-layout",

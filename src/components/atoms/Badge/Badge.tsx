@@ -21,6 +21,7 @@ import {
   badgeStatusSizeClasses,
   badgeStatusSurfaceClasses,
   badgeSurfaceClasses,
+  badgeTextSizeSmClasses,
   badgeWrapBaseClasses,
   badgeWrapIconLineClasses,
   badgeWrapLabelSizeClasses,
@@ -83,6 +84,11 @@ export interface BadgeProps extends BadgeDomProps {
    * no edge, for a pill over a photo (a rank on a thumbnail) in light and dark.
    */
   emphasis?: BadgeEmphasis;
+  /**
+   * Text size. `default` follows `size` (`md` is 14px). `sm` sets 12px sans at any size — the 24px `md` pill with the
+   * 12px text `mono` uses, for a rank over a photo beside a 24px icon chip. Label, icon, avatar and count badges.
+   */
+  textSize?: "default" | "sm";
   /** Mono uppercase label with 0.12em tracking. `sm` and `md` are 12px (as **Button** `mono`); `xs` is 10px in its 16px pill. Label patterns only. */
   mono?: boolean;
   /**
@@ -235,6 +241,7 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge({
   size = "sm",
   emphasis = "solid",
   mono = false,
+  textSize = "default",
   render,
   count,
   icon,
@@ -266,7 +273,13 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge({
         {...domProps}
         ref={ref}
         id={id}
-        className={cn(badgeBaseClasses, surface, badgeCountSizeClasses[size], className)}
+        className={cn(
+          badgeBaseClasses,
+          surface,
+          badgeCountSizeClasses[size],
+          textSize === "sm" && badgeTextSizeSmClasses[size],
+          className,
+        )}
         data-variant={variant}
         data-size={size}
         data-emphasis={emphasis}
@@ -329,6 +342,7 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge({
               ? badgeWrapLabelSizeClasses[size]
               : badgeLabelSizeClasses[size],
         !isStatus && isIconLabel && badgeIconGapClasses[size],
+        textSize === "sm" && badgeTextSizeSmClasses[size],
         mono && badgeMonoClasses[size],
         render != null && badgeInteractiveClasses,
         render != null && emphasis === "outline" && badgeInteractiveOutlineClasses,
@@ -339,6 +353,7 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge({
       data-emphasis={isStatus ? "muted" : emphasis}
       data-pattern={isStatus ? "status" : hasAvatar ? "avatar" : isIconLabel ? "icon" : "label"}
       data-mono={mono ? "" : undefined}
+      data-text-size={textSize === "sm" ? "sm" : undefined}
       data-status={isStatus ? status : undefined}
       data-wrap={isWrap ? "" : undefined}
     >

@@ -50,6 +50,7 @@ const meta = {
 | **Nav** | \`layout="nav"\` + \`selected\` — inset pill rows; compose in **NavList** only |
 | **With icon** | \`icon\` (Lucide) + \`role\` |
 | **Outline mono** | \`role="outline"\` + \`mono\` + \`endIcon\` — hairline pill, mono uppercase label, accent arrow square |
+| **Plain end arrow** | \`endIcon\` + \`endIconAppearance="plain"\` — the glyph alone after the label, in the label's colour |
 | **With count** | \`count\` + \`role\` (inbox / notifications) |
 | **Form send / async** | \`status\` + optional \`statusLabels\` |
 | **Copy** | \`icon\` + \`status\` — the icon morphs into the check; hold with \`buttonStatusHoldMs\` |
@@ -57,7 +58,7 @@ const meta = {
 | **External link** | \`render={<a href />}\` + \`external\` — the trailing external icon, same tab (Links K9). Add \`newTab\` for a new tab, a safe \`rel\` and a spoken "opens in a new tab" |
 | **On navy** | \`role="inverse"\` filled, \`role="inverse-outline"\` hairline — paste **Components/CopyField → Pattern — on a navy field** |
 
-Pill-shaped by default (\`layout="pill"\`). **Row layout** is flat full-width — for TaskRows detail lines and settings rows. **Roles:** \`primary\` (main CTA), \`secondary\`, \`ghost\`, \`destructive\`, \`inverse\` (surface fill and brand text, for a brand-blue field), \`outline\` (hairline border, transparent fill), \`inverse-outline\` (on-brand hairline, transparent fill, for that same navy field). \`mono\` sets a mono uppercase label. \`endIcon\` adds a trailing accent square. No semantic color variants — success/error live on \`status\` morph only.
+Pill-shaped by default (\`layout="pill"\`). **Row layout** is flat full-width — for TaskRows detail lines and settings rows. **Roles:** \`primary\` (main CTA), \`secondary\`, \`ghost\`, \`destructive\`, \`inverse\` (surface fill and brand text, for a brand-blue field), \`outline\` (hairline border, transparent fill), \`inverse-outline\` (on-brand hairline, transparent fill, for that same navy field). \`mono\` sets a mono uppercase label. \`endIcon\` adds a trailing accent square; \`endIconAppearance="plain"\` draws the glyph alone. No semantic color variants — success/error live on \`status\` morph only.
 
 ## Best practices
 
@@ -170,6 +171,60 @@ import { Button } from "@thewhatmatters/wmds";
       See our work
     </Button>
   ),
+};
+
+export const PlainEndArrow: Story = {
+  name: "Pattern — plain end arrow",
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "`endIconAppearance=\"plain\"` draws `endIcon` as the glyph alone after the label: the label's colour, the leading `icon` size for the button's `size`, the pill's 8px gap. The default `square` keeps the accent square (**Pattern — outline mono**). Here on a link to another page in the app.",
+        },
+      },
+    },
+    `
+import { Button } from "@thewhatmatters/wmds";
+import { ArrowRight } from "lucide-react";
+
+export function SeeKitLink({ name, href }: { name: string; href: string }) {
+  return (
+    <Button role="secondary" render={<a href={href} />} endIcon={<ArrowRight />} endIconAppearance="plain">
+      {\`See \${name}\u2019s kit\`}
+    </Button>
+  );
+}
+`,
+  ),
+  render: () => (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button role="secondary" render={<a href="#noor" />} endIcon={<ArrowRight />} endIconAppearance="plain">
+        {`See Noor\u2019s kit`}
+      </Button>
+      <Button role="primary" size="sm" endIcon={<ArrowRight />} endIconAppearance="plain">
+        Continue
+      </Button>
+      <Button role="ghost" size="xs" endIcon={<ArrowRight />} endIconAppearance="plain">
+        All posts
+      </Button>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const buttons = [...canvasElement.querySelectorAll<HTMLElement>("[data-end-icon='plain']")];
+    await expect(buttons.length).toBe(3);
+    for (const button of buttons) {
+      // No accent square: the glyph's wrapper has no fill, and the glyph takes the label's colour.
+      await expect(button.querySelector(".bg-accent")).toBeNull();
+      const glyph = button.querySelector<SVGElement>("svg")!;
+      await expect(getComputedStyle(glyph).color).toBe(getComputedStyle(button).color);
+      // After the label.
+      const label = button.querySelector("span:not([aria-hidden])")!;
+      await expect(glyph.getBoundingClientRect().left).toBeGreaterThan(label.getBoundingClientRect().right);
+    }
+    // md: the leading icon size (16px).
+    await expect(Math.round(buttons[0]!.querySelector("svg")!.getBoundingClientRect().width)).toBe(16);
+  },
 };
 
 export const InverseAction: Story = {

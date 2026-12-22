@@ -451,7 +451,7 @@ export const statDividedTabUnselectedClasses = cn(
 export const statDividedTabLoadingClasses = "after:hidden";
 
 /**
- * The info button in a `divided` cell (a tab's, or a plain tile's): on a touch screen the same invisible layer
+ * A Stat's `action` button in a standalone Stat or a `divided` cell (a tab's, or a plain tile's): on a touch screen the same invisible layer
  * **IconButton** uses elsewhere (Carousel, overlay headers) brings its tap area to 44px, on the button itself, so a
  * press on it reaches the button. The layer is round like the button, so in the row's top-end corner the card's
  * rounded clip does not cut it. At the default inset it stays 2px inside the cell's end and 4px under its top.

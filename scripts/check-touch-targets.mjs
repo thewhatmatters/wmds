@@ -1,5 +1,5 @@
 // Touch-target check in Chromium and WebKit with a coarse pointer: Popover's Close (anchored, and the
-// bottom Sheet below sm), md Tab rows, and InlineEdit text blocks. Each control must answer elementFromPoint across a 44px box
+// bottom Sheet below sm), md Tab rows, InlineEdit text blocks, and a standalone Stat's info button. Each control must answer elementFromPoint across a 44px box
 // centred on it. Usage: start Storybook, then `node scripts/check-touch-targets.mjs http://localhost:6006`.
 import { chromium, webkit } from "playwright";
 
@@ -85,6 +85,26 @@ for (const [engine, type] of [["chromium", chromium], ["webkit", webkit]]) {
       report(`${engine} ${width} MoreMenu row "${name}"`, await hitBox(page, page.getByRole("menuitem", { name })), 0, 44);
     }
     await page.keyboard.press("Escape");
+
+    await page.goto(story("components-stat--standalone-info-tap-area"), { waitUntil: "networkidle" });
+    for (const [name, value] of [["About followers", "18,412"], ["About typical reach", "11.2K"]]) {
+      const button = page.getByRole("button", { name });
+      report(`${engine} ${width} Stat standalone info "${name}"`, await hitBox(page, button));
+      // The layer never covers the value under the label: every point on the figure still lands on it.
+      const covered = await page.getByText(value, { exact: true }).evaluate((figure) => {
+        const r = figure.getBoundingClientRect();
+        let hits = 0;
+        for (let x = Math.ceil(r.left); x < r.right; x += 2) {
+          for (let y = Math.ceil(r.top); y < r.bottom; y += 2) {
+            const at = document.elementFromPoint(x, y);
+            if (at?.closest("button") != null) hits += 1;
+          }
+        }
+        return hits;
+      });
+      console.log(`${covered === 0 ? "ok  " : "FAIL"} ${engine} ${width} Stat standalone "${value}" not under the info button's layer (${covered} points)`);
+      if (covered !== 0) failures.push(`${engine} ${width} Stat standalone "${value}" covered`);
+    }
 
     await page.goto(story("components-dialog--full-on-mobile"), { waitUntil: "networkidle" });
     const editProfile = page.getByRole("dialog", { name: "Edit profile" });

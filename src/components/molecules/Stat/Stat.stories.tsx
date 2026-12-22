@@ -394,6 +394,35 @@ function MetricInfo({ name }: { name: string }) {
   return <IconButton role="ghost" size="sm" icon={<Info strokeWidth={2} />} aria-label={`About ${name}`} />;
 }
 
+export const StandaloneInfoTapArea: Story = {
+  name: "Reference — standalone stat with an info button",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "A **Stat** on its own (not in a **Stat.Group**) with an info `action`: the **IconButton** `sm` is drawn at 36px, and on a touch screen an invisible layer brings its tap area to 44px, as in a grid or `divided` cell. Nothing moves; the layer stays clear of the value under the label. `md` and `lg` sizes.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex w-full max-w-md flex-col gap-6">
+      <Stat label="Followers" value="18,412" context="+2.1% vs last month" action={<MetricInfo name="followers" />} />
+      <Stat size="lg" label="Typical reach" value="11.2K" detail="Nov 17 to Dec 16" action={<MetricInfo name="typical reach" />} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    for (const name of ["About followers", "About typical reach"]) {
+      const button = canvas.getByRole("button", { name });
+      const box = button.getBoundingClientRect();
+      // Drawn at 36px; the touch layer is the wrapper's coarse-pointer rule on the button.
+      await expect(Math.round(box.width)).toBe(36);
+      await expect(Math.round(box.height)).toBe(36);
+      await expect(button.parentElement!.className).toContain("pointer-coarse:[&>button]:after:-inset-1");
+      await expect(getComputedStyle(button).position).toBe("relative");
+    }
+  },
+};
+
 export const MetricTabs: Story = {
   name: "Pattern — metric tabs",
   parameters: withStoryCopySource(

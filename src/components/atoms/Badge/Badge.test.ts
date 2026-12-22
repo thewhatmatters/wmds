@@ -216,3 +216,51 @@ describe("Badge icon only", () => {
     expect(container?.querySelector("[data-base-ui-tooltip-trigger]")).toBeNull();
   });
 });
+
+describe("Badge textSize", () => {
+  let root: Root | undefined;
+  let container: HTMLDivElement | undefined;
+
+  afterEach(() => {
+    act(() => {
+      root?.unmount();
+    });
+    container?.remove();
+    root = undefined;
+    container = undefined;
+  });
+
+  function render(node: ReturnType<typeof createElement>) {
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    act(() => {
+      root?.render(node);
+    });
+    return container;
+  }
+
+  it("leaves md at its 14px step by default", () => {
+    const view = render(createElement(Badge, { size: "md", emphasis: "surface", children: "#2" }));
+    const badge = view.querySelector<HTMLElement>("[data-pattern='label']")!;
+    expect(badge.className).toContain("h-6");
+    expect(badge.className).toContain("text-sm");
+    expect(badge.className).not.toContain("--font-size-sm");
+    expect(badge.hasAttribute("data-text-size")).toBe(false);
+  });
+
+  it("sets 12px sans in the 24px md pill with textSize sm, for every emphasis", () => {
+    for (const emphasis of ["solid", "muted", "outline", "surface"] as const) {
+      const view = render(createElement(Badge, { size: "md", emphasis, textSize: "sm", children: "#2" }));
+      const badge = view.querySelector<HTMLElement>("[data-pattern='label']")!;
+      expect(badge.className).toContain("h-6");
+      expect(badge.className).toContain("!text-[length:var(--font-size-sm)]");
+      expect(badge.className).toContain("font-sans");
+      expect(badge.className).not.toContain("font-mono");
+      expect(badge.getAttribute("data-text-size")).toBe("sm");
+      act(() => root?.unmount());
+      container?.remove();
+      root = undefined;
+    }
+  });
+});

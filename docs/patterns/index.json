@@ -43,6 +43,14 @@
       "source": "src/components/atoms/Avatar/Avatar.stories.tsx"
     },
     {
+      "id": "components-avatar--filled-initials",
+      "title": "Components/Avatar",
+      "name": "Pattern — filled initials",
+      "file": "patterns/components-avatar--filled-initials.tsx",
+      "storybook": "?path=/story/components-avatar--filled-initials",
+      "source": "src/components/atoms/Avatar/Avatar.stories.tsx"
+    },
+    {
       "id": "components-badge--icon-only-over-a-photo",
       "title": "Components/Badge",
       "name": "Pattern — icon only over a photo with tooltip",
@@ -192,6 +200,14 @@
       "name": "Pattern — outline mono",
       "file": "patterns/components-button-button--outline-mono.tsx",
       "storybook": "?path=/story/components-button-button--outline-mono",
+      "source": "src/components/atoms/Button/Button.stories.tsx"
+    },
+    {
+      "id": "components-button-button--plain-end-arrow",
+      "title": "Components/Button/Button",
+      "name": "Pattern — plain end arrow",
+      "file": "patterns/components-button-button--plain-end-arrow.tsx",
+      "storybook": "?path=/story/components-button-button--plain-end-arrow",
       "source": "src/components/atoms/Button/Button.stories.tsx"
     },
     {
