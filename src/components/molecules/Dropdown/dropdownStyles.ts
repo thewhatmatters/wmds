@@ -2,9 +2,13 @@ import { motionTransition } from "../../../lib/motion";
 import { typographyClass } from "../../../lib/typography";
 import { cn } from "../../../lib/cn";
 
-/** Floating panel — fixed positioning applied by parent (Select, MoreMenu). */
+/**
+ * Floating panel — fixed positioning applied by parent (Select, Combobox, MoreMenu). The edge is the control
+ * border (3:1 on the surface in every theme) under the soft shadow, so a menu opened over a white card keeps a
+ * clear edge; the elevation edge alone (near white) vanished there.
+ */
 export const dropdownMenuClasses = cn(
-  "z-50 max-h-60 overflow-y-auto rounded-[var(--radius-surface)] border border-elevation-edge bg-surface p-0.5 shadow-soft-sm",
+  "z-50 max-h-60 overflow-y-auto rounded-[var(--radius-surface)] border border-border-control bg-surface p-0.5 shadow-soft-sm",
   motionTransition("fast"),
 );
 

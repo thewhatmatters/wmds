@@ -47,6 +47,36 @@ export const selectShellClasses: Record<SelectSize, string> = {
   ),
 };
 
+export const selectAppearances = ["outline", "soft"] as const;
+
+/** `outline` (default): the Input pill — control border and raised shadow. `soft`: a filled pill, no border, no chevron. */
+export type SelectAppearance = (typeof selectAppearances)[number];
+
+/**
+ * `appearance="soft"` — a filled pill on the muted surface: no border, no shadow, no chevron (a theme bar on a
+ * phone). The same heights (md 44px, the touch target) and the inset focus ring, which marks the control.
+ */
+export const selectShellSoftClasses: Record<SelectSize, string> = {
+  sm: cn(
+    "relative flex w-full min-w-0 items-center rounded-[var(--radius-control)] border-0 bg-muted-surface",
+    inputSoloRadiusClasses.sm,
+    "h-8",
+    selectShellFocusClasses,
+  ),
+  md: cn(
+    "relative flex w-full min-w-0 items-center rounded-[var(--radius-control)] border-0 bg-muted-surface",
+    inputSoloRadiusClasses.md,
+    "h-11",
+    selectShellFocusClasses,
+  ),
+  lg: cn(
+    "relative flex w-full min-w-0 items-center rounded-[var(--radius-control)] border-0 bg-muted-surface",
+    inputSoloRadiusClasses.lg,
+    "h-12",
+    selectShellFocusClasses,
+  ),
+};
+
 export const selectShellDisabledClasses = "pointer-events-none opacity-50";
 
 /** Inner trigger — transparent; shell owns chrome and focus ring. */
@@ -111,6 +141,13 @@ export const selectNativeClasses: Record<SelectSize, string> = {
   sm: "h-full w-full min-w-0 cursor-pointer appearance-none border-0 bg-transparent pl-2.5 pr-8 text-xs pointer-coarse:text-base leading-none font-sans text-fg outline-none focus:outline-none [&>option]:bg-surface [&>option]:text-fg",
   md: "h-full w-full min-w-0 cursor-pointer appearance-none border-0 bg-transparent pl-3 pr-9 text-sm pointer-coarse:text-base leading-none font-sans text-fg outline-none focus:outline-none [&>option]:bg-surface [&>option]:text-fg",
   lg: "h-full min-h-12 w-full min-w-0 cursor-pointer appearance-none border-0 bg-transparent pl-4 pr-10 text-base leading-none font-sans text-fg outline-none focus:outline-none [&>option]:bg-surface [&>option]:text-fg",
+};
+
+/** Native mode with `appearance="soft"`: no chevron, so the end padding matches the start. */
+export const selectNativeSoftClasses: Record<SelectSize, string> = {
+  sm: "h-full w-full min-w-0 cursor-pointer appearance-none border-0 bg-transparent px-2.5 text-xs pointer-coarse:text-base leading-none font-sans text-fg outline-none focus:outline-none [&>option]:bg-surface [&>option]:text-fg",
+  md: "h-full w-full min-w-0 cursor-pointer appearance-none border-0 bg-transparent px-3 text-sm pointer-coarse:text-base leading-none font-sans text-fg outline-none focus:outline-none [&>option]:bg-surface [&>option]:text-fg",
+  lg: "h-full min-h-12 w-full min-w-0 cursor-pointer appearance-none border-0 bg-transparent px-4 text-base leading-none font-sans text-fg outline-none focus:outline-none [&>option]:bg-surface [&>option]:text-fg",
 };
 
 /** The chevron over the native select's right edge; clicks pass through to the select. */

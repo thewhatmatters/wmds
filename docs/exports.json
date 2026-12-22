@@ -992,7 +992,8 @@
         "docs": "?path=/docs/components-select--docs"
       },
       "patterns": [
-        "components-select--bottom-bar"
+        "components-select--bottom-bar",
+        "components-select--soft-bottom-bar"
       ]
     },
     {
