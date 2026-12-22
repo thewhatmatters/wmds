@@ -2,7 +2,7 @@ import { backgroundPatternDotGridClasses } from "../../../lib/backgroundPatterns
 import { glassSurfaceFillClasses } from "../../../lib/glassSurface";
 import { typographyClass } from "../../../lib/typography";
 
-export const cardShapes = ["flush", "rounded"] as const;
+export const cardShapes = ["flush", "rounded", "pill"] as const;
 
 export type CardShape = (typeof cardShapes)[number];
 
@@ -31,9 +31,17 @@ export const cardBaseClasses = "flex w-full flex-col font-sans text-fg";
 
 export const cardOverflowClasses = "overflow-hidden";
 
+/**
+ * `pill`: a fixed 28px corner that no theme changes (a floating bar, a short card); the radius knobs inside the
+ * card (`--radius-card-*`) are set to match, so a body well or an inset follows the outer corner.
+ */
+export const cardPillShapeClasses =
+  "rounded-[28px] [--radius-card-shell:28px] [--radius-card-body:26px] [--radius-card-band:26px] [--radius-card-inset:22px]";
+
 export const cardShapeClasses: Record<CardShape, string> = {
   flush: "rounded-none",
   rounded: "rounded-[var(--radius-surface-sm)]",
+  pill: cardPillShapeClasses,
 };
 
 /**
@@ -78,6 +86,7 @@ export const cardBandClasses =
 export const cardBandShapeClasses: Record<CardShape, string> = {
   flush: "",
   rounded: "rounded-[var(--radius-card-band)]",
+  pill: cardPillShapeClasses,
 };
 
 /** Band card stack: the band and the insets sit edge to edge (each inset keeps its own 6px bottom margin). */
@@ -160,6 +169,7 @@ export const cardLayoutBodyOccupantPadYClasses = "py-[16px]";
 export const cardLayoutShellShapeClasses: Record<CardShape, string> = {
   flush: "",
   rounded: "rounded-[var(--radius-card-shell)]",
+  pill: cardPillShapeClasses,
 };
 
 /** Header row — start | end. Occupants decide what lands in each slot. */
