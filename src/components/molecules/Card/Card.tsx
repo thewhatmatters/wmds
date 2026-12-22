@@ -125,7 +125,8 @@ export interface CardProps extends HTMLAttributes<HTMLElement> {
    * fill ("Pick up to 2 more") beside filled cards. Not a control.
    * `band` is a header band card: the muted fill on an emphasized hairline (14px corners, no shadow), a 52px
    * **Card.Header** band (`title`, `info`, `meta`, `aside`, `end`) and a **Card.Inset** surface panel 6px inside it
-   * holding the chart or the table.
+   * holding the chart or the table. The band shows the title only: the range and any description go in `info`, the
+   * tooltip on the (i) after the title; a legend or short figure in `aside`; controls in `end`.
    */
   variant?: CardVariant;
   /**
@@ -210,11 +211,16 @@ export interface CardHeaderProps extends Omit<CardSectionProps, "title"> {
   info?: ReactNode;
   /** Name of the info button when `info` is a string. Default "About {title}" (when `title` is text). */
   infoLabel?: string;
-  /** The range or subtitle, in the caption style: on the title line from 40rem, under it below. */
+  /**
+   * A caption-style line beside or under the title: on the title line from 40rem, under it below. Not for `band`
+   * cards — a band shows the title only, and the range ("Last 28 days") or a description goes in `info`; a second
+   * line makes bands uneven.
+   */
   meta?: ReactNode;
   /**
-   * Supplemental data before `end` — a **Chart.Legend**, or a text line such as "12 posts · ranked by reach". In a
-   * `band` card it sits at the band's end from 64rem and takes its own line under the title below.
+   * Supplemental data before `end` — a **Chart.Legend**, or a short figure such as "12,480 followers". In a `band`
+   * card it sits at the band's end from 64rem and takes its own line under the title below. Never a range or a
+   * description of the card ("ranked by reach") in a `band` card: those go in `info`.
    */
   aside?: ReactNode;
 }
