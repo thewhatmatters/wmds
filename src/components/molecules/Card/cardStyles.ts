@@ -14,6 +14,7 @@ export const cardVariants = [
   "glass",
   "dashed",
   "band",
+  "floating",
 ] as const;
 
 export type CardVariant = (typeof cardVariants)[number];
@@ -92,6 +93,12 @@ export const cardBandShapeClasses: Record<CardShape, string> = {
 /** Band card stack: the band and the insets sit edge to edge (each inset keeps its own 6px bottom margin). */
 export const cardBandShellClasses = "min-h-0 overflow-hidden";
 
+/**
+ * Floating: the surface over the page and its cards — a bar fixed to the screen's bottom, a panel — with a 1px
+ * `border` edge and the floating shadow (`--shadow-floating`, 0 8px 24px), the same as **Popover**.
+ */
+export const cardFloatingClasses = "bg-surface border border-border shadow-floating";
+
 export const cardVariantClasses: Record<CardVariant, string> = {
   surface: "bg-surface",
   outlined: "bg-card shadow-soft-card",
@@ -100,6 +107,7 @@ export const cardVariantClasses: Record<CardVariant, string> = {
   glass: cardGlassClasses,
   dashed: cardDashedClasses,
   band: cardBandClasses,
+  floating: cardFloatingClasses,
 };
 
 export const cardLayoutVariantClasses: Record<CardVariant, string> = {
@@ -110,6 +118,7 @@ export const cardLayoutVariantClasses: Record<CardVariant, string> = {
   glass: cardGlassClasses,
   dashed: cardDashedClasses,
   band: cardBandClasses,
+  floating: cardFloatingClasses,
 };
 
 export const cardRootPaddingClasses: Record<CardPadding, string> = {
