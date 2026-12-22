@@ -16,12 +16,12 @@ export type RankedPost = {
 const count = new Intl.NumberFormat("en-US");
 const day = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
 
-export function TopPostsCard({ posts, total }: { posts: RankedPost[]; total: number }) {
+export function TopPostsCard({ posts, total, range }: { posts: RankedPost[]; total: number; range: string }) {
   return (
     <Card variant="band">
       <Card.Header
         title="Posts that did the work"
-        info={`The ${total} posts with the most reach in this range, ranked by reach.`}
+        info={`${range}. The ${total} posts with the most reach, ranked by reach.`}
       />
       <Card.Inset padding="none">
         <Table aria-label="Posts that did the work" inset className="scroll-fade-x [--scroll-fade-size:min(12%,40px,calc(31.25vw-80px))]">
