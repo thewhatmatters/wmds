@@ -44,6 +44,30 @@ function contrast(a: string, b: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
+/** The colour a `bg-*` / `border-*` utility resolves to here. */
+function tokenColor(className: string, property: "backgroundColor" | "borderTopColor"): string {
+  const probe = document.createElement("span");
+  probe.className = `${className} border`;
+  document.body.append(probe);
+  const color = getComputedStyle(probe)[property];
+  probe.remove();
+  return color;
+}
+
+/** A translucent fill painted over the colour behind it, as an opaque rgb() string. */
+function over(fill: string, behind: string): string {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1;
+  canvas.height = 1;
+  const context = canvas.getContext("2d")!;
+  context.fillStyle = behind;
+  context.fillRect(0, 0, 1, 1);
+  context.fillStyle = fill;
+  context.fillRect(0, 0, 1, 1);
+  const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
 function mutedColor(): string {
   const probe = document.createElement("span");
   probe.className = "text-muted";
@@ -310,7 +334,7 @@ export const SwitchOffTrackDark: Story = {
 
 function MutedSpecimen() {
   return (
-    <div className="flex w-[22rem] flex-col gap-4">
+    <div data-muted-surface="" className="flex w-[22rem] flex-col gap-4 bg-surface p-4">
       <Input label="Reel rate" prefix="$" prefixLabel="dollars" defaultValue="450" muted />
       <Input label="Note" defaultValue="Usage rights extra" muted />
       <Input label="Story rate" prefix="$" prefixLabel="dollars" defaultValue="180" />
@@ -323,12 +347,20 @@ async function checkMuted(canvasElement: HTMLElement) {
   for (const name of ["Reel rate", "Note"]) {
     const input = canvas.getByRole("textbox", { name }) as HTMLInputElement;
     const fill = input.closest<HTMLElement>("[data-input-shell]") ?? input;
-    const background = getComputedStyle(fill).backgroundColor;
+    const shell = getComputedStyle(fill);
     const ink = getComputedStyle(input).color;
-    // The muted fill and ink, not the surface and the text colour.
+    const surface = getComputedStyle(canvasElement.querySelector("[data-muted-surface]")!).backgroundColor;
+    // The WMDS fill token (#efefef on white in light), not the page colour; the muted ink.
+    await expect(shell.backgroundColor).toBe(tokenColor("bg-neutral", "backgroundColor"));
+    await expect(shell.backgroundColor).not.toBe(tokenColor("bg-body", "backgroundColor"));
     await expect(ink).toBe(mutedColor());
-    // The value reads at 4.5:1 on the fill.
-    await expect(contrast(ink, background)).toBeGreaterThanOrEqual(4.5);
+    const painted = over(shell.backgroundColor, surface);
+    // The value reads at 4.5:1 on the fill as painted over the surface.
+    await expect(contrast(ink, painted)).toBeGreaterThanOrEqual(4.5);
+    // The edge stays the control border, 3:1 on the surface around the field.
+    await expect(shell.borderTopColor).toBe(tokenColor("border-border-control", "borderTopColor"));
+    await expect(shell.borderTopWidth).toBe("1px");
+    await expect(contrast(shell.borderTopColor, surface)).toBeGreaterThanOrEqual(3);
     // Focusable and editable, not disabled.
     await expect(input).not.toBeDisabled();
     await expect(input).not.toHaveAttribute("aria-disabled");
@@ -343,13 +375,13 @@ async function checkMuted(canvasElement: HTMLElement) {
 }
 
 export const MutedLight: Story = {
-  name: "Input muted (light): the muted fill and ink at 4.5:1, focusable and editable",
+  name: "Input muted (light): the fill token, the ink at 4.5:1, the edge at 3:1, focusable and editable",
   render: () => <MutedSpecimen />,
   play: async ({ canvasElement }) => checkMuted(canvasElement),
 };
 
 export const MutedDark: Story = {
-  name: "Input muted (dark): the muted fill and ink at 4.5:1, focusable and editable",
+  name: "Input muted (dark): the fill token, the ink at 4.5:1, the edge at 3:1, focusable and editable",
   globals: { theme: "dark" },
   render: () => <MutedSpecimen />,
   play: async ({ canvasElement }) => checkMuted(canvasElement),
