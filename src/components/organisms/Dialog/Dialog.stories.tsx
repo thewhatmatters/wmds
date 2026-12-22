@@ -482,6 +482,58 @@ export const FormDialogScroll: Story = {
   },
 };
 
+export const AlertDialogWithClose: Story = {
+  name: "Reference — alert dialog with a close button",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`showClose`: the **Dialog** close (44px ghost **IconButton**, Lucide X, named \"Close\" or `closeLabel`) at the end of the title's line, without growing it. It does what Cancel does (`onCancel`, then closes) and is off while Cancel is. Cancel keeps the first focus.",
+      },
+    },
+  },
+  render: function AlertDialogWithCloseRender() {
+    const [open, setOpen] = useState(true);
+    const [cancelled, setCancelled] = useState(0);
+    return (
+      <>
+        <Button role="destructive" onClick={() => setOpen(true)}>
+          Delete project
+        </Button>
+        <p data-cancelled={cancelled}>Cancelled {cancelled} times</p>
+        <AlertDialog
+          open={open}
+          onOpenChange={setOpen}
+          showClose
+          title="Delete this project?"
+          description="This removes all tasks and history. You cannot undo this action."
+          cancelLabel="Keep project"
+          confirmLabel="Delete project"
+          confirmRole="destructive"
+          onCancel={() => setCancelled((count) => count + 1)}
+          onConfirm={() => setOpen(false)}
+        />
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const dialog = await waitForOpen("Delete this project?", "alertdialog");
+    const body = within(dialog);
+    const cancel = body.getByRole("button", { name: "Keep project" });
+    await waitFor(() => expect(cancel).toHaveFocus());
+    const close = body.getByRole("button", { name: "Close" });
+    const title = body.getByRole("heading", { name: "Delete this project?" });
+    // The close sits on the title's line and does not grow it: centred on the title.
+    const a = close.getBoundingClientRect();
+    const t = title.getBoundingClientRect();
+    await expect(Math.abs(a.top + a.height / 2 - (t.top + t.height / 2))).toBeLessThan(1.5);
+    await expect(a.height).toBe(44);
+    close.click();
+    await waitFor(() => expect(within(document.body).queryByRole("alertdialog")).toBeNull());
+    await expect(canvasElement.querySelector("[data-cancelled]")).toHaveAttribute("data-cancelled", "1");
+  },
+};
+
 export const AlertDialogDestructive: Story = {
   name: "Pattern — alert dialog (destructive)",
   render: function AlertDialogDestructivePattern() {
