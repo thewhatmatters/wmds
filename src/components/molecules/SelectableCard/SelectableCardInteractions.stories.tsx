@@ -407,12 +407,23 @@ export const FlushTilesOnDesktop: Story = {
       const halo = shadowColor(numberStyle.boxShadow);
       expect(contrastOf(numberStyle.backgroundColor, numberStyle.color)).toBeGreaterThanOrEqual(4.5);
       expectHoldsOnPhotos(numberStyle.backgroundColor, halo);
-      // Unpicked: an outline circle — a light ring between dark hairlines, no solid fill.
+      // Unpicked: an outline circle — one light 2px ring with a soft dark shadow, no fill and no hairlines.
       const circle = getComputedStyle(patio.querySelector<HTMLElement>("[aria-hidden] > span")!);
       expect(circle.backgroundColor).toBe("rgba(0, 0, 0, 0)");
       expect(circle.borderTopWidth).toBe("2px");
-      const hairline = shadowColor(circle.boxShadow);
-      expectHoldsOnPhotos(hairline, circle.borderTopColor);
+      expect(circle.boxShadow).not.toContain("inset");
+      const shadowLayers = circle.boxShadow.split(/,(?![^(]*\))/).map((layer) => layer.trim()).filter((layer) => !/^rgba\(0, 0, 0, 0\)/.test(layer));
+      expect(shadowLayers).toHaveLength(2);
+      // Every painted layer is a black shadow with a blur: none is a primary-coloured hairline.
+      for (const layer of shadowLayers) {
+        expect(layer).toMatch(/^rgba\(0, 0, 0, 0\.\d+\) /);
+        expect(layer.match(/(-?[\d.]+)px/g)![2]).not.toBe("0px");
+      }
+      // The ring holds 3:1 on a dark photo; the shadow's tight edge (black at its alpha over white) on a light one.
+      const edgeAlpha = Number(shadowColor(circle.boxShadow).match(/,\s*([\d.]+)\)$/)![1]);
+      const edge = `rgb(${Math.round(255 * (1 - edgeAlpha))}, ${Math.round(255 * (1 - edgeAlpha))}, ${Math.round(255 * (1 - edgeAlpha))})`;
+      expect(contrastOf(circle.borderTopColor, "#000000")).toBeGreaterThanOrEqual(3);
+      expect(contrastOf(edge, "#ffffff")).toBeGreaterThanOrEqual(3);
     }
   },
 };
