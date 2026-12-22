@@ -498,10 +498,10 @@ function DialogFooter({ primary, cancel, start, children }: DialogFooterProps) {
           </Button>
         ) : null}
         {showReason ? (
-          // The Button ignores the pointer while disabled, so the tooltip hangs on a wrapper; the reason
-          // is also kept in the page (sr-only) as the Button's description.
+          // The reason opens on hover, focus and a tap (touch has no hover); it is also kept in the page
+          // (sr-only) as the Button's description.
           <Tooltip.Provider>
-            <Tooltip>
+            <Tooltip openOnTap>
               <Tooltip.Trigger
                 render={
                   <span data-dialog-primary-wrap="" className="inline-flex">

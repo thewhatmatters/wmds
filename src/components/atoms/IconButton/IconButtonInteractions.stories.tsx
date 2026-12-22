@@ -80,7 +80,7 @@ export const MutedToneRestAndStates: Story = {
     expect(muted.getBoundingClientRect().height).toBe(44);
     expect(muted.querySelector("svg")!.getBoundingClientRect().width).toBe(16);
     // Hover and press bring the ink over the ghost fills; focus keeps the shared ring.
-    for (const name of ["hover:bg-ghost-hover", "hover:text-fg", "active:bg-ghost-active", "active:text-fg"]) {
+    for (const name of ["not-aria-disabled:hover:bg-ghost-hover", "not-aria-disabled:hover:text-fg", "not-aria-disabled:active:bg-ghost-active", "not-aria-disabled:active:text-fg"]) {
       expect(muted.classList.contains(name)).toBe(true);
     }
     expect([...muted.classList].some((name) => name.startsWith("focus-visible:ring"))).toBe(true);

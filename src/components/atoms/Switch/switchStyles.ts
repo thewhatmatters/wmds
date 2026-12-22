@@ -44,13 +44,16 @@ export const switchThumbOffsetPx: Record<SwitchSize, number> = {
 };
 
 export const switchTrackBaseClasses = cn(
-  "pointer-events-none relative flex shrink-0 items-center border border-transparent",
+  "pointer-events-none relative flex shrink-0 items-center border",
   "transition-[background-color,border-color,box-shadow]",
   motionTransition("fast"),
 );
 
-/** Off — recessed body well (SegmentedControl track family). */
-export const switchTrackUncheckedClasses = "bg-body shadow-hairline";
+/**
+ * Off — a body well with a `border-control` edge: at least 3:1 against the page in light and dark
+ * (WCAG 1.4.11). `border` and `border-emphasized` are lighter and fall under 3:1.
+ */
+export const switchTrackUncheckedClasses = "border-border-control bg-body";
 
 /** On — filled primary track so state reads at a glance (reference switch pattern). */
 export const switchTrackCheckedClasses = "border-primary bg-primary shadow-none";
@@ -120,7 +123,8 @@ export function switchTrackClassesFor(
     switchTrackBaseClasses,
     switchTrackSizeClasses[size],
     switchFocusRingClasses,
-    checked ? switchTrackCheckedClasses : switchTrackUncheckedClasses,
+    // One border colour at a time (`cn` doesn't merge): the status edge replaces the off edge.
+    checked ? switchTrackCheckedClasses : status != null ? "bg-body" : switchTrackUncheckedClasses,
     status != null && inputStatusShellClasses[status],
     disabled && switchTrackDisabledClasses,
     disabled && focusableDisabled && switchTrackFocusableDisabledClasses,

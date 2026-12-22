@@ -20,7 +20,7 @@ export const iconButtonExpandedStyle = {
  * filled glyph, in place of the role's fill. Unpressed toggles keep their role.
  */
 export const iconButtonPressedClasses =
-  "bg-ghost-active text-fg hover:bg-ghost-active active:bg-ghost-active [&_svg]:fill-current";
+  "bg-ghost-active text-fg not-aria-disabled:hover:bg-ghost-active not-aria-disabled:active:bg-ghost-active [&_svg]:fill-current";
 
 /**
  * `tone="muted"` on the ghost role — the glyph in the secondary text colour (`text-muted`, the grey
@@ -28,7 +28,7 @@ export const iconButtonPressedClasses =
  * always-visible edit pencil that shouldn't outweigh the content beside it.
  */
 export const iconButtonMutedToneClasses =
-  "bg-transparent text-muted hover:bg-ghost-hover hover:text-fg active:bg-ghost-active active:text-fg";
+  "bg-transparent text-muted not-aria-disabled:hover:bg-ghost-hover not-aria-disabled:hover:text-fg not-aria-disabled:active:bg-ghost-active not-aria-disabled:active:text-fg";
 
 /** FAB pattern — raised elevation on primary fill. */
 export const iconButtonFabClasses = "shadow-soft-card";

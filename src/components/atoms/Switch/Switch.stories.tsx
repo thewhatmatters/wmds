@@ -86,7 +86,7 @@ Instant on/off — pill track + sliding thumb for settings and preferences.
 
 ## Anatomy
 
-- **Track** — off: recessed \`bg-body\` + \`shadow-hairline\`; on: \`bg-primary\` fill; **fast** CSS transition on fill
+- **Track** — off: \`bg-body\` with a \`border-control\` edge (3:1 on the page); on: \`bg-primary\` fill; **fast** CSS transition on fill
 - **Thumb** — Motion slide on \`motionTransitionProp("fast")\` — same tier as **SegmentedControl** thumb
 - **Label column** — \`ui-label\` + optional \`caption\` description
 - **Hit target** — whole row clickable; focus ring on track

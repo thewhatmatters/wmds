@@ -123,9 +123,9 @@ export const ActionShowsTheSend: Story = {
     expect(button.offsetWidth).toBe(atRest.width);
     expect(button.offsetHeight).toBe(atRest.height);
 
-    // A second press, and Enter in the field, don't send again. The pointer can't reach the busy button;
-    // a click from the keyboard or from script is stopped by the button itself.
-    expect(getComputedStyle(button).pointerEvents).toBe("none");
+    // A second press, and Enter in the field, don't send again: the busy button stops a press from the
+    // pointer, the keyboard or script.
+    await userEvent.click(button);
     button.click();
     await userEvent.keyboard("{Enter}");
     expect(document.activeElement).toBe(button);

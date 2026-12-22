@@ -75,11 +75,16 @@ export const DisabledStaysReachable: Story = {
     await waitFor(() => expect(canvas.getByTestId("submits")).toHaveTextContent("0"));
     expect(canvas.getByTestId("presses")).toHaveTextContent("0");
 
-    // No press feedback, and every role is dimmed the same way.
+    // No hover or press feedback, and every role is dimmed the same way. The pointer still reaches the
+    // button, so a Tooltip around it opens on hover.
     for (const role of buttonRoles) {
       const button = canvas.getByRole("button", { name: `Disabled ${role}` });
       expect(getComputedStyle(button).opacity).toBe("0.7");
-      expect(getComputedStyle(button).pointerEvents).toBe("none");
+      expect(getComputedStyle(button).pointerEvents).not.toBe("none");
+      const rest = getComputedStyle(button).backgroundColor;
+      await userEvent.hover(button);
+      expect(getComputedStyle(button).backgroundColor).toBe(rest);
+      await userEvent.unhover(button);
     }
   },
 };
