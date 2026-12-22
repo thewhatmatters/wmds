@@ -203,6 +203,62 @@ export function BrandList({ brands }: { brands: { id: string; name: string; src?
   },
 };
 
+/** One-colour marks as files would ship them: only the shape counts, the fill colour is ignored. */
+const logoFile = (paths: string) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#e11d48">${paths}</svg>`)}`;
+
+const logoBrands: { id: string; name: string; logo?: string }[] = [
+  { id: "1", name: "Harbor Coffee", logo: logoFile('<path d="M4 4h16v4H4zM4 10h16v10H4z"/>') },
+  { id: "2", name: "Pine Studio", logo: logoFile('<path d="M12 2 22 20H2z"/>') },
+  { id: "3", name: "Orbit Labs", logo: logoFile('<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5" fill="#fff" fill-opacity="0"/>') },
+  { id: "4", name: "Missing File", logo: "/logos/missing-file.svg" },
+  { id: "5", name: "No Logo Yet" },
+];
+
+export const FilledLogo: Story = {
+  name: "Pattern — one-colour logo",
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "`logo` with `appearance=\"filled\"` draws a one-colour logo (an SVG, or a PNG with transparency) as a mask in the text colour, so it follows the theme: 22px in the 32px size (`smd`), 16px in the 24px size (`sm`). Only the file's shape is used — its own colours never show. While the file loads the circle is empty; a file that fails shows the initials, as a brand with no logo does. In forced colours the mark is the system text colour. A file from another origin needs CORS, as every CSS mask does. A photo (`src`) wins over `logo`.",
+        },
+      },
+    },
+    `
+import { Avatar } from "@thewhatmatters/wmds";
+
+export function BrandLogoList({ brands }: { brands: { id: string; name: string; logo?: string }[] }) {
+  return (
+    <ul className="flex flex-col gap-3">
+      {brands.map((brand) => (
+        <li key={brand.id} className="flex items-center gap-3">
+          <Avatar name={brand.name} logo={brand.logo} size="smd" appearance="filled" decorative />
+          <span>{brand.name}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+`,
+  ),
+  render: () => (
+    <div className="flex flex-wrap gap-12">
+      {(["smd", "sm"] as const).map((size) => (
+        <ul key={size} className="type-body flex flex-col gap-3 text-fg" data-testid={`logos-${size}`}>
+          {logoBrands.map((brand) => (
+            <li key={brand.id} className="flex items-center gap-3">
+              <Avatar name={brand.name} logo={brand.logo} size={size} appearance="filled" decorative />
+              <span>{brand.name}</span>
+            </li>
+          ))}
+        </ul>
+      ))}
+    </div>
+  ),
+};
+
 function rgbOf(css: string, over: number[]) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1;
