@@ -334,6 +334,12 @@ export const dialogFrameBodyClasses = cn(
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring",
 );
 
+/**
+ * Under the header the body starts 6px down, at every width: the header already leaves 20px under the title (16px
+ * below 640px), so the first line sits 26px (22px) under it. With no header the body keeps its full padding.
+ */
+export const dialogFrameBodyUnderHeaderClasses = "pt-1.5 max-sm:pt-1.5";
+
 /** `Dialog.Body` — fields 20px apart. */
 export const dialogFrameBodyStackClasses = "flex flex-col gap-5";
 
