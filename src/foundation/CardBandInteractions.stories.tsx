@@ -6,6 +6,7 @@ import {
   ReachPerDayCard,
   TopPostsCard,
 } from "../components/molecules/Card/cardBandSpecimen";
+import { Card } from "../components/molecules/Card/Card";
 import { contrastRatio, textContrastMinimum } from "../lib/contrast";
 
 /**
@@ -225,11 +226,13 @@ export const PhoneRowsAt320: Story = {
   parameters: { viewport: { options: viewports } },
   render: () => <Cards />,
   play: async ({ canvasElement }) => {
-    // A phone's scrollbar overlays the page, so 100vw is the layout width. A desktop Chromium on Linux (CI) gives
-    // the story's scroller a 15px classic scrollbar inside 100vw; take it away here so the page lays out as on a phone.
+    // A phone's scrollbar overlays the page, so 100vw is the layout width. A desktop Chromium on Linux (CI) draws
+    // classic scrollbars, and grid.css's `html { scrollbar-gutter: stable }` keeps a 15px strip for one inside 100vw;
+    // take the scrollbar and its gutter away here so the page lays out as on a phone.
     const scrollers = [document.documentElement, document.body];
     const overflow = scrollers.map((element) => element.style.overflow);
     for (const element of scrollers) element.style.overflow = "hidden";
+    document.documentElement.style.scrollbarGutter = "auto";
     try {
       await waitFor(() =>
         expect(document.body.clientWidth).toBe(window.innerWidth),
@@ -240,6 +243,7 @@ export const PhoneRowsAt320: Story = {
       scrollers.forEach((element, index) => {
         element.style.overflow = overflow[index];
       });
+      document.documentElement.style.scrollbarGutter = "";
     }
   },
 };
@@ -355,6 +359,71 @@ export const LongHeaderWrapsAt320: Story = {
   render: () => <LongCards />,
   play: async ({ canvasElement }) => {
     await expectLongHeaders(canvasElement, 320, false);
+  },
+};
+
+/** An `end` that renders nothing — a control the app leaves out for this person. */
+function NoControl() {
+  return null;
+}
+
+/** Band cards with no end control: left out, `false`, and a component that renders nothing. */
+function NoEndCards() {
+  const cases = [
+    { key: "none", end: undefined },
+    { key: "false", end: false },
+    { key: "empty", end: <NoControl /> },
+  ];
+  return (
+    <div className="grid gap-6 bg-body p-4">
+      {cases.map(({ key, end }) => (
+        <Card key={key} variant="band" data-no-end={key}>
+          <Card.Header
+            title="Followers"
+            info="Accounts following you at the end of each day."
+            meta="Nov 22 to Dec 21"
+            aside="12,480 followers"
+            end={end}
+          />
+          <Card.Inset>
+            <p className="type-body text-muted">Chart</p>
+          </Card.Inset>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+/** 320: with no end content there is no slot — the range sits 2px under the title, as on a band without a switch. */
+export const NoEndAt320: Story = {
+  globals: { viewport: { value: "phone320", isRotated: false } },
+  parameters: { viewport: { options: viewports } },
+  render: () => <NoEndCards />,
+  play: async ({ canvasElement }) => {
+    for (const card of canvasElement.querySelectorAll<HTMLElement>(
+      "[data-no-end]",
+    )) {
+      const header = card.querySelector<HTMLElement>(
+        "[data-card-band-header]",
+      )!;
+      const title = card.querySelector<HTMLElement>("h3")!;
+      const group = title.parentElement!;
+      const meta = card.querySelector<HTMLElement>("[data-card-band-meta]")!;
+      const aside = card.querySelector<HTMLElement>("[data-card-band-aside]")!;
+      // Nothing in the header but the title group, the range and the aside takes room.
+      const parts = [...header.firstElementChild!.children].filter(
+        (child) => box(child).height > 0,
+      );
+      await expect(parts).toEqual([group, meta, aside]);
+      // The range 2px under the title row; the aside 8px under the range.
+      await expect(box(meta).top - box(group).bottom).toBeCloseTo(2, 0);
+      await expect(box(aside).top - box(meta).bottom).toBeCloseTo(8, 0);
+      // The title group runs the full width of the header row.
+      await expect(box(group).right).toBeCloseTo(
+        box(header.firstElementChild!).right,
+        0,
+      );
+    }
   },
 };
 
