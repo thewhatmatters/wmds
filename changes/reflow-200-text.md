@@ -1,0 +1,15 @@
+---
+bump: patch
+---
+**At 320px with 200% text: Stat, PriceList, RankedBars, chart labels and a Button `wrap` reflow instead of cutting or overlapping (issue 163).**
+
+- **Stat.Group** `variant="divided"`: when a cell would be under about 7rem (the row under 14rem), the row goes to one column with a rule between rows, so labels, figures and info buttons stay in their cell.
+- **Stat** with an info `action` (standalone, and `divided` cells): the button follows the label's last word, or moves to the next line, when the label is too narrow beside it — the label no longer runs under it. The room it needs is measured in rem, so it holds at 200% text.
+- **PriceList**: under 14rem the price goes on its own line under the name and note, and names break only between words.
+- **Chart.RankedBars**: a long label wraps instead of ending in an ellipsis.
+- **Chart.Cartesian** and **Chart.CalendarHeatmap**: an axis or month label that would touch one already shown is hidden in place (nothing moves); a Cartesian chart keeps its latest tick.
+- **Button** `wrap` (new, opt-in): in a narrow pill the side padding gives way and the label wraps between words, centred; the size's height stays the least height.
+
+### Consumer actions
+
+- None. Optional: set **Button** `wrap` on a pill that can get narrow (a bar on a phone, a card's call to action) — **Reference — a label that wraps in a narrow button**.

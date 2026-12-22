@@ -1,0 +1,305 @@
+import { useLayoutEffect, type ReactNode } from "react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Info } from "lucide-react";
+import { expect, waitFor } from "storybook/test";
+import { Button } from "../components/atoms/Button/Button";
+import { IconButton } from "../components/atoms/IconButton/IconButton";
+import { Card } from "../components/molecules/Card/Card";
+import { PriceList } from "../components/molecules/PriceList/PriceList";
+import { Stat } from "../components/molecules/Stat/Stat";
+import { Chart } from "../components/organisms/Chart/Chart";
+import { chartSeriesConfigFromTone } from "../lib/chartTheme";
+
+/**
+ * Issue 163, points 2 to 7: at 320px with 200% text (a 32px root) nothing is cut, crosses a rule or prints over
+ * something else. Run via `npm run test:interactions`.
+ */
+const meta = {
+  title: "Internal/Interactions/Reflow at 320 and 200% text",
+  tags: ["test", "!dev", "!autodocs"],
+  parameters: {
+    docs: { disable: true },
+    wmdsLayout: "padded",
+    viewport: {
+      options: {
+        phone320: {
+          name: "Phone 320",
+          styles: { width: "320px", height: "640px" },
+          type: "mobile",
+        },
+      },
+    },
+  },
+  globals: { viewport: { value: "phone320", isRotated: false } },
+} satisfies Meta;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+function RootFont32({ children }: { children: ReactNode }) {
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const before = root.style.fontSize;
+    root.style.fontSize = "32px";
+    return () => {
+      root.style.fontSize = before;
+    };
+  }, []);
+  return <>{children}</>;
+}
+
+/** Each line box of the text in `host` (text nodes only, not element boxes), as rects. */
+function textRects(host: Node): DOMRect[] {
+  const rects: DOMRect[] = [];
+  const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+  for (let node = host.nodeType === Node.TEXT_NODE ? host : walker.nextNode(); node != null; node = walker.nextNode()) {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    rects.push(...[...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0));
+  }
+  return rects;
+}
+
+/** Every line of `host`'s text ends inside `box` (half a pixel of rounding). */
+function expectTextInside(box: Element, host: Node, what: string) {
+  const outer = box.getBoundingClientRect();
+  for (const rect of textRects(host)) {
+    expect(rect.left, `${what}: left`).toBeGreaterThanOrEqual(outer.left - 0.5);
+    expect(rect.right, `${what}: right`).toBeLessThanOrEqual(outer.right + 0.5);
+  }
+}
+
+/** No word of `host` is split over two lines: there are no more lines than words. */
+function expectWholeWords(host: Element, what: string) {
+  const words = (host.textContent ?? "").trim().split(/\s+/).length;
+  const lines = new Set(textRects(host).map((rect) => Math.round(rect.top))).size;
+  expect(lines, `${what}: lines ≤ words`).toBeLessThanOrEqual(words);
+}
+
+function overlaps(a: DOMRect, b: DOMRect) {
+  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+}
+
+/** The labels still shown don't touch each other. */
+function expectNoOverlap(labels: Element[], what: string) {
+  const shown = labels
+    .filter((label) => getComputedStyle(label).visibility !== "hidden")
+    .map((label) => label.getBoundingClientRect());
+  expect(shown.length, `${what}: at least two labels shown`).toBeGreaterThanOrEqual(2);
+  for (let i = 1; i < shown.length; i++)
+    expect(overlaps(shown[i - 1], shown[i]), `${what}: label ${i} touches ${i - 1}`).toBe(false);
+}
+
+const info = (name: string) => <IconButton size="sm" role="ghost" icon={<Info />} aria-label={`About ${name}`} />;
+
+export const StatDividedNarrow: Story = {
+  name: "Stat.Group divided: one column when a cell is too narrow; labels, figures and buttons stay in their cell",
+  render: () => (
+    <RootFont32>
+      <Card padding="none" className="w-full">
+        <Card.Media>
+          <Stat.Group variant="divided" aria-label="Insights">
+            <Stat label="Followers" value="18.4K" context="Typical" action={info("followers")} />
+            <Stat label="Engagement rate" value="9.5%" context="Typical" action={info("engagement rate")} />
+            <Stat label="Reach" value="2.2K" context="Typical" />
+            <Stat label="Posts" value="42" context="Typical" />
+          </Stat.Group>
+        </Card.Media>
+      </Card>
+    </RootFont32>
+  ),
+  play: async ({ canvasElement }) => {
+    const cells = await waitFor(() => {
+      const found = [...canvasElement.querySelectorAll("article")];
+      expect(found).toHaveLength(4);
+      return found;
+    });
+    // The label layout re-measures a frame after the text size changes: wait for it to settle.
+    await waitFor(() => {
+      // One column: every cell starts at the same place.
+      const lefts = new Set(cells.map((cell) => Math.round(cell.getBoundingClientRect().left)));
+      expect(lefts.size).toBe(1);
+      for (const cell of cells) {
+        const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node != null; node = walker.nextNode()) {
+          if ((node.textContent ?? "").trim() === "") continue;
+          expectTextInside(cell, node, `"${node.textContent}"`);
+        }
+        const button = cell.querySelector("button");
+        if (button != null) {
+          const area = button.getBoundingClientRect();
+          const outer = cell.getBoundingClientRect();
+          expect(area.right).toBeLessThanOrEqual(outer.right + 0.5);
+        }
+      }
+    });
+  },
+};
+
+export const StatStandaloneLabel: Story = {
+  name: "Stat with an info button: the label never runs under the button",
+  render: () => (
+    <RootFont32>
+      <div className="w-full">
+        <Stat label="Engagement" value="9.5%" action={info("engagement")} />
+      </div>
+    </RootFont32>
+  ),
+  play: async ({ canvasElement }) => {
+    // The label layout re-measures a frame after the text size changes: wait for it to settle.
+    await waitFor(() => {
+      const button = canvasElement.querySelector("article button");
+      expect(button).not.toBeNull();
+      const area = button!.getBoundingClientRect();
+      const label = [...canvasElement.querySelectorAll("article *")].find(
+        (element) => element.childElementCount === 0 && element.textContent === "Engagement",
+      );
+      expect(label).toBeDefined();
+      for (const rect of textRects(label!)) expect(overlaps(rect, area)).toBe(false);
+      expectTextInside(canvasElement.querySelector("article")!, label!, "label");
+    });
+  },
+};
+
+export const PriceListNarrow: Story = {
+  name: "PriceList under 14rem: names break between words, prices on their own line inside the list",
+  render: () => (
+    <RootFont32>
+      <section className="w-full">
+        <PriceList aria-label="Rates">
+          <PriceList.Item name="Carousel" note="Up to ten slides" price="$1,200–$1,800" />
+          <PriceList.Item name="Whitelisting" note="Per month" price="$900" />
+        </PriceList>
+      </section>
+    </RootFont32>
+  ),
+  play: async ({ canvasElement }) => {
+    const list = await waitFor(() => canvasElement.querySelector("ul")!);
+    expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth);
+    for (const item of list.querySelectorAll("li")) {
+      for (const node of item.querySelectorAll("*")) {
+        if (node.childElementCount > 0 || (node.textContent ?? "").trim() === "") continue;
+        expectTextInside(list, node, `"${node.textContent}"`);
+      }
+    }
+    const names = [...list.querySelectorAll("li")].map((item) =>
+      [...item.querySelectorAll("*")].find(
+        (node) => node.childElementCount === 0 && /^(Carousel|Whitelisting)$/.test(node.textContent ?? ""),
+      )!,
+    );
+    for (const name of names) expectWholeWords(name, `"${name.textContent}"`);
+  },
+};
+
+export const RankedBarsWrap: Story = {
+  name: "Chart.RankedBars: a long label wraps instead of ending in an ellipsis",
+  render: () => (
+    <RootFont32>
+      <Chart.RankedBars
+        aria-label="Top audience cities"
+        animate="none"
+        items={[
+          { label: "Austin, Texas", value: 42 },
+          { label: "United States", value: 18 },
+        ]}
+      />
+    </RootFont32>
+  ),
+  play: async ({ canvasElement }) => {
+    for (const text of ["Austin, Texas", "United States"]) {
+      const label = await waitFor(() => {
+        const found = [...canvasElement.querySelectorAll("*")].find(
+          (node) => node.childElementCount === 0 && node.textContent === text,
+        );
+        expect(found).toBeDefined();
+        return found!;
+      });
+      expect(getComputedStyle(label).textOverflow).not.toBe("ellipsis");
+      expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth + 1);
+      expectTextInside(canvasElement.firstElementChild!, label, text);
+    }
+  },
+};
+
+export const ButtonWrap: Story = {
+  name: "Button wrap: a large label wraps between words inside a narrow button",
+  render: () => (
+    <RootFont32>
+      <div className="w-[176px]">
+        <Button size="lg" wrap>
+          Work with Demo
+        </Button>
+      </div>
+    </RootFont32>
+  ),
+  play: async ({ canvasElement }) => {
+    const button = await waitFor(() => canvasElement.querySelector("button")!);
+    expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
+    expectTextInside(button, button, "label");
+    expectWholeWords(button, "label");
+    expect(button.getBoundingClientRect().height).toBeGreaterThanOrEqual(48);
+  },
+};
+
+const calendarDays = Array.from({ length: 365 }, (_, index) => {
+  const date = new Date(Date.UTC(2026, 0, 1 + index));
+  return { date: date.toISOString().slice(0, 10), value: index % 5 };
+});
+
+export const CalendarMonthsNoOverlap: Story = {
+  name: "Chart.CalendarHeatmap: month names that would touch the one before are left out",
+  render: () => (
+    <RootFont32>
+      <Chart.CalendarHeatmap
+        aria-label="Posts per day"
+        days={calendarDays}
+        start="2026-01-01"
+        end="2026-12-31"
+        locale="en-US"
+        dayLabel={(day) => `${day.value} posts on ${day.date}`}
+        levelLabels={["No posts", "1 post", "2 posts", "3 posts", "4 or more"]}
+      />
+    </RootFont32>
+  ),
+  play: async ({ canvasElement }) => {
+    await waitFor(() => {
+      const row = [...canvasElement.querySelectorAll("[aria-hidden] > span")].filter((span) =>
+        /^[A-Z][a-z]{2}$/.test(span.textContent ?? ""),
+      );
+      expect(row.length).toBeGreaterThan(2);
+      expectNoOverlap(row, "months");
+    });
+  },
+};
+
+const historyConfig = chartSeriesConfigFromTone("followers", "Followers", "primary");
+const history = Array.from({ length: 12 }, (_, index) => ({
+  date: new Date(2026, index, 1),
+  followers: 1000 + index * 120,
+}));
+
+export const CartesianTicksNoOverlap: Story = {
+  name: "Chart.Cartesian: a tick per month at 320 and 200% text; labels that would touch are left out, the last kept",
+  render: () => (
+    <RootFont32>
+      <Chart.Cartesian
+        aria-label="Follower history"
+        data={history}
+        config={historyConfig}
+        seriesKeys={["followers"]}
+        animate="none"
+        minHeight={200}
+        xTickValues={history.map((point) => point.date)}
+        xTickFormat={(date) => date.toLocaleString("en-US", { month: "short" })}
+      />
+    </RootFont32>
+  ),
+  play: async ({ canvasElement }) => {
+    await waitFor(() => {
+      const ticks = [...canvasElement.querySelectorAll(".visx-axis-bottom .visx-axis-tick text")];
+      expect(ticks).toHaveLength(12);
+      expectNoOverlap(ticks, "months");
+      expect(getComputedStyle(ticks.at(-1)!).visibility).not.toBe("hidden");
+    });
+  },
+};

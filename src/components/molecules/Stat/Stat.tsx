@@ -480,9 +480,15 @@ function widestWord(element: HTMLElement): { widest: number; last: number } {
 }
 
 /** The info button's room beside a `divided` label: its 16px glyph and the gap (8px, 4px below `sm`). */
+/** One rem in px: the glyph, the gap and the circle are rem sizes, so they grow with the browser's text size. */
+function rootRem() {
+  return Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+}
+
 function dividedActionRoom(gapOnly = false) {
-  const gap = window.matchMedia("(width < 40rem)").matches ? 4 : 8;
-  return gapOnly ? gap : 16 + gap;
+  const rem = rootRem();
+  const gap = (window.matchMedia("(width < 40rem)").matches ? 0.25 : 0.5) * rem;
+  return gapOnly ? gap : rem + gap;
 }
 
 type DividedLabelMode = "corner" | "inline" | "inline-break";
@@ -513,11 +519,12 @@ function useDividedLabelLayout(enabled: boolean) {
         return;
       }
       // The last word and the button share a line while the button's 36px circle (10px past its glyph) stays
-      // inside the cell's padding.
+      // inside the cell's padding. Sizes in rem: at 200% text the glyph is 32px.
       const cellBox = row.closest("article, [role='tab']")?.getBoundingClientRect() ?? box;
       const rtl = getComputedStyle(row).direction === "rtl";
-      const spare = Math.max(0, (rtl ? box.left - cellBox.left : cellBox.right - box.right) - 10);
-      setMode(last + 4 + 16 <= box.width + spare + 0.5 ? "inline" : "inline-break");
+      const rem = rootRem();
+      const spare = Math.max(0, (rtl ? box.left - cellBox.left : cellBox.right - box.right) - 0.625 * rem);
+      setMode(last + 1.25 * rem <= box.width + spare + 0.5 ? "inline" : "inline-break");
     };
     measure();
     // Next frame: a mode change resizes the row, so measuring inside the observer would loop.

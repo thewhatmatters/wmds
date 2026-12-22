@@ -260,6 +260,19 @@ export function ChartCalendarHeatmap({
     } else setRing(null);
   }, [shown, selectedIndex, model]);
 
+  // Month names that would touch one already shown are hidden (a narrow card or large text), never printed over it.
+  useLayoutEffect(() => {
+    const row = monthsRef.current;
+    if (row == null) return undefined;
+    const fit = () => hideOverlappingLabels(row.children);
+    fit();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(fit);
+    observer.observe(row);
+    void document.fonts?.ready.then(fit);
+    return () => observer.disconnect();
+  }, [model.months, locale]);
+
   if (model.cells.length === 0) {
     return <div className={cn(chartExplorationEmptyClasses, className)}>{empty}</div>;
   }
@@ -298,18 +311,6 @@ export function ChartCalendarHeatmap({
     focusDate(next);
   }
 
-  // Month names that would touch the one before are hidden (a narrow card or large text), never printed over it.
-  useLayoutEffect(() => {
-    const row = monthsRef.current;
-    if (row == null) return undefined;
-    const fit = () => hideOverlappingLabels(row.children, { rtl: getComputedStyle(row).direction === "rtl" });
-    fit();
-    if (typeof ResizeObserver === "undefined") return undefined;
-    const observer = new ResizeObserver(fit);
-    observer.observe(row);
-    void document.fonts?.ready.then(fit);
-    return () => observer.disconnect();
-  }, [model.months, locale]);
 
   const rows = Array.from({ length: 7 }, (_, weekday) => model.cells.filter((cell) => cell.weekday === weekday));
   const monthFormat = new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" });
