@@ -209,11 +209,15 @@ export const selectableCardMarkClasses = "block size-[1.375rem] rounded-full bor
 export const selectableCardRowMarkClasses = "block size-[1.375rem] rounded-full border border-border-control bg-surface";
 
 /**
- * Over a photo (a flush tile): an outline circle, a light 2px ring between two primary hairlines, so one of
- * them holds 3:1 on a light photo and the other on a dark one.
+ * Over a photo (a flush tile): an outline circle — one light 2px ring with a soft dark shadow round it. The
+ * ring holds 3:1 on a dark photo; the shadow's tight edge (1px spread, 55% black) holds it on a light one. No hairlines, so it reads
+ * as one ring.
  */
-const selectableCardPhotoRingClasses =
-  "rounded-full border-2 border-primary-foreground bg-transparent shadow-[0_0_0_1px_var(--color-primary),inset_0_0_0_1px_var(--color-primary)]";
+const selectableCardPhotoRingShadow = "shadow-[0_0_1px_1px_rgb(0_0_0/55%),0_1px_4px_rgb(0_0_0/30%)]";
+const selectableCardPhotoRingClasses = cn(
+  "rounded-full border-2 border-primary-foreground bg-transparent",
+  selectableCardPhotoRingShadow,
+);
 
 /** Unpicked mark in a flush group, per layout. */
 export const selectableCardFlushMarkClasses: Record<SelectableCardLayout, string> = {
@@ -221,7 +225,7 @@ export const selectableCardFlushMarkClasses: Record<SelectableCardLayout, string
   list: selectableCardRowMarkClasses,
   responsive: cn(
     "block size-[1.375rem] rounded-full border border-border-control bg-surface",
-    "md:border-2 md:border-primary-foreground md:bg-transparent md:shadow-[0_0_0_1px_var(--color-primary),inset_0_0_0_1px_var(--color-primary)]",
+    "md:border-2 md:border-primary-foreground md:bg-transparent md:shadow-[0_0_1px_1px_rgb(0_0_0/55%),0_1px_4px_rgb(0_0_0/30%)]",
   ),
 };
 
