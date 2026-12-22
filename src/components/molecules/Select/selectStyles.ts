@@ -110,6 +110,16 @@ export const selectTriggerInnerClasses: Record<SelectSize, string> = {
 
 export const selectTriggerLabelClasses = "min-w-0 flex-1 truncate";
 
+/**
+ * `fieldWidth`: the label slot stacks the chosen text over an unseen line per option, so the trigger's
+ * content width is its longest option and the select grows to show any choice whole.
+ */
+export const selectTriggerFitLabelClasses = "flex min-w-0 flex-1 flex-col";
+
+/** One unseen option label: no height, its width only (drawn from `data-label`, so it adds no text). */
+export const selectTriggerSizerClasses =
+  "invisible block h-0 overflow-hidden whitespace-nowrap after:content-[attr(data-label)]";
+
 /** The selected option's `start` (icon) before the label — the menu row's start slot, sized to the trigger. */
 export const selectTriggerStartClasses: Record<SelectSize, string> = {
   sm: "-me-0.5 flex shrink-0 items-center text-muted [&>svg]:size-3.5 [&>svg]:shrink-0 [&>svg]:stroke-current",

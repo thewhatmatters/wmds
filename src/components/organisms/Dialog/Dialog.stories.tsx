@@ -52,12 +52,13 @@ Shared overlay: portal to \`document.body\`, \`aria-modal\`, focus trap, scroll 
 \`\`\`
 Dialog (open / onOpenChange / unsaved)
 ├── Dialog.Content (title, description, size, phone)
-│   ├── header — title (17px semibold, one line) · close (44px); hairline under it, always
+│   ├── header — title (17px semibold, one line) · close (44px); border-emphasized hairline under it
+│   │            only while body content has scrolled under it
 │   │            64px from 640px (24px / 12px in), 56px below (16px / 6px)
 │   ├── Dialog.Body — the only part that scrolls; 24px padding (16px on phones), fields 20px apart
 │   └── Dialog.Footer — start · Cancel · primary
 │                       from 640px: at the end, Button sm (36px), 8px apart; below: equal shares, 44px
-│                       hairline above it only while the body has more below the fold
+│                       border-emphasized hairline above it only while the body has more below the fold
 └── Dialog.Outside — optional pill after the panel
 
 AlertDialog — same overlay, sm panel
@@ -193,7 +194,7 @@ export const DefaultDialog: Story = {
       docs: {
         description: {
           story:
-            "The frame every dialog shares: the title and the close in the header over a hairline, the fields in **Dialog.Body**, Cancel and Save in **Dialog.Footer** — at the end from 640px, sharing the row below it.",
+            "The frame every dialog shares: the title and the close in the header, the fields in **Dialog.Body**, Cancel and Save in **Dialog.Footer** — at the end from 640px, sharing the row below it.",
         },
       },
     },

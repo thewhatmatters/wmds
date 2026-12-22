@@ -5,6 +5,7 @@ import { Button } from "../../atoms/Button/Button";
 import { withStoryCopySource } from "../../../lib/storyCopySource";
 import { lockedViewportStory } from "../../../lib/viewports";
 import { ButtonIcon } from "../../atoms/Button/ButtonIcon";
+import { Input } from "../../atoms/Input/Input";
 import { Card } from "../Card/Card";
 import { Dropdown } from "../Dropdown/Dropdown";
 import { Select, selectSizes, type SelectOption } from "./Select";
@@ -522,5 +523,112 @@ export const MenuOverWhiteCard: Story = {
         <MenuOverCardPanel label="Theme, dark" />
       </section>
     </div>
+  ),
+};
+
+const ratesRowCode = `
+"use client";
+
+import { Button, Input, Select, type SelectOption } from "@thewhatmatters/wmds";
+
+const holdOptions: SelectOption[] = [
+  { value: "30", label: "30 days" },
+  { value: "60", label: "60 days" },
+  { value: "90", label: "90 days" },
+  { value: "180", label: "6 months" },
+];
+
+/** One affix: 100px at 320, 112px at 390, 136px from 530 (the whole field). */
+const rateWidth = "clamp(6.25rem, 17.15vw + 2.82rem, 8.5rem)";
+/** A prefix and a suffix, or a select: 136px at every width, so the value always shows whole. */
+const wideRateWidth = "8.5rem";
+
+export interface RatesRowProps {
+  hold: string;
+  onHoldChange: (hold: string) => void;
+  onSave: () => void;
+}
+
+export function RatesRow({ hold, onHoldChange, onSave }: RatesRowProps) {
+  return (
+    <form
+      className="flex flex-col gap-6"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSave();
+      }}
+    >
+      <div className="flex flex-wrap items-end gap-3">
+        <Input label="Reel" prefix="$" prefixLabel="dollars" fieldWidth={rateWidth} defaultValue="450" inputMode="decimal" />
+        <Input label="Retainer" prefix="$" suffix="/mo" suffixLabel="per month" fieldWidth={wideRateWidth} defaultValue="900" inputMode="decimal" />
+        <Select
+          label="Prices hold for"
+          side="top"
+          fieldWidth={wideRateWidth}
+          options={holdOptions}
+          value={hold}
+          onValueChange={onHoldChange}
+        />
+      </div>
+      <div className="flex justify-end">
+        <Button type="submit">Save</Button>
+      </div>
+    </form>
+  );
+}
+`;
+
+const holdOptions: SelectOption[] = [
+  { value: "30", label: "30 days" },
+  { value: "60", label: "60 days" },
+  { value: "90", label: "90 days" },
+  { value: "180", label: "6 months" },
+];
+
+const rateWidth = "clamp(6.25rem, 17.15vw + 2.82rem, 8.5rem)";
+const wideRateWidth = "8.5rem";
+
+export const RatesRow: Story = {
+  name: "Pattern — menu above a footer, lined up with fields",
+  render: function RatesRowRender() {
+    const [hold, setHold] = useState("30");
+    return (
+      <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-end px-4 py-6">
+        <form
+          className="flex flex-col gap-6"
+          onSubmit={(event) => {
+            event.preventDefault();
+          }}
+        >
+          <div className="flex flex-wrap items-end gap-3">
+            <Input label="Reel" prefix="$" prefixLabel="dollars" fieldWidth={rateWidth} defaultValue="450" inputMode="decimal" />
+            <Input label="Retainer" prefix="$" suffix="/mo" suffixLabel="per month" fieldWidth={wideRateWidth} defaultValue="900" inputMode="decimal" />
+            <Select
+              label="Prices hold for"
+              side="top"
+              fieldWidth={wideRateWidth}
+              options={holdOptions}
+              value={hold}
+              onValueChange={setHold}
+            />
+          </div>
+          <div className="flex justify-end">
+            <Button type="submit">Save</Button>
+          </div>
+        </form>
+      </div>
+    );
+  },
+  parameters: withStoryCopySource(
+    {
+      wmdsLayout: "fullscreen",
+      docs: {
+        description: {
+          story:
+            "`side=\"top\"` opens the list above the trigger, so a select in the last row of a form or dialog doesn't cover the Save under it; with no room above it flips below. `fieldWidth` is the trigger's whole width as a CSS length, the same as **Input** `fieldWidth`, so a select lines up with the fields beside it. It is a least width: a select whose longest option is wider grows to fit it, so the chosen value is never cut. A field with one affix steps 100 / 112 / 136px; a field with a prefix and a suffix, and the select, stay 136px at every width. A `native` select opens the browser's own picker and ignores `side`.",
+        },
+      },
+    },
+    ratesRowCode,
   ),
 };

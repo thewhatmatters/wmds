@@ -74,10 +74,10 @@ async function settled(name = TITLE) {
   return { dialog, header, panel, body, footer };
 }
 
-/** The `border` token's colour, resolved the way the dialog's hairlines are. */
-function borderTokenColor() {
+/** A border token's colour, resolved the way the dialog's hairlines are (the scroll rules are `border-emphasized`). */
+function borderTokenColor(token: "border-border" | "border-border-emphasized" = "border-border-emphasized") {
   const probe = document.createElement("div");
-  probe.className = "border border-border";
+  probe.className = `border ${token}`;
   document.body.append(probe);
   const color = getComputedStyle(probe).borderTopColor;
   probe.remove();
@@ -96,7 +96,9 @@ export const DesktopFrame: Story = {
     expect(Math.round(header.getBoundingClientRect().height)).toBe(64);
     const headerStyle = getComputedStyle(header);
     expect(headerStyle.borderBottomWidth).toBe("1px");
-    expect(headerStyle.borderBottomColor).toBe(borderTokenColor());
+    // Nothing has scrolled under the header yet: its hairline is transparent.
+    expect(header).not.toHaveAttribute("data-ruled");
+    expect(headerStyle.borderBottomColor).toBe("rgba(0, 0, 0, 0)");
     expect(px(headerStyle.paddingLeft)).toBe(24);
 
     const title = portal().getByRole("heading", { name: TITLE });
@@ -179,7 +181,7 @@ export const PhoneFullFrame: Story = {
     const footerStyle = getComputedStyle(footer!);
     expect(px(footerStyle.paddingTop)).toBe(12);
     expect(px(footerStyle.paddingBottom)).toBe(16);
-    // More below the fold: a border hairline over the footer.
+    // More below the fold: a border-emphasized hairline over the footer.
     await waitFor(() => expect(footer).toHaveAttribute("data-ruled"));
     expect(getComputedStyle(footer!).borderTopColor).toBe(borderTokenColor());
     expect(getComputedStyle(footer!).borderTopWidth).toBe("1px");

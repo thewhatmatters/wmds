@@ -2,7 +2,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { FileText, Feather, LayoutGrid, Moon, Sun } from "lucide-react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { Input } from "../components/atoms/Input/Input";
 import { Select, type SelectOption } from "../components/molecules/Select/Select";
+import { Dialog } from "../components/organisms/Dialog/Dialog";
 
 /**
  * Browser interaction tests for **Select** placement and the trigger icon — run via `npm run test:interactions`.
@@ -17,6 +19,8 @@ const meta = {
       options: {
         mobile: { name: "390", styles: { width: "390px", height: "844px" }, type: "mobile" as const },
         narrow320: { name: "320", styles: { width: "320px", height: "640px" }, type: "mobile" as const },
+        desktop1024: { name: "1024", styles: { width: "1024px", height: "768px" }, type: "desktop" as const },
+        desktop1440: { name: "1440", styles: { width: "1440px", height: "900px" }, type: "desktop" as const },
       },
     },
   },
@@ -281,4 +285,228 @@ export const SoftTrigger: Story = {
       soft.blur();
     }
   },
+};
+
+const cadences: SelectOption[] = [
+  { value: "post", label: "Per post" },
+  { value: "week", label: "Per week" },
+  { value: "month", label: "Per month" },
+  { value: "campaign", label: "Per campaign" },
+  { value: "year", label: "Per year" },
+];
+
+/** The PitchKit Rates dialog: a select in the last row, just above the footer's Save. */
+function RatesDialog({ side }: { side?: "bottom" | "top" }) {
+  return (
+    <Dialog open onOpenChange={() => undefined}>
+      <Dialog.Content title="Rates" size="md">
+        <Dialog.Body>
+          <div className="flex flex-col gap-4">
+            <Input label="Reel" prefix="$" prefixLabel="dollars" defaultValue="450" />
+            <Input label="Story" prefix="$" prefixLabel="dollars" defaultValue="200" />
+            <Input label="Retainer" prefix="$" prefixLabel="dollars" defaultValue="900" />
+            <Select label="Billing" options={cadences} defaultValue="month" side={side} />
+          </div>
+        </Dialog.Body>
+        <Dialog.Footer cancel primary={{ label: "Save" }} />
+      </Dialog.Content>
+    </Dialog>
+  );
+}
+
+async function openBilling() {
+  const body = within(document.body);
+  const dialog = await body.findByRole("dialog", { name: "Rates" });
+  await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"), { timeout: 3000 });
+  const trigger = body.getByRole("combobox", { name: "Billing" });
+  await userEvent.click(trigger);
+  const list = await waitFor(() => body.getByRole("listbox"));
+  return { body, trigger, list, save: body.getByRole("button", { name: "Save" }) };
+}
+
+const overlaps = (a: DOMRect, b: DOMRect) =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+export const SideTopInDialogAt1024: Story = {
+  name: "side top at 1024: in a dialog near the footer the list opens above the trigger, clear of Save",
+  globals: { viewport: { value: "desktop1024", isRotated: false } },
+  render: () => <RatesDialog side="top" />,
+  play: async () => {
+    await expect(window.innerWidth).toBe(1024);
+    const { trigger, list, save } = await openBilling();
+    await waitFor(() => expect(list).toHaveAttribute("data-side", "top"));
+    const shell = (trigger.parentElement as HTMLElement).getBoundingClientRect();
+    const box = list.getBoundingClientRect();
+    await expect(box.bottom).toBeLessThanOrEqual(shell.top);
+    await expect(box.bottom).toBeGreaterThan(shell.top - 12);
+    await expect(box.top).toBeGreaterThanOrEqual(0);
+    await expect(overlaps(box, save.getBoundingClientRect())).toBe(false);
+    // Every option shows; keyboard unchanged.
+    await expect(list.scrollHeight).toBeLessThanOrEqual(list.clientHeight + 1);
+    await expect(trigger).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await waitFor(() => expect(within(document.body).queryByRole("listbox")).toBeNull());
+    await expect(trigger).toHaveTextContent("Per campaign");
+  },
+};
+
+export const SideDefaultInDialogAt1024: Story = {
+  name: "default side at 1024: with room below the list still opens under the trigger",
+  globals: { viewport: { value: "desktop1024", isRotated: false } },
+  render: () => <RatesDialog />,
+  play: async () => {
+    const { trigger, list } = await openBilling();
+    await waitFor(() => expect(list).toHaveAttribute("data-side", "bottom"));
+    await expect(list.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      (trigger.parentElement as HTMLElement).getBoundingClientRect().bottom,
+    );
+    await userEvent.keyboard("{Escape}");
+  },
+};
+
+export const SideTopFlipsBelow: Story = {
+  name: "side top with no room above: the list flips under the trigger",
+  globals: { viewport: { value: "mobile", isRotated: false } },
+  render: function SideTopFlipsBelowRender() {
+    const [theme, setTheme] = useState("pitchkit");
+    return (
+      <div className="fixed inset-x-4 top-6 flex">
+        <Select aria-label="Kit theme" size="lg" className="min-w-0 flex-1" options={themes} value={theme} onValueChange={setTheme} side="top" />
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole("combobox", { name: "Kit theme" });
+    await userEvent.click(trigger);
+    const list = await waitFor(() => within(document.body).getByRole("listbox"));
+    await waitFor(() => expect(list).toHaveAttribute("data-side", "bottom"));
+    await expect(list.getBoundingClientRect().top).toBeGreaterThanOrEqual(trigger.getBoundingClientRect().bottom);
+    await userEvent.keyboard("{Escape}");
+  },
+};
+
+/** The PitchKit Rates widths: 100px at 320, 112px at 390, 136px from 530 — the whole trigger. */
+const rateWidth = "clamp(6.25rem, 17.15vw + 2.82rem, 8.5rem)";
+
+/** Options that fit inside 100px, so the trigger is exactly its fieldWidth. */
+const shortCadences: SelectOption[] = [
+  { value: "day", label: "Day" },
+  { value: "week", label: "Week" },
+  { value: "year", label: "Year" },
+];
+
+function OuterWidthRow() {
+  return (
+    <div className="flex flex-wrap items-end gap-3 p-4">
+      <Input label="Retainer" prefix="$" suffix="/mo" suffixLabel="per month" fieldWidth={rateWidth} defaultValue="900" />
+      <Select label="Billing" options={shortCadences} defaultValue="week" fieldWidth={rateWidth} />
+      <Select label="Billing small" size="sm" options={shortCadences} defaultValue="week" fieldWidth={rateWidth} />
+      <Select label="Billing soft" appearance="soft" options={shortCadences} defaultValue="week" fieldWidth={rateWidth} />
+      <Select label="Billing chars" options={shortCadences} defaultValue="week" width="10ch" fieldWidth="8.5rem" />
+      <Select label="Billing default" options={shortCadences} defaultValue="week" width="10ch" />
+      <div data-wide-box="" className="w-[120px]">
+        <Select label="Billing wide" options={shortCadences} defaultValue="week" fieldWidth="40rem" />
+      </div>
+    </div>
+  );
+}
+
+function outerBox(name: string) {
+  const control = within(document.body).getByRole("combobox", { name });
+  return (control.parentElement as HTMLElement).getBoundingClientRect();
+}
+
+async function checkSelectOuterWidth(canvasElement: HTMLElement, expected: number) {
+  const canvas = within(canvasElement);
+  const near = (value: number, want: number) => Math.abs(value - want) <= 0.5;
+  await waitFor(() => expect(near(outerBox("Billing").width, expected)).toBe(true));
+  // The select lines up with an Input of the same fieldWidth.
+  const inputWidth = canvas.getByLabelText("Retainer").closest("[data-input-shell]")!.getBoundingClientRect().width;
+  await expect(near(inputWidth, expected)).toBe(true);
+  for (const name of ["Billing", "Billing small", "Billing soft"]) {
+    await expect(near(outerBox(name).width, expected)).toBe(true);
+  }
+  // fieldWidth wins over width; width alone is unchanged (its character count plus the chrome).
+  await expect(near(outerBox("Billing chars").width, 136)).toBe(true);
+  await expect(outerBox("Billing default").width).toBeGreaterThan(136);
+  // Never wider than the container.
+  await expect(outerBox("Billing wide").width).toBe(canvasElement.querySelector("[data-wide-box]")!.getBoundingClientRect().width);
+}
+
+export const FieldWidthAt320: Story = {
+  name: "Select fieldWidth at 320: the trigger 100px, the same as an Input",
+  globals: { viewport: { value: "narrow320", isRotated: false } },
+  render: () => <OuterWidthRow />,
+  play: async ({ canvasElement }) => checkSelectOuterWidth(canvasElement, 100),
+};
+
+export const FieldWidthAt390: Story = {
+  name: "Select fieldWidth at 390: the trigger 112px, the same as an Input",
+  globals: { viewport: { value: "mobile", isRotated: false } },
+  render: () => <OuterWidthRow />,
+  play: async ({ canvasElement }) => checkSelectOuterWidth(canvasElement, 112),
+};
+
+export const FieldWidthAt1440: Story = {
+  name: "Select fieldWidth at 1440: the trigger 136px, the same as an Input",
+  globals: { viewport: { value: "desktop1440", isRotated: false } },
+  render: () => <OuterWidthRow />,
+  play: async ({ canvasElement }) => checkSelectOuterWidth(canvasElement, 136),
+};
+
+/** The width a field's text takes in its own font. */
+function textWidth(element: HTMLElement, text: string) {
+  const context = document.createElement("canvas").getContext("2d")!;
+  const style = getComputedStyle(element);
+  context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  return context.measureText(text).width;
+}
+
+/** The PitchKit Rates row: a two-affix field at 136px, and a select with fieldWidth under its longest option. */
+function RatesRowFit() {
+  return (
+    <div className="flex flex-wrap items-end gap-3 p-4">
+      <Input label="Retainer" prefix="$" suffix="/mo" suffixLabel="per month" fieldWidth="8.5rem" defaultValue="900" />
+      <Select label="Billing" options={cadences} defaultValue="month" fieldWidth="6.25rem" />
+    </div>
+  );
+}
+
+async function checkNothingCut(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement);
+  // The two-affix field is 136px and its value shows whole.
+  const retainer = canvas.getByLabelText("Retainer") as HTMLInputElement;
+  const shell = retainer.closest("[data-input-shell]")!.getBoundingClientRect();
+  await expect(Math.abs(shell.width - 136)).toBeLessThanOrEqual(0.5);
+  const style = getComputedStyle(retainer);
+  const room = retainer.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  await expect(textWidth(retainer, retainer.value)).toBeLessThanOrEqual(room);
+
+  // The select grows past its 100px fieldWidth to its longest option; the chosen value is never cut.
+  const trigger = canvas.getByRole("combobox", { name: "Billing" });
+  const label = () => trigger.querySelector<HTMLElement>(".truncate")!;
+  await expect((trigger.parentElement as HTMLElement).getBoundingClientRect().width).toBeGreaterThan(100);
+  for (const choice of ["Per month", "Per campaign", "Per year"]) {
+    await userEvent.click(trigger);
+    await userEvent.click(await within(document.body).findByRole("option", { name: choice }));
+    await waitFor(() => expect(label()).toHaveTextContent(choice));
+    await expect(label().scrollWidth).toBeLessThanOrEqual(label().clientWidth);
+    await expect(textWidth(label(), choice)).toBeLessThanOrEqual(label().getBoundingClientRect().width + 0.5);
+  }
+  // The trigger's text is only the chosen value (the sizers add none).
+  await expect(trigger.textContent).toBe("Per year");
+}
+
+export const NothingCutAt320: Story = {
+  name: "Rates row at 320: a two-affix field shows its whole value; a select grows to its longest option",
+  globals: { viewport: { value: "narrow320", isRotated: false } },
+  render: () => <RatesRowFit />,
+  play: async ({ canvasElement }) => checkNothingCut(canvasElement),
+};
+
+export const NothingCutAt390: Story = {
+  name: "Rates row at 390: a two-affix field shows its whole value; a select grows to its longest option",
+  globals: { viewport: { value: "mobile", isRotated: false } },
+  render: () => <RatesRowFit />,
+  play: async ({ canvasElement }) => checkNothingCut(canvasElement),
 };

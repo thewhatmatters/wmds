@@ -3,7 +3,11 @@ import { ChevronDown } from "lucide-react";
 import { Dropdown } from "../Dropdown/Dropdown";
 import { useDropdownMenu } from "../Dropdown/useDropdownMenu";
 import { cn } from "../../../lib/cn";
-import { dropdownMenuPlacement, readDropdownViewport } from "../Dropdown/dropdownMenuPosition";
+import {
+  dropdownMenuPlacement,
+  readDropdownViewport,
+  type DropdownMenuSide,
+} from "../Dropdown/dropdownMenuPosition";
 import { measureSelectMenuStyle } from "./selectMenuPosition";
 import {
   selectDescriptionClasses,
@@ -23,6 +27,8 @@ import {
   selectTriggerCaretSlotClasses,
   selectTriggerInnerClasses,
   selectTriggerLabelClasses,
+  selectTriggerFitLabelClasses,
+  selectTriggerSizerClasses,
   selectTriggerPlaceholderClasses,
   selectTriggerStartClasses,
   type SelectSize,
@@ -62,6 +68,20 @@ export interface SelectProps {
    * Trigger width in characters for short fixed answers (a US state `2ch`); default `full` (Form layout L7).
    */
   width?: FieldWidth;
+  /**
+   * The trigger's whole width as a CSS length ("8.5rem"), the padding and caret inside it, so a select
+   * lines up with **Input** `fieldWidth` fields in a row. A least width, not a cap: when the longest option
+   * is wider, the select grows to fit it, so the chosen value is never cut. Wins over `width`; never wider
+   * than the container.
+   */
+  fieldWidth?: string;
+  /**
+   * Which side of the trigger the list opens on: `bottom` (default) or `top` — above a field near a
+   * dialog's footer, so the list doesn't cover its buttons. Either flips to the other side when the list
+   * doesn't fit and the other side has more room. The custom listbox only; a `native` select opens the
+   * browser's own picker.
+   */
+  side?: DropdownMenuSide;
   /**
    * The browser's own `<select>` in the WMDS shell (Dropdowns C8): the phone's picker, type-to-jump,
    * autofill, and plain form submit. Default: on when `name` or `autoComplete` is set (a form field),
@@ -134,6 +154,8 @@ export function Select({
   size = "md",
   className,
   width = "full",
+  fieldWidth,
+  side = "bottom",
   native: nativeProp,
   name,
   autoComplete,
@@ -185,7 +207,7 @@ export function Select({
       // Below the trigger, or above it when the list doesn't fit below (a bar fixed to the bottom of a phone).
       return {
         ...measureSelectMenuStyle(shell, options),
-        ...dropdownMenuPlacement(shell.getBoundingClientRect(), readDropdownViewport(), content),
+        ...dropdownMenuPlacement(shell.getBoundingClientRect(), readDropdownViewport(), content, side),
       };
     },
     onChoose: (index) => {
@@ -207,12 +229,17 @@ export function Select({
   const soft = appearance === "soft";
   const shellClasses = soft ? selectShellSoftClasses[size] : selectShellClasses[size];
   const widthChrome = soft ? selectSoftWidthChrome[size] : selectWidthChrome[size];
+  // `fieldWidth` is the least width: the select grows to its longest option so a choice is never cut.
+  const widthStyle =
+    fieldWidth != null
+      ? { width: "fit-content", minWidth: `min(${fieldWidth}, 100%)`, maxWidth: "100%" }
+      : fieldWidthStyle(width, widthChrome);
   if (native && options.some((option) => option.start != null || option.end != null)) {
     console.warn("[WMDS Select] Native options show text only: `start` / `end` are dropped. Pass `native={false}` to keep them.");
   }
 
   const nativeControl = (
-    <div style={fieldWidthStyle(width, widthChrome)} className={cn(selectRootClasses, className)}>
+    <div style={widthStyle} className={cn(selectRootClasses, className)}>
       <div className={cn(shellClasses, disabled && selectShellDisabledClasses)}>
         <select
           id={controlId}
@@ -245,7 +272,7 @@ export function Select({
   const control = native ? nativeControl : (
     <div
       {...menu.rootProps}
-      style={fieldWidthStyle(width, widthChrome)}
+      style={widthStyle}
       className={cn(selectRootClasses, className)}
     >
       <div
@@ -276,14 +303,27 @@ export function Select({
               {selectedOption.start}
             </span>
           ) : null}
-          <span
-            className={cn(
-              selectTriggerLabelClasses,
-              selectedLabel == null && selectTriggerPlaceholderClasses,
-            )}
-          >
-            {selectedLabel ?? placeholder}
-          </span>
+          {fieldWidth != null ? (
+            <span className={selectTriggerFitLabelClasses}>
+              <span className={cn(selectTriggerLabelClasses, selectedLabel == null && selectTriggerPlaceholderClasses)}>
+                {selectedLabel ?? placeholder}
+              </span>
+              {[placeholder, ...options.map((option) => option.label)].map((text, index) =>
+                typeof text === "string" ? (
+                  <span key={index} aria-hidden data-label={text} className={selectTriggerSizerClasses} />
+                ) : null,
+              )}
+            </span>
+          ) : (
+            <span
+              className={cn(
+                selectTriggerLabelClasses,
+                selectedLabel == null && selectTriggerPlaceholderClasses,
+              )}
+            >
+              {selectedLabel ?? placeholder}
+            </span>
+          )}
           {soft ? null : (
             <span className={selectTriggerCaretSlotClasses[size]} aria-hidden>
               <span
