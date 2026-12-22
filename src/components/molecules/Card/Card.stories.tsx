@@ -207,6 +207,42 @@ export const Simple: Story = {
   ),
 };
 
+export const FloatingBar: Story = {
+  name: "Reference — floating bar over cards",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`variant=\"floating\"`: the surface with a 1px `border` edge and the floating shadow (`shadow-floating`, 0 8px 24px black at 10%; stronger in dark themes, where 10% does not show) — the same as **Popover** — so a bar or panel holds over white cards. Place it with layout classes (`fixed inset-x-4 bottom-6`).",
+      },
+    },
+  },
+  render: () => (
+    <div className="relative flex w-full max-w-md flex-col gap-4 pb-28">
+      <Card padding="md" variant="outlined">
+        <p className={cardBodyTextClasses}>A white card under the bar.</p>
+      </Card>
+      <Card padding="md" variant="outlined">
+        <p className={cardBodyTextClasses}>Another card.</p>
+      </Card>
+      <Card variant="floating" padding="bare" className="absolute inset-x-0 bottom-6" data-floating="">
+        <div className="flex min-h-14 items-center justify-between gap-3 p-2 ps-4">
+          <p className={cardBodyTextClasses}>Click any text to edit it.</p>
+          <Button size="sm" role="secondary">
+            Theme
+          </Button>
+        </div>
+      </Card>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const bar = canvasElement.querySelector<HTMLElement>("[data-floating]")!;
+    const style = getComputedStyle(bar);
+    await expect(style.borderTopWidth).toBe("1px");
+    await expect(style.boxShadow).toContain("0px 8px 24px");
+  },
+};
+
 export const PillShape: Story = {
   name: "Reference — pill shape in every theme",
   parameters: {

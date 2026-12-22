@@ -28,9 +28,12 @@ export const popoverSizeClasses: Record<PopoverSize, string> = {
   lg: "w-[min(28rem,calc(100vw-2rem))]",
 };
 
-/** The menu surface (Dropdown's shell) at the card radius, with a soft shadow; fades and scales from the trigger. */
+/**
+ * The floating surface at the card radius: a 1px `border` edge, so it holds over white cards, and the floating
+ * shadow (`--shadow-floating`); fades and scales from the trigger.
+ */
 export const popoverPopupClasses = cn(
-  "flex max-h-[var(--available-height)] flex-col overflow-hidden rounded-[var(--radius-surface)] border border-elevation-edge bg-surface text-fg shadow-soft-sm outline-none",
+  "flex max-h-[var(--available-height)] flex-col overflow-hidden rounded-[var(--radius-surface)] border border-border bg-surface text-fg shadow-floating outline-none",
   "origin-[var(--transform-origin)] transition-[opacity,transform]",
   motionTransition("fast"),
   "data-starting-style:scale-95 data-starting-style:opacity-0",
