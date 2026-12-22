@@ -123,6 +123,12 @@ export const alertDialogCloseClasses = "-my-2.5 -me-3";
 /** AlertDialog footer below 640px: Cancel and confirm share the row equally. */
 export const alertDialogFooterPhoneClasses = "max-sm:*:flex-1";
 
+/**
+ * When the two buttons don't fit side by side (200% text, a long label) they wrap: the confirm goes onto a
+ * line of its own and each button fills its line, never past the panel.
+ */
+export const alertDialogFooterWrapClasses = "flex-wrap *:max-w-full";
+
 /** @deprecated Prefer {@link dialogBodyCopyClasses} inside {@link overlayPanelBodyScrollClasses}. */
 export const dialogBodyClasses = cn(dialogBodyCopyClasses, "px-4");
 

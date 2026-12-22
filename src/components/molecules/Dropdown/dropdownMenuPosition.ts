@@ -170,6 +170,8 @@ export const dropdownMenuMinHeightPx = menuMinHeightPx;
 
 /** Space kept between the menu and the edge of the visible viewport. */
 const menuViewportMarginPx = 8;
+/** The space kept between a list and the edge of the visible viewport (px). */
+export const dropdownMenuViewportMarginPx = menuViewportMarginPx;
 
 /** The side a listbox prefers; it flips to the other when it doesn't fit and the other has more room. */
 export type DropdownMenuSide = "bottom" | "top";
@@ -193,11 +195,15 @@ export function dropdownMenuPlacement(
    * where a list above would cover the field's label and the fields over it. Ignored with `side="top"`.
    */
   stayBelowAt?: number,
+  /** The tallest the list may be (px). Default 240 (`max-h-60`). */
+  maxHeight: number = menuMaxHeightPx,
+  /** The space between the anchor and the list (px). Default 4. */
+  offset: number = dropdownMenuOffsetPx,
 ): CSSProperties {
-  const below = viewport.bottom - anchor.bottom - dropdownMenuOffsetPx - menuViewportMarginPx;
-  const above = anchor.top - viewport.top - dropdownMenuOffsetPx - menuViewportMarginPx;
-  const wanted = Math.min(menuMaxHeightPx, contentHeight ?? menuMaxHeightPx);
-  const clamp = (room: number) => Math.max(menuMinHeightPx, Math.min(menuMaxHeightPx, Math.floor(room)));
+  const below = viewport.bottom - anchor.bottom - offset - menuViewportMarginPx;
+  const above = anchor.top - viewport.top - offset - menuViewportMarginPx;
+  const wanted = Math.min(maxHeight, contentHeight ?? maxHeight);
+  const clamp = (room: number) => Math.max(menuMinHeightPx, Math.min(maxHeight, Math.floor(room)));
   // `side="top"` prefers above and flips below only when the list doesn't fit above and there is more room below.
   const placeAbove =
     side === "top"
@@ -205,7 +211,7 @@ export function dropdownMenuPlacement(
       : below < wanted && above > below && !(stayBelowAt != null && below >= stayBelowAt);
   if (placeAbove) {
     // Anchored by its bottom edge just above the anchor, so a short list sits against it.
-    return { top: "auto", bottom: viewport.layoutHeight - anchor.top + dropdownMenuOffsetPx, maxHeight: clamp(above) };
+    return { top: "auto", bottom: viewport.layoutHeight - anchor.top + offset, maxHeight: clamp(above) };
   }
   return { maxHeight: clamp(below) };
 }

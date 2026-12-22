@@ -20,18 +20,39 @@ export const noticeToneClasses: Record<NoticeTone, string> = {
     "border-[color-mix(in_srgb,var(--color-error)_32%,transparent)] bg-[color-mix(in_srgb,var(--color-error)_10%,var(--color-background-surface))]",
 };
 
+/**
+ * A grid: icon, copy, close on the first row; the action row under the copy. A size container, so a narrow
+ * notice (under 24rem — a phone, or 200% text, where rem grows) gives the action row the full width.
+ */
 export const noticeClasses =
-  "flex w-full min-w-0 items-start gap-3 rounded-[var(--radius-card-shell)] border p-4 text-fg";
+  "@container/notice grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 rounded-[var(--radius-card-shell)] border p-4 text-fg";
 
-export const noticeIconClasses = "mt-0.5 shrink-0";
+export const noticeIconClasses = "col-start-1 row-start-1 mt-0.5 shrink-0";
 
-export const noticeContentClasses = "flex min-w-0 flex-1 flex-col gap-1";
+/**
+ * An empty track still keeps its column gap, so the copy spans the icon's column when there is no icon and
+ * the close's column when there is no close: the line is as long as it was in a flex row.
+ */
+export const noticeContentClasses = "row-start-1 flex min-w-0 flex-col gap-1";
+
+/** Where the copy and the action row start: after the icon, or at the edge with none. */
+export const noticeStartClasses = { icon: "col-start-2", none: "col-start-1" } as const;
+
+/** Where the copy ends: before the close, or at the edge with none. */
+export const noticeContentEndClasses = { dismiss: "col-end-3", none: "col-end-4" } as const;
 
 export const noticeTitleClasses = `${typographyClass("ui-label")} text-fg`;
 
 export const noticeBodyClasses = `${typographyClass("caption")} text-muted`;
 
-/** Under the copy, so a long link wraps instead of squeezing the text at 390px. */
-export const noticeActionClasses = "mt-2 flex flex-wrap items-center gap-2";
+/**
+ * Under the copy, so a long link wraps instead of squeezing the text at 390px. In a narrow notice it takes
+ * the whole width, under the icon too, so buttons at 200% text stay inside the notice; a button never
+ * grows past the row.
+ */
+export const noticeActionClasses =
+  "col-end-4 row-start-2 mt-3 flex min-w-0 flex-wrap items-center gap-2 *:max-w-full @max-[24rem]/notice:col-start-1";
 
-export const noticeDismissClasses = "-my-1 -me-1 shrink-0";
+/** The close button: 44 × 44px to a tap on a touch screen (an invisible layer round the 28px circle). */
+export const noticeDismissClasses =
+  "col-start-3 row-start-1 -my-1 -me-1 shrink-0 relative pointer-coarse:after:absolute pointer-coarse:after:-inset-2 pointer-coarse:after:content-['']";

@@ -2,7 +2,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useRef, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withStoryCopySource } from "../../../lib/storyCopySource";
+import { Plus } from "lucide-react";
 import { Avatar } from "../../atoms/Avatar/Avatar";
+import { Chip } from "../Chip/Chip";
 import { Combobox, filterComboboxOptions, type ComboboxOption } from "./Combobox";
 
 const fontOptions: ComboboxOption[] = [
@@ -724,5 +726,190 @@ export const UnavailableAtLimit: Story = {
     await waitFor(() => expect(field).toHaveAttribute("placeholder", "Remove a tag to add another"));
     await expect(field).toHaveAttribute("aria-expanded", "false");
     await userEvent.keyboard("{Escape}");
+  },
+};
+
+type TagChoice = { value: string; label: string; group: string };
+
+interface TagPickerProps {
+  /** Every tag there is, with its group ("Food & drink"). */
+  tags: TagChoice[];
+  /** The tags picked, in order. */
+  value: string[];
+  onValueChange: (value: string[]) => void;
+  /** Someone asked for a tag that isn't there. */
+  onSuggest: (word: string) => void;
+  /** The most tags a kit takes. */
+  max?: number;
+}
+
+/** Tags picked one after another: the list stays open, added tags stay in it, and a word with no tag can be suggested. */
+function TagPicker({ tags, value, onValueChange, onSuggest, max = 5 }: TagPickerProps) {
+  const [typed, setTyped] = useState("");
+  const query = typed.trim();
+  const matches = filterComboboxOptions(tags, query);
+  const options: ComboboxOption[] = matches.map((tag) => {
+    const added = value.includes(tag.value);
+    return { value: tag.value, label: tag.label, end: added ? "Added" : tag.group, unavailable: added };
+  });
+  if (query !== "" && matches.length === 0) {
+    options.push({ value: `suggest:${query}`, label: `Suggest “${query}”`, action: true, start: <Plus aria-hidden /> });
+  }
+  const full = value.length >= max;
+  return (
+    <div className="flex w-full flex-col gap-3">
+      <Combobox
+        label="Tags"
+        labelEnd={`${value.length} of ${max}`}
+        description={`Pick up to ${max} that say what you make.`}
+        placeholder="Search tags"
+        options={options}
+        filter={false}
+        inputValue={typed}
+        onInputChange={setTyped}
+        value=""
+        onValueChange={(next) => {
+          if (next.startsWith("suggest:")) onSuggest(next.slice("suggest:".length));
+          else if (next !== "") onValueChange([...value, next]);
+          setTyped("");
+        }}
+        emptyText={`No tag matches “${query}”`}
+        emptyDescription="Try a broader word, or suggest it as a new tag."
+        closeOnSelect={false}
+        listHeight="lg"
+        listAppearance="floating"
+        unavailableReason={full ? "Remove a tag to add another" : undefined}
+      />
+      {value.length > 0 ? (
+        <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Your tags">
+          {value.map((tag) => (
+            <li key={tag}>
+              <Chip size="sm" onRemove={() => onValueChange(value.filter((item) => item !== tag))}>
+                {tags.find((item) => item.value === tag)?.label ?? tag}
+              </Chip>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+const tagFixtures: TagChoice[] = [
+  ["Food", "Food & drink"],
+  ["Recipes", "Food & drink"],
+  ["Baking", "Food & drink"],
+  ["Restaurants", "Food & drink"],
+  ["Coffee", "Food & drink"],
+  ["Fashion", "Fashion"],
+  ["Menswear", "Fashion"],
+  ["Sneakers", "Fashion"],
+  ["Thrift & vintage", "Fashion"],
+  ["Travel", "Travel"],
+  ["Hotels", "Travel"],
+  ["Road trips", "Travel"],
+  ["Fitness", "Health"],
+  ["Running", "Health"],
+  ["Yoga", "Health"],
+].map(([label, group]) => ({ value: label.toLowerCase(), label, group }));
+
+const tagPickerSource = `
+"use client";
+
+import { useState } from "react";
+import { Plus } from "lucide-react";
+import { Chip, Combobox, filterComboboxOptions, type ComboboxOption } from "@thewhatmatters/wmds";
+
+export type TagChoice = { value: string; label: string; group: string };
+
+export interface TagPickerProps {
+  /** Every tag there is, with its group ("Food & drink"). */
+  tags: TagChoice[];
+  /** The tags picked, in order. */
+  value: string[];
+  onValueChange: (value: string[]) => void;
+  /** Someone asked for a tag that isn't there. */
+  onSuggest: (word: string) => void;
+  /** The most tags a kit takes. */
+  max?: number;
+}
+
+/** Tags picked one after another: the list stays open, added tags stay in it, and a word with no tag can be suggested. */
+export function TagPicker({ tags, value, onValueChange, onSuggest, max = 5 }: TagPickerProps) {
+  const [typed, setTyped] = useState("");
+  const query = typed.trim();
+  const matches = filterComboboxOptions(tags, query);
+  const options: ComboboxOption[] = matches.map((tag) => {
+    const added = value.includes(tag.value);
+    return { value: tag.value, label: tag.label, end: added ? "Added" : tag.group, unavailable: added };
+  });
+  if (query !== "" && matches.length === 0) {
+    options.push({ value: \`suggest:\${query}\`, label: \`Suggest “\${query}”\`, action: true, start: <Plus aria-hidden /> });
+  }
+  const full = value.length >= max;
+  return (
+    <div className="flex w-full flex-col gap-3">
+      <Combobox
+        label="Tags"
+        labelEnd={\`\${value.length} of \${max}\`}
+        description={\`Pick up to \${max} that say what you make.\`}
+        placeholder="Search tags"
+        options={options}
+        filter={false}
+        inputValue={typed}
+        onInputChange={setTyped}
+        value=""
+        onValueChange={(next) => {
+          if (next.startsWith("suggest:")) onSuggest(next.slice("suggest:".length));
+          else if (next !== "") onValueChange([...value, next]);
+          setTyped("");
+        }}
+        emptyText={\`No tag matches “\${query}”\`}
+        emptyDescription="Try a broader word, or suggest it as a new tag."
+        closeOnSelect={false}
+        listHeight="lg"
+        listAppearance="floating"
+        unavailableReason={full ? "Remove a tag to add another" : undefined}
+      />
+      {value.length > 0 ? (
+        <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Your tags">
+          {value.map((tag) => (
+            <li key={tag}>
+              <Chip size="sm" onRemove={() => onValueChange(value.filter((item) => item !== tag))}>
+                {tags.find((item) => item.value === tag)?.label ?? tag}
+              </Chip>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+`;
+
+export const TagPickerPattern: Story = {
+  name: "Pattern — tag picker",
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "Several picks in a row: `closeOnSelect={false}` keeps the list open with the focus in the field, and the app clears the text. A tag already added stays in the list as an `unavailable` row — the muted ink, reached by ↓ / ↑, read as \"Food, Added\" (the row's `end` is part of its name), never picked and never the row a new search highlights. With no match, `emptyText` and `emptyDescription` sit above an `action` row (\"Suggest …\") at full strength, and that row is the highlighted one. `labelEnd` puts the count on the label's line and in the field's description. `listHeight=\"lg\"` lets the list run to about 310px and end halfway through a row; `listAppearance=\"floating\"` sets it 8px under the field on the **Popover** edge.",
+        },
+      },
+    },
+    tagPickerSource,
+  ),
+  render: function TagPickerRender() {
+    const [tags, setTags] = useState(["food", "recipes", "restaurants"]);
+    const [suggested, setSuggested] = useState<string | null>(null);
+    return (
+      <div className="flex w-full max-w-sm flex-col gap-3">
+        <TagPicker tags={tagFixtures} value={tags} onValueChange={setTags} onSuggest={setSuggested} />
+        <p role="status" className="m-0 text-muted">
+          {suggested != null ? `Suggested “${suggested}”` : ""}
+        </p>
+      </div>
+    );
   },
 };
