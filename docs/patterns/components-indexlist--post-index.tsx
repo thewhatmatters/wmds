@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.8.3 · Pattern — post index
+// @thewhatmatters/wmds@0.8.4 · Pattern — post index
 // Storybook: Components/IndexList → Pattern — post index (?path=/story/components-indexlist--post-index)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

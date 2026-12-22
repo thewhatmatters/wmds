@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.8.3 · Pattern — clipboard blocked
+// @thewhatmatters/wmds@0.8.4 · Pattern — clipboard blocked
 // Storybook: Components/CopyField → Pattern — clipboard blocked (?path=/story/components-copyfield--clipboard-blocked)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

@@ -7,6 +7,17 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.8.4
+
+**Badge: `emphasis="surface"` for a pill over a photo.**
+
+- **Badge** `emphasis="surface"` (new): the surface fill and ink text (the variant's ink for `info`, `success`, `warning` and `destructive`), with no edge. The text holds 4.5:1 on the fill in light and dark and carries the meaning, so the pill has no border (an edge would read as a button) — a rank on a featured post's thumbnail (`size="xs"` `mono`). `badgeEmphases` now lists `surface`. Solid, muted and outline are unchanged.
+- **Pattern — rank over a photo** (new, `FeaturedRanks`).
+
+### Consumer actions
+
+- None. To put a rank or a tag over a picture, copy **Components/Badge → Pattern — rank over a photo**.
+
 ## 0.8.3
 
 **Chart.Cartesian: the tooltip stays inside the screen at the bottom of the viewport.**
