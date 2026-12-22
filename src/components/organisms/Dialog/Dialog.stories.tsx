@@ -721,6 +721,9 @@ export const AlertDialogSheetOnMobile: Story = {
       </>
     );
   },
+  play: async () => {
+    await waitForOpen("Sign out?", "alertdialog");
+  },
   parameters: withStoryCopySource(
     {
       docs: {
@@ -948,9 +951,14 @@ function FrameSpecimen({ size, phone, long = false, title }: { size: DialogSize;
   );
 }
 
-const waitForOpen = async (name: string) => {
-  const dialog = await within(document.body).findByRole("dialog", { name });
-  await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"));
+/** The panel once its fade has ended: the accessibility check reads colours, so it runs on the opaque panel. */
+const waitForOpen = async (name: string, role: "dialog" | "alertdialog" = "dialog") => {
+  const dialog = await within(document.body).findByRole(role, { name });
+  await waitFor(() => {
+    for (let node: Element | null = dialog; node != null; node = node.parentElement) {
+      expect(getComputedStyle(node).opacity).toBe("1");
+    }
+  });
   return dialog;
 };
 
