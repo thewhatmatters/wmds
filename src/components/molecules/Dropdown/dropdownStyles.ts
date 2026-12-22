@@ -13,14 +13,22 @@ import { cn } from "../../../lib/cn";
  * would cut the shadow too. The panel is a column so the scroller shrinks to the panel's max height.
  * `data-dropdown-panel` marks it (dismissal counts a press on its border as inside).
  */
-export const dropdownMenuClasses = cn(
-  "z-50 flex max-h-60 flex-col overflow-hidden rounded-[var(--radius-surface)] border border-border-control bg-surface shadow-soft-sm",
+const dropdownMenuShellClasses = cn(
+  "z-50 flex max-h-60 flex-col overflow-hidden rounded-[var(--radius-surface)] border bg-surface",
   motionTransition("fast"),
   // The panel is placed by its `top` / `left` / `max-height` each time its anchor moves; none of them may ease, or
   // the list trails its field. Without a property of its own the panel would ease every property under reduced
   // motion, where the page's CSS gives each element a 0.01ms transition (with normal motion its duration is 0).
   "transition-none",
 );
+
+export const dropdownMenuClasses = cn(dropdownMenuShellClasses, "border-border-control shadow-soft-sm");
+
+/**
+ * The same panel on the softer edge of **Popover**: the 1px `border` hairline and the floating shadow
+ * (**Combobox** `listAppearance="floating"`).
+ */
+export const dropdownMenuFloatingClasses = cn(dropdownMenuShellClasses, "border-border shadow-floating");
 
 /** The scroller inside {@link dropdownMenuClasses}: holds the listbox or menu role, the padding, and the rows. */
 export const dropdownMenuScrollerClasses = "min-h-0 overflow-y-auto p-0.5";

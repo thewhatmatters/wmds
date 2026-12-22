@@ -1298,6 +1298,23 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-combobox--tag-picker-pattern",
+      "type": "registry:block",
+      "title": "Combobox — tag picker",
+      "description": "Show code for Storybook Components/Combobox → Pattern — tag picker.",
+      "dependencies": [
+        "@thewhatmatters/wmds",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-combobox--tag-picker-pattern.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-connectionlist--connect-pattern",
       "type": "registry:block",
       "title": "ConnectionList — connect an account",

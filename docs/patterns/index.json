@@ -643,6 +643,14 @@
       "source": "src/components/molecules/Combobox/Combobox.stories.tsx"
     },
     {
+      "id": "components-combobox--tag-picker-pattern",
+      "title": "Components/Combobox",
+      "name": "Pattern — tag picker",
+      "file": "patterns/components-combobox--tag-picker-pattern.tsx",
+      "storybook": "?path=/story/components-combobox--tag-picker-pattern",
+      "source": "src/components/molecules/Combobox/Combobox.stories.tsx"
+    },
+    {
       "id": "components-connectionlist--connect-pattern",
       "title": "Components/ConnectionList",
       "name": "Pattern — connect an account",

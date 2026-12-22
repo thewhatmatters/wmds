@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { Input } from "../components/atoms/Input/Input";
 import { Combobox, type ComboboxOption } from "../components/molecules/Combobox/Combobox";
 import { Select } from "../components/molecules/Select/Select";
+import { Dialog } from "../components/organisms/Dialog/Dialog";
 
 /**
  * Browser interaction tests for **Combobox** — run via `npm run test:interactions`.
@@ -704,6 +706,160 @@ export const PinnedNotInMore: Story = {
     await waitFor(() => expect(activeOption(field)).toHaveTextContent("Sephora"));
     await userEvent.keyboard("{ArrowUp}");
     expect(activeOption(field)).toHaveTextContent("First letter");
+    await userEvent.keyboard("{Escape}");
+  },
+};
+
+const tagRows: { value: string; label: string; group: string }[] = [
+  ["Food", "Food & drink"],
+  ["Recipes", "Food & drink"],
+  ["Baking", "Food & drink"],
+  ["Restaurants", "Food & drink"],
+  ["Coffee", "Food & drink"],
+  ["Fashion", "Fashion"],
+  ["Menswear", "Fashion"],
+  ["Sneakers", "Fashion"],
+  ["Thrift & vintage", "Fashion"],
+  ["Travel", "Travel"],
+  ["Hotels", "Travel"],
+  ["Road trips", "Travel"],
+  ["Fitness", "Health"],
+  ["Running", "Health"],
+].map(([label, group]) => ({ value: label.toLowerCase(), label, group }));
+
+function TagField({ initial = ["food", "recipes"] }: { initial?: string[] }) {
+  const [tags, setTags] = useState(initial);
+  const [typed, setTyped] = useState("");
+  const [suggested, setSuggested] = useState("");
+  const query = typed.trim().toLowerCase();
+  const matches = tagRows.filter((tag) => tag.label.toLowerCase().includes(query));
+  const options: ComboboxOption[] = matches.map((tag) => ({
+    value: tag.value,
+    label: tag.label,
+    end: tags.includes(tag.value) ? "Added" : tag.group,
+    unavailable: tags.includes(tag.value),
+  }));
+  if (query !== "" && matches.length === 0) {
+    options.push({ value: `suggest:${typed.trim()}`, label: `Suggest “${typed.trim()}”`, action: true });
+  }
+  return (
+    <div className="flex w-80 flex-col gap-3">
+      <Combobox
+        label="Tags"
+        labelEnd={`${tags.length} of 5`}
+        placeholder="Search tags"
+        options={options}
+        filter={false}
+        inputValue={typed}
+        onInputChange={setTyped}
+        value=""
+        onValueChange={(next) => {
+          if (next.startsWith("suggest:")) setSuggested(next.slice(8));
+          else if (next !== "") setTags([...tags, next]);
+          setTyped("");
+        }}
+        emptyText={`No tag matches “${typed.trim()}”`}
+        emptyDescription="Try a broader word, or suggest it as a new tag."
+        closeOnSelect={false}
+        listHeight="lg"
+        listAppearance="floating"
+      />
+      <p data-testid="tags">{tags.join(", ")}</p>
+      <p data-testid="suggested">{suggested}</p>
+    </div>
+  );
+}
+
+export const TagPickerKeyboard: Story = {
+  name: "tags: Added rows are reached but not picked, a search highlights the first pickable row, the list stays open",
+  render: () => <TagField />,
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole("combobox", { name: "Tags" });
+    // The count is on the label's line and in the description.
+    await expect(field).toHaveAccessibleDescription(expect.stringContaining("2 of 5"));
+    await userEvent.click(field);
+    const list = await waitFor(() => within(document.body).getByRole("listbox", { name: "Tags" }));
+    // Food and Recipes are added: the first pickable row is Baking.
+    await waitFor(() => expect(activeOption(field)).toHaveTextContent("Baking"));
+    const food = within(list).getByRole("option", { name: "Food, Added" });
+    await expect(food).toHaveAttribute("aria-disabled", "true");
+    await expect(getComputedStyle(food).opacity).toBe("1");
+    // ↑ reaches Recipes (added); Enter picks nothing.
+    await userEvent.keyboard("{ArrowUp}");
+    await expect(activeOption(field)).toHaveTextContent("Recipes");
+    await userEvent.keyboard("{Enter}");
+    await expect(canvas.getByTestId("tags")).toHaveTextContent("food, recipes");
+    // A tap on an added row picks nothing either.
+    await userEvent.click(food);
+    await expect(canvas.getByTestId("tags")).toHaveTextContent("food, recipes");
+    // Typing a new search highlights its first pickable row; Enter picks it and the list stays open.
+    await userEvent.type(field, "re");
+    await waitFor(() => expect(activeOption(field)).toHaveTextContent("Restaurants"));
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(canvas.getByTestId("tags")).toHaveTextContent("food, recipes, restaurants"));
+    await expect(field).toHaveValue("");
+    await expect(field).toHaveAttribute("aria-expanded", "true");
+    await expect(field).toHaveFocus();
+    await expect(field).toHaveAccessibleDescription(expect.stringContaining("3 of 5"));
+    await userEvent.keyboard("{Escape}");
+  },
+};
+
+export const TagPickerSuggest: Story = {
+  name: "tags: no match keeps the empty text at full strength above a pickable action row",
+  render: () => <TagField />,
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole("combobox", { name: "Tags" });
+    await userEvent.click(field);
+    await userEvent.type(field, "Beekeeping");
+    const action = await waitFor(() => within(document.body).getByRole("option", { name: "Suggest “Beekeeping”" }));
+    await waitFor(() => expect(activeOption(field)).toBe(action));
+    const line = within(document.body).getByText("No tag matches “Beekeeping”");
+    // Above the row, in the text colour.
+    await expect(line.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await expect(getComputedStyle(line).color).toBe(getComputedStyle(field).color);
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(canvas.getByTestId("suggested")).toHaveTextContent("Beekeeping"));
+    await userEvent.keyboard("{Escape}");
+  },
+};
+
+export const TagPickerHeight: Story = {
+  name: "tags: a tall list ends halfway through a row, 8px under the field, and stays above a dialog's footer",
+  render: function TagPickerHeightRender() {
+    return (
+      <Dialog open onOpenChange={() => undefined}>
+        <Dialog.Content size="sm" title="Edit profile">
+          <Dialog.Body>
+            <TagField initial={[]} />
+            {["Country", "State", "City", "Website"].map((label) => (
+              <Input key={label} label={label} />
+            ))}
+          </Dialog.Body>
+          <Dialog.Footer cancel primary={{ label: "Save" }} />
+        </Dialog.Content>
+      </Dialog>
+    );
+  },
+  play: async () => {
+    const page = within(document.body);
+    const dialog = await page.findByRole("dialog", { name: "Edit profile" });
+    await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"), { timeout: 3000 });
+    const field = within(dialog).getByRole("combobox", { name: "Tags" });
+    await userEvent.click(field);
+    const list = await waitFor(() => page.getByRole("listbox", { name: "Tags" }));
+    const panel = list.closest<HTMLElement>("[data-dropdown-panel]")!;
+    await waitFor(() => expect(panel.getBoundingClientRect().height).toBeGreaterThan(100));
+    const box = panel.getBoundingClientRect();
+    const fieldBox = field.parentElement!.getBoundingClientRect();
+    await expect(Math.round(box.top - fieldBox.bottom)).toBe(8);
+    const footer = dialog.querySelector<HTMLElement>("[data-dialog-footer]")!.getBoundingClientRect();
+    await expect(box.bottom).toBeLessThanOrEqual(footer.top);
+    await expect(box.height).toBeLessThanOrEqual(310);
+    // The bottom edge cuts a row in half: some row straddles it.
+    const rows = within(list).getAllByRole("option").map((row) => row.getBoundingClientRect());
+    const cut = rows.find((row) => row.top < box.bottom - 1 && row.bottom > box.bottom + 1);
+    await expect(cut).toBeDefined();
     await userEvent.keyboard("{Escape}");
   },
 };
