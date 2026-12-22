@@ -30,8 +30,12 @@ export const avatarRootClasses = "relative inline-flex shrink-0 overflow-visible
 
 export const avatarImageClasses = "size-full rounded-full object-cover";
 
+/**
+ * `ring`: the 1px hairline is drawn inside the named size (an inset ring), so a 32px avatar is 32px across with its
+ * edge, the same as a photo; the initials and the glyph sit in the rest.
+ */
 export const avatarFallbackShellClasses = cn(
-  "flex size-full items-center justify-center rounded-full bg-body ring-1 ring-border",
+  "flex size-full items-center justify-center rounded-full bg-body ring-1 ring-inset ring-border",
 );
 
 export const avatarFallbacks = ["icon", "empty"] as const;
