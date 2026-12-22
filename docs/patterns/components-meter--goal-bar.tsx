@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.2 · Pattern — goal bar
+// @thewhatmatters/wmds@0.9.3 · Pattern — goal bar
 // Storybook: Components/Meter → Pattern — goal bar (?path=/story/components-meter--goal-bar)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
