@@ -1250,6 +1250,23 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-chip--picked-tags",
+      "type": "registry:block",
+      "title": "Chip — picked tags",
+      "description": "Show code for Storybook Components/Chip → Pattern — picked tags.",
+      "dependencies": [
+        "@thewhatmatters/wmds",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-chip--picked-tags.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-codeinput--sign-in-code-pattern",
       "type": "registry:block",
       "title": "CodeInput — sign-in code",

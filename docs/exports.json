@@ -289,7 +289,9 @@
         "title": "Components/Chip",
         "docs": "?path=/docs/components-chip--docs"
       },
-      "patterns": []
+      "patterns": [
+        "components-chip--picked-tags"
+      ]
     },
     {
       "name": "CodeInput",
