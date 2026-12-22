@@ -1019,6 +1019,14 @@
       "source": "src/components/organisms/MoreMenu/MoreMenu.stories.tsx"
     },
     {
+      "id": "components-moremenu--sort-menu-pattern",
+      "title": "Components/MoreMenu",
+      "name": "Pattern — sort menu with a text trigger",
+      "file": "patterns/components-moremenu--sort-menu-pattern.tsx",
+      "storybook": "?path=/story/components-moremenu--sort-menu-pattern",
+      "source": "src/components/organisms/MoreMenu/MoreMenu.stories.tsx"
+    },
+    {
       "id": "components-navlist--app-sidebar",
       "title": "Components/NavList",
       "name": "Pattern — app sidebar",

@@ -2060,6 +2060,22 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-moremenu--sort-menu-pattern",
+      "type": "registry:block",
+      "title": "MoreMenu — sort menu with a text trigger",
+      "description": "Show code for Storybook Components/MoreMenu → Pattern — sort menu with a text trigger.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-moremenu--sort-menu-pattern.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-navlist--app-sidebar",
       "type": "registry:block",
       "title": "NavList — app sidebar",

@@ -360,6 +360,122 @@ function accountItems(kitHref: string) {
   ];
 }
 
+const sortMenuSource = `
+import { MoreMenu } from "@thewhatmatters/wmds";
+
+export interface SortOption {
+  id: string;
+  label: string;
+}
+
+export interface SortMenuProps {
+  options: SortOption[];
+  /** The id of the current sort. */
+  value: string;
+  onChange: (id: string) => void;
+}
+
+export function SortMenu({ options, value, onChange }: SortMenuProps) {
+  const current = options.find((option) => option.id === value) ?? options[0];
+  return (
+    <MoreMenu
+      aria-label="Sort posts"
+      trigger="text"
+      triggerAppearance="link"
+      label={\`Sorted by \${current?.label ?? ""}\`}
+      items={options.map((option) => ({
+        id: option.id,
+        label: option.label,
+        selected: option.id === value,
+      }))}
+      onAction={onChange}
+    />
+  );
+}
+`;
+
+interface SortOption {
+  id: string;
+  label: string;
+}
+
+interface SortMenuProps {
+  options: SortOption[];
+  /** The id of the current sort. */
+  value: string;
+  onChange: (id: string) => void;
+}
+
+function SortMenu({ options, value, onChange }: SortMenuProps) {
+  const current = options.find((option) => option.id === value) ?? options[0];
+  return (
+    <MoreMenu
+      aria-label="Sort posts"
+      trigger="text"
+      triggerAppearance="link"
+      label={`Sorted by ${current?.label ?? ""}`}
+      items={options.map((option) => ({
+        id: option.id,
+        label: option.label,
+        selected: option.id === value,
+      }))}
+      onAction={onChange}
+    />
+  );
+}
+
+const sortOptions: SortOption[] = [
+  { id: "reach", label: "Reach" },
+  { id: "likes", label: "Likes" },
+  { id: "saves", label: "Saves" },
+  { id: "newest", label: "Newest" },
+];
+
+export const SortMenuPattern: Story = {
+  name: "Pattern — sort menu with a text trigger",
+  render: function SortMenuRender() {
+    const [sort, setSort] = useState("reach");
+    return (
+      <div className="flex justify-end">
+        <SortMenu options={sortOptions} value={sort} onChange={setSort} />
+      </div>
+    );
+  },
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "`trigger=\"text\"` shows the choice in words — \"Sorted by Reach\". `triggerAppearance=\"link\"` (this pattern, a sort line over a list) is plain underlined words with no fill and no chevron; the default `pill` is a ghost **Button** with a chevron. Either is 44px tall (the tap target) with the focus ring, named by its visible `label`; `aria-label` names the menu (\"Sort posts\"). The menu is the kebab's: `role=\"menu\"`, arrow keys and type-ahead, Escape back to the trigger. `selected` on the current row draws its check, and the rows become `menuitemradio` with `aria-checked`, so the current sort is spoken.",
+        },
+      },
+    },
+    sortMenuSource,
+  ),
+};
+
+export const TextTriggerAppearances: Story = {
+  name: "Reference — text trigger appearances",
+  render: function TextTriggerAppearancesRender() {
+    const [sort, setSort] = useState("reach");
+    const label = `Sorted by ${sortOptions.find((option) => option.id === sort)?.label ?? ""}`;
+    const items = sortOptions.map((option) => ({ ...option, selected: option.id === sort }));
+    return (
+      <div className="flex flex-wrap items-center gap-8">
+        <MoreMenu aria-label="Sort posts (link)" trigger="text" triggerAppearance="link" label={label} items={items} onAction={setSort} />
+        <MoreMenu aria-label="Sort posts (pill)" trigger="text" label={label} items={items} onAction={setSort} />
+      </div>
+    );
+  },
+  parameters: {
+    docs: {
+      description: {
+        story: "`triggerAppearance=\"link\"` (underlined words, no fill, no chevron) beside the default `pill` (ghost pill with a chevron). Both are 44px tall and open the same menu.",
+      },
+    },
+  },
+};
+
 export const AccountMenu: Story = {
   name: "Pattern — account menu",
   render: function AccountMenuRender() {

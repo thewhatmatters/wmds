@@ -1,6 +1,7 @@
 import { cloneElement, useId, useRef, type CSSProperties, type ReactElement, type ReactNode } from "react";
-import { EllipsisVertical } from "lucide-react";
+import { ChevronDown, EllipsisVertical } from "lucide-react";
 import { Avatar } from "../../atoms/Avatar/Avatar";
+import { Button } from "../../atoms/Button/Button";
 import { IconButton, type IconButtonSize } from "../../atoms/IconButton/IconButton";
 import { iconButtonExpandedStyle } from "../../atoms/IconButton/iconButtonStyles";
 import { Dropdown } from "../../molecules/Dropdown/Dropdown";
@@ -18,7 +19,20 @@ import {
   moreMenuHeaderTitleClasses,
   moreMenuMaxWidthPx,
   moreMenuRootClasses,
+  moreMenuLinkTriggerClasses,
+  moreMenuTextTriggerChevronClasses,
+  moreMenuTextTriggerLabelClasses,
 } from "./moreMenuStyles";
+
+export const moreMenuTriggers = ["kebab", "text"] as const;
+
+/** `kebab` (default) — the three-dot **IconButton**; `text` — a ghost **Button** with the `label` and a chevron. */
+export type MoreMenuTrigger = (typeof moreMenuTriggers)[number];
+
+export const moreMenuTriggerAppearances = ["pill", "link"] as const;
+
+/** `trigger="text"`: `pill` (default) — the ghost pill with a chevron; `link` — plain underlined words. */
+export type MoreMenuTriggerAppearance = (typeof moreMenuTriggerAppearances)[number];
 
 export type MoreMenuItem = {
   /** Stable action id — passed to `onAction`. */
@@ -33,6 +47,11 @@ export type MoreMenuItem = {
   newTab?: boolean;
   /** Composes the row onto the app's router link — `render={<Link href="/account" />}`. */
   render?: ReactElement;
+  /**
+   * The current choice of a single-choice menu (a sort): a check at the row's end. When any row sets it,
+   * every row is a `menuitemradio` with `aria-checked`, so the current choice is spoken.
+   */
+  selected?: boolean;
 };
 
 /** `avatar` — the trigger is the person's **Avatar** (photo or initials) in a 40px circle. */
@@ -53,7 +72,10 @@ export interface MoreMenuHeader {
 export type MoreMenuLayoutClassName = string;
 
 export interface MoreMenuProps {
-  /** Accessible name for the trigger (and the menu) — "More market actions", or "Account menu" with `avatar`. */
+  /**
+   * Accessible name for the trigger (and the menu) — "More market actions", or "Account menu" with `avatar`.
+   * With `trigger="text"` it names the menu only ("Sort posts"); the button is named by its visible `label`.
+   */
   "aria-label": string;
   items: MoreMenuItem[];
   onAction?: (id: string) => void;
@@ -67,20 +89,41 @@ export interface MoreMenuProps {
   avatar?: MoreMenuAvatar;
   /** Name and handle above the rows — read as the menu's description, never focused. */
   header?: MoreMenuHeader;
+  /**
+   * `kebab` (default) or `text` — a ghost **Button** (44px tall, `size="md"`) showing `label` and a chevron,
+   * for a choice shown in words: "Sorted by Reach". The menu, keys and focus are the same. `size` is ignored.
+   */
+  trigger?: MoreMenuTrigger;
+  /** The visible words of a `trigger="text"` button — "Sorted by Reach". It is the button's name. */
+  label?: string;
+  /**
+   * `trigger="text"` only: `pill` (default) — the ghost pill with a chevron; `link` — plain underlined words with
+   * no fill and no chevron, 44px tall, with the link focus ring (a sort line over a list). Same menu either way.
+   */
+  triggerAppearance?: MoreMenuTriggerAppearance;
   className?: MoreMenuLayoutClassName;
 }
 
-function assertMoreMenuA11y(props: Pick<MoreMenuProps, "aria-label" | "items">) {
+function assertMoreMenuA11y(props: Pick<MoreMenuProps, "aria-label" | "items" | "trigger" | "label" | "avatar">) {
   if (props.items.length === 0) {
     console.warn("[WMDS MoreMenu] `items` must not be empty.");
+  }
+  if (props.trigger === "text" && !props.label) {
+    console.warn('[WMDS MoreMenu] `trigger="text"` needs a `label`.');
+  }
+  if (props.trigger === "text" && props.avatar != null) {
+    console.warn('[WMDS MoreMenu] `trigger="text"` and `avatar` are mutually exclusive.');
   }
 }
 
 function toMeasureRows(items: MoreMenuItem[]): DropdownMenuMeasureRow[] {
+  // A single-choice menu reserves the check's end slot on every row, so the menu does not change width.
+  const choice = items.some((item) => item.selected !== undefined);
   return items.map((item) => ({
     label: item.label,
     start: item.start,
     end: item.end,
+    selectionCheck: choice && item.end == null,
   }));
 }
 
@@ -122,12 +165,15 @@ export function MoreMenu({
   disabled = false,
   avatar,
   header,
+  trigger = "kebab",
+  label,
+  triggerAppearance = "pill",
   className,
 }: MoreMenuProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const headerId = useId();
 
-  assertMoreMenuA11y({ "aria-label": ariaLabel, items });
+  assertMoreMenuA11y({ "aria-label": ariaLabel, items, trigger, label, avatar });
 
   const menu = useDropdownMenu({
     rows: items,
@@ -144,6 +190,9 @@ export function MoreMenu({
             header,
           ),
   });
+
+  /** A single-choice menu: some row says whether it is the current choice. */
+  const choice = items.some((item) => item.selected !== undefined);
 
   function runAction(item: MoreMenuItem) {
     if (item.disabled) return;
@@ -179,6 +228,40 @@ export function MoreMenu({
             <Avatar name={avatar.name} src={avatar.src} size="md" />
           </span>
         </button>
+      ) : trigger === "text" && triggerAppearance === "link" ? (
+        <button
+          ref={triggerRef}
+          type="button"
+          {...triggerAria}
+          // The visible words name the button (the menu keeps `aria-label`).
+          aria-label={undefined}
+          aria-disabled={disabled || undefined}
+          className={moreMenuLinkTriggerClasses}
+          onClick={() => {
+            if (!disabled) menu.toggle();
+          }}
+        >
+          {label}
+        </button>
+      ) : trigger === "text" ? (
+        <Button
+          ref={triggerRef}
+          role="ghost"
+          size="md"
+          {...triggerAria}
+          // The visible words name the button (the menu keeps `aria-label`).
+          aria-label={undefined}
+          disabled={disabled}
+          style={menu.open ? iconButtonExpandedStyle : undefined}
+          onClick={() => {
+            if (!disabled) menu.toggle();
+          }}
+        >
+          <span className={moreMenuTextTriggerLabelClasses}>
+            {label}
+            <ChevronDown className={moreMenuTextTriggerChevronClasses} strokeWidth={2} aria-hidden />
+          </span>
+        </Button>
       ) : (
         <IconButton
           ref={triggerRef}
@@ -215,7 +298,9 @@ export function MoreMenu({
             <li key={item.id} role="presentation">
               <Dropdown.Item
                 {...menu.rowProps(index)}
-                role="menuitem"
+                role={choice ? "menuitemradio" : "menuitem"}
+                aria-checked={choice ? item.selected === true : undefined}
+                selected={item.selected === true}
                 truncate={false}
                 disabled={item.disabled}
                 start={item.start}
