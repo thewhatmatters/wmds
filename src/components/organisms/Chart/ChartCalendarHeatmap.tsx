@@ -299,6 +299,28 @@ export function ChartCalendarHeatmap({
   const rows = Array.from({ length: 7 }, (_, weekday) => model.cells.filter((cell) => cell.weekday === weekday));
   const monthFormat = new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" });
 
+  const weekTable = (
+    <table id={tableId} className={table === "hidden" ? undefined : chartCalendarTableVisibleClasses}>
+      <caption className={table === "hidden" ? undefined : "sr-only"}>{labels?.tableCaption ?? ariaLabel}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{labels?.tableWeek ?? "Week"}</th>
+          <th scope="col">{labels?.tableTotal ?? "Total"}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {model.weeks.map((week) => (
+          <tr key={week.start}>
+            <th scope="row" className="font-normal">
+              {weekText(week)}
+            </th>
+            <td>{totalText(week)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+
   return (
     <div className={cn(chartCalendarRootClasses, className)} style={style} data-slot="chart-calendar-heatmap">
       <div ref={frameRef} className={chartCalendarFrameClasses}>
@@ -389,25 +411,9 @@ export function ChartCalendarHeatmap({
         </span>
       </div>
 
-      <table id={tableId} className={table === "hidden" ? "sr-only" : chartCalendarTableVisibleClasses}>
-        <caption className={table === "hidden" ? undefined : "sr-only"}>{labels?.tableCaption ?? ariaLabel}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{labels?.tableWeek ?? "Week"}</th>
-            <th scope="col">{labels?.tableTotal ?? "Total"}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {model.weeks.map((week) => (
-            <tr key={week.start}>
-              <th scope="row" className="font-normal">
-                {weekText(week)}
-              </th>
-              <td>{totalText(week)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {/* A table ignores `width: 1px`, so the hidden table sits in an sr-only block: at 320px and 200% text it
+          never widens the page. */}
+      {table === "hidden" ? <div className="sr-only">{weekTable}</div> : weekTable}
     </div>
   );
 }
