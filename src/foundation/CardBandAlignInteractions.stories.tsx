@@ -532,7 +532,7 @@ async function expectInfoFollows(
       within(card).getByRole("button", { name: /^About / }),
     );
     const gap = rtl ? last.left - info.right : info.left - last.right;
-    await expect(gap).toBeCloseTo(6, 0);
+    await expect(gap, `${id}: info after the last line`).toBeCloseTo(6, 0);
     // Centred on the last line, so on it.
     await expect(info.top + info.height / 2).toBeCloseTo(
       last.top + last.height / 2,
@@ -612,4 +612,43 @@ export const WrappedTitles: Story = {
       <Wrapping />
     </Page>
   ),
+};
+
+/**
+ * Every width from 120px to 360px: the info button stays on the title's last line, 6px after its last word, even
+ * where the title alone just fills the line.
+ */
+export const InfoNeverAloneAnyWidth: Story = {
+  ...at("phone390"),
+  render: () => (
+    <Page>
+      <div data-sweep="" style={{ width: 120 }}>
+        <BandCard testId="sweep" title="Reach week by week" info={infoText} />
+      </div>
+      <div data-sweep-rtl="" dir="rtl" style={{ width: 120 }}>
+        <BandCard testId="sweep-rtl" title="Reach week by week" info={infoText} />
+      </div>
+    </Page>
+  ),
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    for (const [selector, rtl] of [
+      ["[data-sweep]", false],
+      ["[data-sweep-rtl]", true],
+    ] as const) {
+      const frame = canvasElement.querySelector<HTMLElement>(selector)!;
+      const card = frame.querySelector<HTMLElement>("[data-testid]")!;
+      const button = within(card).getByRole("button", { name: /^About / });
+      const misses: number[] = [];
+      for (let width = 120; width <= 360; width += 1) {
+        frame.style.width = `${width}px`;
+        const last = titleLines(card).at(-1)!;
+        const info = box(button);
+        const gap = rtl ? last.left - info.right : info.left - last.right;
+        const centre = info.top + info.height / 2 - (last.top + last.height / 2);
+        if (Math.abs(gap - 6) > 1 || Math.abs(centre) > 1) misses.push(width);
+      }
+      await expect(misses).toEqual([]);
+    }
+  },
 };

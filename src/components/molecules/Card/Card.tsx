@@ -473,7 +473,11 @@ function CardHeader({
             <div className={cn(cardBandTitleGroupClasses, cardBandTitleFlowClasses)}>
               {heading}
               {infoControl != null ? (
-                <span className={cardBandInfoClasses}>{infoControl}</span>
+                <>
+                  {/* A word joiner: no line break between the last word and the button, in every engine. */}
+                  {"\u2060"}
+                  <span className={cardBandInfoClasses}>{infoControl}</span>
+                </>
               ) : null}
             </div>
           ) : infoControl != null || startContent != null ? (
