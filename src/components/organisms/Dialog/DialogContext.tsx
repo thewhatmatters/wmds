@@ -11,6 +11,13 @@ export interface DialogContextValue {
   /** Where **Dialog.Outside** renders: a slot after the panel, inside the dialog (and its focus trap). */
   outsideSlot?: HTMLElement | null;
   setOutsideSlot?: (element: HTMLElement | null) => void;
+  /** **Dialog** only — Escape, the scrim, the close and Cancel ask here; it asks "Discard changes?" first while `unsaved`. */
+  requestClose?: () => void;
+  /** **Dialog** `unsaved` — the scrim no longer closes it. */
+  unsaved?: boolean;
+  /** The dialog element — where the footer's Tooltip renders, so it sits above the panel. */
+  layer?: HTMLElement | null;
+  setLayer?: (element: HTMLElement | null) => void;
 }
 
 const DialogContext = createContext<DialogContextValue | null>(null);

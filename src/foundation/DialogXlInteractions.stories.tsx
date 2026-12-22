@@ -1,10 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
-import { Button } from "../components/atoms/Button/Button";
 import { Dialog } from "../components/organisms/Dialog/Dialog";
 
 /**
- * `size="xl"`: a 1040px panel centred from `md`; the whole window below `md`, with the header and the
+ * `size="xl"`: a 1040px panel centred from 640px; the whole window below 640px, with the header and the
  * footer pinned. Run via `npm run test:interactions`.
  */
 const meta = {
@@ -19,19 +18,13 @@ type Story = StoryObj<typeof meta>;
 function WideDialog() {
   return (
     <Dialog open onOpenChange={() => undefined}>
-      <Dialog.Content
-        title="Pick featured posts"
-        size="xl"
-        footer={
-          <>
-            <Button role="secondary">Cancel</Button>
-            <Button role="primary">Done</Button>
-          </>
-        }
-      >
-        {Array.from({ length: 30 }, (_, index) => (
-          <p key={index}>Post {index + 1}: a Reel from this month.</p>
-        ))}
+      <Dialog.Content title="Pick featured posts" size="xl">
+        <Dialog.Body>
+          {Array.from({ length: 30 }, (_, index) => (
+            <p key={index}>Post {index + 1}: a Reel from this month.</p>
+          ))}
+        </Dialog.Body>
+        <Dialog.Footer cancel primary={{ label: "Done" }} />
       </Dialog.Content>
     </Dialog>
   );
@@ -90,13 +83,16 @@ export const XlOnPhone: Story = {
   },
 };
 
-export const LgUnchangedOnPhone: Story = {
-  name: "lg on a phone stays the centred panel (xl is opt-in)",
+export const LgCardOnPhone: Story = {
+  name: "lg with phone=\"card\" on a phone stays the centred panel",
   globals: { viewport: { value: "mobile", isRotated: false } },
   render: () => (
     <Dialog open onOpenChange={() => undefined}>
-      <Dialog.Content title="Pick featured posts" size="lg" footer={<Button role="primary">Done</Button>}>
-        <p>Short body.</p>
+      <Dialog.Content title="Pick featured posts" size="lg" phone="card">
+        <Dialog.Body>
+          <p>Short body.</p>
+        </Dialog.Body>
+        <Dialog.Footer primary={{ label: "Done" }} />
       </Dialog.Content>
     </Dialog>
   ),

@@ -38,12 +38,21 @@ export interface OverlayPanelHeaderProps {
 }
 
 /** The built-in dismiss — a ghost **IconButton** `sm` with a 44px tap area on touch screens. */
-export function OverlayPanelCloseButton({ label, onClose }: { label: string; onClose?: () => void }) {
+export function OverlayPanelCloseButton({
+  label,
+  onClose,
+  size = "sm",
+}: {
+  label: string;
+  onClose?: () => void;
+  /** `md` is the 44px **Dialog** close; `sm` keeps the 44px tap area on touch. */
+  size?: "sm" | "md";
+}) {
   return (
     <IconButton
-      size="sm"
+      size={size}
       role="ghost"
-      className={iconButtonCoarseTapAreaClasses}
+      className={size === "sm" ? iconButtonCoarseTapAreaClasses : undefined}
       icon={<X strokeWidth={2} />}
       aria-label={label}
       onClick={() => onClose?.()}

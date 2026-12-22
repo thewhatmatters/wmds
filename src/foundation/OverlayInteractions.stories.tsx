@@ -1,9 +1,7 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { X } from "lucide-react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../components/atoms/Button/Button";
-import { IconButton } from "../components/atoms/IconButton/IconButton";
 import { Input } from "../components/atoms/Input/Input";
 import { AlertDialog } from "../components/organisms/Dialog/AlertDialog";
 import { Dialog } from "../components/organisms/Dialog/Dialog";
@@ -59,7 +57,7 @@ export const DialogDismiss: Story = {
     const dialog = queryPortal().getByRole("dialog");
     await expect(dialog).toHaveAccessibleName(/notification settings/i);
 
-    await userEvent.click(queryPortal().getByRole("button", { name: /close dialog/i }));
+    await userEvent.click(queryPortal().getByRole("button", { name: "Close" }));
 
     await waitFor(() => {
       expect(queryPortal().queryByRole("dialog")).not.toBeInTheDocument();
@@ -503,47 +501,37 @@ export const AlertDialogButtonsSmall: Story = {
   },
 };
 
-function EditProfileFixture({ fullOnMobile = true }: { fullOnMobile?: boolean }) {
+function TallFixture({ phone }: { phone?: "full" | "card" }) {
   return (
     <Dialog open onOpenChange={() => undefined}>
-      <Dialog.Content
-        fullOnMobile={fullOnMobile}
-        headerLayout="bar"
-        showClose={false}
-        title="Edit profile"
-        headerStart={<IconButton role="ghost" size="md" icon={<X />} aria-label="Close" />}
-        headerEnd={
-          <Button role="primary" size="md">
-            Save
-          </Button>
-        }
-      >
-        <div className="flex flex-col gap-5 pb-2">
+      <Dialog.Content size="md" phone={phone} title="Edit profile">
+        <Dialog.Body>
           {Array.from({ length: 12 }, (_, index) => (
             <Input key={index} label={`Field ${index + 1}`} />
           ))}
-        </div>
+        </Dialog.Body>
+        <Dialog.Footer cancel primary={{ label: "Save" }} />
       </Dialog.Content>
     </Dialog>
   );
 }
 
-/** The panel (the Card) — the box around the bar header. */
+/** The panel (the Card), its header and its body. */
 async function settledEditProfile() {
   const dialog = await queryPortal().findByRole("dialog", { name: "Edit profile" });
   await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"));
-  const title = queryPortal().getByRole("heading", { name: "Edit profile" });
-  const bar = title.parentElement as HTMLElement;
-  const panel = bar.parentElement as HTMLElement;
-  return { dialog, bar, panel };
+  const header = dialog.querySelector<HTMLElement>("[data-dialog-header]")!;
+  const panel = header.parentElement as HTMLElement;
+  const body = dialog.querySelector<HTMLElement>("[data-dialog-body]")!;
+  return { dialog, header, panel, body };
 }
 
 export const DialogFullOnMobilePhone: Story = {
-  name: "Dialog — fullOnMobile fills the phone; the bar is 56px and only the body scrolls",
+  name: "Dialog — phone=\"full\" fills the phone; the header is 56px and only the body scrolls",
   globals: { viewport: { value: "mobile", isRotated: false } },
-  render: () => <EditProfileFixture />,
+  render: () => <TallFixture phone="full" />,
   play: async () => {
-    const { bar, panel } = await settledEditProfile();
+    const { header, panel, body } = await settledEditProfile();
     await waitFor(() => {
       const rect = panel.getBoundingClientRect();
       expect(Math.round(rect.top)).toBe(0);
@@ -552,54 +540,40 @@ export const DialogFullOnMobilePhone: Story = {
       expect(Math.round(rect.height)).toBe(window.innerHeight);
     });
     expect(getComputedStyle(panel).borderTopLeftRadius).toBe("0px");
-    expect(Math.round(bar.getBoundingClientRect().height)).toBe(56);
-    for (const name of ["Close", "Save"]) {
+    expect(Math.round(header.getBoundingClientRect().height)).toBe(56);
+    for (const name of ["Close", "Save", "Cancel"]) {
       expect(queryPortal().getByRole("button", { name }).getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     }
-    const body = panel.lastElementChild as HTMLElement;
     expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
     body.scrollTop = body.scrollHeight;
     await waitFor(() => expect(body.scrollTop).toBeGreaterThan(0));
-    expect(Math.round(bar.getBoundingClientRect().top)).toBe(0);
+    expect(Math.round(header.getBoundingClientRect().top)).toBe(0);
   },
 };
 
 export const DialogFullOnMobileDesktop: Story = {
-  name: "Dialog — fullOnMobile stays the centred panel on desktop; the bar is 64px",
+  name: "Dialog — phone=\"full\" stays the centred panel on desktop; the header is 64px",
   globals: { viewport: { value: "desktop", isRotated: false } },
-  render: () => <EditProfileFixture />,
+  render: () => <TallFixture phone="full" />,
   play: async () => {
-    const { bar, panel } = await settledEditProfile();
+    const { header, panel } = await settledEditProfile();
     const rect = panel.getBoundingClientRect();
     expect(rect.width).toBeLessThanOrEqual(512);
     expect(rect.top).toBeGreaterThan(0);
     expect(rect.height).toBeLessThan(window.innerHeight);
     expect(getComputedStyle(panel).borderTopLeftRadius).not.toBe("0px");
-    expect(Math.round(bar.getBoundingClientRect().height)).toBe(64);
-    // Close, the title and Save share the bar's centre line.
-    const centre = (element: Element) => {
-      const box = element.getBoundingClientRect();
-      return Math.round(box.top + box.height / 2);
-    };
-    const barCentre = centre(bar) - 0.5; // the hairline is the bar's last pixel
-    for (const element of [
-      queryPortal().getByRole("button", { name: "Close" }),
-      queryPortal().getByRole("button", { name: "Save" }),
-      queryPortal().getByRole("heading", { name: "Edit profile" }),
-    ]) {
-      expect(Math.abs(centre(element) - barCentre)).toBeLessThanOrEqual(1);
-    }
+    expect(Math.round(header.getBoundingClientRect().height)).toBe(64);
   },
 };
 
 export const DialogWithoutFullOnMobilePhone: Story = {
-  name: "Dialog — without fullOnMobile a phone keeps the margin and rounded corners",
+  name: "Dialog — md on a phone keeps the 16px margin and rounded corners",
   globals: { viewport: { value: "mobile", isRotated: false } },
-  render: () => <EditProfileFixture fullOnMobile={false} />,
+  render: () => <TallFixture />,
   play: async () => {
     const { panel } = await settledEditProfile();
     const rect = panel.getBoundingClientRect();
-    expect(rect.left).toBeGreaterThan(0);
+    expect(Math.round(rect.left)).toBe(16);
     expect(getComputedStyle(panel).borderTopLeftRadius).not.toBe("0px");
   },
 };
@@ -611,7 +585,7 @@ function pressAt(x: number, y: number) {
   target!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, clientX: x, clientY: y }));
 }
 
-function ScrimFixture({ fullOnMobile }: { fullOnMobile: boolean }) {
+function ScrimFixture({ phone }: { phone: "full" | "card" }) {
   const [closes, setCloses] = useState(0);
   return (
     <>
@@ -622,12 +596,10 @@ function ScrimFixture({ fullOnMobile }: { fullOnMobile: boolean }) {
           if (!next) setCloses((count) => count + 1);
         }}
       >
-        <Dialog.Content
-          fullOnMobile={fullOnMobile}
-          headerLayout={fullOnMobile ? "bar" : undefined}
-          title="Edit profile"
-        >
-          <Input label="Name" />
+        <Dialog.Content phone={phone} title="Edit profile">
+          <Dialog.Body>
+            <Input label="Name" />
+          </Dialog.Body>
         </Dialog.Content>
       </Dialog>
     </>
@@ -637,7 +609,7 @@ function ScrimFixture({ fullOnMobile }: { fullOnMobile: boolean }) {
 async function pressesBesidePanelDismiss(canvas: ReturnType<typeof within>) {
   const dialog = await queryPortal().findByRole("dialog", { name: "Edit profile" });
   await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"));
-  const panel = queryPortal().getByRole("heading", { name: "Edit profile" }).closest("[data-layout='shell']") as HTMLElement;
+  const panel = queryPortal().getByRole("heading", { name: "Edit profile" }).closest("[data-layout='bare']") as HTMLElement;
   await waitFor(() => expect(panel.getBoundingClientRect().width).toBeLessThan(window.innerWidth / 2));
   const box = panel.getBoundingClientRect();
   const middleY = box.top + box.height / 2;
@@ -663,14 +635,14 @@ async function pressesBesidePanelDismiss(canvas: ReturnType<typeof within>) {
 export const DialogScrimBesidePanel: Story = {
   name: "Dialog — a press beside, above or below the panel reaches the scrim (1440)",
   globals: { viewport: { value: "desktop", isRotated: false } },
-  render: () => <ScrimFixture fullOnMobile={false} />,
+  render: () => <ScrimFixture phone="card" />,
   play: async ({ canvas }) => pressesBesidePanelDismiss(canvas),
 };
 
 export const DialogFullOnMobileScrimBesidePanel: Story = {
-  name: "Dialog — fullOnMobile + bar header: a press beside, above or below the panel reaches the scrim (1440)",
+  name: "Dialog — phone=\"full\": a press beside, above or below the panel reaches the scrim (1440)",
   globals: { viewport: { value: "desktop", isRotated: false } },
-  render: () => <ScrimFixture fullOnMobile />,
+  render: () => <ScrimFixture phone="full" />,
   play: async ({ canvas }) => pressesBesidePanelDismiss(canvas),
 };
 
