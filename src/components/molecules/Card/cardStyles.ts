@@ -402,6 +402,10 @@ export const cardBandMetaClasses = [
   "@min-[40rem]/card-band:ms-2 @min-[40rem]/card-band:self-start",
 ].join(" ");
 
+/** The header's 28px info button takes taps in a 44px square on a touch screen (an invisible layer; the circle stays). */
+export const cardHeaderInfoTapAreaClasses =
+  "relative pointer-coarse:after:absolute pointer-coarse:after:-inset-2 pointer-coarse:after:content-['']";
+
 /** The title group in a plain (non-band) header. */
 export const cardHeaderTitleGroupClasses = "flex min-w-0 items-start gap-1.5";
 
@@ -426,7 +430,7 @@ export const cardBandAsideClasses = [
  * (a **SegmentedControl**, a secondary button) keeps its box at the band's padding.
  */
 export const cardBandEndClasses = [
-  "order-2 col-start-2 row-start-1 ms-auto flex h-7 shrink-0 items-center gap-2 self-start empty:hidden",
+  "order-2 col-start-2 row-start-1 ms-auto flex h-7 shrink-0 items-center gap-2 self-start empty:!hidden",
   "[--card-band-end-edge:0.6875rem] md:[--card-band-end-edge:0.4375rem]",
   "[&>:last-child:is([data-role=ghost][data-size=xs]:not([data-pattern]),:has(>[aria-haspopup=menu][data-role=ghost][data-size=xs]:not([data-pattern])))]:[--card-band-trail:0.875rem]",
   "[&>:last-child:is([data-role=ghost][data-size=sm]:not([data-pattern]),:has(>[aria-haspopup=menu][data-role=ghost][data-size=sm]:not([data-pattern])))]:[--card-band-trail:1rem]",

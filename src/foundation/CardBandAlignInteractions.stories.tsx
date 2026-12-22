@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { EllipsisVertical, Plus } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../components/atoms/Button/Button";
 import { IconButton } from "../components/atoms/IconButton/IconButton";
 import { Card } from "../components/molecules/Card/Card";
@@ -660,5 +660,97 @@ export const InfoNeverAloneAnyWidth: Story = {
       }
       await expect(misses, frame.textContent ?? "").toEqual([]);
     }
+  },
+};
+
+/** The inset the stylesheet gives `pointer-coarse:after:-inset-2` under (pointer: coarse); this browser has a mouse. */
+function coarseTapInset(): string | null {
+  const visit = (rules: CSSRuleList, coarse: boolean): string | null => {
+    for (const rule of Array.from(rules)) {
+      if (
+        rule instanceof CSSStyleRule &&
+        coarse &&
+        rule.selectorText.includes("pointer-coarse\\:after\\:-inset-2")
+      )
+        return rule.style.getPropertyValue("inset").trim();
+      if (rule instanceof CSSGroupingRule) {
+        const inCoarse =
+          coarse ||
+          (rule instanceof CSSMediaRule &&
+            rule.conditionText.includes("pointer: coarse"));
+        const found = visit(rule.cssRules, inCoarse);
+        if (found != null) return found;
+      }
+    }
+    return null;
+  };
+  for (const sheet of Array.from(document.styleSheets)) {
+    const found = visit(sheet.cssRules, false);
+    if (found != null) return found;
+  }
+  return null;
+}
+
+const tooltip = () => document.querySelector<HTMLElement>("[role='tooltip']");
+
+/**
+ * Touch, not hover: a tap on the header's info button opens its tooltip and a second tap keeps it; a tap elsewhere
+ * closes it; a long press opens it; Escape closes it. Hover and the keyboard still open it. On a touch screen the
+ * 28px button takes taps in a 44px square.
+ */
+export const InfoOpensOnTouch: Story = {
+  ...at("phone390"),
+  render: () => (
+    <Page>
+      <ThreeCards />
+      <p className="mt-4 type-body">Elsewhere</p>
+    </Page>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const button = canvas.getByRole("button", { name: "About Reach by city" });
+    const elsewhere = canvas.getByText("Elsewhere");
+
+    // A tap opens it; it stays; a second tap keeps it; a tap elsewhere closes it.
+    await userEvent.pointer({ keys: "[TouchA]", target: button });
+    await waitFor(() => expect(tooltip()).toHaveTextContent(infoText));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await expect(tooltip()).not.toBeNull();
+    await userEvent.pointer({ keys: "[TouchA]", target: button });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await expect(tooltip()).toHaveTextContent(infoText);
+    await userEvent.pointer({ keys: "[TouchA]", target: elsewhere });
+    await waitFor(() => expect(tooltip()).toBeNull());
+
+    // A long press opens it; Escape closes it.
+    const touch = { bubbles: true, cancelable: true, pointerType: "touch", pointerId: 7, isPrimary: true };
+    button.dispatchEvent(new PointerEvent("pointerdown", touch));
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    button.dispatchEvent(new PointerEvent("pointerup", touch));
+    await waitFor(() => expect(tooltip()).toHaveTextContent(infoText));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(tooltip()).toBeNull());
+
+    // Hover and focus still open it.
+    await userEvent.hover(button);
+    await waitFor(() => expect(tooltip()).toHaveTextContent(infoText));
+    await userEvent.unhover(button);
+    await waitFor(() => expect(tooltip()).toBeNull());
+    button.focus();
+    await waitFor(() => expect(tooltip()).toHaveTextContent(infoText));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(tooltip()).toBeNull());
+
+    // 44px of tap area on a touch screen: the 28px button plus an 8px layer on every side.
+    await expect(box(button).width).toBeCloseTo(28, 0);
+    await expect(box(button).height).toBeCloseTo(28, 0);
+    const inset = coarseTapInset();
+    await expect(inset).not.toBeNull();
+    const probe = document.createElement("div");
+    probe.style.width = inset!.replace(/^calc\((.*)\)$/, "calc(-1 * ($1))");
+    document.body.append(probe);
+    const layer = box(probe).width;
+    probe.remove();
+    await expect(28 + 2 * layer).toBeCloseTo(44, 0);
   },
 };

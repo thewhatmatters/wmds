@@ -25,6 +25,7 @@ import {
   cardBandShellClasses,
   cardBandTitleClasses,
   cardBandInfoClasses,
+  cardHeaderInfoTapAreaClasses,
   cardBandMetaRowClasses,
   cardBandTitleControlRowClasses,
   cardBandTitleFlowClasses,
@@ -211,7 +212,8 @@ export interface CardHeaderProps extends Omit<CardSectionProps, "title"> {
   titleAs?: CardHeaderTitleElement;
   /**
    * Info after the title. A string is the text of a **Tooltip** on an **IconButton** `xs` (Lucide **Info**, muted)
-   * named by `infoLabel`; pass a node for anything else (a **Popover** trigger).
+   * named by `infoLabel`. It opens on hover, focus and a tap (a tap elsewhere or Escape closes it), and takes taps in
+   * a 44px square on a touch screen. Pass a node for anything else (a **Popover** trigger).
    */
   info?: ReactNode;
   /** Name of the info button when `info` is a string. Default "About {title}" (when `title` is text). */
@@ -390,15 +392,18 @@ function CardGroup({
 
 function CardHeaderInfo({ info, label }: { info: ReactNode; label: string }) {
   if (typeof info !== "string") return <>{info}</>;
+  // A tap opens it as well as hover and focus (a tap elsewhere or Escape closes it): on a phone the info is the
+  // only way to read the range and the description. The 28px button takes taps in a 44px square on touch screens.
   return (
     <Tooltip.Provider>
-      <Tooltip>
+      <Tooltip openOnTap>
         <Tooltip.Trigger
           render={
             <IconButton
               role="ghost"
               tone="muted"
               size="xs"
+              className={cardHeaderInfoTapAreaClasses}
               title=""
               icon={<IconButtonInfoGlyph />}
               aria-label={label}
