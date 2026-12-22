@@ -16,7 +16,7 @@ import { IconButton } from "../../atoms/IconButton/IconButton";
 import { Input, type FieldWidth, type InputMessagePosition, type InputSize, type InputStatus } from "../../atoms/Input/Input";
 import { Dropdown } from "../Dropdown/Dropdown";
 import { dropdownMenuPlacement, measureDropdownMenuStyle, readDropdownViewport } from "../Dropdown/dropdownMenuPosition";
-import { dropdownMenuClasses, dropdownMenuListClasses } from "../Dropdown/dropdownStyles";
+import { dropdownMenuClasses, dropdownMenuListClasses, dropdownMenuScrollerClasses } from "../Dropdown/dropdownStyles";
 import { stepEnabled, useDropdownMenu } from "../Dropdown/useDropdownMenu";
 import { comboboxResultsMessage, filterComboboxOptions } from "./comboboxFilter";
 import { comboboxClearTapAreaClasses } from "./comboboxStyles";
@@ -439,90 +439,96 @@ export function Combobox({
         {menu.open ? announcement : ""}
       </span>
       {expanded && menu.menuStyle != null ? (
+        // The panel clips; the scroller inside it holds the rows, so its scrollbar keeps the rounded corners.
         <div
-          ref={(node) => {
-            menu.menuProps.ref(node);
-            menuNode.current = node;
-          }}
+          data-dropdown-panel=""
           style={menu.menuProps.style}
           data-side={menu.menuStyle.bottom != null ? "top" : "bottom"}
           className={dropdownMenuClasses}
         >
-          {shown.length > 0 ? (
-            <ul
-              id={menu.menuProps.id}
-              role="listbox"
-              aria-label={label ?? ariaLabel}
-              // Results are on the way: the rows shown are from the text before.
-              aria-busy={loading || undefined}
-              className={dropdownMenuListClasses}
-            >
-              {shown.map((option, index) => {
-                const isSelected = option.value === value;
-                return (
-                  <li key={option.value} role="presentation">
-                    <Dropdown.Item
-                      {...menu.rowProps(index)}
-                      role="option"
-                      // One name with a pause: "Springfield, Illinois".
-                      aria-label={option.description != null ? `${option.label}, ${option.description}` : undefined}
-                      aria-selected={isSelected}
-                      aria-disabled={option.disabled || undefined}
-                      selected={isSelected}
-                      disabled={option.disabled}
-                      truncate={false}
-                      start={option.start}
-                      end={option.end}
-                      className="pointer-coarse:min-h-11"
-                      // Keep focus in the field: it owns the keyboard and names the active option.
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => pick(option)}
-                    >
-                      {option.description != null ? (
-                        <span
-                          className={cn(
-                            "flex min-w-0 whitespace-normal break-words",
-                            descriptionPlacement === "end" ? "items-baseline justify-between gap-3" : "flex-col",
-                          )}
-                        >
-                          <span className="min-w-0">{option.label}</span>
+          <div
+            ref={(node) => {
+              menu.menuProps.ref(node);
+              menuNode.current = node;
+            }}
+            className={dropdownMenuScrollerClasses}
+          >
+            {shown.length > 0 ? (
+              <ul
+                id={menu.menuProps.id}
+                role="listbox"
+                aria-label={label ?? ariaLabel}
+                // Results are on the way: the rows shown are from the text before.
+                aria-busy={loading || undefined}
+                className={dropdownMenuListClasses}
+              >
+                {shown.map((option, index) => {
+                  const isSelected = option.value === value;
+                  return (
+                    <li key={option.value} role="presentation">
+                      <Dropdown.Item
+                        {...menu.rowProps(index)}
+                        role="option"
+                        // One name with a pause: "Springfield, Illinois".
+                        aria-label={option.description != null ? `${option.label}, ${option.description}` : undefined}
+                        aria-selected={isSelected}
+                        aria-disabled={option.disabled || undefined}
+                        selected={isSelected}
+                        disabled={option.disabled}
+                        truncate={false}
+                        start={option.start}
+                        end={option.end}
+                        className="pointer-coarse:min-h-11"
+                        // Keep focus in the field: it owns the keyboard and names the active option.
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => pick(option)}
+                      >
+                        {option.description != null ? (
                           <span
                             className={cn(
-                              typographyClass("caption"),
-                              "text-muted",
-                              descriptionPlacement === "end" && "min-w-0 shrink text-end",
+                              "flex min-w-0 whitespace-normal break-words",
+                              descriptionPlacement === "end" ? "items-baseline justify-between gap-3" : "flex-col",
                             )}
                           >
-                            {option.description}
+                            <span className="min-w-0">{option.label}</span>
+                            <span
+                              className={cn(
+                                typographyClass("caption"),
+                                "text-muted",
+                                descriptionPlacement === "end" && "min-w-0 shrink text-end",
+                              )}
+                            >
+                              {option.description}
+                            </span>
                           </span>
-                        </span>
-                      ) : (
-                        option.label
-                      )}
-                    </Dropdown.Item>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <div
-              id={menu.menuProps.id}
-              aria-busy={loading || undefined}
-              className="flex flex-col gap-0.5 px-3.5 py-2 pointer-coarse:min-h-11 pointer-coarse:justify-center">
-              <p className={cn(typographyClass("body"), "m-0", listState === "error" ? "text-fg" : "text-muted")}>{listLine}</p>
-              {listState === "empty" && emptyDescription != null ? (
-                <p className={cn(typographyClass("caption"), "m-0 text-muted")}>{emptyDescription}</p>
-              ) : null}
-            </div>
-          )}
-          {listState === "results" && shown.length < total ? (
-            // Not a row and not focusable; the live region already said it.
-            <p aria-hidden className={cn(typographyClass("caption"), "sticky bottom-0 m-0 bg-surface px-3.5 py-2 text-muted")}>
-              {moreText != null
-                ? moreText(shown.length, total)
-                : `${(total - shown.length).toLocaleString("en-US")} more. Keep typing to narrow.`}
-            </p>
-          ) : null}
+                        ) : (
+                          option.label
+                        )}
+                      </Dropdown.Item>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <div
+                id={menu.menuProps.id}
+                aria-busy={loading || undefined}
+                className="flex flex-col gap-0.5 px-3.5 py-2 pointer-coarse:min-h-11 pointer-coarse:justify-center">
+                <p className={cn(typographyClass("body"), "m-0", listState === "error" ? "text-fg" : "text-muted")}>{listLine}</p>
+                {listState === "empty" && emptyDescription != null ? (
+                  <p className={cn(typographyClass("caption"), "m-0 text-muted")}>{emptyDescription}</p>
+                ) : null}
+              </div>
+            )}
+            {listState === "results" && shown.length < total ? (
+              // Not a row and not focusable; the live region already said it.
+              <p aria-hidden className={cn(typographyClass("caption"), "sticky bottom-0 m-0 bg-surface px-3.5 py-2 text-muted")}>
+                {moreText != null
+                  ? moreText(shown.length, total)
+                  : `${(total - shown.length).toLocaleString("en-US")} more. Keep typing to narrow.`}
+              </p>
+            ) : null}
+          </div>
         </div>
       ) : null}
     </div>

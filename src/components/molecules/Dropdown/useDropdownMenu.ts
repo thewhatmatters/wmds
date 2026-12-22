@@ -155,7 +155,9 @@ export function useDropdownMenu({
   }, [activeIndex, focus, open]);
 
   function isInside(node: Node | null) {
-    return node != null && (rootRef.current?.contains(node) === true || menuRef.current?.contains(node) === true);
+    // The menu element scrolls inside its panel; a press on the panel's border is inside too.
+    const panel = menuRef.current?.closest("[data-dropdown-panel]") ?? menuRef.current;
+    return node != null && (rootRef.current?.contains(node) === true || panel?.contains(node) === true);
   }
 
   function matchTypeAhead(key: string): number | null {

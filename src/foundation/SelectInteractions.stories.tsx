@@ -273,7 +273,9 @@ export const SoftTrigger: Story = {
       const ringOn = shadowColor(getComputedStyle(softShell).boxShadow) !== "transparent";
       await expect(ringOn).toBe(soft.matches(":focus-visible"));
       await expect(softShell.className).not.toMatch(/focus-within:|data-\[open=true\]:/);
-      const menu = await within(document.body).findByRole("listbox");
+      const list = await within(document.body).findByRole("listbox");
+      // The panel around the list carries the fill and the edge; the list scrolls inside it.
+      const menu = list.closest<HTMLElement>("[data-dropdown-panel]")!;
       const card = rgbOf(getComputedStyle(canvas.getByTestId(`${scheme}-card`)).backgroundColor);
       const panel = rgbOf(getComputedStyle(menu).backgroundColor, `rgb(${card.join(",")})`);
       const edge = rgbOf(getComputedStyle(menu).borderTopColor, `rgb(${panel.join(",")})`);
