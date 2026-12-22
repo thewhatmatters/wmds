@@ -41,8 +41,11 @@ export const popoverPopupClasses = cn(
   "data-instant:transition-none motion-reduce:transition-none",
 );
 
-/** Header row: the Card header's 16px inset, 12px above the title. */
-export const popoverHeaderClasses = "pt-3";
+/**
+ * Header row: the Card header's 16px inset, 12px above the title. A word longer than the title's line (200% text in
+ * a small popover) breaks there instead of running under the close (`overflow-wrap` is inherited by the title).
+ */
+export const popoverHeaderClasses = "pt-3 [overflow-wrap:break-word]";
 
 /** Body under the header — the Card header's 16px inset; scrolls when taller than the space left. */
 export const popoverBodyClasses = cn(typographyClass("body"), "min-h-0 overflow-y-auto px-4 pb-4");

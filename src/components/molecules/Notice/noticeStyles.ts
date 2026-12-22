@@ -33,7 +33,8 @@ export const noticeIconClasses = "col-start-1 row-start-1 mt-0.5 shrink-0";
  * An empty track still keeps its column gap, so the copy spans the icon's column when there is no icon and
  * the close's column when there is no close: the line is as long as it was in a flex row.
  */
-export const noticeContentClasses = "row-start-1 flex min-w-0 flex-col gap-1";
+/** A word longer than the line (200% text in a 320px dialog) breaks inside the box instead of running past it. */
+export const noticeContentClasses = "row-start-1 flex min-w-0 flex-col gap-1 [overflow-wrap:break-word]";
 
 /** Where the copy and the action row start: after the icon, or at the edge with none. */
 export const noticeStartClasses = { icon: "col-start-2", none: "col-start-1" } as const;

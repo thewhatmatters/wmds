@@ -32,3 +32,9 @@ export const comboboxUnavailableRowClasses = "cursor-default text-muted";
  * like a text row (38px row to row with the 2px gap) and six rows fit in the 240px list. A touch screen keeps 44px.
  */
 export const comboboxStartRowClasses = "pointer-fine:min-h-9 pointer-fine:py-1.5";
+
+/**
+ * A row's label and the line in an empty list ("No tag matches …", "Suggest …") wrap, and a word longer than the list
+ * (a 30-letter tag typed at 390px) breaks anywhere, so nothing is cut at the list's edge.
+ */
+export const comboboxWrapTextClasses = "min-w-0 whitespace-normal [overflow-wrap:anywhere]";
