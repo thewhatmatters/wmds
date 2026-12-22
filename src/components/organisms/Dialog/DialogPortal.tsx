@@ -97,7 +97,10 @@ export function DialogPortal({
     const active = document.activeElement;
     if (keyboardOpen && active instanceof HTMLElement && box.contains(active)) active.scrollIntoView?.({ block: "nearest" });
     const shift = from - box.getBoundingClientRect().top;
-    if (reduceMotion || Math.abs(shift) < 1) {
+    // The system setting as it is now, too: it may have changed since Motion read it, and the page's CSS for it
+    // already squeezes every transition (a slide included) to 0.01ms.
+    const reduceNow = reduceMotion || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+    if (reduceNow || Math.abs(shift) < 1) {
       // Menus anchored in the card measured it at its old place.
       requestFloatingReposition();
       return undefined;
