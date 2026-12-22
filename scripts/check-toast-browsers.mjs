@@ -209,6 +209,92 @@ async function checks(engine, type, width) {
   await settled("Location map hidden");
   await place("the pill after the dialog");
 
+  // A press gives focus back when the toast goes, in Safari too, where a press doesn't focus a button.
+  const press = async (label, button, { dismiss, touch = false } = {}) => {
+    await page.evaluate((keep) => {
+      document.activeElement?.blur();
+      const short = [...document.querySelectorAll("button")].find((node) => node.textContent === "Short");
+      window.__wmdsToast.add({
+        id: "press",
+        title: "Couldn’t save",
+        duration: null,
+        returnFocus: () => short,
+        action: { label: "Try again", onClick: () => undefined, dismiss: keep },
+      });
+    }, dismiss);
+    await settled("Couldn’t save");
+    const scrolled = await page.evaluate(() => [scrollX, scrollY, visualViewport.height].join());
+    const target = region.getByRole("button", { name: button });
+    if (touch) await target.tap();
+    else await target.click();
+    if (dismiss === false) {
+      await page.waitForTimeout(200);
+      await page.evaluate(() => window.__wmdsToast.dismiss("press"));
+    }
+    await settled("Location map hidden");
+    await page.waitForTimeout(50);
+    const after = await page.evaluate(() => [scrollX, scrollY, visualViewport.height].join());
+    check(`${touch ? "tap" : "mouse"}, ${label}: focus goes to returnFocus`, (await name()) === "Short" && after === scrolled, await name());
+  };
+  for (const touch of width < 640 ? [false, true] : [false]) {
+    await press("X", "Dismiss notification", { touch });
+    await press("an action that closes", "Try again", { touch });
+    await press("an action that stays, closed later", "Try again", { dismiss: false, touch });
+  }
+  await page.mouse.move(5, 300);
+
+  // Focus on Undo, and the window becomes too short: back in Undo when there is room again.
+  await undo.focus();
+  await page.setViewportSize({ width, height: 120 });
+  await page.waitForFunction(() => document.querySelector("section[data-place]")?.dataset.place === "held");
+  await page.waitForTimeout(100);
+  const lost = await name();
+  await page.setViewportSize({ width, height: 844 });
+  await settled("Location map hidden");
+  await page.waitForTimeout(100);
+  const again = await name();
+  check("no room: focus is not lost", (lost !== "BODY" && again === lost) || again === "Undo", `${lost} → ${again}`);
+
+  // A toast over the dialog, when the dialog closes: out at the edge, in above the bar, for the time left.
+  await page.getByRole("button", { name: "Open dialog" }).click();
+  await dialog.waitFor();
+  await page.waitForTimeout(300);
+  await page.evaluate(() => {
+    window.__heard = new Set();
+    new MutationObserver(() =>
+      document.querySelectorAll("[data-toast-announcer] p").forEach((node) => {
+        if (node.textContent.includes("Kit link copied")) window.__heard.add(node);
+      }),
+    ).observe(document.body, { childList: true, subtree: true });
+  });
+  await page.evaluate(inPage.add, { id: "copied", title: "Kit link copied", description: "Paste it anywhere.", shape: "card", wait: false, duration: 3000 });
+  await corner.getByText("Kit link copied").waitFor();
+  await page.waitForTimeout(1500);
+  await page.keyboard.press("Escape");
+  const both = await page.evaluate(async () => {
+    let seen = 0;
+    const end = performance.now() + 600;
+    while (performance.now() < end) {
+      const visible = [...document.querySelectorAll("section[aria-label=Notifications] li")].filter(
+        (node) => node.textContent.includes("Kit link copied") && Number(getComputedStyle(node).opacity) > 0.05,
+      );
+      seen = Math.max(seen, visible.length);
+      await new Promise(requestAnimationFrame);
+    }
+    return seen;
+  });
+  await settled("Kit link copied");
+  start = Date.now();
+  const back = await page.evaluate(inPage.boxes);
+  check(
+    "after the dialog: back 12px above the bar, never in two places",
+    both === 1 && Math.abs(back.gap - 12) <= 1 && Math.abs(back.centre) <= 1 && (await corner.count()) === 0,
+    JSON.stringify({ both, ...back }),
+  );
+  await settled("Location map hidden");
+  check("after the dialog: for the time left, not the full time", Date.now() - start < 2300, `${Date.now() - start}ms`);
+  check("after the dialog: not read out again", (await page.evaluate(() => window.__heard.size)) === 1);
+
   // The panel opens with the toast up: out, and in above the panel.
   await page.getByRole("button", { name: "Widgets" }).click();
   const panel = page.getByRole("dialog", { name: "Widgets" });
@@ -249,6 +335,8 @@ async function checks(engine, type, width) {
     panelOrder[0] === "Undo" && panelOrder[1] === "Dismiss notification" && (width >= 640 || /^Close/.test(panelOrder[2])),
     panelOrder.join(" → "),
   );
+  // The last Tab may have left the panel, which closes it.
+  await page.waitForTimeout(400);
   if (!(await panel.isVisible())) {
     await page.getByRole("button", { name: "Widgets" }).click();
     await panel.waitFor();

@@ -48,7 +48,7 @@ Temporary layered notification stack with optional semantic tone, description, a
 | **Above an element** | \`above={bar}\` — centred, 12px over a bar, an open **Popover** or a **Sheet**; \`null\` holds the toast until there is a place |
 | **Pill** | \`shape="pill"\` — as wide as its words, 48px high |
 | **Shape per toast** | \`toast.add({ shape: "card" })\` wins over the **Toaster**'s \`shape\`: a message with a second line in the place the pills use |
-| **Not waiting** | \`toast.add({ wait: false })\` — with \`above\` and no place there (a dialog that stays open after the press), the toast shows at once at \`position\`. The others wait |
+| **Not waiting** | \`toast.add({ wait: false })\` — with \`above\` and no place there (a dialog that stays open after the press), the toast shows at once at \`position\`, and comes back above the element for the time it has left when the dialog closes. The others wait |
 | **Progress** | \`tone="loading"\` with \`duration: null\`, then \`toast.update(id, …)\` or \`toast.add\` with the same \`id\` |
 | **Focus** | \`toast.focus(id)\` moves focus to the action; \`returnFocus\` names where it goes after |
 | **Persistent** | \`duration: null\`; otherwise default auto-dismiss is 5000ms. The time stops under the pointer and while focus is inside, then starts again in full |
@@ -702,6 +702,16 @@ export const OverOpenDialog: Story = {
         <Toaster shape="pill" above={bar} />
       </main>
     );
+  },
+  // Contrast is checked once the dialog is fully in.
+  play: async () => {
+    await waitFor(() => {
+      const dialog = document.querySelector<HTMLElement>("[role=dialog]");
+      expect(dialog).not.toBeNull();
+      for (let node = dialog; node != null; node = node.parentElement) {
+        expect(getComputedStyle(node).opacity).toBe("1");
+      }
+    });
   },
 };
 

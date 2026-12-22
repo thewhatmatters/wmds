@@ -75,7 +75,7 @@ export const toastItemContentRowClasses =
 
 export const toastStatusClasses = "mt-0.5 shrink-0";
 
-export const toastContentClasses = "min-w-0 flex-1";
+export const toastContentClasses = "min-w-0 flex-1 break-words";
 
 export const toastTitleClasses = `${typographyClass("ui-label")} text-fg`;
 
@@ -111,7 +111,10 @@ export function toastPillWordsClasses(hasGlyph: boolean, hasButtons: boolean): s
   );
 }
 
-export const toastPillTextClasses = "flex min-w-0 flex-wrap items-baseline gap-x-2 break-words *:min-w-0";
+export const toastPillTextClasses = "flex flex-wrap items-baseline gap-x-2 break-words *:min-w-0";
+
+/** More than a word or two: under about 8 letters a line beside the buttons, the buttons go under them. */
+export const toastPillLongTextClasses = "min-w-[8ch]";
 
 export const toastPillDescriptionClasses = `${typographyClass("caption")} text-muted`;
 

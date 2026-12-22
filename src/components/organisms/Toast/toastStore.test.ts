@@ -85,6 +85,30 @@ describe("toast manager", () => {
     expect(getToastSnapshot()).toEqual([]);
   });
 
+  it("goes on with the time left after a move, and with the full time after a stop", () => {
+    vi.useFakeTimers();
+    const id = toast.add({ title: "Link copied", duration: 1000 });
+    vi.advanceTimersByTime(600);
+    const moved = holdToast(id, { keepTime: true });
+    vi.advanceTimersByTime(5000);
+    moved();
+    vi.advanceTimersByTime(399);
+    expect(getToastSnapshot()).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(getToastSnapshot()).toEqual([]);
+
+    const other = toast.add({ title: "Link copied", duration: 1000 });
+    vi.advanceTimersByTime(600);
+    const pointer = holdToast(other);
+    const move = holdToast(other, { keepTime: true });
+    pointer();
+    move();
+    vi.advanceTimersByTime(999);
+    expect(getToastSnapshot()).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(getToastSnapshot()).toEqual([]);
+  });
+
   it("calls onClose once the toast has gone, so the next one can follow, and not on a replacement", () => {
     const closed: string[] = [];
     const next = () => {

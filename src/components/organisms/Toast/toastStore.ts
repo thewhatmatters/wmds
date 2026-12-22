@@ -35,7 +35,8 @@ export interface ToastOptions {
   shape?: ToastShape;
   /**
    * `false`: with `above` on the **Toaster** and no place there now (a dialog that stays open), show at once
-   * at the Toaster's `position` instead, and stay there until it closes. Default `true`: wait for the place.
+   * at the Toaster's `position` instead. When the place is free again (the dialog closes), it fades out and
+   * comes back there for the time it has left. Default `true`: wait for the place.
    */
   wait?: boolean;
   /**
@@ -73,33 +74,46 @@ const holds = new Map<ToastId, number>();
 let focusRequest: ToastId | null = null;
 let nextRevision = 0;
 const timers = new Map<ToastId, ReturnType<typeof setTimeout>>();
+/** When each running time ends, and what was left of one stopped by a move (`holdToast` `keepTime`). */
+const endsAt = new Map<ToastId, number>();
+const timeLeft = new Map<ToastId, number>();
 const emptyServerSnapshot: ToastRecord[] = [];
 
 function emit() {
   listeners.forEach((listener) => listener());
 }
 
-function scheduleDismiss(record: ToastRecord) {
-  const currentTimer = timers.get(record.id);
-  if (currentTimer != null) clearTimeout(currentTimer);
-  timers.delete(record.id);
+function stopTimer(id: ToastId) {
+  const timer = timers.get(id);
+  if (timer != null) clearTimeout(timer);
+  timers.delete(id);
+  endsAt.delete(id);
+}
 
-  if (record.duration == null || record.duration <= 0 || holds.has(record.id)) return;
+function scheduleDismiss(record: ToastRecord, time = record.duration) {
+  stopTimer(record.id);
+  timeLeft.delete(record.id);
+  if (time == null || time <= 0 || holds.has(record.id)) return;
 
+  endsAt.set(record.id, Date.now() + time);
   timers.set(
     record.id,
     setTimeout(() => {
       dismiss(record.id);
-    }, record.duration),
+    }, time),
   );
 }
 
-/** Stop a toast's time. The returned call lets go; when nothing holds it, the full time starts again. */
-export function holdToast(id: ToastId): () => void {
+/**
+ * Stop a toast's time. The returned call lets go; when nothing holds it, the full time starts again, or with
+ * `keepTime` (the toast only changes place) what was left of a time that was running.
+ */
+export function holdToast(id: ToastId, { keepTime = false }: { keepTime?: boolean } = {}): () => void {
   holds.set(id, (holds.get(id) ?? 0) + 1);
-  const timer = timers.get(id);
-  if (timer != null) clearTimeout(timer);
-  timers.delete(id);
+  const end = endsAt.get(id);
+  if (!keepTime) timeLeft.delete(id);
+  else if (end != null) timeLeft.set(id, Math.max(1, end - Date.now()));
+  stopTimer(id);
   let released = false;
   return () => {
     if (released) return;
@@ -111,7 +125,7 @@ export function holdToast(id: ToastId): () => void {
     }
     holds.delete(id);
     const record = getToastRecord(id);
-    if (record != null) scheduleDismiss(record);
+    if (record != null) scheduleDismiss(record, timeLeft.get(id));
   };
 }
 
@@ -146,13 +160,11 @@ function add(options: ToastOptions): ToastId {
 function dismiss(id?: ToastId) {
   const closed = id == null ? records : records.filter((record) => record.id === id);
   if (id == null) {
-    timers.forEach((timer) => clearTimeout(timer));
-    timers.clear();
+    records.forEach((record) => stopTimer(record.id));
   } else {
-    const timer = timers.get(id);
-    if (timer != null) clearTimeout(timer);
-    timers.delete(id);
+    stopTimer(id);
   }
+  closed.forEach((record) => timeLeft.delete(record.id));
   records =
     id == null ? [] : records.filter((record) => record.id !== id);
   emit();

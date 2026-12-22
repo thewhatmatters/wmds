@@ -10,6 +10,7 @@ import {
   type FocusEvent,
   type HTMLAttributes,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactElement,
   type ReactNode,
 } from "react";
@@ -76,6 +77,7 @@ import {
   toastPillItemClasses,
   toastPillJustifyClasses,
   toastPillRowClasses,
+  toastPillLongTextClasses,
   toastPillTextClasses,
   toastPillWordsClasses,
   toastStatusClasses,
@@ -85,7 +87,7 @@ import {
   type ToastPosition,
   type ToastShape,
 } from "./toastStyles";
-import { toastSurface, useToastPlace } from "./useToastPlace";
+import { toastSurface, useToastPlace, type ToastPlaceStatus } from "./useToastPlace";
 
 export interface ToasterProps
   extends Pick<HTMLAttributes<HTMLElement>, "aria-label"> {
@@ -224,7 +226,12 @@ function PillContent({ record, onAction, onDismiss }: ToastPartsProps) {
         {glyph != null && tone !== "neutral" ? (
           <span className={toastPillGlyphClasses[tone]}>{glyph}</span>
         ) : null}
-        <span className={toastPillTextClasses}>
+        <span
+          className={cn(
+            toastPillTextClasses,
+            typeof record.title === "string" && record.title.length > 12 ? toastPillLongTextClasses : "min-w-0",
+          )}
+        >
           <span className={toastTitleClasses}>{record.title}</span>
           {record.description != null ? (
             <span className={toastPillDescriptionClasses}>{record.description}</span>
@@ -246,6 +253,7 @@ function PillContent({ record, onAction, onDismiss }: ToastPartsProps) {
               <IconButton
                 size="sm"
                 role="ghost"
+                tone="muted"
                 icon={<X />}
                 aria-label="Dismiss notification"
                 className={iconButtonCoarseTapAreaClasses}
@@ -454,6 +462,8 @@ function useToastFocusReturn(records: ToastRecord[], above: HTMLElement | null |
   const region = useRef<HTMLElement | null>(null);
   const origin = useRef<HTMLElement | null>(null);
   const inside = useRef<ToastRecord | null>(null);
+  /** The toast that had focus when it went out of sight, while nothing else has taken it. */
+  const away = useRef<ToastRecord | null>(null);
 
   const restore = useCallback(
     (record: ToastRecord, stays = false) => {
@@ -484,14 +494,58 @@ function useToastFocusReturn(records: ToastRecord[], above: HTMLElement | null |
     const record = inside.current;
     if (record == null) return;
     const open = records.some((item) => item.id === record.id);
+    // It left this place for another one: focus goes with it.
+    if (!open && getToastRecord(record.id) != null) {
+      inside.current = null;
+      toast.focus(record.id);
+      return;
+    }
     if (!open || region.current?.contains(document.activeElement) !== true) restore(record, open);
+    // An update may have given it another `returnFocus`.
+    else inside.current = getToastRecord(record.id) ?? record;
   }, [records, restore]);
+
+  /**
+   * The toast went out of sight with focus inside (no room now, or it is moving). With no place to show, focus
+   * goes where it would on close; when there is no such control, it goes back in once the toast shows again.
+   */
+  const followPlace = useCallback((status: ToastPlaceStatus, shownId: ToastId | null) => {
+    const active = document.activeElement;
+    const free = active == null || active === document.body || region.current?.contains(active) === true;
+    if (shownId != null) {
+      if (away.current?.id === shownId && free) toast.focus(shownId);
+      away.current = null;
+      return;
+    }
+    if (inside.current != null) {
+      away.current = inside.current;
+      inside.current = null;
+    }
+    const record = away.current;
+    if (record == null || status !== "held") return;
+    // Where focus was counts only when it is a control, not the page a closed dialog gave it to.
+    const from = origin.current != null && origin.current.tabIndex >= 0 ? origin.current : null;
+    const target = free ? [record.returnFocus?.(), from].find(canTakeFocus) : null;
+    if (target == null) return;
+    away.current = null;
+    target.focus({ preventScroll: true });
+  }, []);
 
   const regionProps = {
     onPointerDownCapture: () => {
       const active = document.activeElement;
       if (region.current?.contains(active)) return;
       origin.current = active instanceof HTMLElement && active !== document.body ? active : null;
+    },
+    // Safari doesn't focus a button on a press, so the toast would not know that focus was in it. A button
+    // opens no keyboard, and `preventScroll` keeps the page where it is on a touch screen.
+    onClickCapture: (event: MouseEvent<HTMLElement>) => {
+      const button = event.target instanceof Element ? event.target.closest("button") : null;
+      if (button == null || button.contains(document.activeElement)) return;
+      const from = origin.current;
+      button.focus({ preventScroll: true });
+      // Where focus was before the press, not the page the press gave it to.
+      origin.current = from;
     },
     onFocusCapture: (event: FocusEvent<HTMLElement>) => {
       inside.current = records.at(-1) ?? null;
@@ -505,7 +559,7 @@ function useToastFocusReturn(records: ToastRecord[], above: HTMLElement | null |
   const regionRef = useCallback((element: HTMLElement | null) => {
     region.current = element;
   }, []);
-  return { regionRef, regionProps, restore };
+  return { regionRef, regionProps, restore, followPlace };
 }
 
 function subscribeToNothing(): () => void {
@@ -604,7 +658,7 @@ function CornerToaster(props: ToastListProps & { position: ToastPosition; maxVis
 
 /**
  * Above an element: one toast, in the page (or the open panel) right after that element. While there is no
- * place, the toasts that don't wait go to the edge of the window, and stay there until they close.
+ * place, the toasts that don't wait go to the edge of the window; they come back when the place is free.
  */
 function AnchoredToaster({
   records: allRecords,
@@ -622,28 +676,37 @@ function AnchoredToaster({
   // Mounted only while it has toasts: a dialog makes what is already on the page inert, not what comes after.
   const [cornerMounted, setCornerMounted] = useState(false);
   if (cornerRecords.length > 0 && !cornerMounted) setCornerMounted(true);
-  const { regionRef: focusRef, regionProps, restore } = useToastFocusReturn(records, above);
+  const { regionRef: focusRef, regionProps, restore, followPlace } = useToastFocusReturn(records, above);
   // The host stays in the page until the last toast has faded out.
   const [mounted, setMounted] = useState(false);
   if (records.length > 0 && !mounted) setMounted(true);
   const front = records.at(-1);
-  const { host, regionRef: placeRef, status } = useToastPlace({
+  const { host, regionRef: placeRef, status, freed } = useToastPlace({
     above,
-    active: records.length > 0 || mounted,
+    active: allRecords.length > 0 || mounted,
     message: front?.revision ?? 0,
   });
-  const ready = status === "shown";
+  // A toast that comes back from the edge has faded out there first.
+  const ready = status === "shown" && !(cornerMounted && cornerRecords.length === 0);
 
+  const shownId = ready && front != null ? front.id : null;
+  useLayoutEffect(() => followPlace(status, shownId), [followPlace, status, shownId]);
+
+  const [seenFreed, setSeenFreed] = useState(freed);
   const nextCornerIds = allRecords
     .filter((record) => inCorner(record) || (record.wait === false && status === "held"))
     .map((record) => record.id);
-  if (nextCornerIds.join() !== cornerIds.join()) setCornerIds(nextCornerIds);
+  if (freed !== seenFreed) {
+    setSeenFreed(freed);
+    setCornerIds([]);
+  } else if (nextCornerIds.join() !== cornerIds.join()) setCornerIds(nextCornerIds);
 
-  // A toast nobody can see keeps its full time: one that waits for a place, or behind a newer one.
+  // A toast nobody can see keeps its full time: one that waits for a place, or behind a newer one. One that
+  // doesn't wait has been seen, and goes on with the time it has left.
   useEffect(() => {
     const releases = records
       .filter((record) => !ready || record !== records.at(-1))
-      .map((record) => holdToast(record.id));
+      .map((record) => holdToast(record.id, { keepTime: record.wait === false }));
     return () => releases.forEach((release) => release());
   }, [ready, records]);
 

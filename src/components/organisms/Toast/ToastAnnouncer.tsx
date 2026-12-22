@@ -27,6 +27,7 @@ function liveHost(): HTMLElement {
  */
 export function ToastAnnouncer({ records }: { records: ToastRecord[] }) {
   const [host, setHost] = useState<HTMLElement>(() => document.body);
+  const hostRef = useRef(host);
   const [messages, setMessages] = useState<Announcement[]>([]);
   const lastRevision = useRef(0);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
@@ -39,6 +40,14 @@ export function ToastAnnouncer({ records }: { records: ToastRecord[] }) {
         run();
       }, ms);
       running.add(timer);
+    };
+    // Words read out in the old place don't come along: they would be read out again.
+    const moveHost = () => {
+      const next = liveHost();
+      if (next === hostRef.current) return;
+      hostRef.current = next;
+      setMessages([]);
+      setHost(next);
     };
     const fresh = records.filter((record) => record.revision > lastRevision.current);
     if (fresh.length === 0) return;
@@ -55,9 +64,9 @@ export function ToastAnnouncer({ records }: { records: ToastRecord[] }) {
     }));
     const keys = new Set(added.map((message) => message.key));
     // Twice: the modal that is open now may be closing in this same moment.
-    later(() => setHost(liveHost()), 0);
+    later(moveHost, 0);
     later(() => {
-      setHost(liveHost());
+      moveHost();
       setMessages((current) => [...current, ...added]);
     }, regionFirstMs);
     later(() => setMessages((current) => current.filter((message) => !keys.has(message.key))), clearMs);

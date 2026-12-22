@@ -193,6 +193,7 @@ function PlacedFixture({ place = "auto" }: { place?: "auto" | "none" }) {
 
   useEffect(() => {
     (window as unknown as { __wmdsToast?: typeof toast }).__wmdsToast = toast;
+    (window as unknown as { __closeDialog?: () => void }).__closeDialog = () => setDialogOpen(false);
     toast.dismiss();
     return () => toast.dismiss();
   }, []);
@@ -276,13 +277,14 @@ function PlacedFixture({ place = "auto" }: { place?: "auto" | "none" }) {
 const pillRegion = () => within(document.body).getByRole("region", { name: "Notifications" });
 
 async function placedPill() {
+  // The toast lets a panel that is still animating settle for up to a second first.
   return waitFor(() => {
     const region = pillRegion();
     expect(region).toHaveAttribute("data-place", "shown");
     const pill = region.querySelector("li")!;
     expect(getComputedStyle(pill).opacity).toBe("1");
     return pill;
-  });
+  }, { timeout: 3000 });
 }
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -631,6 +633,144 @@ export const NoWaitInDialog: Story = {
     expect(announced.filter((text) => text.startsWith("Location map"))).toHaveLength(1);
     // Three presses, one message each.
     expect(announced.filter((text) => text.startsWith("Pitch link"))).toHaveLength(3);
+  },
+};
+
+export const NoWaitComesBack: Story = {
+  name: "Toast — wait: false comes back above the bar when the dialog closes, for the time left",
+  render: () => <PlacedFixture />,
+  play: async ({ canvas }) => {
+    const corner = () => document.querySelector<HTMLElement>("section[aria-label=Notifications][data-position]");
+    const heard = new Set<Element>();
+    const watch = new MutationObserver(() =>
+      document.querySelectorAll("[data-toast-announcer] p").forEach((node) => {
+        if (node.textContent?.includes("Link copied")) heard.add(node);
+      }),
+    );
+    watch.observe(document.body, { childList: true, subtree: true });
+    const openDialog = async () => {
+      await userEvent.click(canvas.getByRole("button", { name: "Open dialog" }));
+      return within(document.body).findByRole("dialog", { name: "Pitch" });
+    };
+    const bar = canvas.getByTestId("bar");
+    const aboveBar = async () => {
+      const card = await placedPill();
+      expect(card).toHaveTextContent("Link copied");
+      expect(Math.abs(bar.getBoundingClientRect().top - card.getBoundingClientRect().bottom - 12)).toBeLessThanOrEqual(1);
+      expect(Math.abs(middle(card) - middle(bar))).toBeLessThanOrEqual(1);
+      expect(document.querySelectorAll("section[aria-label=Notifications] li")).toHaveLength(1);
+      return card;
+    };
+    const link = { id: "link", title: "Link copied", description: "Paste it anywhere.", shape: "card", wait: false } as const;
+
+    let dialog = await openDialog();
+    toast.add({ ...link, duration: 4000 });
+    await waitFor(() => expect(corner()?.querySelector("li")).toHaveTextContent("Link copied"));
+    await pause(1500);
+    await userEvent.keyboard("{Escape}");
+    let card = await aboveBar();
+    let start = performance.now();
+    await waitFor(() => expect(card).not.toBeInTheDocument(), { timeout: 4500 });
+    // 2.5 seconds were left, not the full 4.
+    expect(performance.now() - start).toBeLessThan(3300);
+    expect(performance.now() - start).toBeGreaterThan(1000);
+    expect(heard.size).toBe(1);
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+
+    // The pointer was on it, so its time had stopped: the full time again.
+    dialog = await openDialog();
+    toast.add({ ...link, duration: 1500 });
+    await waitFor(() => expect(corner()?.querySelector("li")).toHaveTextContent("Link copied"));
+    await pause(900);
+    await userEvent.hover(corner()!.querySelector("li")!);
+    await userEvent.keyboard("{Escape}");
+    card = await aboveBar();
+    start = performance.now();
+    await waitFor(() => expect(card).not.toBeInTheDocument(), { timeout: 3000 });
+    expect(performance.now() - start).toBeGreaterThan(1000);
+    expect(heard.size).toBe(2);
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+
+    // Focus was in it: it goes along.
+    dialog = await openDialog();
+    toast.add({ ...link, duration: 1500 });
+    await waitFor(() => expect(corner()?.querySelector("button")).not.toBeNull());
+    corner()!.querySelector<HTMLElement>("button")!.focus();
+    (window as unknown as { __closeDialog: () => void }).__closeDialog();
+    card = await aboveBar();
+    await waitFor(() => expect(card.contains(document.activeElement)).toBe(true));
+    await pause(1700);
+    expect(card).toBeInTheDocument();
+    watch.disconnect();
+  },
+};
+
+export const OldMessageStaysBehind: Story = {
+  name: "Toast — a dialog opened after a failure reads only the new message",
+  render: () => <PlacedFixture />,
+  play: async ({ canvas }) => {
+    toast.add({ id: "failed", title: "Couldn’t save", tone: "error", duration: null });
+    await waitFor(() => expect(document.querySelector("[data-toast-announcer] [role=alert]")).toHaveTextContent("Couldn’t save"));
+    await userEvent.click(canvas.getByRole("button", { name: "Open dialog" }));
+    const dialog = await within(document.body).findByRole("dialog", { name: "Pitch" });
+    const heard: string[] = [];
+    const watch = new MutationObserver(() => {
+      const text = dialog.querySelector("[data-toast-announcer]")?.textContent;
+      if (text) heard.push(text);
+    });
+    watch.observe(dialog, { childList: true, subtree: true });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Copy link" }));
+    await waitFor(() => expect(heard.join()).toContain("Pitch link copied"));
+    expect(heard.join()).not.toContain("Couldn’t save");
+    watch.disconnect();
+    // Contrast is checked at rest.
+    await settledToast(document.querySelector<HTMLElement>("section[aria-label=Notifications][data-position]")!);
+    await waitFor(() => {
+      for (let node: HTMLElement | null = dialog; node != null; node = node.parentElement) {
+        expect(getComputedStyle(node).opacity).toBe("1");
+      }
+    });
+  },
+};
+
+export const FocusWhenHidden: Story = {
+  name: "Toast — focus when the toast has no place: back to its control, else into the toast again",
+  render: () => <PlacedFixture />,
+  play: async ({ canvas }) => {
+    // The bar at the top of the window leaves no room above it, as a window that becomes too short does.
+    const bar = canvas.getByTestId("bar");
+    const room = (enough: boolean) => {
+      bar.style.bottom = enough ? "" : "auto";
+      bar.style.top = enough ? "" : "40px";
+      window.dispatchEvent(new Event("resize"));
+    };
+    const held = () => waitFor(() => expect(document.querySelector("section[data-place]")).toHaveAttribute("data-place", "held"));
+    const undo = () => within(pillRegion()).getByRole("button", { name: "Undo" });
+    const message = { id: "hidden", title: "Brands hidden", duration: null, action: { label: "Undo", onClick: () => undefined } };
+
+    // No control to go back to: focus returns to Undo with the toast. (A dialog left open by the story before
+    // gives focus to the page as it goes; let that pass.)
+    await pause(100);
+    (document.activeElement as HTMLElement | null)?.blur();
+    toast.focus(toast.add(message));
+    await placedPill();
+    await waitFor(() => expect(undo()).toHaveFocus());
+    room(false);
+    await held();
+    room(true);
+    await placedPill();
+    await waitFor(() => expect(undo()).toHaveFocus());
+
+    // With one, focus goes there and stays there.
+    const control = canvas.getByRole("button", { name: "Short" });
+    toast.update("hidden", { returnFocus: () => control });
+    room(false);
+    await held();
+    await waitFor(() => expect(control).toHaveFocus());
+    room(true);
+    await placedPill();
+    await pause(300);
+    expect(control).toHaveFocus();
   },
 };
 

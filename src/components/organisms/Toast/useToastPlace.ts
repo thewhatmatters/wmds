@@ -56,6 +56,8 @@ interface PlaceState {
   left: number;
   top: number;
   status: ToastPlaceStatus;
+  /** The element that can take a toast now; `null` while there is none, or it is behind a modal. */
+  free: HTMLElement | null;
 }
 
 /**
@@ -73,13 +75,20 @@ export function useToastPlace({
   active: boolean;
   /** Changes with each message: the toast's size may have changed. */
   message: number;
-}): { host: HTMLElement; regionRef: (element: HTMLElement | null) => void; status: ToastPlaceStatus } {
+}): {
+  host: HTMLElement;
+  regionRef: (element: HTMLElement | null) => void;
+  status: ToastPlaceStatus;
+  /** Changes each time an element comes free: a dialog over it closed, or it is another element. */
+  freed: number;
+} {
   const [host] = useState(() => {
     const element = document.createElement("div");
     element.style.display = "contents";
     return element;
   });
   const [status, setStatusState] = useState<ToastPlaceStatus>("waiting");
+  const [freed, setFreed] = useState(0);
   const region = useRef<HTMLElement | null>(null);
   const regionRef = useCallback((element: HTMLElement | null) => {
     region.current = element;
@@ -94,6 +103,7 @@ export function useToastPlace({
     left: 0,
     top: 0,
     status: "waiting",
+    free: null,
   });
 
   // A sheet closes on a mouse press outside its panel; a press on the toast stays here. React's own
@@ -138,8 +148,15 @@ export function useToastPlace({
       const usable = surface != null && surface.closest("[inert]") == null;
 
       if (!usable) {
+        state.free = null;
         setStatus("held");
         return true;
+      }
+      if (state.free !== surface) {
+        state.free = surface;
+        setFreed((count) => count + 1);
+        // Whether there is room is not known yet.
+        if (state.status === "held") setStatus("waiting");
       }
 
       if (state.surface !== surface || !isAttached(host, surface)) {
@@ -245,5 +262,5 @@ export function useToastPlace({
     };
   }, [above, active, host, message]);
 
-  return { host, regionRef, status };
+  return { host, regionRef, status, freed };
 }
