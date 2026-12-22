@@ -14,7 +14,6 @@ bump: patch
 - **Combobox** and **Input** `labelEnd`: short muted text at the end of the label's line ("3 of 5"), tabular, also read as the field's description.
 - New: **Components/Combobox → Pattern — tag picker**.
 
-- **Combobox**: with a mouse, a row with a `start` item (a 24px **Avatar**) is 36px, as a text row is — 38px row to row, so six rows fit in the 240px list (it was 40px). A touch screen keeps 44px rows.
 - **Combobox** in a **Dialog**: the list stays above the dialog's footer only while two rows still fit under the field; with a phone keyboard up it keeps to the visible area and stays below the field, as before.
 
 - **Combobox**: clearing the text and pressing Enter now does what leaving the field does (with a pinned row it used to bring the old pick back). Opening the list and pressing Enter without typing still keeps the pick.

@@ -41,7 +41,6 @@ import {
   comboboxClearTapAreaClasses,
   comboboxListMaxHeightPx,
   comboboxListOffsetPx,
-  comboboxStartRowClasses,
   comboboxUnavailableRowClasses,
 } from "./comboboxStyles";
 
@@ -704,11 +703,7 @@ export function Combobox({
                         truncate={false}
                         start={option.start}
                         end={option.end}
-                        className={cn(
-                          "pointer-coarse:min-h-11",
-                          option.start != null && comboboxStartRowClasses,
-                          option.unavailable && comboboxUnavailableRowClasses,
-                        )}
+                        className={cn("pointer-coarse:min-h-11", option.unavailable && comboboxUnavailableRowClasses)}
                         // Keep focus in the field: it owns the keyboard and names the active option.
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={() => pick(option)}
