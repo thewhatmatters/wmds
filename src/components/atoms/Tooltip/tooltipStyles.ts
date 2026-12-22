@@ -13,4 +13,14 @@ export const tooltipPopupClasses = [
   "data-instant:transition-none motion-reduce:transition-none",
 ].join(" ");
 
-export const tooltipArrowClasses = "size-2 rotate-45 bg-accent";
+/**
+ * The arrow sits on the edge that faces the trigger, half outside the popup. It is behind the popup
+ * (`-z-10` inside the positioner's stacking context), so only the point outside shows and it never paints
+ * over the label.
+ */
+export const tooltipArrowClasses = [
+  "-z-10 size-2 rotate-45 bg-accent",
+  "data-[side=top]:-bottom-1 data-[side=bottom]:-top-1",
+  "data-[side=left]:-right-1 data-[side=right]:-left-1",
+  "data-[side=inline-start]:-end-1 data-[side=inline-end]:-start-1",
+].join(" ");

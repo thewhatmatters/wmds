@@ -138,8 +138,39 @@ async function expectTooltipOnTop() {
     return () => (element.style.pointerEvents = before);
   });
   const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+  // The arrow's point, outside the popup over the trigger's focus ring: the tooltip wins there too.
+  const arrow = tooltip.querySelector<HTMLElement>("[data-side]");
+  const arrowRect = arrow?.getBoundingClientRect();
+  const tipHit =
+    arrowRect != null ? document.elementFromPoint(arrowRect.left + arrowRect.width / 2, arrowRect.bottom - 1.5) : null;
   restore.forEach((undo) => undo());
   expect(hit != null && tooltip.contains(hit)).toBe(true);
+  const trigger = document.querySelector<HTMLElement>(`[aria-describedby~="${tooltip.id}"]`);
+  if (trigger != null) {
+    // The trigger keeps its focus ring while the tooltip is open.
+    expect(document.activeElement).toBe(trigger);
+    expect(trigger.matches(":focus-visible")).toBe(true);
+    expect(rect.bottom).toBeLessThanOrEqual(trigger.getBoundingClientRect().top);
+  }
+  expect(arrow).not.toBeNull();
+  if (arrow != null && arrowRect != null) {
+    expect(arrow.dataset.side).toBe("top");
+    // On the edge facing the trigger, half outside the popup…
+    expect(arrowRect.top + arrowRect.height / 2).toBeCloseTo(rect.bottom, 0);
+    expect(tipHit != null && tooltip.contains(tipHit)).toBe(true);
+    // …and never over the label.
+    const textNodes = [...tooltip.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE);
+    for (const node of textNodes) {
+      const textRange = document.createRange();
+      textRange.selectNodeContents(node);
+      for (const line of textRange.getClientRects()) {
+        const overlaps =
+          line.left < arrowRect.right && line.right > arrowRect.left && line.top < arrowRect.bottom && line.bottom > arrowRect.top;
+        expect(overlaps).toBe(false);
+      }
+    }
+    expect(textNodes.length).toBeGreaterThan(0);
+  }
 }
 
 async function openReason(container: HTMLElement) {
