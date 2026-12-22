@@ -15,7 +15,7 @@ import {
 import { cn } from "../../../lib/cn";
 import { useFloatingLayer } from "../../../lib/floatingLayer";
 import { OverlayPanelHeader } from "../Dialog/OverlayPanelHeader";
-import { Sheet } from "../Sheet/Sheet";
+import { Sheet, type SheetHeaderRule } from "../Sheet/Sheet";
 import { useSheetContext } from "../Sheet/SheetContext";
 import {
   popoverBodyClasses,
@@ -75,6 +75,11 @@ export interface PopoverContentProps {
   /** A close **IconButton** in the header — default `true` (touch screen readers need a way out). */
   showClose?: boolean;
   closeLabel?: string;
+  /**
+   * `phone="sheet"` only — the line under the sheet's header, as on **Sheet.Content**: `always` (default) or
+   * `scrolled` (only while content is scrolled under it). The anchored panel's header has no line.
+   */
+  headerRule?: SheetHeaderRule;
   /** Portal target — default the open overlay it sits in (Dialog, Sheet, Panel), else `document.body`. */
   container?: HTMLElement | null;
   className?: PopoverLayoutClassName;
@@ -176,6 +181,7 @@ function PopoverContent({
   size = "md",
   showClose = true,
   closeLabel = "Close",
+  headerRule,
   container,
   className,
   children,
@@ -187,7 +193,7 @@ function PopoverContent({
 
   if (sheet) {
     return (
-      <Sheet.Content id={contentId} side="bottom" size="sm" title={title ?? ariaLabel} description={description}>
+      <Sheet.Content id={contentId} side="bottom" size="sm" title={title ?? ariaLabel} description={description} headerRule={headerRule}>
         {children}
       </Sheet.Content>
     );

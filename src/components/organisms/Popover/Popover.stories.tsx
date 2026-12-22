@@ -83,7 +83,7 @@ Popover                      open / defaultOpen / onOpenChange, phone
 
 ## On a phone
 
-\`phone="sheet"\` presents the same content as a bottom **Sheet** below \`sm\` (640px): the trigger, title, description and children are the same, the **Sheet** adds the scrim and the focus trap. Leave \`phone\` at \`popover\` for a small panel that fits on a phone.
+\`phone="sheet"\` presents the same content as a bottom **Sheet** below \`sm\` (640px): the trigger, title, description and children are the same, the **Sheet** adds the scrim and the focus trap. The sheet has a line under its header; \`headerRule="scrolled"\` leaves it out until content is scrolled under the header, for rows that bring their own line at the top. Leave \`phone\` at \`popover\` for a small panel that fits on a phone.
 
 ## Best practices
 

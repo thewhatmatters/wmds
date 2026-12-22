@@ -34,6 +34,8 @@ export interface OverlayPanelHeaderProps {
   onClose?: () => void;
   /** Bottom hairline — under content chrome when a footer or scroll body follows. */
   delineated?: boolean;
+  /** Classes of that hairline — default a `border` line. */
+  hairlineClassName?: string;
   className?: string;
 }
 
@@ -78,6 +80,7 @@ export function OverlayPanelHeader({
   closeLabel = "Close",
   onClose,
   delineated = false,
+  hairlineClassName = overlayPanelHeaderHairlineClasses,
   className,
 }: OverlayPanelHeaderProps) {
   const hasTitle = title != null;
@@ -132,7 +135,7 @@ export function OverlayPanelHeader({
     return (
       <div className={cn(overlayPanelHeaderClasses, "w-full")}>
         {header}
-        <hr className={overlayPanelHeaderHairlineClasses} aria-hidden="true" />
+        <hr className={hairlineClassName} aria-hidden="true" />
       </div>
     );
   }
