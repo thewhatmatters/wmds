@@ -203,7 +203,7 @@ export const typographyStyles: TypographyStyle[] = [
     role: "caption-tight",
     label: "Caption, tight",
     description:
-      "A single line directly under a label — supporting size and weight on a 16px line (WMDS extension). Not for wrapped text; that stays caption",
+      "A single line directly under a label, and the Tooltip label — supporting size and weight on a 16px line (WMDS extension). Not for wrapped body or caption text; that stays caption",
     astryxType: "caption",
     className: "type-caption text-muted",
     tracking: "normal",

@@ -158,14 +158,15 @@ async function expectTooltipOnTop() {
     // On the edge facing the trigger, half outside the popup…
     expect(arrowRect.top + arrowRect.height / 2).toBeCloseTo(rect.bottom, 0);
     expect(tipHit != null && tooltip.contains(tipHit)).toBe(true);
-    // …and never over the label.
+    // …and never over the label: the arrow sits behind the popup, so only its point outside the popup's edge shows.
+    const shownTop = Math.max(arrowRect.top, rect.bottom);
     const textNodes = [...tooltip.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE);
     for (const node of textNodes) {
       const textRange = document.createRange();
       textRange.selectNodeContents(node);
       for (const line of textRange.getClientRects()) {
         const overlaps =
-          line.left < arrowRect.right && line.right > arrowRect.left && line.top < arrowRect.bottom && line.bottom > arrowRect.top;
+          line.left < arrowRect.right && line.right > arrowRect.left && line.top < arrowRect.bottom && line.bottom > shownTop;
         expect(overlaps).toBe(false);
       }
     }
