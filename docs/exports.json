@@ -593,7 +593,9 @@
         "title": "Components/Input",
         "docs": "?path=/docs/components-input--docs"
       },
-      "patterns": []
+      "patterns": [
+        "components-input--rate-with-unit"
+      ]
     },
     {
       "name": "IntakeConfirmation",

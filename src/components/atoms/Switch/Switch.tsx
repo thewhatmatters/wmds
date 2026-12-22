@@ -17,6 +17,7 @@ import {
   switchDescriptionRowClasses,
   switchHiddenInputClasses,
   switchHitTargetDescriptionAlignClasses,
+  switchCoarseTapAreaClasses,
   switchHitTargetSizeClasses,
   switchLabelClassesFor,
   switchRowBaseClasses,
@@ -184,7 +185,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
         aria-busy={loading || undefined}
         onChange={handleChange}
         onClick={handleClick}
-        className={switchHiddenInputClasses}
+        className={cn(switchHiddenInputClasses, switchCoarseTapAreaClasses[size])}
       />
       <span className={trackClasses} aria-hidden>
         {spinnerShown ? (

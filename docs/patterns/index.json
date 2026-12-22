@@ -883,6 +883,14 @@
       "source": "src/components/atoms/InlineEdit/InlineEdit.stories.tsx"
     },
     {
+      "id": "components-input--rate-with-unit",
+      "title": "Components/Input",
+      "name": "Pattern — rate with a unit",
+      "file": "patterns/components-input--rate-with-unit.tsx",
+      "storybook": "?path=/story/components-input--rate-with-unit",
+      "source": "src/components/atoms/Input/Input.stories.tsx"
+    },
+    {
       "id": "components-intakeconfirmation--booked-pattern",
       "title": "Components/IntakeConfirmation",
       "name": "Pattern — booked",

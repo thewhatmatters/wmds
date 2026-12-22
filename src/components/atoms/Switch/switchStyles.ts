@@ -95,6 +95,17 @@ export const switchRowDisabledClasses = "cursor-not-allowed";
 export const switchHiddenInputClasses =
   "peer absolute inset-0 z-10 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed";
 
+/**
+ * Touch screens (`pointer: coarse`): the invisible input reaches past the hit box to 44 × 44px, centred on
+ * the track — 28 + 2 × 8 (`sm`), 36 + 2 × 4 (`md`) — so a tap beside the track toggles it, with or without
+ * a visible label. The track, the box and the row keep their size; nothing changes with a mouse. The same
+ * 44px rule as IconButton's `iconButtonCoarseTapAreaClasses` (atoms don't import each other).
+ */
+export const switchCoarseTapAreaClasses: Record<SwitchSize, string> = {
+  sm: "pointer-coarse:-inset-2 pointer-coarse:size-auto",
+  md: "pointer-coarse:-inset-1 pointer-coarse:size-auto",
+};
+
 export const switchFocusRingClasses =
   "peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-focus-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-body";
 
