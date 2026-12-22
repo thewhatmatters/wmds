@@ -75,6 +75,23 @@ export const avatarInitialsClasses: Record<AvatarSize, string> = {
   xl: cn(typographyClass("subheading"), "font-semibold uppercase leading-none text-fg"),
 };
 
+/**
+ * `logo` with `appearance="filled"`: a one-colour logo drawn as a CSS mask in the ink (`text-fg`), so it takes the
+ * theme's text colour. The box is 22px in the 32px size and 16px in the 24px size (about 0.69 of the circle).
+ * Forced colours: the system text colour.
+ */
+export const avatarLogoMaskClasses =
+  "block shrink-0 bg-current text-fg [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain] forced-colors:bg-[CanvasText] forced-color-adjust-none";
+
+export const avatarLogoBoxClasses: Record<AvatarSize, string> = {
+  xsm: "size-3.5",
+  sm: "size-4",
+  smd: "size-[22px]",
+  md: "size-6",
+  lg: "size-8",
+  xl: "size-22",
+};
+
 export const avatarIconClasses: Record<AvatarSize, string> = {
   xsm: "size-2.5 shrink-0 stroke-current text-muted",
   sm: "size-3 shrink-0 stroke-current text-muted",

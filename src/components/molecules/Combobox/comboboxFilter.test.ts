@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comboboxPinnedActiveIndex, comboboxResultsMessage, filterComboboxOptions } from "./comboboxFilter";
+import { comboboxFirstPickableIndex, comboboxPeekHeightFor, comboboxPinnedActiveIndex, comboboxResultsMessage, filterComboboxOptions } from "./comboboxFilter";
 
 const fonts = [
   { label: "Open Sans" },
@@ -60,5 +60,23 @@ describe("comboboxPinnedActiveIndex", () => {
   it("nothing typed: the picked row, else the first row", () => {
     expect(comboboxPinnedActiveIndex(rows, false, 2)).toBe(2);
     expect(comboboxPinnedActiveIndex(rows, false, -1)).toBe(0);
+  });
+});
+
+describe("comboboxFirstPickableIndex", () => {
+  it("skips disabled and unavailable rows", () => {
+    expect(comboboxFirstPickableIndex([{ unavailable: true }, { disabled: true }, {}])).toBe(2);
+    expect(comboboxFirstPickableIndex([{ unavailable: true }])).toBe(-1);
+  });
+});
+
+describe("comboboxPeekHeightFor", () => {
+  const rows = Array.from({ length: 12 }, (_, index) => ({ top: 2 + index * 42, height: 40 }));
+  it("keeps the cap when every row fits", () => {
+    expect(comboboxPeekHeightFor(rows.slice(0, 3), 310, 130, 1)).toBe(310);
+  });
+  it("ends halfway through the last row that shows", () => {
+    // Row 7 (top 296) would pass 310; row 6's middle is 254 + 20 + 1.
+    expect(comboboxPeekHeightFor(rows, 310, 508, 1)).toBe(275);
   });
 });

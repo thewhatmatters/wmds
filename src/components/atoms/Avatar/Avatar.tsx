@@ -1,4 +1,4 @@
-import { useState, type ImgHTMLAttributes } from "react";
+import { useEffect, useState, type ImgHTMLAttributes } from "react";
 import { User } from "lucide-react";
 import { cn } from "../../../lib/cn";
 import {
@@ -15,6 +15,8 @@ import {
   avatarImageClasses,
   avatarInitialsClasses,
   avatarInitialsFromName,
+  avatarLogoBoxClasses,
+  avatarLogoMaskClasses,
   avatarPresenceAnchorClasses,
   avatarPresenceRingClasses,
   avatarRootClasses,
@@ -60,8 +62,45 @@ export interface AvatarProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, "
    * Default `false`: the mark is named by `name`.
    */
   decorative?: boolean;
+  /**
+   * A one-colour logo (an SVG or a PNG with transparency; only its shape is used) drawn in the text colour, with
+   * `appearance="filled"`: 22px in the 32px size, 16px in the 24px size. A photo (`src`) wins over it. While the
+   * file loads the filled circle is empty (no initials flash first); when it fails, the initials show at the size
+   * they always have (or the `fallback`). Served from another origin, the file needs
+   * CORS (`Access-Control-Allow-Origin`), as every CSS mask does. Named by `name`.
+   */
+  logo?: string;
   presence?: AvatarPresence;
   className?: AvatarLayoutClassName;
+}
+
+type LogoState = "loading" | "ready" | "failed";
+
+/**
+ * A CSS mask gives no load or error event, so the file is loaded once more as an image in CORS mode (the way a
+ * mask is fetched): it shows only once that load succeeds.
+ */
+function useLogoState(logo: string | undefined): LogoState {
+  const [state, setState] = useState<{ logo: string | undefined; value: LogoState }>({ logo, value: "loading" });
+  useEffect(() => {
+    if (logo == null || logo.length === 0) return;
+    let live = true;
+    const probe = new Image();
+    probe.crossOrigin = "anonymous";
+    probe.onload = () => {
+      if (live) setState({ logo, value: "ready" });
+    };
+    probe.onerror = () => {
+      if (live) setState({ logo, value: "failed" });
+    };
+    probe.src = logo;
+    return () => {
+      live = false;
+      probe.onload = null;
+      probe.onerror = null;
+    };
+  }, [logo]);
+  return state.logo === logo ? state.value : "loading";
 }
 
 export function Avatar({
@@ -71,6 +110,7 @@ export function Avatar({
   appearance = "ring",
   fallback = "icon",
   decorative = false,
+  logo,
   presence,
   className,
   onError,
@@ -81,6 +121,10 @@ export function Avatar({
   const showImage = src != null && src.length > 0 && !imageFailed;
   const showInitials = !showImage && initials.length > 0;
   const filled = appearance === "filled";
+  const logoState = useLogoState(filled && !showImage ? logo : undefined);
+  const wantsLogo = filled && !showImage && logo != null && logo.length > 0;
+  const showLogo = wantsLogo && logoState === "ready";
+  const logoLoading = wantsLogo && logoState === "loading";
   const markName = (label: string) =>
     decorative ? { "aria-hidden": true as const } : { role: "img" as const, "aria-label": label };
 
@@ -101,6 +145,16 @@ export function Avatar({
             onError?.(event);
           }}
         />
+      ) : showLogo ? (
+        <span className={avatarFallbackFilledShellClasses} data-logo="" {...markName(name)}>
+          <span
+            className={cn(avatarLogoMaskClasses, avatarLogoBoxClasses[size])}
+            style={{ maskImage: `url(${JSON.stringify(logo)})`, WebkitMaskImage: `url(${JSON.stringify(logo)})` }}
+            aria-hidden
+          />
+        </span>
+      ) : logoLoading ? (
+        <span className={avatarFallbackFilledShellClasses} data-logo="loading" {...markName(name)} />
       ) : showInitials ? (
         <span className={filled ? avatarFallbackFilledShellClasses : avatarFallbackShellClasses} {...markName(name)}>
           <span className={filled ? avatarFilledInitialsClasses[size] : avatarInitialsClasses[size]} aria-hidden>

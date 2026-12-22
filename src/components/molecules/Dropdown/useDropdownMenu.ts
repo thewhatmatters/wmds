@@ -12,6 +12,7 @@ import {
   type RefObject,
 } from "react";
 import { floatingRepositionEvent } from "../../../lib/floatingReposition";
+import { useReportNestedMenuOpen } from "../../../lib/nestedMenu";
 
 export type DropdownMenuRow = { label: string; disabled?: boolean };
 
@@ -47,6 +48,26 @@ export interface DropdownMenuOptions {
 
 const typeAheadResetMs = 500;
 
+/** What a press focuses on its own: a control, a link, a field, or an element in the tab order. */
+const focusTakingSelector =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [contenteditable=""], [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
+
+/** After the press that closed a menu (pointer up, or a cancelled press): focus the trigger if it is still there. */
+function returnFocusAfterPress(triggerRef: RefObject<HTMLElement | null>) {
+  const restore = () => {
+    document.removeEventListener("pointerup", onEnd, true);
+    document.removeEventListener("pointercancel", onEnd, true);
+    // After the press's own focus change (mousedown) and its click.
+    setTimeout(() => {
+      const trigger = triggerRef.current;
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+    }, 0);
+  };
+  const onEnd = () => restore();
+  document.addEventListener("pointerup", onEnd, true);
+  document.addEventListener("pointercancel", onEnd, true);
+}
+
 /**
  * Open state, dismissal, keyboard, and position for every WMDS dropdown menu (Select, MoreMenu,
  * Breadcrumb, Tab and SiteNav More). Spread `rootProps` on an element that wraps the trigger and the
@@ -74,6 +95,9 @@ export function useDropdownMenu({
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [menuStyle, setMenuStyle] = useState<CSSProperties | null>(null);
+
+  // A Popover around the menu leaves Escape and a press outside to the menu while it is open.
+  useReportNestedMenuOpen(open);
 
   const measureRef = useRef(measure);
   useEffect(() => {
@@ -140,7 +164,15 @@ export function useDropdownMenu({
   useEffect(() => {
     if (!open) return undefined;
     function handlePointerDown(event: PointerEvent) {
-      if (!isInside(event.target as Node | null)) close();
+      const target = event.target as Node | null;
+      if (isInside(target)) return;
+      // Focus was on a row, which goes with the menu: unless the press lands on something that takes focus,
+      // the focus goes back to the trigger once the press is over (the browser moves it on the press).
+      const panel = menuRef.current?.closest("[data-dropdown-panel]") ?? menuRef.current;
+      const focusInMenu = panel?.contains(document.activeElement) === true;
+      const takesFocus = target instanceof Element && target.closest(focusTakingSelector) != null;
+      close();
+      if (focusInMenu && !takesFocus) returnFocusAfterPress(triggerRef);
     }
     document.addEventListener("pointerdown", handlePointerDown);
     return () => document.removeEventListener("pointerdown", handlePointerDown);
@@ -217,6 +249,10 @@ export function useDropdownMenu({
         close({ returnFocus: true });
         return;
       case "Tab":
+        // A menu in a portal sits at the end of the page: Tab moves on from the trigger, as from a menu beside it.
+        if (focus === "items" && menuRef.current != null && rootRef.current?.contains(menuRef.current) === false) {
+          triggerRef.current?.focus();
+        }
         close();
         return;
       case "ArrowDown":

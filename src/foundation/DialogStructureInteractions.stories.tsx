@@ -827,3 +827,75 @@ export const FooterNotice1440: Story = {
   render: () => <NoticeFooterFixture />,
   play: checkFooterNotice,
 };
+
+export const AlertDialogNotice: Story = {
+  name: "AlertDialog: a notice sits above the description; the buttons stay in place",
+  ...at("phone390"),
+  render: () => (
+    <AlertDialog
+      open
+      onOpenChange={() => undefined}
+      title="Delete this version?"
+      description="Monday's version goes for good."
+      notice={
+        <Notice tone="error" live>
+          Couldn&apos;t delete the version. Try again.
+        </Notice>
+      }
+      confirmLabel="Delete version"
+      confirmRole="destructive"
+      onConfirm={() => undefined}
+    />
+  ),
+  play: async () => {
+    const dialog = await portal().findByRole("alertdialog", { name: "Delete this version?" });
+    await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"), { timeout: 3000 });
+    const alert = within(dialog).getByRole("alert");
+    const description = within(dialog).getByText("Monday's version goes for good.");
+    expect(alert.getBoundingClientRect().bottom).toBeLessThanOrEqual(description.getBoundingClientRect().top);
+    expect(dialog).toHaveAccessibleDescription("Monday's version goes for good.");
+    expect(portal().getByRole("button", { name: "Cancel" })).toHaveFocus();
+  },
+};
+
+export const AlertDialogButtonsAt200: Story = {
+  name: "AlertDialog: at 200% text on a 390 phone the buttons wrap onto their own lines inside the panel",
+  ...at("phone390"),
+  render: () => (
+    <AlertDialog
+      open
+      onOpenChange={() => undefined}
+      title="Delete this version?"
+      description="Monday's version goes for good."
+      cancelLabel="Keep version"
+      confirmLabel="Delete version"
+      confirmRole="destructive"
+      onConfirm={() => undefined}
+    />
+  ),
+  play: async () => {
+    const root = document.documentElement;
+    const before = root.style.fontSize;
+    root.style.fontSize = "200%";
+    try {
+      const dialog = await portal().findByRole("alertdialog", { name: "Delete this version?" });
+      await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"), { timeout: 3000 });
+      const keep = portal().getByRole("button", { name: "Keep version" });
+      const remove = portal().getByRole("button", { name: "Delete version" });
+      const footer = keep.parentElement!.getBoundingClientRect();
+      await waitFor(() => {
+        for (const button of [keep, remove]) {
+          const box = button.getBoundingClientRect();
+          expect(box.left).toBeGreaterThanOrEqual(footer.left - 0.5);
+          expect(box.right).toBeLessThanOrEqual(footer.right + 0.5);
+          // The label fits inside its button.
+          expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth + 1);
+        }
+        // One above the other.
+        expect(remove.getBoundingClientRect().top).toBeGreaterThanOrEqual(keep.getBoundingClientRect().bottom);
+      });
+    } finally {
+      root.style.fontSize = before;
+    }
+  },
+};
