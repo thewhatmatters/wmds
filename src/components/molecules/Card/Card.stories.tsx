@@ -9,7 +9,10 @@ import { Input } from "../../atoms/Input/Input";
 import { MoreMenu } from "../../organisms/MoreMenu/MoreMenu";
 import { SegmentedControl } from "../SegmentedControl/SegmentedControl";
 import { iconButtonSizeForCluster } from "../../../lib/clusterScale";
-import { buildOccupancyAreaSeries, occupancyAreaSeriesForSelectValue } from "../../../lib/chartSampleData";
+import {
+  buildOccupancyAreaSeries,
+  occupancyAreaSeriesForSelectValue,
+} from "../../../lib/chartSampleData";
 import { chartPeriodKindFromValue } from "../../../lib/chartTheme";
 import { chartSeriesConfigFromKeys } from "../../../lib/chartTheme";
 import { withStoryCopySource } from "../../../lib/storyCopySource";
@@ -39,7 +42,14 @@ import {
   cardTitleClasses,
   cardVariants,
 } from "./Card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../atoms/Table/Table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "../../atoms/Table/Table";
 import {
   ReachCardWithStats,
   ReachPerDayCard,
@@ -187,7 +197,8 @@ export const Simple: Story = {
     <Card {...args} className="max-w-sm">
       <h2 className={cardTitleClasses}>Simple card</h2>
       <p className={mutedText(cardBodyTextClasses)}>
-        Padded content without header/footer regions — quick summaries or empty states.
+        Padded content without header/footer regions — quick summaries or empty
+        states.
       </p>
     </Card>
   ),
@@ -218,7 +229,9 @@ export const Layout: Story = {
         </div>
       </Card.Body>
       <Card.Footer>
-        <span className={mutedText(cardBodyTextClasses)}>1 of 4 in working hours</span>
+        <span className={mutedText(cardBodyTextClasses)}>
+          1 of 4 in working hours
+        </span>
         <Button role="primary" size="sm" icon={<Clock strokeWidth={2} />}>
           Find best time
         </Button>
@@ -239,14 +252,24 @@ export const InsetKnobs: Story = {
     },
   },
   render: () => (
-    <Card variant="outlined" className="max-w-lg [--card-inset:1.5rem] [--card-media-gap:1.5rem]" data-card="inset">
+    <Card
+      variant="outlined"
+      className="max-w-lg [--card-inset:1.5rem] [--card-media-gap:1.5rem]"
+      data-card="inset"
+    >
       <Card.Media bleed="end">
         <div className="h-24 bg-muted-surface" />
       </Card.Media>
-      <Card.Header start={<h2 className={cardTitleClasses}>Reach per day</h2>} />
+      <Card.Header
+        start={<h2 className={cardTitleClasses}>Reach per day</h2>}
+      />
       <Card.Body>
-        <div className={`${cardLayoutBodyOccupantInsetXClasses} ${cardLayoutBodyOccupantPadYClasses}`}>
-          <p className={mutedText(cardBodyTextClasses)}>The body occupant follows the inset.</p>
+        <div
+          className={`${cardLayoutBodyOccupantInsetXClasses} ${cardLayoutBodyOccupantPadYClasses}`}
+        >
+          <p className={mutedText(cardBodyTextClasses)}>
+            The body occupant follows the inset.
+          </p>
         </div>
       </Card.Body>
       <Card.Footer>
@@ -255,10 +278,13 @@ export const InsetKnobs: Story = {
     </Card>
   ),
   play: async ({ canvasElement }) => {
-    const card = canvasElement.querySelector<HTMLElement>("[data-card='inset']");
+    const card = canvasElement.querySelector<HTMLElement>(
+      "[data-card='inset']",
+    );
     const title = canvasElement.querySelector<HTMLElement>("h2");
     const occupant = canvasElement.querySelector<HTMLElement>("p");
-    if (card == null || title == null || occupant == null) throw new Error("part missing");
+    if (card == null || title == null || occupant == null)
+      throw new Error("part missing");
     const edge = card.getBoundingClientRect().left;
     expect(Math.round(title.getBoundingClientRect().left - edge)).toBe(24);
     expect(Math.round(occupant.getBoundingClientRect().left - edge)).toBe(24);
@@ -304,9 +330,7 @@ import { Card, cardTitleClasses } from "@thewhatmatters/wmds";
       />
       <Card.Body>
         <div className="flex min-h-32 items-center px-3.5 py-4">
-          <p className={mutedText(cardBodyTextClasses)}>
-            Soft card elevation
-          </p>
+          <p className={mutedText(cardBodyTextClasses)}>Soft card elevation</p>
         </div>
       </Card.Body>
     </Card>
@@ -330,7 +354,9 @@ export const BodyGutter: Story = {
         start={
           <>
             <h2 className={cardTitleClasses}>Body gutter</h2>
-            <p className={cardSubtitleClasses}>Header and footer — 16px from the shell edge</p>
+            <p className={cardSubtitleClasses}>
+              Header and footer — 16px from the shell edge
+            </p>
           </>
         }
       />
@@ -342,7 +368,9 @@ export const BodyGutter: Story = {
         </div>
       </Card.Body>
       <Card.Footer>
-        <span className={mutedText(cardBodyTextClasses)}>Compare dashed edge to header copy above</span>
+        <span className={mutedText(cardBodyTextClasses)}>
+          Compare dashed edge to header copy above
+        </span>
         <Button role="secondary" size="sm">
           Action
         </Button>
@@ -392,8 +420,12 @@ export const HeaderSlots: Story = {
           <Card.Header
             start={
               <>
-                <h2 className={cardTitleClasses}>Texas Farmers&apos; Market at Mueller</h2>
-                <p className={cardSubtitleClasses}>2006 Philomena St. · Austin, TX</p>
+                <h2 className={cardTitleClasses}>
+                  Texas Farmers&apos; Market at Mueller
+                </h2>
+                <p className={cardSubtitleClasses}>
+                  2006 Philomena St. · Austin, TX
+                </p>
               </>
             }
             end={
@@ -404,8 +436,12 @@ export const HeaderSlots: Story = {
                   value={view}
                   onValueChange={setView}
                 >
-                  <SegmentedControl.Item value="overview">Overview</SegmentedControl.Item>
-                  <SegmentedControl.Item value="hours">Hours</SegmentedControl.Item>
+                  <SegmentedControl.Item value="overview">
+                    Overview
+                  </SegmentedControl.Item>
+                  <SegmentedControl.Item value="hours">
+                    Hours
+                  </SegmentedControl.Item>
                 </SegmentedControl>
                 <MoreMenu
                   aria-label="More market actions"
@@ -521,7 +557,9 @@ Form controls in the Body slot — no occupant background here, so the shell sur
         start={
           <>
             <h2 className={cardTitleClasses}>Working hours</h2>
-            <p className={cardSubtitleClasses}>Used to score overlapping time zones</p>
+            <p className={cardSubtitleClasses}>
+              Used to score overlapping time zones
+            </p>
           </>
         }
       />
@@ -534,11 +572,17 @@ Form controls in the Body slot — no occupant background here, so the shell sur
             defaultValue="America/Chicago"
             icon={<Globe strokeWidth={2} />}
           />
-          <Input label="Typical start" defaultValue="09:00" description="Local time, 24-hour" />
+          <Input
+            label="Typical start"
+            defaultValue="09:00"
+            description="Local time, 24-hour"
+          />
         </div>
       </Card.Body>
       <Card.Footer>
-        <span className={mutedText(cardBodyTextClasses)}>Saved to this workspace</span>
+        <span className={mutedText(cardBodyTextClasses)}>
+          Saved to this workspace
+        </span>
         <Button role="primary" size="sm">
           Update
         </Button>
@@ -598,7 +642,12 @@ import {
 `,
   ),
   render: () => (
-    <Card shape="rounded" padding="none" variant="surface" className="h-[280px] max-w-lg">
+    <Card
+      shape="rounded"
+      padding="none"
+      variant="surface"
+      className="h-[280px] max-w-lg"
+    >
       <Card.Header
         start={
           <>
@@ -617,9 +666,13 @@ import {
           <p className={cardBodyTextClasses}>
             Project details that run longer than the pinned shell.
           </p>
-          <p className={cardBodyTextClasses}>Extra lines stay in the body scrollport.</p>
+          <p className={cardBodyTextClasses}>
+            Extra lines stay in the body scrollport.
+          </p>
           <p className={cardBodyTextClasses}>Header and footer do not move.</p>
-          <p className={cardBodyTextClasses}>Scroll to confirm the footer stays pinned.</p>
+          <p className={cardBodyTextClasses}>
+            Scroll to confirm the footer stays pinned.
+          </p>
         </div>
       </Card.Body>
       <Card.Footer>
@@ -643,7 +696,7 @@ export const BodySlotStatusRows: Story = {
     docs: {
       description: {
         story:
-          "**TaskRows variant=\"list\"** in the Body slot with `inset` — rows own their chrome; that content dictates the body appearance.",
+          '**TaskRows variant="list"** in the Body slot with `inset` — rows own their chrome; that content dictates the body appearance.',
       },
     },
   },
@@ -652,7 +705,9 @@ export const BodySlotStatusRows: Story = {
       <Card.Header
         start={<h2 className={cardTitleClasses}>Restock run</h2>}
         end={
-          <span className={cardBodyTextClasses + " text-muted tabular-nums"}>Step 2 of 4</span>
+          <span className={cardBodyTextClasses + " text-muted tabular-nums"}>
+            Step 2 of 4
+          </span>
         }
       />
       <Card.Body>
@@ -676,17 +731,28 @@ export const BodySlotStatusRows: Story = {
             <TaskRows.Detail label="Reading POS export" meta="3 files" />
             <TaskRows.Detail label="Scoring stockout risk" meta="68%" />
           </TaskRows.Item>
-          <TaskRows.Item label="Draft supplier emails" meta="2 messages" status="pending" step={3}>
+          <TaskRows.Item
+            label="Draft supplier emails"
+            meta="2 messages"
+            status="pending"
+            step={3}
+          >
             <TaskRows.Detail label="Cone supplier follow-up" meta="draft" />
             <TaskRows.Detail label="Pistachio reorder note" meta="draft" />
           </TaskRows.Item>
-          <TaskRows.Item label="Sync market hours" meta="1 source" status="failed">
+          <TaskRows.Item
+            label="Sync market hours"
+            meta="1 source"
+            status="failed"
+          >
             <TaskRows.Detail label="USDA API timeout" meta="retry" />
           </TaskRows.Item>
         </TaskRows>
       </Card.Body>
       <Card.Footer>
-        <span className={mutedText(cardBodyTextClasses)}>2 complete · 1 running</span>
+        <span className={mutedText(cardBodyTextClasses)}>
+          2 complete · 1 running
+        </span>
         <Button role="primary" size="sm">
           Continue
         </Button>
@@ -702,7 +768,7 @@ export const BodySlotOccupancyKpi: Story = {
     docs: {
       description: {
         story:
-          "**Chart.SegmentedBar** in the Body slot — scalar gauge with KPI + inline mono trend. **Card.Header** `end` → **Select** (`size=\"sm\"`) for reporting period.",
+          '**Chart.SegmentedBar** in the Body slot — scalar gauge with KPI + inline mono trend. **Card.Header** `end` → **Select** (`size="sm"`) for reporting period.',
       },
     },
   },
@@ -715,24 +781,41 @@ export const BodySlotOccupancyKpi: Story = {
       <Card shape="rounded" className="max-w-lg">
         <Card.Header
           start={<h2 className={cardTitleClasses}>Occupancy score</h2>}
-          end={<OccupancyPeriodSelect value={period} onValueChange={setPeriod} />}
+          end={
+            <OccupancyPeriodSelect value={period} onValueChange={setPeriod} />
+          }
         />
         <Card.Body>
-          <div className={`flex flex-col gap-2 py-4 ${cardLayoutBodyOccupantInsetXClasses}`}>
+          <div
+            className={`flex flex-col gap-2 py-4 ${cardLayoutBodyOccupantInsetXClasses}`}
+          >
             <div className={chartKpiHeroRowClasses}>
-              <span className={chartKpiHeroValueClasses}>{chartFormatPercent(occupied, total)}</span>
+              <span className={chartKpiHeroValueClasses}>
+                {chartFormatPercent(occupied, total)}
+              </span>
               <div className={chartKpiTrendRowClasses}>
-                <span className={`${chartKpiTrendValueClasses} text-success`}>+4.2%</span>
-                <span className={chartKpiTrendLabelClasses}>From last month</span>
+                <span className={`${chartKpiTrendValueClasses} text-success`}>
+                  +4.2%
+                </span>
+                <span className={chartKpiTrendLabelClasses}>
+                  From last month
+                </span>
               </div>
             </div>
             <Chart.Frame>
-              <Chart.SegmentedBar value={occupied} max={total} tone="primary" fill="velocity" />
+              <Chart.SegmentedBar
+                value={occupied}
+                max={total}
+                tone="primary"
+                fill="velocity"
+              />
             </Chart.Frame>
           </div>
         </Card.Body>
         <Card.Footer>
-          <span className={mutedText(cardBodyTextClasses)}>Occupied units: {occupied}/{total}</span>
+          <span className={mutedText(cardBodyTextClasses)}>
+            Occupied units: {occupied}/{total}
+          </span>
           <Button role="secondary" size="sm">
             View breakdown
           </Button>
@@ -762,26 +845,41 @@ export const BodySlotOccupancyKpiInsetWell: Story = {
       <Card shape="rounded" className="max-w-lg">
         <Card.Header
           start={<h2 className={cardTitleClasses}>Occupancy score</h2>}
-          end={<OccupancyPeriodSelect value={period} onValueChange={setPeriod} />}
+          end={
+            <OccupancyPeriodSelect value={period} onValueChange={setPeriod} />
+          }
         />
         <Card.Body>
           <div
             className={`flex flex-col gap-2 ${cardLayoutBodyOccupantPadYClasses} ${cardLayoutBodyOccupantWellClasses} ${cardLayoutBodyOccupantInsetXClasses}`}
           >
             <div className={chartKpiHeroRowClasses}>
-              <span className={chartKpiHeroValueClasses}>{chartFormatPercent(occupied, total)}</span>
+              <span className={chartKpiHeroValueClasses}>
+                {chartFormatPercent(occupied, total)}
+              </span>
               <div className={chartKpiTrendRowClasses}>
-                <span className={`${chartKpiTrendValueClasses} text-success`}>+4.2%</span>
-                <span className={chartKpiTrendLabelClasses}>From last month</span>
+                <span className={`${chartKpiTrendValueClasses} text-success`}>
+                  +4.2%
+                </span>
+                <span className={chartKpiTrendLabelClasses}>
+                  From last month
+                </span>
               </div>
             </div>
             <Chart.Frame>
-              <Chart.SegmentedBar value={occupied} max={total} tone="primary" fill="velocity" />
+              <Chart.SegmentedBar
+                value={occupied}
+                max={total}
+                tone="primary"
+                fill="velocity"
+              />
             </Chart.Frame>
           </div>
         </Card.Body>
         <Card.Footer>
-          <span className={mutedText(cardBodyTextClasses)}>Occupied units: {occupied}/{total}</span>
+          <span className={mutedText(cardBodyTextClasses)}>
+            Occupied units: {occupied}/{total}
+          </span>
           <Button role="secondary" size="sm">
             View breakdown
           </Button>
@@ -811,26 +909,41 @@ export const BodySlotOccupancyKpiDotGridWell: Story = {
       <Card shape="rounded" className="max-w-lg">
         <Card.Header
           start={<h2 className={cardTitleClasses}>Occupancy score</h2>}
-          end={<OccupancyPeriodSelect value={period} onValueChange={setPeriod} />}
+          end={
+            <OccupancyPeriodSelect value={period} onValueChange={setPeriod} />
+          }
         />
         <Card.Body>
           <div
             className={`flex flex-col gap-2 ${cardLayoutBodyOccupantPadYClasses} ${cardLayoutBodyOccupantDotGridWellClasses} ${cardLayoutBodyOccupantInsetXClasses}`}
           >
             <div className={chartKpiHeroRowClasses}>
-              <span className={chartKpiHeroValueClasses}>{chartFormatPercent(occupied, total)}</span>
+              <span className={chartKpiHeroValueClasses}>
+                {chartFormatPercent(occupied, total)}
+              </span>
               <div className={chartKpiTrendRowClasses}>
-                <span className={`${chartKpiTrendValueClasses} text-success`}>+4.2%</span>
-                <span className={chartKpiTrendLabelClasses}>From last month</span>
+                <span className={`${chartKpiTrendValueClasses} text-success`}>
+                  +4.2%
+                </span>
+                <span className={chartKpiTrendLabelClasses}>
+                  From last month
+                </span>
               </div>
             </div>
             <Chart.Frame>
-              <Chart.SegmentedBar value={occupied} max={total} tone="primary" fill="velocity" />
+              <Chart.SegmentedBar
+                value={occupied}
+                max={total}
+                tone="primary"
+                fill="velocity"
+              />
             </Chart.Frame>
           </div>
         </Card.Body>
         <Card.Footer>
-          <span className={mutedText(cardBodyTextClasses)}>Occupied units: {occupied}/{total}</span>
+          <span className={mutedText(cardBodyTextClasses)}>
+            Occupied units: {occupied}/{total}
+          </span>
           <Button role="secondary" size="sm">
             View breakdown
           </Button>
@@ -907,10 +1020,14 @@ export function OccupancyHistoryCard({
       <Card shape="rounded" className="max-w-lg">
         <Card.Header
           start={<h2 className={cardTitleClasses}>Occupancy history</h2>}
-          end={<OccupancyPeriodSelect value={period} onValueChange={setPeriod} />}
+          end={
+            <OccupancyPeriodSelect value={period} onValueChange={setPeriod} />
+          }
         />
         <Card.Body>
-          <div className={`flex flex-col gap-3 ${cardLayoutBodyOccupantPadYClasses} ${cardLayoutBodyOccupantWellClasses} ${cardLayoutBodyOccupantInsetXClasses}`}>
+          <div
+            className={`flex flex-col gap-3 ${cardLayoutBodyOccupantPadYClasses} ${cardLayoutBodyOccupantWellClasses} ${cardLayoutBodyOccupantInsetXClasses}`}
+          >
             <Chart.Cartesian
               data={chartData}
               config={occupancyHistoryConfig}
@@ -937,7 +1054,8 @@ export const RoundedStandalone: Story = {
     <Card {...args} className="max-w-sm">
       <h2 className={cardTitleClasses}>Simple card</h2>
       <p className={mutedText(cardBodyTextClasses)}>
-        Flat padded surface — use when you do not need header/body/footer regions.
+        Flat padded surface — use when you do not need header/body/footer
+        regions.
       </p>
     </Card>
   ),
@@ -951,33 +1069,38 @@ function TerminalFrames() {
     <div className="grid w-full max-w-3xl gap-4">
       <section>
         <Card padding="none">
-        <Card.Header start={<h2 className={cardTitleClasses}>Session</h2>} />
-        <Card.Body
-          variant="terminal"
-          title="session.log"
-          srcDoc={terminalPreview}
-          height="sm"
-          readOnly
-        />
-      </Card>
+          <Card.Header start={<h2 className={cardTitleClasses}>Session</h2>} />
+          <Card.Body
+            variant="terminal"
+            title="session.log"
+            srcDoc={terminalPreview}
+            height="sm"
+            readOnly
+          />
+        </Card>
       </section>
       <section>
         <Card padding="none">
-        <Card.Header start={<h2 className={cardTitleClasses}>Loading</h2>} />
-        <Card.Body variant="terminal" title="session.log" height="sm" state="loading" />
-      </Card>
+          <Card.Header start={<h2 className={cardTitleClasses}>Loading</h2>} />
+          <Card.Body
+            variant="terminal"
+            title="session.log"
+            height="sm"
+            state="loading"
+          />
+        </Card>
       </section>
       <section>
         <Card padding="none">
-        <Card.Header start={<h2 className={cardTitleClasses}>Offline</h2>} />
-        <Card.Body
-          variant="terminal"
-          title="session.log"
-          height="sm"
-          state="disconnected"
-          message="Session disconnected"
-        />
-      </Card>
+          <Card.Header start={<h2 className={cardTitleClasses}>Offline</h2>} />
+          <Card.Body
+            variant="terminal"
+            title="session.log"
+            height="sm"
+            state="disconnected"
+            message="Session disconnected"
+          />
+        </Card>
       </section>
     </div>
   );
@@ -991,7 +1114,7 @@ export const TerminalFrame: Story = {
       docs: {
         description: {
           story:
-            "Dark embed in both page themes. `data-theme=\"dark\"` on the frame uses the existing dark tokens — no new color. `bodyTerminal` is still only the footerless density flag. `readOnly` is a muted badge. `loading` is a **Skeleton**. `disconnected` is a status line. `height=\"fill\"` grows inside a pinned card.",
+            'Dark embed in both page themes. `data-theme="dark"` on the frame uses the existing dark tokens — no new color. `bodyTerminal` is still only the footerless density flag. `readOnly` is a muted badge. `loading` is a **Skeleton**. `disconnected` is a status line. `height="fill"` grows inside a pinned card.',
         },
       },
     },
@@ -1056,11 +1179,17 @@ for (const story of [HeaderSlots, PinnedHeight]) {
 export const Tones: Story = {
   name: "Reference — tones",
   render: () => (
-    <div data-tone="inverse" data-theme="dark" className="grid gap-4 bg-body p-6 md:grid-cols-3">
+    <div
+      data-tone="inverse"
+      data-theme="dark"
+      className="grid gap-4 bg-body p-6 md:grid-cols-3"
+    >
       {(["inverse", "field", "light"] as const).map((tone) => (
         <Card key={tone} tone={tone} padding="md">
           <p className="type-body text-fg">tone=&quot;{tone}&quot;</p>
-          <p className="type-supporting text-muted">Everything inside re-skins.</p>
+          <p className="type-supporting text-muted">
+            Everything inside re-skins.
+          </p>
         </Card>
       ))}
     </div>
@@ -1076,23 +1205,43 @@ export const Tones: Story = {
 };
 
 /** A stand-in picture painted in CSS, so the stories ship no media. */
-const glassSunLayer = "radial-gradient(circle at 18% 28%, rgb(255 214 153) 0 14%, transparent 15%)";
-const glassDeepLayer = "radial-gradient(circle at 78% 70%, rgb(22 60 94) 0 22%, transparent 23%)";
-const glassStripesLayer = "repeating-linear-gradient(115deg, rgb(120 170 190) 0 28px, rgb(214 232 236) 28px 56px)";
+const glassSunLayer =
+  "radial-gradient(circle at 18% 28%, rgb(255 214 153) 0 14%, transparent 15%)";
+const glassDeepLayer =
+  "radial-gradient(circle at 78% 70%, rgb(22 60 94) 0 22%, transparent 23%)";
+const glassStripesLayer =
+  "repeating-linear-gradient(115deg, rgb(120 170 190) 0 28px, rgb(214 232 236) 28px 56px)";
 
-const glassBackdropStyle = { backgroundImage: [glassSunLayer, glassDeepLayer, glassStripesLayer].join(", ") };
+const glassBackdropStyle = {
+  backgroundImage: [glassSunLayer, glassDeepLayer, glassStripesLayer].join(
+    ", ",
+  ),
+};
 
 /** The same picture without its dark shape: a backdrop known to be light. */
-const glassLightBackdropStyle = { backgroundImage: [glassSunLayer, glassStripesLayer].join(", ") };
+const glassLightBackdropStyle = {
+  backgroundImage: [glassSunLayer, glassStripesLayer].join(", "),
+};
 
 export const Glass: Story = {
   name: "Pattern — glass over a picture",
   render: () => (
-    <section className="relative isolate overflow-hidden rounded-[var(--radius-surface-md)] p-6 md:p-10" style={glassBackdropStyle}>
-      <Card variant="glass" padding="lg" as="article" className="max-w-md gap-5" data-glass="figures">
+    <section
+      className="relative isolate overflow-hidden rounded-[var(--radius-surface-md)] p-6 md:p-10"
+      style={glassBackdropStyle}
+    >
+      <Card
+        variant="glass"
+        padding="lg"
+        as="article"
+        className="max-w-md gap-5"
+        data-glass="figures"
+      >
         <div className="flex flex-col gap-1">
           <h2 className={cardTitleClasses}>This quarter</h2>
-          <p className={cardBodyTextClasses}>The picture shows through, blurred. The words stay readable.</p>
+          <p className={cardBodyTextClasses}>
+            The picture shows through, blurred. The words stay readable.
+          </p>
         </div>
         <Stat.Group columns={2}>
           <Stat variant="plain" size="md" label="Bookings" value="1,284" />
@@ -1102,14 +1251,20 @@ export const Glass: Story = {
     </section>
   ),
   play: async ({ canvasElement }) => {
-    const card = canvasElement.querySelector<HTMLElement>("[data-glass='figures']")!;
+    const card = canvasElement.querySelector<HTMLElement>(
+      "[data-glass='figures']",
+    )!;
     const style = getComputedStyle(card);
     await expect(card).toHaveAttribute("data-variant", "glass");
     await expect(style.backdropFilter).toContain("blur(12px)");
     // The surface colour at the theme's default strength: translucent, never fully clear.
-    const tint = Number.parseFloat(style.getPropertyValue("--card-glass-tint-default")) / 100;
+    const tint =
+      Number.parseFloat(style.getPropertyValue("--card-glass-tint-default")) /
+      100;
     await expect([0.7, 0.88]).toContain(tint);
-    await expect(style.backgroundColor).toMatch(new RegExp(`[/,] ?${tint}\\)$`));
+    await expect(style.backgroundColor).toMatch(
+      new RegExp(`[/,] ?${tint}\\)$`),
+    );
     await expect(style.borderTopWidth).toBe("1px");
   },
   parameters: withStoryCopySource(
@@ -1146,7 +1301,7 @@ export const Bare: Story = {
       docs: {
         description: {
           story:
-            "`padding=\"bare\"` is a layout card with no section room: the surface, shape and soft shadow and nothing else, so content that lays itself out (a bento cell's words over a picture that runs to the card's edges) needs no `!py-0 !gap-0`. `padding=\"none\"` keeps 16px above and below and 12px between **Header**, **Body** and **Footer**.",
+            '`padding="bare"` is a layout card with no section room: the surface, shape and soft shadow and nothing else, so content that lays itself out (a bento cell\'s words over a picture that runs to the card\'s edges) needs no `!py-0 !gap-0`. `padding="none"` keeps 16px above and below and 12px between **Header**, **Body** and **Footer**.',
         },
       },
     },
@@ -1170,14 +1325,24 @@ export function BentoCell() {
     <Card as="article" padding="bare" className="max-w-sm" data-testid="bare">
       <div className="flex flex-col gap-2 p-6">
         <h3 className="type-heading-3">Every project on one board</h3>
-        <p className="type-body text-muted">Stage, owner and next date for each job.</p>
+        <p className="type-body text-muted">
+          Stage, owner and next date for each job.
+        </p>
       </div>
-      <div className="aspect-[4/3] bg-body" aria-hidden="true" data-testid="bare-visual" />
+      <div
+        className="aspect-[4/3] bg-body"
+        aria-hidden="true"
+        data-testid="bare-visual"
+      />
     </Card>
   ),
   play: async ({ canvasElement }) => {
-    const card = canvasElement.querySelector<HTMLElement>("[data-testid='bare']")!;
-    const visual = canvasElement.querySelector<HTMLElement>("[data-testid='bare-visual']")!;
+    const card = canvasElement.querySelector<HTMLElement>(
+      "[data-testid='bare']",
+    )!;
+    const visual = canvasElement.querySelector<HTMLElement>(
+      "[data-testid='bare-visual']",
+    )!;
     const style = getComputedStyle(card);
     await expect(style.paddingTop).toBe("0px");
     await expect(style.paddingBottom).toBe("0px");
@@ -1198,7 +1363,7 @@ export const EmptySlot: Story = {
       docs: {
         description: {
           story:
-            "`variant=\"dashed\"` marks a place still to fill under a list of filled cards: a dashed `border-control` edge (3:1 on the page), no fill, no shadow, the muted ink. It is not a control: its words say what fills it (\"Pick up to 2 more\") and the action that does is elsewhere on the page. Leave it out once every place is filled.",
+            '`variant="dashed"` marks a place still to fill under a list of filled cards: a dashed `border-control` edge (3:1 on the page), no fill, no shadow, the muted ink. It is not a control: its words say what fills it ("Pick up to 2 more") and the action that does is elsewhere on the page. Leave it out once every place is filled.',
         },
       },
     },
@@ -1221,12 +1386,19 @@ export function PicksLeft({ left }: PicksLeftProps) {
     `,
   ),
   render: () => (
-    <Card variant="dashed" padding="md" className="min-h-15 max-w-sm items-center justify-center" data-testid="slot">
+    <Card
+      variant="dashed"
+      padding="md"
+      className="min-h-15 max-w-sm items-center justify-center"
+      data-testid="slot"
+    >
       <p className="type-supporting">Pick up to 2 more</p>
     </Card>
   ),
   play: async ({ canvasElement }) => {
-    const slot = canvasElement.querySelector<HTMLElement>("[data-testid='slot']")!;
+    const slot = canvasElement.querySelector<HTMLElement>(
+      "[data-testid='slot']",
+    )!;
     const style = getComputedStyle(slot);
     await expect(style.borderTopStyle).toBe("dashed");
     await expect(style.borderTopWidth).toBe("1px");
@@ -1291,7 +1463,9 @@ export function MediaCards() {
       </Card>
       <Card as="article" padding="lg" className="gap-4" data-testid="media-end">
         <h3 className="type-heading-3">Every project on one board</h3>
-        <p className="type-body text-muted">Stage, owner and next date for each job.</p>
+        <p className="type-body text-muted">
+          Stage, owner and next date for each job.
+        </p>
         <Card.Media bleed="end" fade className="h-48">
           <div className="h-full rounded-ss-[var(--radius-card-body)] border-s border-t border-border bg-body p-4">
             <p className="type-body">Harbour Street bakery site</p>
@@ -1304,21 +1478,36 @@ export function MediaCards() {
   play: async ({ canvasElement }) => {
     const edgeGap = (card: HTMLElement) => {
       const box = card.getBoundingClientRect();
-      const media = card.querySelector<HTMLElement>("[data-slot='card-media']")!.getBoundingClientRect();
-      return { top: media.top - box.top, bottom: box.bottom - media.bottom, left: media.left - box.left, right: box.right - media.right };
+      const media = card
+        .querySelector<HTMLElement>("[data-slot='card-media']")!
+        .getBoundingClientRect();
+      return {
+        top: media.top - box.top,
+        bottom: box.bottom - media.bottom,
+        left: media.left - box.left,
+        right: box.right - media.right,
+      };
     };
-    const top = edgeGap(canvasElement.querySelector<HTMLElement>("[data-testid='media-top']")!);
+    const top = edgeGap(
+      canvasElement.querySelector<HTMLElement>("[data-testid='media-top']")!,
+    );
     await expect(Math.round(top.top)).toBe(0);
     await expect(Math.round(top.left)).toBe(0);
     await expect(Math.round(top.right)).toBe(0);
-    const endCard = canvasElement.querySelector<HTMLElement>("[data-testid='media-end']")!;
+    const endCard = canvasElement.querySelector<HTMLElement>(
+      "[data-testid='media-end']",
+    )!;
     const end = edgeGap(endCard);
     await expect(Math.round(end.bottom)).toBe(0);
     await expect(Math.round(end.right)).toBe(0);
     // bleed="end": the screen starts at the card's text inset (24px with padding="lg").
-    const media = endCard.querySelector<HTMLElement>("[data-slot='card-media']")!;
+    const media = endCard.querySelector<HTMLElement>(
+      "[data-slot='card-media']",
+    )!;
     await expect(getComputedStyle(media).paddingInlineStart).toBe("24px");
-    await expect(getComputedStyle(media).maskImage).toContain("linear-gradient");
+    await expect(getComputedStyle(media).maskImage).toContain(
+      "linear-gradient",
+    );
   },
 };
 
@@ -1330,7 +1519,7 @@ export const Muted: Story = {
       docs: {
         description: {
           story:
-            "`variant=\"muted\"` is a quiet fill: the page's muted background, a hairline edge and no shadow. A `surface` card set inside it (a product screen in a bento cell) stands out from the cell, where `surface` in `surface` reads only by its shadow.",
+            '`variant="muted"` is a quiet fill: the page\'s muted background, a hairline edge and no shadow. A `surface` card set inside it (a product screen in a bento cell) stands out from the cell, where `surface` in `surface` reads only by its shadow.',
         },
       },
     },
@@ -1353,10 +1542,17 @@ export function QuietCell() {
     `,
   ),
   render: () => (
-    <Card variant="muted" padding="lg" className="max-w-sm gap-4" data-testid="muted">
+    <Card
+      variant="muted"
+      padding="lg"
+      className="max-w-sm gap-4"
+      data-testid="muted"
+    >
       <div className="flex flex-col gap-1">
         <h3 className="type-heading-3">Sign-off in one place</h3>
-        <p className="type-body text-muted">Every approval, with who gave it and when.</p>
+        <p className="type-body text-muted">
+          Every approval, with who gave it and when.
+        </p>
       </div>
       <Card padding="md" data-testid="muted-panel">
         <p className="type-body">Homepage copy: approved by Sam, 12 Dec</p>
@@ -1364,8 +1560,12 @@ export function QuietCell() {
     </Card>
   ),
   play: async ({ canvasElement }) => {
-    const cell = getComputedStyle(canvasElement.querySelector<HTMLElement>("[data-testid='muted']")!);
-    const panel = getComputedStyle(canvasElement.querySelector<HTMLElement>("[data-testid='muted-panel']")!);
+    const cell = getComputedStyle(
+      canvasElement.querySelector<HTMLElement>("[data-testid='muted']")!,
+    );
+    const panel = getComputedStyle(
+      canvasElement.querySelector<HTMLElement>("[data-testid='muted-panel']")!,
+    );
     await expect(cell.boxShadow).toBe("none");
     await expect(cell.borderTopWidth).toBe("1px");
     // The panel inside reads against the cell by its fill, not only a shadow.
@@ -1379,17 +1579,27 @@ export const GlassKnobs: Story = {
     docs: {
       description: {
         story:
-          "Default glass (70% surface in light themes, 88% in dark, 12px blur). A lighter pane for a backdrop you know: `--card-glass-tint` and `--card-glass-blur` set on the card's wrapper, with `tone=\"light\"` because this picture is light. And `tone=\"inverse\"`, where the tint follows the tone's surface.",
+          'Default glass (70% surface in light themes, 88% in dark, 12px blur). A lighter pane for a backdrop you know: `--card-glass-tint` and `--card-glass-blur` set on the card\'s wrapper, with `tone="light"` because this picture is light. And `tone="inverse"`, where the tint follows the tone\'s surface.',
       },
     },
   },
   render: () => (
-    <section className="grid gap-4 rounded-[var(--radius-surface-md)] p-6 md:grid-cols-3" style={glassLightBackdropStyle}>
+    <section
+      className="grid gap-4 rounded-[var(--radius-surface-md)] p-6 md:grid-cols-3"
+      style={glassLightBackdropStyle}
+    >
       <Card variant="glass" padding="md">
         <p className="type-body text-fg">Default</p>
-        <p className="type-supporting text-muted">The theme&apos;s tint, 12px blur.</p>
+        <p className="type-supporting text-muted">
+          The theme&apos;s tint, 12px blur.
+        </p>
       </Card>
-      <div style={{ ["--card-glass-tint" as string]: "40%", ["--card-glass-blur" as string]: "24px" }}>
+      <div
+        style={{
+          ["--card-glass-tint" as string]: "40%",
+          ["--card-glass-blur" as string]: "24px",
+        }}
+      >
         <Card variant="glass" tone="light" padding="md" data-glass="knobs">
           <p className="type-body text-fg">Knobs, tone=&quot;light&quot;</p>
           <p className="type-supporting text-fg">40% surface, 24px blur.</p>
@@ -1397,12 +1607,16 @@ export const GlassKnobs: Story = {
       </div>
       <Card variant="glass" tone="inverse" padding="md">
         <p className="type-body text-fg">tone=&quot;inverse&quot;</p>
-        <p className="type-supporting text-muted">The tint is the tone&apos;s surface.</p>
+        <p className="type-supporting text-muted">
+          The tint is the tone&apos;s surface.
+        </p>
       </Card>
     </section>
   ),
   play: async ({ canvasElement }) => {
-    const card = canvasElement.querySelector<HTMLElement>("[data-glass='knobs']")!;
+    const card = canvasElement.querySelector<HTMLElement>(
+      "[data-glass='knobs']",
+    )!;
     const style = getComputedStyle(card);
     await expect(style.backdropFilter).toContain("blur(24px)");
     await expect(style.backgroundColor).toMatch(/[/,] ?0\.4\)$/);
@@ -1610,7 +1824,7 @@ export const BandChartCard: Story = {
       docs: {
         description: {
           story:
-            "**Card** `variant=\"band\"`: a 52px header band on the muted fill — **Card.Header** `title`, `info` (an **IconButton** `xs` with a **Tooltip**), `meta` (the range), `aside` (**Chart.Legend**; \"Pins mark posts\" joins it only while the chart has pins) and `end` (a **SegmentedControl** `sm` Chart / Table switch) — over a **Card.Inset** surface panel 6px inside the card. The table view is the same inset with `padding=\"none\"` and a **Table** `inset` under a **TableHeader** `tone=\"muted\"`. Below 40rem of card width the range moves under the title, and below 64rem the legend takes its own line.",
+            '**Card** `variant="band"`: a 52px header band on the muted fill — **Card.Header** `title`, `info` (an **IconButton** `xs` with a **Tooltip**), `meta` (the range), `aside` (**Chart.Legend**; "Pins mark posts" joins it only while the chart has pins) and `end` (a **SegmentedControl** `sm` Chart / Table switch) — over a **Card.Inset** surface panel 6px inside the card. The table view is the same inset with `padding="none"` and a **Table** `inset` under a **TableHeader** `tone="muted"`. Below 40rem of card width the range moves under the title, and below 64rem the legend takes its own line.',
         },
       },
     },
@@ -1627,7 +1841,7 @@ export const BandTableCard: Story = {
       docs: {
         description: {
           story:
-            "A table in a band card: **Card.Header** `title`, `info` and an `aside` text line; **Card.Inset** `padding=\"none\"` holds a **Table** `inset` (first and last columns 20px from the panel's edges) with a grey **TableHeader** `tone=\"muted\"` row. The header cells set the column widths from `md` (the post title takes the rest). Below `md` the title is capped at about 55% of a full-width panel (`55vw` less the cell and page room) and wraps to two lines, so on a phone Posted and Reach show beside it; the rest scrolls sideways under a `scroll-fade-x` fade at the panel's edge, gone at the end of the scroll.",
+            'A table in a band card: **Card.Header** `title`, `info` and an `aside` text line; **Card.Inset** `padding="none"` holds a **Table** `inset` (first and last columns 20px from the panel\'s edges) with a grey **TableHeader** `tone="muted"` row. The header cells set the column widths from `md` (the post title takes the rest). Below `md` the title is capped at about 55% of a full-width panel (`55vw` less the cell and page room) and wraps to two lines, so on a phone Posted and Reach show beside it; the rest scrolls sideways under a `scroll-fade-x` fade at the panel\'s edge, gone at the end of the scroll.',
         },
       },
     },
@@ -1642,16 +1856,25 @@ export const BandAnatomy: Story = {
     docs: {
       description: {
         story:
-          "The band card in light and dark: the shell is `--color-muted-surface` on a `border-emphasized` hairline (`--radius-card-band`, 14px); **Card.Inset** is `--color-surface` on the same hairline (`--radius-card-inset`, 10px), 6px inside the sides and bottom. `padding=\"md\"` (20px sides and top, 16px bottom) and `padding=\"none\"`.",
+          'The band card in light and dark: the shell is `--color-muted-surface` on a `border-emphasized` hairline (`--radius-card-band`, 14px); **Card.Inset** is `--color-surface` on the same hairline (`--radius-card-inset`, 10px), 6px inside the sides and bottom. `padding="md"` (20px sides and top, 16px bottom) and `padding="none"`.',
       },
     },
   },
   render: () => (
     <div className="grid w-full gap-6 lg:grid-cols-2">
       {(["light", "dark"] as const).map((theme) => (
-        <div key={theme} data-theme={theme} className="grid gap-4 bg-body p-4 text-fg">
+        <div
+          key={theme}
+          data-theme={theme}
+          className="grid gap-4 bg-body p-4 text-fg"
+        >
           <Card variant="band" data-band-anatomy={theme}>
-            <Card.Header title="Inset padding md" info="The panel's padding for a chart." meta="Range" aside="Supplemental" />
+            <Card.Header
+              title="Inset padding md"
+              info="The panel's padding for a chart."
+              meta="Range"
+              aside="Supplemental"
+            />
             <Card.Inset>
               <p className="type-body text-muted">Chart</p>
             </Card.Inset>
@@ -1688,7 +1911,7 @@ export const BandAtPhoneWidth: Story = {
     docs: {
       description: {
         story:
-          "Both band cards at phone width: title, info and the switch on the first line, the range under them, then the legend (or the supplemental text) on its own line. The table scrolls sideways inside its panel.",
+          "Both band cards at phone width: title, info and the switch on the first line (a long title wraps; it never truncates), the range under them, then the legend (or the supplemental text) on its own line. The table scrolls sideways inside its panel.",
       },
     },
   },
@@ -1700,16 +1923,46 @@ export const BandAtPhoneWidth: Story = {
   ),
 };
 
+export const BandLongTitle: Story = {
+  name: "Reference — header band with a long title",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "The title and the range wrap at every width and never truncate. Below 40rem the title wraps beside the controls and the range wraps under it; from 40rem the title column takes at most 60% of the band (50% from 64rem) and the range wraps beside it. The info button stays on the title's first line.",
+      },
+    },
+  },
+  render: () => (
+    <div className="grid w-full gap-4">
+      <ReachPerDayCard
+        days={reachDays}
+        range="Monday, November 22, 2026 to Monday, December 21, 2026, compared with the 30 days before"
+        title="Reach per day across every connected account, compared with the previous period"
+      />
+      <TopPostsCard
+        posts={rankedPosts}
+        total={12}
+        title="Posts that did the most work for the brand this month, ranked by accounts reached"
+        meta="Instagram, TikTok and LinkedIn · November 22 to December 21, 2026"
+      />
+    </div>
+  ),
+};
+
 export const BandWithoutPins: Story = {
   name: "Reference — header band chart without pins",
   parameters: {
     docs: {
       description: {
-        story: "With no posts in the range the chart draws no pins and the legend drops \"Pins mark posts\".",
+        story:
+          'With no posts in the range the chart draws no pins and the legend drops "Pins mark posts".',
       },
     },
   },
-  render: () => <ReachPerDayCard days={reachDaysWithoutPosts} range="Nov 22 to Dec 21" />,
+  render: () => (
+    <ReachPerDayCard days={reachDaysWithoutPosts} range="Nov 22 to Dec 21" />
+  ),
 };
 
 export const BandWithStatTiles: Story = {
@@ -1722,5 +1975,7 @@ export const BandWithStatTiles: Story = {
       },
     },
   },
-  render: () => <ReachCardWithStats days={reachDays} range="Nov 22 to Dec 21" />,
+  render: () => (
+    <ReachCardWithStats days={reachDays} range="Nov 22 to Dec 21" />
+  ),
 };

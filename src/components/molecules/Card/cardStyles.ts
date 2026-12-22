@@ -6,7 +6,15 @@ export const cardShapes = ["flush", "rounded"] as const;
 
 export type CardShape = (typeof cardShapes)[number];
 
-export const cardVariants = ["surface", "outlined", "muted", "ghost", "glass", "dashed", "band"] as const;
+export const cardVariants = [
+  "surface",
+  "outlined",
+  "muted",
+  "ghost",
+  "glass",
+  "dashed",
+  "band",
+] as const;
 
 export type CardVariant = (typeof cardVariants)[number];
 
@@ -55,14 +63,16 @@ export const cardMutedClasses = "bg-muted-surface border border-border";
  * for a place still to be filled ("Pick up to 2 more") beside cards that are filled. Not a control: its text
  * says what fills it, and the action that does is elsewhere.
  */
-export const cardDashedClasses = "border border-dashed border-border-control bg-transparent text-muted";
+export const cardDashedClasses =
+  "border border-dashed border-border-control bg-transparent text-muted";
 
 /**
  * Header band: the page's muted fill on an emphasized hairline, no shadow. A 52px band holds the title (with its
  * info control and range) and, at its end, supplemental data and controls; **Card.Inset** is the surface panel
  * under it, 6px inside the shell. In light themes the fill is the page colour, so the edge draws the card.
  */
-export const cardBandClasses = "bg-muted-surface border border-border-emphasized";
+export const cardBandClasses =
+  "bg-muted-surface border border-border-emphasized";
 
 /** The band shell's corner (`--radius-card-band`, 14px at the default surface radius). */
 export const cardBandShapeClasses: Record<CardShape, string> = {
@@ -116,7 +126,10 @@ export function cardLayoutShellTopClasses(hasHeader = true): string {
   return hasHeader ? "pt-4" : "pt-[2px]";
 }
 
-export function cardLayoutShellBottomClasses(bodyTerminal = false, flush = false): string {
+export function cardLayoutShellBottomClasses(
+  bodyTerminal = false,
+  flush = false,
+): string {
   if (flush) return "pb-0";
   return bodyTerminal ? "pb-[2px]" : "pb-4";
 }
@@ -135,7 +148,8 @@ export const cardLayoutBodyGutterClasses = "px-[2px]";
  * Body occupant horizontal pad — `--card-inset` less the 2px Body gutter (14px by default), so its edges align
  * with Header/Footer.
  */
-export const cardLayoutBodyOccupantInsetXClasses = "px-[calc(var(--card-inset,1rem)_-_2px)]";
+export const cardLayoutBodyOccupantInsetXClasses =
+  "px-[calc(var(--card-inset,1rem)_-_2px)]";
 
 /**
  * Body occupant vertical pad — 16px literal (not rem-scaled).
@@ -149,7 +163,8 @@ export const cardLayoutShellShapeClasses: Record<CardShape, string> = {
 };
 
 /** Header row — start | end. Occupants decide what lands in each slot. */
-export const cardLayoutHeaderRowClasses = "flex items-start justify-between gap-3";
+export const cardLayoutHeaderRowClasses =
+  "flex items-start justify-between gap-3";
 
 export const cardLayoutHeaderClasses = [
   cardLayoutSectionInsetXClasses,
@@ -158,10 +173,12 @@ export const cardLayoutHeaderClasses = [
 ].join(" ");
 
 /** Title + subtitle sit as one block — no flex gap; type leading is snug. */
-export const cardLayoutHeaderStartClasses = "flex min-w-0 flex-1 flex-col gap-0";
+export const cardLayoutHeaderStartClasses =
+  "flex min-w-0 flex-1 flex-col gap-0";
 
 /** Trailing slot — `ml-auto` keeps kebab / actions on the right when `start` is absent. */
-export const cardLayoutHeaderEndClasses = "ml-auto flex shrink-0 items-center gap-2";
+export const cardLayoutHeaderEndClasses =
+  "ml-auto flex shrink-0 items-center gap-2";
 
 /** Body slot — full width inside 2px shell gutter; transparent. Occupant paint dictates the region. */
 export const cardLayoutBodyWellClasses = [
@@ -190,8 +207,7 @@ export const cardBodyWellClasses = "bg-body p-0.5";
 export const cardLayoutBodyOccupantRadiusClasses =
   "rounded-[var(--radius-card-body)]";
 
-export const cardLayoutBodyOccupantWellClasses =
-  `${cardLayoutBodyOccupantRadiusClasses} bg-body`;
+export const cardLayoutBodyOccupantWellClasses = `${cardLayoutBodyOccupantRadiusClasses} bg-body`;
 
 /**
  * Inset body well with dot-grid texture — same concentric radius + page-floor base as well;
@@ -225,12 +241,14 @@ export const cardSectionPaddingClasses: Record<
   md: {
     header: `${cardLayoutHeaderRowClasses} border-b border-border px-4 pb-3 pt-4`,
     body: "px-4 py-3",
-    footer: "flex items-center justify-between gap-4 border-t border-border px-4 py-3",
+    footer:
+      "flex items-center justify-between gap-4 border-t border-border px-4 py-3",
   },
   lg: {
     header: `${cardLayoutHeaderRowClasses} border-b border-border px-6 pb-4 pt-6`,
     body: "px-6 py-4",
-    footer: "flex items-center justify-between gap-4 border-t border-border px-6 py-4",
+    footer:
+      "flex items-center justify-between gap-4 border-t border-border px-6 py-4",
   },
 };
 
@@ -253,7 +271,8 @@ export const cardMediaPaddingClasses: Record<CardPadding, string> = {
 };
 
 /** As the last child of a card stretched in a row, it sinks to the bottom edge, so a row of cards ends level. */
-export const cardMediaClasses = "[&:last-child:not(:first-child)]:mt-auto relative min-w-0 shrink-0 overflow-hidden [&>img]:block [&>img]:size-full [&>img]:object-cover [&>video]:block [&>video]:size-full [&>video]:object-cover";
+export const cardMediaClasses =
+  "[&:last-child:not(:first-child)]:mt-auto relative min-w-0 shrink-0 overflow-hidden [&>img]:block [&>img]:size-full [&>img]:object-cover [&>video]:block [&>video]:size-full [&>video]:object-cover";
 
 export const cardMediaBleedClasses: Record<CardMediaBleed, string> = {
   edges: "",
@@ -261,7 +280,8 @@ export const cardMediaBleedClasses: Record<CardMediaBleed, string> = {
 };
 
 /** Fades the media's bottom into the card's own fill (a mask, so it works on any fill and in any theme). */
-export const cardMediaFadeClasses = "[mask-image:linear-gradient(to_bottom,black_55%,transparent)]";
+export const cardMediaFadeClasses =
+  "[mask-image:linear-gradient(to_bottom,black_55%,transparent)]";
 
 export const cardTitleClasses = `${typographyClass("subheading")} leading-snug`;
 
@@ -270,8 +290,7 @@ export const cardSubtitleClasses = `${typographyClass("caption")} leading-snug t
 export const cardBodyTextClasses = typographyClass("body");
 
 /** Street + city/state/ZIP — one block; same tight stack as header title + subtitle. */
-export const cardAddressClasses =
-  `${typographyClass("body")} flex flex-col gap-0 leading-snug`;
+export const cardAddressClasses = `${typographyClass("body")} flex flex-col gap-0 leading-snug`;
 
 export const cardDividerClasses = "m-0 border-0 border-t border-border";
 
@@ -306,45 +325,74 @@ export const cardTerminalTitleClasses = `${typographyClass("ui-label")} min-w-0 
 
 export const cardTerminalStageClasses = "flex min-h-0 flex-1 flex-col";
 
-export const cardTerminalFrameElementClasses = "min-h-0 w-full flex-1 border-0 bg-surface";
+export const cardTerminalFrameElementClasses =
+  "min-h-0 w-full flex-1 border-0 bg-surface";
 
 export const cardTerminalMessageClasses = `${typographyClass("caption")} px-3 py-4 text-muted`;
 
 /**
- * Band header: at least 52px, 16px sides on phones and 20px from `md`. A grid on the header's own width — below
- * 40rem: title and controls, then the range, then the supplemental data; from 40rem the range joins the title line
- * and the supplemental data takes a line under it; from 64rem everything is one line. Spacing is margins, not gaps,
- * so a part that is left out leaves no space.
+ * Band header: at least 52px, 16px sides on phones and 20px from `md`. Laid out on the header's own width. Below
+ * 40rem a wrapping row: the title group and `end` share the first line while the title keeps at least 8rem, else
+ * `end` moves to a line of its own under the title (still at the end); then the range, then the supplemental data.
+ * From 40rem a grid: the range joins the title line and the supplemental data takes a line under it; from 64rem
+ * everything is one line. A part that is left out leaves no space.
  */
-export const cardBandHeaderClasses = "@container/card-band flex min-h-13 shrink-0 flex-col justify-center px-4 py-2.5 md:px-5";
+export const cardBandHeaderClasses =
+  "@container/card-band flex min-h-13 shrink-0 flex-col justify-center px-4 py-2.5 md:px-5";
 
 export const cardBandHeaderGridClasses = [
-  "grid grid-cols-[minmax(0,1fr)_auto] items-center",
-  "@min-[40rem]/card-band:grid-cols-[auto_minmax(0,1fr)_auto]",
-  "@min-[64rem]/card-band:grid-cols-[auto_minmax(0,1fr)_auto_auto]",
+  "flex flex-wrap items-start gap-x-4 gap-y-2",
+  "@min-[40rem]/card-band:grid @min-[40rem]/card-band:items-center @min-[40rem]/card-band:gap-0",
+  "@min-[40rem]/card-band:grid-cols-[fit-content(60%)_minmax(0,1fr)_auto]",
+  "@min-[64rem]/card-band:grid-cols-[fit-content(50%)_minmax(0,1fr)_auto_auto]",
 ].join(" ");
 
-/** Title group: the heading and its info control, 6px apart; the heading keeps one line. */
-export const cardBandTitleGroupClasses = "col-start-1 row-start-1 flex min-w-0 items-center gap-1.5";
+/**
+ * Title group: the heading and its info control, 6px apart. The heading and the range wrap at any width and never
+ * truncate; only a word longer than its line breaks. From 40rem the title column is at most 60% of the band (50% from
+ * 64rem), so a long title leaves the range room to wrap beside it. The info control sits on the first line: the
+ * heading's 4px block padding (`cardBandTitleControlRowClasses`, only on a row holding a 28px control: info or `end`) centres its 20px line on that control, and the range beside it (from 40rem) and
+ * `end` hold to that first line, so a wrapped title never pulls them down.
+ */
+export const cardBandTitleGroupClasses =
+  "order-1 col-start-1 row-start-1 flex min-w-0 flex-[1_1_8rem] items-start gap-1.5";
 
-export const cardBandTitleClasses = "min-w-0 truncate type-label text-fg";
+/** Added to the heading (and, from 40rem, the range) on a title row that holds info or `end`. */
+export const cardBandTitleControlRowClasses = "py-1";
 
+/** The range from 40rem, beside the title: 4px down on a row with a 28px control, so it shares the title's line. */
+export const cardBandMetaRowClasses = {
+  control: "@min-[40rem]/card-band:mt-1",
+  plain: "@min-[40rem]/card-band:mt-0",
+} as const;
+
+export const cardBandTitleClasses =
+  "min-w-0 type-label text-fg [overflow-wrap:anywhere]";
+
+/** The header row's range: 2px under the title (the row gap is 8px), and beside it from 40rem. */
 export const cardBandMetaClasses = [
-  "col-span-2 col-start-1 row-start-2 mt-0.5 min-w-0 truncate type-supporting text-muted",
+  "order-3 col-span-2 col-start-1 row-start-2 -mt-1.5 min-w-0 basis-full type-supporting text-muted [overflow-wrap:anywhere]",
   "@min-[40rem]/card-band:col-span-1 @min-[40rem]/card-band:col-start-2 @min-[40rem]/card-band:row-start-1",
-  "@min-[40rem]/card-band:mt-0 @min-[40rem]/card-band:ms-2",
+  "@min-[40rem]/card-band:ms-2 @min-[40rem]/card-band:self-start",
 ].join(" ");
+
+/** The title group in a plain (non-band) header. */
+export const cardHeaderTitleGroupClasses = "flex min-w-0 items-start gap-1.5";
+
+/** The range in a plain (non-band) header, under the title. */
+export const cardHeaderMetaClasses =
+  "mt-0.5 min-w-0 type-supporting text-muted [overflow-wrap:anywhere]";
 
 export const cardBandAsideClasses = [
-  "col-span-2 col-start-1 row-start-3 mt-2 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 type-supporting text-muted",
-  "@min-[40rem]/card-band:col-span-3 @min-[40rem]/card-band:row-start-2",
+  "order-4 col-span-2 col-start-1 row-start-3 flex min-w-0 basis-full flex-wrap items-center gap-x-4 gap-y-2 type-supporting text-muted",
+  "@min-[40rem]/card-band:col-span-3 @min-[40rem]/card-band:row-start-2 @min-[40rem]/card-band:mt-2",
   "@min-[64rem]/card-band:col-span-1 @min-[64rem]/card-band:col-start-3 @min-[64rem]/card-band:row-start-1",
   "@min-[64rem]/card-band:mt-0 @min-[64rem]/card-band:ms-4 @min-[64rem]/card-band:justify-end",
 ].join(" ");
 
 export const cardBandEndClasses = [
-  "col-start-2 row-start-1 ms-4 flex shrink-0 items-center gap-2",
-  "@min-[40rem]/card-band:col-start-3",
+  "order-2 col-start-2 row-start-1 ms-auto flex min-h-7 shrink-0 items-center gap-2 self-start",
+  "@min-[40rem]/card-band:col-start-3 @min-[40rem]/card-band:ms-4",
   "@min-[64rem]/card-band:col-start-4",
 ].join(" ");
 
