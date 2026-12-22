@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.8 · Pattern — order in a popover
+// @thewhatmatters/wmds@0.9.9 · Pattern — order in a popover
 // Storybook: Components/ReorderList → Pattern — order in a popover (?path=/story/components-reorderlist--popover-pattern)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
@@ -24,7 +24,7 @@ export function WidgetsPopover({ widgets, saveOrder }: WidgetsPopoverProps) {
   return (
     <Popover phone="sheet">
       <Popover.Trigger render={<Button role="secondary">Widgets</Button>} />
-      <Popover.Content title="Widgets" description="Your page shows the ones you turn on, in this order." size="lg">
+      <Popover.Content title="Widgets" description="Your page shows the ones you turn on, in this order." size="lg" headerRule="scrolled">
         <ReorderList
           aria-label="Widgets"
           order={order}

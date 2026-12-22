@@ -171,7 +171,7 @@ export function WidgetsPopover({ widgets, saveOrder }: WidgetsPopoverProps) {
   return (
     <Popover phone="sheet">
       <Popover.Trigger render={<Button role="secondary">Widgets</Button>} />
-      <Popover.Content title="Widgets" description="Your page shows the ones you turn on, in this order." size="lg">
+      <Popover.Content title="Widgets" description="Your page shows the ones you turn on, in this order." size="lg" headerRule="scrolled">
         <ReorderList
           aria-label="Widgets"
           order={order}
@@ -260,7 +260,7 @@ function WidgetsPopover({ widgets: rows, saveOrder }: { widgets: Widget[]; saveO
   return (
     <Popover phone="sheet">
       <Popover.Trigger render={<Button role="secondary">Widgets</Button>} />
-      <Popover.Content title="Widgets" description="Your page shows the ones you turn on, in this order." size="lg">
+      <Popover.Content title="Widgets" description="Your page shows the ones you turn on, in this order." size="lg" headerRule="scrolled">
         <ReorderList
           aria-label="Widgets"
           order={order}
@@ -351,7 +351,7 @@ export const SheetReference: Story = {
           Widgets
         </Button>
         <Sheet open={open} onOpenChange={setOpen}>
-          <Sheet.Content side="bottom" title="Widgets" description="Your page shows the ones you turn on, in this order.">
+          <Sheet.Content side="bottom" title="Widgets" description="Your page shows the ones you turn on, in this order." headerRule="scrolled">
             <WidgetList link />
           </Sheet.Content>
         </Sheet>
