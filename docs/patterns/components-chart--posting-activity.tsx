@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.0 · Pattern — posting activity
+// @thewhatmatters/wmds@0.9.1 · Pattern — posting activity
 // Storybook: Components/Chart → Pattern — posting activity (?path=/story/components-chart--posting-activity)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
