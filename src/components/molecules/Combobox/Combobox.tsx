@@ -450,7 +450,12 @@ export function Combobox({
         const next = event.relatedTarget as Node | null;
         if (next == null || !event.currentTarget.contains(next)) settleDraft("blur");
       }}
-      className={cn("relative min-w-0", className)}
+      className={cn(
+        "relative min-w-0",
+        // The reason is the field's text: the muted ink (4.5:1 on the muted fill), not the lighter placeholder.
+        unavailable && "[&_input::placeholder]:text-muted",
+        className,
+      )}
     >
       <Input
         ref={inputRef}
