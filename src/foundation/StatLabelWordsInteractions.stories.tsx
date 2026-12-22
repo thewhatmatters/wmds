@@ -65,11 +65,16 @@ const longWords: [string, string, string, string] = ["Impressions", "Subscribers
 
 /** Every label's text node: its words, each laid out on one line (no break inside a word). */
 async function checkLabels(canvasElement: HTMLElement) {
+  // Measure in the label's own face: the fallback font is wider.
+  await document.fonts.ready;
   const group = within(canvasElement).getByRole("group", { name: "Insights metrics" });
   await waitFor(() => expect(group.querySelectorAll("[data-stat-label-row]").length).toBe(4));
   for (const row of group.querySelectorAll<HTMLElement>("[data-stat-label-row]")) {
     const label = row.firstElementChild as HTMLElement;
     const text = label.firstChild as Text;
+    const face = getComputedStyle(label);
+    await document.fonts.load(`${face.fontWeight} ${face.fontSize} ${face.fontFamily}`, text.data);
+    await document.fonts.ready;
     const cell = row.closest<HTMLElement>("article, [role='tab']") ?? row.parentElement!;
     const cellBox = cell.getBoundingClientRect();
     const words = text.data.split(" ");
