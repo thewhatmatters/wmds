@@ -312,6 +312,7 @@
         "docs": "?path=/docs/components-combobox--docs"
       },
       "patterns": [
+        "components-combobox--pinned-option",
         "components-combobox--server-search"
       ]
     },

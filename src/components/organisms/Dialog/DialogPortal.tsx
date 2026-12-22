@@ -1,10 +1,24 @@
-import { useCallback, useEffect, useRef, useState, type FocusEvent, type MouseEvent, type ReactNode } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FocusEvent,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, MotionConfigContext, motion, useReducedMotion } from "motion/react";
 import { cn } from "../../../lib/cn";
 import { FloatingLayerProvider } from "../../../lib/floatingLayer";
 import { lastInputModality, trackInputModality, useOverlayLifecycle } from "../../../lib/dialogOverlay";
-import { motionTransitionProp } from "../../../lib/motion";
+import { readMotionDurationSeconds, motionTransitionProp } from "../../../lib/motion";
+import { requestFloatingReposition } from "../../../lib/floatingReposition";
+import { resolveReducedMotion } from "../../../lib/reducedMotion";
+import { useDialogKeyboardArea } from "./dialogKeyboard";
 import { useDialogContext } from "./DialogContext";
 import {
   dialogBackdropClasses,
@@ -12,6 +26,7 @@ import {
   dialogOverlayRootClasses,
   dialogOverlayRootFullClasses,
   dialogOverlayRootFullOnMobileClasses,
+  dialogOverlayRootKeyboardClasses,
   dialogOverlayRootSheetOnMobileClasses,
   dialogOverlayRootWithOutsideClasses,
   dialogPanelBoxFullClasses,
@@ -62,6 +77,67 @@ export function DialogPortal({
   /** The element that took focus on open while the ring is held back (a pointer opened the dialog). */
   const quietTarget = useRef<EventTarget | null>(null);
 
+  // A phone keyboard: a centred card moves up to 16px under the top of what is still visible and fits
+  // in it (its body scrolls), and goes back when the keyboard closes. Cards that fill the screen or sit
+  // on its bottom edge keep their place.
+  const centred = !fill && !fillOnMobile && !sheetOnMobile;
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const slideFrom = useRef<number | null>(null);
+  const keyboard = useDialogKeyboardArea(open && centred, () => {
+    slideFrom.current = boxRef.current?.getBoundingClientRect().top ?? null;
+  });
+  const reduceMotion = resolveReducedMotion(useReducedMotion(), useContext(MotionConfigContext).reducedMotion);
+  const keyboardOpen = keyboard != null;
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const from = slideFrom.current;
+    slideFrom.current = null;
+    if (box == null || from == null) return undefined;
+    // The card may now be shorter than before (it fits above the keyboard): keep the field being typed in on screen.
+    const active = document.activeElement;
+    if (keyboardOpen && active instanceof HTMLElement && box.contains(active)) active.scrollIntoView?.({ block: "nearest" });
+    const shift = from - box.getBoundingClientRect().top;
+    if (reduceMotion || Math.abs(shift) < 1) {
+      // Menus anchored in the card measured it at its old place.
+      requestFloatingReposition();
+      return undefined;
+    }
+    // Slide from the old place on the medium tier (`top`, not a transform: a transform would become the
+    // box fixed menus inside the card are placed in). Open menus follow each frame.
+    const seconds = readMotionDurationSeconds("medium");
+    box.style.position = "relative";
+    box.style.transition = "none";
+    box.style.top = `${shift}px`;
+    void box.offsetHeight;
+    box.style.transition = `top ${seconds}s var(--ease-standard)`;
+    box.style.top = "0px";
+    const end = performance.now() + seconds * 1000 + 50;
+    let frame = 0;
+    const follow = () => {
+      requestFloatingReposition();
+      if (performance.now() < end) frame = requestAnimationFrame(follow);
+      else clear();
+    };
+    const clear = () => {
+      box.style.position = "";
+      box.style.transition = "";
+      box.style.top = "";
+    };
+    frame = requestAnimationFrame(follow);
+    return () => {
+      cancelAnimationFrame(frame);
+      clear();
+      requestFloatingReposition();
+    };
+  }, [keyboardOpen, reduceMotion]);
+  const keyboardStyle: CSSProperties | undefined =
+    keyboard != null
+      ? ({
+          paddingTop: keyboard.top + 16,
+          "--dialog-visible-max": `${Math.max(0, keyboard.height - 32)}px`,
+        } as CSSProperties)
+      : undefined;
+
   useEffect(() => {
     trackInputModality();
   }, []);
@@ -109,7 +185,10 @@ export function DialogPortal({
             fillOnMobile && dialogOverlayRootFullOnMobileClasses,
             setOutsideSlot != null && dialogOverlayRootWithOutsideClasses,
             sheetOnMobile && dialogOverlayRootSheetOnMobileClasses,
+            keyboardOpen && dialogOverlayRootKeyboardClasses,
           )}
+          style={keyboardStyle}
+          data-dialog-keyboard={keyboardOpen ? "" : undefined}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -159,6 +238,7 @@ export function DialogPortal({
             }}
           >
             <motion.div
+              ref={boxRef}
               className={cn(
                 "pointer-events-none flex w-full justify-center *:pointer-events-auto",
                 fill && dialogPanelBoxFullClasses,

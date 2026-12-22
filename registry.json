@@ -1233,6 +1233,22 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-combobox--pinned-option",
+      "type": "registry:block",
+      "title": "Combobox — pinned option",
+      "description": "Show code for Storybook Components/Combobox → Pattern — pinned option.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-combobox--pinned-option.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-combobox--server-search",
       "type": "registry:block",
       "title": "Combobox — city search",

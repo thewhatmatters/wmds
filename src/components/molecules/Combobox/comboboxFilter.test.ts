@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comboboxResultsMessage, filterComboboxOptions } from "./comboboxFilter";
+import { comboboxPinnedActiveIndex, comboboxResultsMessage, filterComboboxOptions } from "./comboboxFilter";
 
 const fonts = [
   { label: "Open Sans" },
@@ -39,5 +39,26 @@ describe("comboboxResultsMessage", () => {
     expect(comboboxResultsMessage(0, 0, "No fonts match")).toBe("No fonts match");
     expect(comboboxResultsMessage(1, 1, "x")).toBe("1 result");
     expect(comboboxResultsMessage(1800, 50, "x")).toBe("1,800 results, first 50 shown. Keep typing to narrow.");
+  });
+});
+
+describe("comboboxPinnedActiveIndex", () => {
+  const rows = [{ pinned: true }, {}, {}];
+
+  it("typed: the first match under the pinned row", () => {
+    expect(comboboxPinnedActiveIndex(rows, true, 0)).toBe(1);
+  });
+
+  it("typed with no match: the pinned row", () => {
+    expect(comboboxPinnedActiveIndex([{ pinned: true }], true, -1)).toBe(0);
+  });
+
+  it("typed: skips disabled matches", () => {
+    expect(comboboxPinnedActiveIndex([{ pinned: true }, { disabled: true }, {}], true, -1)).toBe(2);
+  });
+
+  it("nothing typed: the picked row, else the first row", () => {
+    expect(comboboxPinnedActiveIndex(rows, false, 2)).toBe(2);
+    expect(comboboxPinnedActiveIndex(rows, false, -1)).toBe(0);
   });
 });

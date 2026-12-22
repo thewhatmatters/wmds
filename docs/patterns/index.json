@@ -611,6 +611,14 @@
       "source": "src/components/molecules/CodeInput/CodeInput.stories.tsx"
     },
     {
+      "id": "components-combobox--pinned-option",
+      "title": "Components/Combobox",
+      "name": "Pattern — pinned option",
+      "file": "patterns/components-combobox--pinned-option.tsx",
+      "storybook": "?path=/story/components-combobox--pinned-option",
+      "source": "src/components/molecules/Combobox/Combobox.stories.tsx"
+    },
+    {
       "id": "components-combobox--server-search",
       "title": "Components/Combobox",
       "name": "Pattern — city search",
