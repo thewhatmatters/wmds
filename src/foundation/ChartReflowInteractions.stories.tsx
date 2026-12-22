@@ -39,7 +39,7 @@ function RootFont32({ children }: { children: React.ReactNode }) {
 }
 
 export const CalendarHeatmapAt200: Story = {
-  name: "CalendarHeatmap at 320px and a 32px root: the hidden week table does not widen the page",
+  name: "CalendarHeatmap at 320px and a 32px root: the screen-reader week table does not widen the page",
   globals: { viewport: { value: "phone320", isRotated: false } },
   parameters: { viewport: { options: viewports } },
   render: () => (
