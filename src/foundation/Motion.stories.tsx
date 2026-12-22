@@ -15,6 +15,7 @@ import {
   motionChoreography,
   resolveMotionTokenValues,
 } from "../lib/motion";
+import { Switch } from "../components/atoms/Switch/Switch";
 
 const meta = {
   title: "Foundations/Motion",
@@ -357,6 +358,90 @@ export const ComponentTierMap: Story = {
       </tbody>
     </table>
   ),
+};
+
+const marqueeWords = ["Brand", "Product", "Motion", "Type", "Systems", "Sites"];
+
+/** The track's offset now, in ms of its animation — the same value twice means it is paused. */
+function marqueeTime(track: Element): number {
+  const [animation] = track.getAnimations();
+  return Number(animation?.currentTime ?? Number.NaN);
+}
+
+export const MarqueeTrack: Story = {
+  name: "Marquee track",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "**`marquee-track`** scrolls its children leftward forever (`--marquee-duration`, default 24s). " +
+          "Repeat the content twice inside the track so the loop is seamless, and wrap it in a `group`. " +
+          "It pauses three ways: hover on the group, focus inside it, and **`data-marquee-paused`** on the same `group` element " +
+          "(the app's own pause — for example while a dialog is open over it, or after the person pressed the app's Pause). " +
+          "Remove the attribute and the track carries on from the same place. No JavaScript in WMDS; the attribute is all it takes. " +
+          "Under `prefers-reduced-motion` the track does not move. The switch below only sets the attribute on the specimen.",
+      },
+    },
+  },
+  render: function MarqueeTrackRender() {
+    const [paused, setPaused] = useState(false);
+    return (
+      <div className="flex max-w-2xl flex-col gap-4">
+        <Switch
+          label="data-marquee-paused"
+          checked={paused}
+          onChange={(event) => setPaused(event.currentTarget.checked)}
+        />
+        <div
+          className="group overflow-hidden rounded-lg border border-border py-3"
+          data-marquee-paused={paused ? "" : undefined}
+          data-testid="marquee-group"
+        >
+          <div className="marquee-track flex w-max gap-8 [--marquee-duration:12s]" data-testid="marquee-track">
+            {[...marqueeWords, ...marqueeWords].map((word, index) => (
+              <span key={index} className="text-sm text-fg" aria-hidden={index >= marqueeWords.length || undefined}>
+                {word}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const group = canvasElement.querySelector('[data-testid="marquee-group"]')!;
+    const track = canvasElement.querySelector('[data-testid="marquee-track"]')!;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    // A play-state change lands on the next frame; read the time once the animation has applied it.
+    const settled = async () => {
+      await track.getAnimations()[0]?.ready;
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    };
+
+    // Runs at rest.
+    const start = marqueeTime(track);
+    await wait(200);
+    await expect(marqueeTime(track)).toBeGreaterThan(start);
+    await expect(getComputedStyle(track).animationPlayState).toBe("running");
+
+    // Paused by the attribute alone (no hover, no focus).
+    group.setAttribute("data-marquee-paused", "");
+    await waitFor(() => expect(getComputedStyle(track).animationPlayState).toBe("paused"));
+    await settled();
+    const held = marqueeTime(track);
+    await wait(200);
+    await expect(marqueeTime(track)).toBe(held);
+
+    // Runs again from the same place once it is removed.
+    group.removeAttribute("data-marquee-paused");
+    await waitFor(() => expect(getComputedStyle(track).animationPlayState).toBe("running"));
+    await settled();
+    const resumed = marqueeTime(track);
+    await expect(resumed - held).toBeLessThan(150);
+    await wait(200);
+    await expect(marqueeTime(track)).toBeGreaterThan(resumed);
+  },
 };
 
 export const Principles: Story = {

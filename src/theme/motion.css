@@ -46,7 +46,11 @@
   }
 }
 
-/** Overflow-only marquee — pause on hover / focus; never run under reduced motion. */
+/**
+ * Overflow-only marquee — pause on hover / focus, or while the `.group` carries `data-marquee-paused`
+ * (the app's own pause, held without hover; removing it carries on from the same place);
+ * never run under reduced motion.
+ */
 @keyframes wmds-marquee {
   to {
     transform: translate3d(-50%, 0, 0);
@@ -62,7 +66,8 @@
 }
 
 .group:hover .marquee-track,
-.group:focus-within .marquee-track {
+.group:focus-within .marquee-track,
+.group[data-marquee-paused] .marquee-track {
   animation-play-state: paused;
 }
 
