@@ -3,7 +3,7 @@ import { typographyClass } from "../../../lib/typography";
 import { cn } from "../../../lib/cn";
 import { cardLayoutSectionInsetXClasses, cardTitleClasses } from "../../molecules/Card/cardStyles";
 
-export const dialogSizes = ["sm", "md", "lg", "full"] as const;
+export const dialogSizes = ["sm", "md", "lg", "xl", "full"] as const;
 
 export type DialogSize = (typeof dialogSizes)[number];
 
@@ -22,6 +22,8 @@ export const dialogPanelSizeClasses: Record<DialogSize, string> = {
   sm: "w-full max-w-sm",
   md: "w-full max-w-lg",
   lg: "w-full max-w-2xl",
+  // A wide picker or editor, 65rem (1040px); the whole screen on phones (it takes `fullOnMobile`'s layout).
+  xl: "w-full max-w-[65rem]",
   // The window less the overlay's margin, up to 90rem × 60rem; the whole screen on phones.
   full: "h-full w-full max-w-[90rem] max-md:rounded-none md:max-h-[60rem]",
 };

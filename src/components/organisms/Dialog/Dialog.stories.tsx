@@ -5,6 +5,7 @@ import { expect, waitFor, within } from "storybook/test";
 import { Button } from "../../atoms/Button/Button";
 import { IconButton } from "../../atoms/IconButton/IconButton";
 import { Input } from "../../atoms/Input/Input";
+import { SelectableCard } from "../../molecules/SelectableCard/SelectableCard";
 import { TextLink } from "../../atoms/TextLink/TextLink";
 import { AlertDialog, alertDialogConfirmRoles } from "./AlertDialog";
 import { Dialog, dialogSizes } from "./Dialog";
@@ -604,6 +605,196 @@ export const AlertDialogSheetOnMobile: Story = {
       },
     },
     sheetSource,
+  ),
+};
+
+const postPickerSource = `
+"use client";
+
+import { useState } from "react";
+import { Button, Dialog, SelectableCard } from "@thewhatmatters/wmds";
+
+export interface PickerPost {
+  id: string;
+  image: string;
+  caption: string;
+  reach: string;
+}
+
+export interface PostPickerDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  posts: PickerPost[];
+  /** Ids already featured, in kit order. */
+  initialPicks: string[];
+  onDone: (ids: string[]) => void;
+}
+
+const limit = 6;
+
+export function PostPickerDialog({ open, onOpenChange, posts, initialPicks, onDone }: PostPickerDialogProps) {
+  const [picks, setPicks] = useState(initialPicks);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog.Content
+        size="xl"
+        title="Pick featured posts"
+        description="Up to six, in the order they show on your kit."
+        footer={
+          <>
+            <Button role="secondary" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button
+              role="primary"
+              onClick={() => {
+                onDone(picks);
+                onOpenChange(false);
+              }}
+            >
+              Done
+            </Button>
+          </>
+        }
+      >
+        <SelectableCard.Group
+          label="Your posts"
+          layout="grid"
+          columns={{ base: 2, md: 3, lg: 4 }}
+          numbered
+          max={limit}
+          limitReason={\`\${picks.length} of \${limit}. Remove one to pick another.\`}
+          values={picks}
+          onValuesChange={setPicks}
+        >
+          {posts.map((post) => (
+            <SelectableCard
+              key={post.id}
+              value={post.id}
+              media={<img src={post.image} alt={post.caption} />}
+              title={\`\${post.reach} reach\`}
+            />
+          ))}
+        </SelectableCard.Group>
+      </Dialog.Content>
+    </Dialog>
+  );
+}
+`;
+
+interface PickerPost {
+  id: string;
+  image: string;
+  caption: string;
+  reach: string;
+}
+
+interface PostPickerDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  posts: PickerPost[];
+  /** Ids already featured, in kit order. */
+  initialPicks: string[];
+  onDone: (ids: string[]) => void;
+}
+
+const pickerLimit = 6;
+
+function PostPickerDialog({ open, onOpenChange, posts, initialPicks, onDone }: PostPickerDialogProps) {
+  const [picks, setPicks] = useState(initialPicks);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog.Content
+        size="xl"
+        title="Pick featured posts"
+        description="Up to six, in the order they show on your kit."
+        footer={
+          <>
+            <Button role="secondary" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button
+              role="primary"
+              onClick={() => {
+                onDone(picks);
+                onOpenChange(false);
+              }}
+            >
+              Done
+            </Button>
+          </>
+        }
+      >
+        <SelectableCard.Group
+          label="Your posts"
+          layout="grid"
+          columns={{ base: 2, md: 3, lg: 4 }}
+          numbered
+          max={pickerLimit}
+          limitReason={`${picks.length} of ${pickerLimit}. Remove one to pick another.`}
+          values={picks}
+          onValuesChange={setPicks}
+        >
+          {posts.map((post) => (
+            <SelectableCard
+              key={post.id}
+              value={post.id}
+              media={<img src={post.image} alt={post.caption} />}
+              title={`${post.reach} reach`}
+            />
+          ))}
+        </SelectableCard.Group>
+      </Dialog.Content>
+    </Dialog>
+  );
+}
+
+const pickerPosts: PickerPost[] = [
+  { id: "p1", image: "/sample/media-dish.svg", caption: "Plated special", reach: "48.2k" },
+  { id: "p2", image: "/sample/media-patio.svg", caption: "Patio lunch", reach: "31.9k" },
+  { id: "p3", image: "/sample/media-room.svg", caption: "Dining room at night", reach: "22.4k" },
+  { id: "p4", image: "/sample/media-light.svg", caption: "Studio shelf", reach: "18.7k" },
+  { id: "p5", image: "/sample/media-dish.svg", caption: "Tasting menu", reach: "12.3k" },
+  { id: "p6", image: "/sample/media-patio.svg", caption: "Summer terrace", reach: "9.8k" },
+  { id: "p7", image: "/sample/media-room.svg", caption: "Private room", reach: "7.1k" },
+  { id: "p8", image: "/sample/media-light.svg", caption: "Morning bake", reach: "5.6k" },
+];
+
+export const WidePicker: Story = {
+  name: "Pattern — wide picker",
+  render: function WidePickerPattern() {
+    const [open, setOpen] = useState(true);
+    return (
+      <>
+        <Button role="secondary" onClick={() => setOpen(true)}>
+          Pick featured posts
+        </Button>
+        <PostPickerDialog
+          open={open}
+          onOpenChange={setOpen}
+          posts={pickerPosts}
+          initialPicks={["p1", "p3"]}
+          onDone={() => undefined}
+        />
+      </>
+    );
+  },
+  play: async () => {
+    const dialog = await within(document.body).findByRole("dialog", { name: "Pick featured posts" });
+    await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"));
+  },
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "`size=\"xl\"` is a 65rem (1040px) panel for a wide picker or editor — between `lg` and `full`. Below `md` it fills the window the way `fullOnMobile` does: square corners, the header and footer pinned and clear of the notch and the home indicator, only the body scrolls.",
+        },
+      },
+    },
+    postPickerSource,
   ),
 };
 

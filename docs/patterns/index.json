@@ -691,6 +691,14 @@
       "source": "src/components/organisms/Dialog/Dialog.stories.tsx"
     },
     {
+      "id": "components-dialog--wide-picker",
+      "title": "Components/Dialog",
+      "name": "Pattern — wide picker",
+      "file": "patterns/components-dialog--wide-picker.tsx",
+      "storybook": "?path=/story/components-dialog--wide-picker",
+      "source": "src/components/organisms/Dialog/Dialog.stories.tsx"
+    },
+    {
       "id": "components-displaycontrols--page-utilities",
       "title": "Components/DisplayControls",
       "name": "Pattern — page display controls",

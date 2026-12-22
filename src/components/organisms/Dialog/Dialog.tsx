@@ -88,14 +88,15 @@ export interface DialogContentProps {
   /** Footer action cluster — compose **Button** roles. */
   footer?: ReactNode;
   /**
-   * `sm` / `md` (default) / `lg` — a centered panel of that width. `full` — the window less a
+   * `sm` / `md` (default) / `lg` — a centered panel of that width. `xl` — a 65rem (1040px) panel for a
+   * wide picker or editor, and the whole screen below `md` (as `fullOnMobile`). `full` — the window less a
    * margin (up to 90rem × 60rem), and the whole screen on phones: media viewers and detail views.
    */
   size?: DialogSize;
   /**
    * Below `md` the panel fills the window — square corners, the header and footer clear the notch and
    * the home indicator, the header and footer stay put and only the body scrolls. From `md` it is the
-   * centred panel of its `size`. Default `false`. (`size="full"` already fills the screen on phones.)
+   * centred panel of its `size`. Default `false`. (`size="xl"` and `size="full"` already fill the screen on phones.)
    */
   fullOnMobile?: boolean;
   /** Names the dialog when there is no `title` — the id of a heading inside the body. */
@@ -306,8 +307,8 @@ function DialogContent({
   className,
   children,
 }: DialogContentProps) {
-  /** `size="full"` already fills the screen on phones. */
-  const fillOnMobile = fullOnMobile && size !== "full";
+  /** `size="full"` already fills the screen on phones; `size="xl"` always takes the phone fill. */
+  const fillOnMobile = (fullOnMobile || size === "xl") && size !== "full";
   const { titleId, descriptionId, onOpenChange } = useDialogContext("Dialog.Content");
   const hasTitle = title != null;
   const hasDescription = description != null;
