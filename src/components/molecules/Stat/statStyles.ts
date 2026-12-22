@@ -252,11 +252,25 @@ export const statGroupedLabelRowClasses = "flex items-start gap-2";
 export const statGroupedLabelClasses = "line-clamp-2";
 
 /**
- * A label in a `divided` cell breaks only between words: it is never narrower than its longest word, so a
- * word wider than the label box (Engagement in a 300px phone row, two across) takes the 8px gap before the
- * info glyph instead of splitting, clipping or running past the cell.
+ * A label in a `divided` cell breaks only between words: it is never narrower than its longest word. The info
+ * button's room is a float at the row's top-end corner (a spacer under a tab's placed button, or a plain tile's
+ * button itself), and the label is laid out beside it: when its longest word doesn't fit there (Engagement in a
+ * two-across row on a 300px phone), the whole label moves under the button and takes the cell's full width,
+ * instead of splitting, clipping, running under the button or past the cell.
  */
 export const statDividedLabelClasses = "min-w-[min-content]";
+
+/** A `divided` cell's label row: block flow, so the label sits beside the button's float or below it. */
+export const statDividedLabelRowClasses = "flow-root";
+
+/** The room a tab's placed info button takes in its cell's label row: its 16px glyph and an 8px gap, one line tall. */
+export const statDividedActionSpacerClasses = "float-end h-[1lh] w-6";
+
+/**
+ * A plain tile's info button in a `divided` cell, floated at the row's top-end: the same 8px up and 10px out
+ * overhang as in the flex row, and an 8px gap before its glyph (-10px + 8px at the start).
+ */
+export const statDividedTrailClasses = "float-end -my-2 -ms-0.5 -me-2.5 flex items-center gap-2";
 
 /** A tab's label row keeps the 24px corner free for the action placed over it. */
 export const statTabLabelRowReserveClasses = "pe-6";

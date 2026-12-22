@@ -57,6 +57,9 @@ import {
   statDividedCellClasses,
   statDividedGroupCornerClasses,
   statDividedLabelClasses,
+  statDividedLabelRowClasses,
+  statDividedActionSpacerClasses,
+  statDividedTrailClasses,
   statDividedLoadingLabelBarClasses,
   statDividedLoadingLinesClasses,
   statDividedLoadingSecondLineClasses,
@@ -278,7 +281,8 @@ function StatLoadingContent({
     const line = statDetailClassesFor(size);
     return (
       <>
-        <div className={cn(statGroupedLabelRowClasses, cell.reserve && statTabLabelRowReserveClasses)} data-stat-label-row>
+        <div className={statDividedLabelRowClasses} data-stat-label-row>
+          {cell.reserve ? <span className={cn(statLabelClassesFor(size), statDividedActionSpacerClasses)} aria-hidden /> : null}
           <span className={cn(statLabelClassesFor(size), statGroupedLabelClasses, statDividedLabelClasses, "relative")}>
             <span className={statDividedLoadingKnownTextClasses} aria-hidden>
               {cell.label}
@@ -401,6 +405,9 @@ function StatBody({
   // Tabs, and every cell of a `divided` row: the skeleton holds the loaded line boxes, so the row lines up.
   const loadingLines = tab != null || cell;
   const trail = end != null || action != null;
+  // A `divided` cell's label row floats the info button's room so the label never splits a word (a row with an
+  // icon or a `start` slot keeps the flex row).
+  const floatRow = cell && icon == null && start == null;
   const sep = tab != null ? <StatTabSeparator /> : null;
 
   return (
@@ -428,11 +435,20 @@ function StatBody({
         <>
           <div
             className={cn(
-              grouped ? statGroupedLabelRowClasses : statLabelRowClasses,
-              tab?.reserveAction && statTabLabelRowReserveClasses,
+              floatRow ? statDividedLabelRowClasses : grouped ? statGroupedLabelRowClasses : statLabelRowClasses,
+              !floatRow && tab?.reserveAction && statTabLabelRowReserveClasses,
             )}
             data-stat-label-row={grouped || undefined}
           >
+            {floatRow && tab?.reserveAction ? (
+              <span className={cn(statLabelClassesFor(size), statDividedActionSpacerClasses)} aria-hidden />
+            ) : null}
+            {floatRow && trail ? (
+              <div className={cn(statDividedTrailClasses, action != null && statDividedActionTapAreaClasses)}>
+                {end}
+                {action}
+              </div>
+            ) : null}
             {icon != null ? (
               <span className={cn(statIconTileClasses, statIconTileSizeClasses[size])}>
                 <ButtonIcon size={statIconButtonSize[size]}>{icon}</ButtonIcon>
@@ -449,7 +465,7 @@ function StatBody({
               {label}
               {sep}
             </span>
-            {trail ? (
+            {trail && !floatRow ? (
               <div
                 className={cn(
                   action != null ? (grouped ? statGroupedTrailClasses : statLabelTrailClasses) : statLabelEndClasses,

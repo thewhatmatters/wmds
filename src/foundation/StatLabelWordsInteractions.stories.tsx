@@ -19,6 +19,8 @@ const meta = {
     wmdsLayout: "fullscreen",
     viewport: {
       options: {
+        w285: { name: "285 (300 with a 15px scrollbar)", styles: { width: "285px", height: "700px" }, type: "mobile" as const },
+        w290: { name: "290 (305 with a 15px scrollbar)", styles: { width: "290px", height: "700px" }, type: "mobile" as const },
         w300: { name: "300", styles: { width: "300px", height: "700px" }, type: "mobile" as const },
         w305: { name: "305", styles: { width: "305px", height: "700px" }, type: "mobile" as const },
         w320: { name: "320", styles: { width: "320px", height: "700px" }, type: "mobile" as const },
@@ -42,7 +44,11 @@ function InsightsRow({ labels }: { labels: [string, string, string, string] }) {
       <Card variant="outlined" as="section" aria-label="Insights card">
         <Card.Media>
           <Stat.Group aria-label="Insights metrics" columns={4} variant="divided" value={metric} onValueChange={setMetric}>
-            {labels.map((label, index) => (
+            {labels.map((label, index) =>
+              index === 1 ? (
+                // A plain tile between the tabs, as in PitchKit Insights: its button floats in the label row.
+                <Stat key={label} size="xl" label={label} value="11.2K" context="+9%" action={info(label.toLowerCase())} />
+              ) : (
               <Stat.Tab
                 key={label}
                 size="xl"
@@ -52,7 +58,8 @@ function InsightsRow({ labels }: { labels: [string, string, string, string] }) {
                 context="−0.4 pts"
                 action={info(label.toLowerCase())}
               />
-            ))}
+              ),
+            )}
           </Stat.Group>
         </Card.Media>
       </Card>
@@ -70,7 +77,7 @@ async function checkLabels(canvasElement: HTMLElement) {
   const group = within(canvasElement).getByRole("group", { name: "Insights metrics" });
   await waitFor(() => expect(group.querySelectorAll("[data-stat-label-row]").length).toBe(4));
   for (const row of group.querySelectorAll<HTMLElement>("[data-stat-label-row]")) {
-    const label = row.firstElementChild as HTMLElement;
+    const label = row.lastElementChild as HTMLElement;
     const text = label.firstChild as Text;
     const face = getComputedStyle(label);
     await document.fonts.load(`${face.fontWeight} ${face.fontSize} ${face.fontFamily}`, text.data);
@@ -116,3 +123,6 @@ export const InsightsAt320Light: Story = { name: "Insights at 320, light: Engage
 export const InsightsAt320Dark: Story = { name: "Insights at 320, dark: Engagement stays whole", globals: at("w320", "dark"), render: () => <InsightsRow labels={insights} />, play: async ({ canvasElement }) => checkLabels(canvasElement) };
 export const LongWordsAt300: Story = { name: "long single-word labels at 300: each stays whole, inside its cell", globals: at("w300"), render: () => <InsightsRow labels={longWords} />, play: async ({ canvasElement }) => checkLabels(canvasElement) };
 export const LongWordsAt320: Story = { name: "long single-word labels at 320: each stays whole, inside its cell", globals: at("w320"), render: () => <InsightsRow labels={longWords} />, play: async ({ canvasElement }) => checkLabels(canvasElement) };
+export const InsightsAt285Light: Story = { name: "Insights at 285 (300 less a scrollbar), light: Engagement moves under its button, whole", globals: at("w285"), render: () => <InsightsRow labels={insights} />, play: async ({ canvasElement }) => checkLabels(canvasElement) };
+export const InsightsAt290Dark: Story = { name: "Insights at 290 (305 less a scrollbar), dark: Engagement moves under its button, whole", globals: at("w290", "dark"), render: () => <InsightsRow labels={insights} />, play: async ({ canvasElement }) => checkLabels(canvasElement) };
+export const LongWordsAt285: Story = { name: "long single-word labels at 285: each stays whole, inside its cell, clear of its button", globals: at("w285"), render: () => <InsightsRow labels={longWords} />, play: async ({ canvasElement }) => checkLabels(canvasElement) };
