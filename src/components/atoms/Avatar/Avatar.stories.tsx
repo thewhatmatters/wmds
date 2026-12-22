@@ -210,7 +210,7 @@ const logoFile = (paths: string) =>
 const logoBrands: { id: string; name: string; logo?: string }[] = [
   { id: "1", name: "Harbor Coffee", logo: logoFile('<path d="M4 4h16v4H4zM4 10h16v10H4z"/>') },
   { id: "2", name: "Pine Studio", logo: logoFile('<path d="M12 2 22 20H2z"/>') },
-  { id: "3", name: "Orbit Labs", logo: logoFile('<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5" fill="#fff" fill-opacity="0"/>') },
+  { id: "3", name: "Orbit Labs", logo: logoFile('<path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/>') },
   { id: "4", name: "Missing File", logo: "/logos/missing-file.svg" },
   { id: "5", name: "No Logo Yet" },
 ];

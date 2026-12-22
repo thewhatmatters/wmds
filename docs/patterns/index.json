@@ -51,6 +51,14 @@
       "source": "src/components/atoms/Avatar/Avatar.stories.tsx"
     },
     {
+      "id": "components-avatar--filled-logo",
+      "title": "Components/Avatar",
+      "name": "Pattern — one-colour logo",
+      "file": "patterns/components-avatar--filled-logo.tsx",
+      "storybook": "?path=/story/components-avatar--filled-logo",
+      "source": "src/components/atoms/Avatar/Avatar.stories.tsx"
+    },
+    {
       "id": "components-badge--icon-only-over-a-photo",
       "title": "Components/Badge",
       "name": "Pattern — icon only over a photo with tooltip",

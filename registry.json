@@ -102,6 +102,22 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-avatar--filled-logo",
+      "type": "registry:block",
+      "title": "Avatar — one-colour logo",
+      "description": "Show code for Storybook Components/Avatar → Pattern — one-colour logo.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-avatar--filled-logo.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-badge--icon-only-over-a-photo",
       "type": "registry:block",
       "title": "Badge — icon only over a photo with tooltip",
