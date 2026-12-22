@@ -1,6 +1,6 @@
 {
   "package": "@thewhatmatters/wmds",
-  "version": "0.8.4",
+  "version": "0.8.5",
   "import": "import { Button } from \"@thewhatmatters/wmds\";",
   "styles": [
     "@thewhatmatters/wmds/styles.css",
@@ -731,7 +731,8 @@
       "patterns": [
         "components-moremenu--account-menu",
         "components-moremenu--action-menu",
-        "components-moremenu--in-card-header"
+        "components-moremenu--in-card-header",
+        "components-moremenu--sort-menu-pattern"
       ]
     },
     {

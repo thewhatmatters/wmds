@@ -566,7 +566,7 @@ export const FeaturedPostPickerFull: Story = {
       docs: {
         description: {
           story:
-            "PitchKit's featured posts. **Your posts** is a `responsive` group with `appearance=\"flush\"`: on a phone, rows on the page with a hairline between each, a 60px thumbnail (`mediaSize=\"lg\"`) and the pick number at the row's end; from `lg`, four columns (`columns={{ md: 3, lg: 4 }}`) of picture and words with no card, the ring on the picture when picked and the number over its top-start corner (`markPosition=\"start\"`). The number is a dark mark with a light halo and an unpicked circle a light ring between dark hairlines, so both hold 3:1 over light and dark photos. `meta` (\"Reel · Aug 24\") sits above the reach in the grid and under the likes in a row, and the date never splits or truncates: a narrow line breaks after the dot, and only a type word too long for its line truncates. **Featured** lists the picks in kit order: Up on the first row and Down on the last stay in place, disabled with the reason in a tooltip, so the columns line up; then a `Card variant=\"dashed\"` slot for the picks left.",
+            "PitchKit's featured posts. **Your posts** is a `responsive` group with `appearance=\"flush\"`: on a phone, rows on the page with a hairline between each, a 60px thumbnail (`mediaSize=\"lg\"`) and the pick number at the row's end; from `lg`, four columns (`columns={{ md: 3, lg: 4 }}`) of picture and words with no card, the ring on the picture when picked and the number over its top-start corner (`markPosition=\"start\"`). The number is a dark mark with a light halo and an unpicked circle one light 2px ring with a soft shadow, so both hold 3:1 over light and dark photos. `meta` (\"Reel · Aug 24\") sits above the reach in the grid and under the likes in a row, and the date never splits or truncates: a narrow line breaks after the dot, and only a type word too long for its line truncates. **Featured** lists the picks in kit order: Up on the first row and Down on the last stay in place, disabled with the reason in a tooltip, so the columns line up; then a `Card variant=\"dashed\"` slot for the picks left.",
         },
       },
     },
@@ -777,5 +777,59 @@ export function FeaturedPosts({ posts, initialPicks, onPicksChange }: FeaturedPo
     // Pressing a disabled one changes nothing.
     await userEvent.keyboard("{Enter}");
     await expect(canvas.getAllByRole("button", { name: /^Move .* up$/ })[0]).toBe(firstUp);
+  },
+};
+
+const markPhotos = [
+  { value: "light", image: "/sample/media-light.svg", alt: "A pale linen tablecloth" },
+  { value: "dark", image: "/sample/media-room.svg", alt: "The dining room at night" },
+  { value: "warm", image: "/sample/media-patio.svg", alt: "Patio in the evening" },
+];
+
+function FlushMarksOverPhotos() {
+  const [values, setValues] = useState<string[]>(["warm"]);
+  return (
+    <SelectableCard.Group
+      label="Posts"
+      layout="grid"
+      appearance="flush"
+      columns={3}
+      markPosition="start"
+      numbered
+      values={values}
+      onValuesChange={setValues}
+    >
+      {markPhotos.map((photo) => (
+        <SelectableCard
+          key={photo.value}
+          value={photo.value}
+          media={<img src={photo.image} alt={photo.alt} />}
+          title={photo.alt}
+        />
+      ))}
+    </SelectableCard.Group>
+  );
+}
+
+export const FlushMarksOverPhotosReference: Story = {
+  name: "Reference — flush marks over light and dark photos",
+  args: { value: "light", title: "Light" },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "An unpicked flush mark is one light 2px ring with a soft dark shadow: the ring holds 3:1 on a dark photo and the shadow's edge on a light one. A picked mark is the dark number with a light halo. Light page above, dark below.",
+      },
+    },
+  },
+  render: function FlushMarksOverPhotosRender() {
+    return (
+      <div className="flex flex-col gap-8">
+        <FlushMarksOverPhotos />
+        <div data-theme="dark" className="bg-body p-4 text-fg">
+          <FlushMarksOverPhotos />
+        </div>
+      </div>
+    );
   },
 };

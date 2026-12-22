@@ -1,6 +1,6 @@
 {
   "package": "@thewhatmatters/wmds",
-  "version": "0.8.4",
+  "version": "0.8.5",
   "patterns": [
     {
       "id": "components-accordion--faq-reading",
@@ -1032,6 +1032,14 @@
       "name": "Pattern — Card header cluster",
       "file": "patterns/components-moremenu--in-card-header.tsx",
       "storybook": "?path=/story/components-moremenu--in-card-header",
+      "source": "src/components/organisms/MoreMenu/MoreMenu.stories.tsx"
+    },
+    {
+      "id": "components-moremenu--sort-menu-pattern",
+      "title": "Components/MoreMenu",
+      "name": "Pattern — sort menu with a text trigger",
+      "file": "patterns/components-moremenu--sort-menu-pattern.tsx",
+      "storybook": "?path=/story/components-moremenu--sort-menu-pattern",
       "source": "src/components/organisms/MoreMenu/MoreMenu.stories.tsx"
     },
     {
