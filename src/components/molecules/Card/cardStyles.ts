@@ -130,9 +130,14 @@ export const cardLayoutShellClasses = "min-h-0 gap-3 overflow-hidden";
 /** `padding="bare"`: the layout card's surface and shape with no section room (no pad, no gap between parts). */
 export const cardBareShellClasses = "min-h-0 overflow-hidden";
 
-/** Layout shell top pad — 16px beside Header; 2px when Header is omitted. */
+/**
+ * Layout shell top pad — the knob `--card-inset-block` (default 16px) above **Card.Header**; 2px when Header is
+ * omitted. The same knob is the bottom pad over **Card.Footer** and the edge **Card.Media** cuts through, so a card
+ * can set its top and bottom room apart from its sides (`--card-inset`): `[--card-inset-block:1.25rem]
+ * xl:[--card-inset-block:1.5rem]`.
+ */
 export function cardLayoutShellTopClasses(hasHeader = true): string {
-  return hasHeader ? "pt-4" : "pt-[2px]";
+  return hasHeader ? "pt-[var(--card-inset-block,1rem)]" : "pt-[2px]";
 }
 
 export function cardLayoutShellBottomClasses(
@@ -140,7 +145,7 @@ export function cardLayoutShellBottomClasses(
   flush = false,
 ): string {
   if (flush) return "pb-0";
-  return bodyTerminal ? "pb-[2px]" : "pb-4";
+  return bodyTerminal ? "pb-[2px]" : "pb-[var(--card-inset-block,1rem)]";
 }
 
 /**
@@ -274,7 +279,7 @@ export type CardMediaBleed = (typeof cardMediaBleeds)[number];
  * a media block with a part after it is the knob `--card-media-gap` (default 12px, the card's own gap).
  */
 export const cardMediaPaddingClasses: Record<CardPadding, string> = {
-  none: "first:-mt-4 last:-mb-4 [--card-media-inset:var(--card-inset,1rem)] [&:not(:last-child)]:mb-[calc(var(--card-media-gap,0.75rem)_-_0.75rem)]",
+  none: "first:-mt-[var(--card-inset-block,1rem)] last:-mb-[var(--card-inset-block,1rem)] [--card-media-inset:var(--card-inset,1rem)] [&:not(:last-child)]:mb-[calc(var(--card-media-gap,0.75rem)_-_0.75rem)]",
   bare: "[--card-media-inset:var(--card-inset,1.5rem)]",
   md: "-mx-4 first:-mt-4 last:-mb-4 [--card-media-inset:1rem]",
   lg: "-mx-6 first:-mt-6 last:-mb-6 [--card-media-inset:1.5rem]",
