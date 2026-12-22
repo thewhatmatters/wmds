@@ -39,7 +39,7 @@ const viewports = {
   },
 };
 
-function Cards({ width }: { width?: number }) {
+function Cards({ width }: { width?: number | string }) {
   return (
     <div
       className="grid gap-6 bg-body p-4"
@@ -224,27 +224,13 @@ export const PhoneRowsAt390: Story = {
 export const PhoneRowsAt320: Story = {
   globals: { viewport: { value: "phone320", isRotated: false } },
   parameters: { viewport: { options: viewports } },
-  render: () => <Cards />,
+  // 100vw wide: a phone's scrollbar overlays the page, so its layout width is 100vw. A desktop Chromium on Linux (CI)
+  // keeps a 15px classic-scrollbar strip inside 100vw (grid.css `scrollbar-gutter: stable`); this lays the cards out
+  // at the phone's width without touching the document.
+  render: () => <Cards width="100vw" />,
   play: async ({ canvasElement }) => {
-    // A phone's scrollbar overlays the page, so 100vw is the layout width. A desktop Chromium on Linux (CI) draws
-    // classic scrollbars, and grid.css's `html { scrollbar-gutter: stable }` keeps a 15px strip for one inside 100vw;
-    // take the scrollbar and its gutter away here so the page lays out as on a phone.
-    const scrollers = [document.documentElement, document.body];
-    const overflow = scrollers.map((element) => element.style.overflow);
-    for (const element of scrollers) element.style.overflow = "hidden";
-    document.documentElement.style.scrollbarGutter = "auto";
-    try {
-      await waitFor(() =>
-        expect(document.body.clientWidth).toBe(window.innerWidth),
-      );
-      const { table, region } = await expectPhoneRows(canvasElement, 320);
-      await expectColumnsFitAt320(table, region);
-    } finally {
-      scrollers.forEach((element, index) => {
-        element.style.overflow = overflow[index];
-      });
-      document.documentElement.style.scrollbarGutter = "";
-    }
+    const { table, region } = await expectPhoneRows(canvasElement, 320);
+    await expectColumnsFitAt320(table, region);
   },
 };
 
