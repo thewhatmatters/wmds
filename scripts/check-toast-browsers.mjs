@@ -138,8 +138,8 @@ async function checks(engine, type, width) {
   // The card too: with Undo and the close beside them, its words keep at least 8 letters a line.
   for (const narrow of [320, 390]) {
     await page.setViewportSize({ width: narrow, height: 844 });
-    for (const title of ["Pitch link copied", "Donaudampfschifffahrtsgesellschaft copied"]) {
-      await page.evaluate(inPage.add, { id: "t", shape: "card", title, description: "Send it to the brand.", duration: null, action: "Undo" });
+    for (const [title, action] of [["Pitch link copied", "Undo"], ["Couldn't save", "Try again"], ["Donaudampfschifffahrtsgesellschaft copied", "Undo"]]) {
+      await page.evaluate(inPage.add, { id: "t", shape: "card", title, description: "Send it to the brand.", duration: null, action });
       await page.waitForTimeout(400);
       const card = await page.evaluate(() => {
         const item = document.querySelector("section[data-place] li:not([data-leaving])");

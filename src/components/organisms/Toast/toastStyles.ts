@@ -85,7 +85,7 @@ export const toastDescriptionClasses =
   `${typographyClass("caption")} mt-0.5 text-muted`;
 
 export const toastActionsClasses =
-  "ms-auto flex shrink-0 items-center gap-1 self-center";
+  "ms-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1 self-center";
 
 /**
  * The pill: 48px (36px buttons with 6px around them, the edge included), a corner no theme changes, and round
