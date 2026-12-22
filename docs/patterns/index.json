@@ -1,6 +1,6 @@
 {
   "package": "@thewhatmatters/wmds",
-  "version": "0.9.8",
+  "version": "0.9.9",
   "patterns": [
     {
       "id": "components-accordion--faq-reading",
@@ -48,6 +48,14 @@
       "name": "Pattern — filled initials",
       "file": "patterns/components-avatar--filled-initials.tsx",
       "storybook": "?path=/story/components-avatar--filled-initials",
+      "source": "src/components/atoms/Avatar/Avatar.stories.tsx"
+    },
+    {
+      "id": "components-avatar--filled-logo",
+      "title": "Components/Avatar",
+      "name": "Pattern — one-colour logo",
+      "file": "patterns/components-avatar--filled-logo.tsx",
+      "storybook": "?path=/story/components-avatar--filled-logo",
       "source": "src/components/atoms/Avatar/Avatar.stories.tsx"
     },
     {
@@ -619,6 +627,14 @@
       "source": "src/components/molecules/CheckboxGroup/CheckboxGroup.stories.tsx"
     },
     {
+      "id": "components-chip--picked-tags",
+      "title": "Components/Chip",
+      "name": "Pattern — picked tags",
+      "file": "patterns/components-chip--picked-tags.tsx",
+      "storybook": "?path=/story/components-chip--picked-tags",
+      "source": "src/components/molecules/Chip/Chip.stories.tsx"
+    },
+    {
       "id": "components-codeinput--sign-in-code-pattern",
       "title": "Components/CodeInput",
       "name": "Pattern — sign-in code",
@@ -640,6 +656,14 @@
       "name": "Pattern — city search",
       "file": "patterns/components-combobox--server-search.tsx",
       "storybook": "?path=/story/components-combobox--server-search",
+      "source": "src/components/molecules/Combobox/Combobox.stories.tsx"
+    },
+    {
+      "id": "components-combobox--tag-picker-pattern",
+      "title": "Components/Combobox",
+      "name": "Pattern — tag picker",
+      "file": "patterns/components-combobox--tag-picker-pattern.tsx",
+      "storybook": "?path=/story/components-combobox--tag-picker-pattern",
       "source": "src/components/molecules/Combobox/Combobox.stories.tsx"
     },
     {

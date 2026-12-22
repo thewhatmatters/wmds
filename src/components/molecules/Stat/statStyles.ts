@@ -294,6 +294,17 @@ export const statDividedInlineTrailClasses = "-my-2 -ms-1.5 inline-flex items-ce
 /** A tab's label row keeps the 24px corner free for the action placed over it. */
 export const statTabLabelRowReserveClasses = "pe-6";
 
+/**
+ * A standalone Stat's action (not in a **Stat.Group**): an **IconButton** overhangs the label row as a `divided`
+ * cell's does (8px up and down, 10px toward the end), so the 36px button's glyph ends on the padding line and the
+ * label row keeps the label's own height — the label starts at the top padding. A text **Button** action keeps its
+ * box (its label would cross the padding).
+ */
+export const statStandaloneTrailClasses = cn(
+  statLabelTrailClasses,
+  "has-[>[data-pattern=icon]]:-my-2 has-[>[data-pattern=icon]]:-me-2.5",
+);
+
 /** A plain tile's action in a row with tabs: the same overhang, in the label row. */
 export const statGroupedTrailClasses = "-my-2 -ms-2.5 -me-2.5 flex shrink-0 items-center gap-2";
 

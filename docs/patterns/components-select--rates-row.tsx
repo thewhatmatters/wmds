@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.8 · Pattern — menu above a footer, lined up with fields
+// @thewhatmatters/wmds@0.9.9 · Pattern — menu above a footer, lined up with fields
 // Storybook: Components/Select → Pattern — menu above a footer, lined up with fields (?path=/story/components-select--rates-row)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

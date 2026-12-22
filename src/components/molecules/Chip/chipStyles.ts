@@ -42,3 +42,23 @@ export const chipRemovableGapClasses: Record<ChipSize, string> = {
   md: `${clusterMinHeightClasses.md} gap-1 py-0.5 pl-3 pr-2 text-sm leading-5`,
   lg: `${clusterMinHeightClasses.lg} gap-1 py-0.5 pl-4 pr-2.5 text-sm leading-5`,
 };
+
+/**
+ * `appearance="filled"` on a removable chip: the grey fill token (`bg-neutral`, the **Avatar** `filled`
+ * ground) with the ink text and no hairline — a picked tag that reads as one of a set, not a raised token.
+ */
+export const chipFilledClasses = "bg-neutral text-fg";
+
+/** A removable chip's label: a label that wraps lines up at the start, like the text around it. */
+export const chipRemovableLabelClasses = "min-w-0 text-start";
+
+/**
+ * The remove × on a touch screen (`pointer: coarse`): an invisible layer makes the tap area 44 × 44px
+ * around the 20 / 24 / 28px circle. It reaches 4px past the chip's end (half the usual 8px gap between
+ * chips) and the rest toward the label, so it never takes a tap meant for the next chip in the row.
+ */
+export const chipRemoveTapAreaClasses: Record<ChipSize, string> = {
+  sm: "relative pointer-coarse:after:absolute pointer-coarse:after:-inset-y-3 pointer-coarse:after:-left-4 pointer-coarse:after:-right-2 pointer-coarse:after:content-['']",
+  md: "relative pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:-left-2 pointer-coarse:after:-right-3 pointer-coarse:after:content-['']",
+  lg: "relative pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2 pointer-coarse:after:-left-0.5 pointer-coarse:after:-right-3.5 pointer-coarse:after:content-['']",
+};
