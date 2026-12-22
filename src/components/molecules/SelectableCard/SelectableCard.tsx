@@ -2,6 +2,7 @@ import {
   createContext,
   useContext,
   useId,
+  type CSSProperties,
   type ReactNode,
 } from "react";
 import { Check } from "lucide-react";
@@ -11,25 +12,61 @@ import { typographyClass } from "../../../lib/typography";
 import {
   selectableCardAvailableClasses,
   selectableCardBodyClasses,
-  selectableCardContainerClasses,
+  selectableCardContainerClassesFor,
   selectableCardGroupClasses,
-  selectableCardLayoutClasses,
+  selectableCardItemClasses,
   selectableCardLimitClasses,
   selectableCardMarkClasses,
-  selectableCardMarkSlotClasses,
+  selectableCardMarkSlotClassesFor,
   selectableCardMediaClasses,
   selectableCardMediaTextInsetClasses,
-  selectableCardNumberOnlyFromMdClasses,
-  selectableCardSelectedClasses,
+  selectableCardMetaOrderClasses,
+  selectableCardFlushMarkClasses,
+  selectableCardFlushPickedMarkClasses,
+  selectableCardFlushPictureRingClasses,
+  selectableCardStateBorderClasses,
   selectableCardTextClasses,
-  selectableCardTickOnlyBelowMdClasses,
-  selectableCardUnselectedClasses,
   selectableCardToggleClasses,
   selectableCardUnavailableClasses,
+  selectableCardDefaultColumns,
+  selectableCardResponsiveDefaultColumns,
+  type SelectableCardColumns,
   type SelectableCardLayout,
+  type SelectableCardAppearance,
+  type SelectableCardMarkPosition,
+  type SelectableCardMediaSize,
 } from "./selectableCardStyles";
 
-export { selectableCardLayouts, type SelectableCardLayout } from "./selectableCardStyles";
+export {
+  selectableCardLayouts,
+  selectableCardAppearances,
+  selectableCardMarkPositions,
+  selectableCardMediaSizes,
+  type SelectableCardAppearance,
+  type SelectableCardMarkPosition,
+  type SelectableCardColumns,
+  type SelectableCardLayout,
+  type SelectableCardMediaSize,
+} from "./selectableCardStyles";
+
+/**
+ * Columns at `base`, `md` and `lg`; each one left out takes the one below it (at least 1, whole).
+ * Unset, the layout's default: a grid is 2 / 2 / 3, a `responsive` group 3 from `md`.
+ */
+export function selectableCardResolveColumns(
+  columns: SelectableCardColumns | undefined,
+  layout: SelectableCardLayout,
+): { base: number; md: number; lg: number } {
+  const fallback = layout === "responsive" ? selectableCardResponsiveDefaultColumns : selectableCardDefaultColumns;
+  if (columns == null) return { ...fallback };
+  const given = typeof columns === "number" ? { base: columns } : columns;
+  const whole = (value: number | undefined) =>
+    value != null && Number.isFinite(value) ? Math.max(1, Math.round(value)) : undefined;
+  const base = whole(given.base) ?? fallback.base;
+  const md = whole(given.md) ?? whole(given.base) ?? fallback.md;
+  const lg = whole(given.lg) ?? whole(given.md) ?? whole(given.base) ?? fallback.lg;
+  return { base, md, lg };
+}
 
 /** Layout-only — width or margin. */
 export type SelectableCardLayoutClassName = string;
@@ -45,6 +82,9 @@ interface SelectableCardContextValue {
   onToggle: (value: string) => void;
   layout: SelectableCardLayout;
   numbered: boolean;
+  mediaSize: SelectableCardMediaSize;
+  markPosition: SelectableCardMarkPosition;
+  appearance: SelectableCardAppearance;
   limitReached: boolean;
   limitId: string | undefined;
   orderLabel: (position: number) => string;
@@ -79,10 +119,30 @@ export interface SelectableCardGroupProps {
    */
   layout?: SelectableCardLayout;
   /**
-   * Picked grid cards show their place in `values` (1, 2, 3…) in the corner instead of a tick.
-   * List rows keep the tick. Screen readers hear "Pick 2" after the name (`labels.order`).
+   * Picked cards show their place in `values` (1, 2, 3…) in the mark instead of a tick: in the
+   * corner of a grid card, at the end of a list row. Screen readers hear "Pick 2" after the name
+   * (`labels.order`).
    */
   numbered?: boolean;
+  /**
+   * Grid columns — one number or `{ base, md, lg }`; each left out takes the one below it.
+   * Default `{ base: 2, lg: 3 }`; a `responsive` group is a list below `md` and 3 columns from it.
+   */
+  columns?: SelectableCardColumns;
+  /** A list row's thumbnail: `md` 40px (default) or `lg` 60px. Grid cards keep the square picture. */
+  mediaSize?: SelectableCardMediaSize;
+  /**
+   * Where a grid card's mark sits: `end` (default, the top-end corner) or `start` (the top-start corner,
+   * over the picture — a post picker). List rows keep the mark at the row's end.
+   */
+  markPosition?: SelectableCardMarkPosition;
+  /**
+   * How options look: `cards` (default — raised cards, a brand border when picked) or `flush` (no card: list
+   * rows on the page with a hairline between each and under the last; grid tiles of picture and words with a
+   * ring on the picture when picked; a dark pick mark that holds 3:1 over light and dark photos). A
+   * `responsive` group is flush rows below `md` and flush tiles from `md`.
+   */
+  appearance?: SelectableCardAppearance;
   /** Most picks allowed. At the limit, unpicked cards turn unavailable: dimmed, still focusable, not pickable. */
   max?: number;
   /**
@@ -99,6 +159,11 @@ export interface SelectableCardGroupProps {
 export interface SelectableCardProps {
   value: string;
   title: ReactNode;
+  /**
+   * A short line about the option ("Reel · Aug 24"): above the title in a grid card or tile, after the
+   * description in a list row. Read with the description.
+   */
+  meta?: ReactNode;
   description?: ReactNode;
   /**
    * A picture for the option — an `<img>` (with its `alt`, or `alt=""` when the title says it all)
@@ -119,6 +184,10 @@ function SelectableCardGroup({
   toggle,
   layout = "grid",
   numbered = false,
+  columns,
+  mediaSize = "md",
+  markPosition = "end",
+  appearance = "cards",
   max,
   limitReason,
   labels,
@@ -138,6 +207,12 @@ function SelectableCardGroup({
   }
 
   const showLimit = limitReached && limitReason != null;
+  const resolved = selectableCardResolveColumns(columns, layout);
+  const columnStyle = {
+    "--selectable-card-cols": resolved.base,
+    "--selectable-card-cols-md": resolved.md,
+    "--selectable-card-cols-lg": resolved.lg,
+  } as CSSProperties;
 
   return (
     <SelectableCardContext.Provider
@@ -146,6 +221,9 @@ function SelectableCardGroup({
         onToggle,
         layout,
         numbered,
+        mediaSize,
+        markPosition,
+        appearance,
         limitReached,
         limitId: showLimit ? limitId : undefined,
         orderLabel: labels?.order ?? defaultOrderLabel,
@@ -167,7 +245,9 @@ function SelectableCardGroup({
           >
             {showLimit ? limitReason : null}
           </p>
-          <div className={selectableCardContainerClasses[layout]}>{children}</div>
+          <div className={selectableCardContainerClassesFor(layout, appearance)} style={columnStyle} data-columns={`${resolved.base} ${resolved.md} ${resolved.lg}`}>
+            {children}
+          </div>
         </div>
       </div>
     </SelectableCardContext.Provider>
@@ -177,21 +257,23 @@ function SelectableCardGroup({
 /**
  * Multi-select card. The whole card is the checkbox.
  * Checked state is **Badge** `iconOnly` with a Lucide check, or **Badge** `count` with the pick
- * order in a `numbered` grid.
+ * order in a `numbered` group.
  */
 function SelectableCardItem({
   value,
   title,
+  meta,
   description,
   media,
   disabled = false,
   disabledReason,
   className,
 }: SelectableCardProps) {
-  const { values, onToggle, layout, numbered, limitReached, limitId, orderLabel } =
+  const { values, onToggle, layout, numbered, mediaSize, markPosition, appearance, limitReached, limitId, orderLabel } =
     useSelectableCardContext("SelectableCard");
   const titleId = useId();
   const descriptionId = useId();
+  const metaId = useId();
   const orderId = useId();
   const reasonId = useId();
   const position = values.indexOf(value) + 1;
@@ -201,36 +283,42 @@ function SelectableCardItem({
   const hasMedia = media != null;
 
   const describedBy = [
+    meta != null ? metaId : null,
     description != null ? descriptionId : null,
     checked && numbered ? orderId : null,
     disabled && disabledReason != null ? reasonId : null,
     atLimit && limitId != null ? limitId : null,
   ].filter(Boolean).join(" ") || undefined;
 
-  const tick = <Badge variant="neutral" iconOnly icon={<Check strokeWidth={2} />} />;
-  const number = <Badge variant="neutral" count={position} />;
+  const flush = appearance === "flush";
+  const tick = flush ? (
+    <span className={selectableCardFlushPickedMarkClasses}>
+      <Check strokeWidth={2.5} />
+    </span>
+  ) : (
+    <Badge variant="neutral" iconOnly icon={<Check strokeWidth={2} />} />
+  );
+  // Flush marks sit over photos: the primary fill with a light halo (3:1 on light and dark pictures).
+  const number = flush ? (
+    <span className={selectableCardFlushPickedMarkClasses}>{position}</span>
+  ) : (
+    <Badge variant="neutral" count={position} />
+  );
 
   let mark: ReactNode;
   if (!checked) {
-    mark = <span className={selectableCardMarkClasses} />;
-  } else if (!numbered || layout === "list") {
-    mark = tick;
-  } else if (layout === "grid") {
+    mark = <span className={flush ? selectableCardFlushMarkClasses[layout] : selectableCardMarkClasses} />;
+  } else if (numbered) {
     mark = number;
   } else {
-    mark = (
-      <>
-        <span className={selectableCardTickOnlyBelowMdClasses}>{tick}</span>
-        <span className={selectableCardNumberOnlyFromMdClasses}>{number}</span>
-      </>
-    );
+    mark = tick;
   }
 
   return (
     <label
       className={cn(
-        selectableCardLayoutClasses[layout][hasMedia ? "media" : "text"],
-        checked ? selectableCardSelectedClasses : selectableCardUnselectedClasses,
+        selectableCardItemClasses({ layout, hasMedia, markPosition, appearance }),
+        selectableCardStateBorderClasses(checked, appearance),
         unavailable ? selectableCardUnavailableClasses : selectableCardAvailableClasses,
         className,
       )}
@@ -249,11 +337,23 @@ function SelectableCardItem({
           if (!unavailable) onToggle(value);
         }}
       />
-      {hasMedia ? <span className={selectableCardMediaClasses[layout]}>{media}</span> : null}
-      <span className={cn(selectableCardTextClasses[layout], hasMedia && selectableCardMediaTextInsetClasses[layout])}>
+      {hasMedia ? (
+        <span
+          className={cn(selectableCardMediaClasses[layout][mediaSize], flush && checked && selectableCardFlushPictureRingClasses(layout))}
+          data-slot="selectable-card-media"
+        >
+          {media}
+        </span>
+      ) : null}
+      <span className={cn(selectableCardTextClasses[layout], hasMedia && !flush && selectableCardMediaTextInsetClasses[layout])}>
         <span id={titleId} className={typographyClass("subheading")}>
           {title}
         </span>
+        {meta != null ? (
+          <span id={metaId} className={cn(typographyClass("caption"), selectableCardMetaOrderClasses[layout])} data-slot="selectable-card-meta">
+            {meta}
+          </span>
+        ) : null}
         {description != null ? (
           <span id={descriptionId} className={typographyClass("caption")}>
             {description}
@@ -265,7 +365,7 @@ function SelectableCardItem({
           </span>
         ) : null}
       </span>
-      <span className={selectableCardMarkSlotClasses[layout][hasMedia ? "media" : "text"]} aria-hidden>
+      <span className={selectableCardMarkSlotClassesFor(layout, markPosition, appearance)} aria-hidden>
         {mark}
       </span>
       {checked && numbered ? (

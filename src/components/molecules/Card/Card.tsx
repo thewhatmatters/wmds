@@ -91,6 +91,8 @@ export interface CardProps extends HTMLAttributes<HTMLElement> {
    * strength over a blur of what's behind it (knobs `--card-glass-tint`, default 70% light / 88% dark, and
    * `--card-glass-blur`), and a solid
    * surface where blur isn't available or the visitor asks for reduced transparency.
+   * `dashed` is an empty slot: a dashed `border-control` edge, no fill, no shadow, muted text — a place still to
+   * fill ("Pick up to 2 more") beside filled cards. Not a control.
    */
   variant?: CardVariant;
   /**

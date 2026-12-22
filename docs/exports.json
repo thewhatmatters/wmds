@@ -164,6 +164,7 @@
       "patterns": [
         "components-card-card--bare",
         "components-card-card--body-slot-occupancy-history",
+        "components-card-card--empty-slot",
         "components-card-card--glass",
         "components-card-card--headerless-media",
         "components-card-card--media",
@@ -1005,6 +1006,7 @@
       },
       "patterns": [
         "components-card-selectablecard--featured-post-picker",
+        "components-card-selectablecard--featured-post-picker-full",
         "components-card-selectablecard--selectable-cards-pattern"
       ]
     },

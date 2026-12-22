@@ -6,7 +6,7 @@ export const cardShapes = ["flush", "rounded"] as const;
 
 export type CardShape = (typeof cardShapes)[number];
 
-export const cardVariants = ["surface", "outlined", "muted", "ghost", "glass"] as const;
+export const cardVariants = ["surface", "outlined", "muted", "ghost", "glass", "dashed"] as const;
 
 export type CardVariant = (typeof cardVariants)[number];
 
@@ -50,12 +50,20 @@ export const cardGlassClasses = [
  */
 export const cardMutedClasses = "bg-muted-surface border border-border";
 
+/**
+ * An empty slot: a dashed `border-control` edge (3:1, a boundary people need to see) on no fill and no shadow,
+ * for a place still to be filled ("Pick up to 2 more") beside cards that are filled. Not a control: its text
+ * says what fills it, and the action that does is elsewhere.
+ */
+export const cardDashedClasses = "border border-dashed border-border-control bg-transparent text-muted";
+
 export const cardVariantClasses: Record<CardVariant, string> = {
   surface: "bg-surface",
   outlined: "bg-card shadow-soft-card",
   muted: cardMutedClasses,
   ghost: "bg-transparent",
   glass: cardGlassClasses,
+  dashed: cardDashedClasses,
 };
 
 export const cardLayoutVariantClasses: Record<CardVariant, string> = {
@@ -64,6 +72,7 @@ export const cardLayoutVariantClasses: Record<CardVariant, string> = {
   muted: cardMutedClasses,
   ghost: "bg-transparent",
   glass: cardGlassClasses,
+  dashed: cardDashedClasses,
 };
 
 export const cardRootPaddingClasses: Record<CardPadding, string> = {
