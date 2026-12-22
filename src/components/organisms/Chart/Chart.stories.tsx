@@ -2374,6 +2374,29 @@ export const CartesianCurveReference: Story = {
   ),
 };
 
+export const PostingActivityThemedGrounds: Story = {
+  name: "Reference — posting activity, neutral tone on themed grounds",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "The neutral tone on a light page and inside wrappers themed `dark` and `studio` (a kit theme set on a section, not on `<html>`). Every step stands out more from the card than the one before, on every ground; the legend and the squares match, and \"No posts\" differs from the lowest step.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex w-full max-w-4xl flex-col gap-6">
+      <PostingActivityDemo tone="neutral" />
+      <div data-theme="dark" className="rounded-2xl bg-body p-4">
+        <PostingActivityDemo tone="neutral" />
+      </div>
+      <div data-theme="studio" className="rounded-2xl bg-body p-4">
+        <PostingActivityDemo tone="neutral" />
+      </div>
+    </div>
+  ),
+};
+
 export const PostingActivity: Story = {
   name: "Pattern — posting activity",
   render: () => <PostingActivityDemo />,
