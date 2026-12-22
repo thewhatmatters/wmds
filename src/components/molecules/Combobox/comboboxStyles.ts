@@ -1,5 +1,6 @@
 import type { InputSize } from "../../atoms/Input/inputShellStyles";
 
+
 /**
  * The clear control's touch layer (`pointer: coarse`): the small circle stays as drawn (20 / 24 / 28px)
  * and an invisible `::after` makes the tap area 44 × 44px. It runs to the field's end edge and stops
@@ -12,3 +13,16 @@ export const comboboxClearTapAreaClasses: Record<InputSize, string> = {
   md: "relative pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:-left-2 pointer-coarse:after:-right-3 pointer-coarse:after:content-['']",
   lg: "relative pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2 pointer-coarse:after:-left-0.5 pointer-coarse:after:-right-3.5 pointer-coarse:after:content-['']",
 };
+
+/** `listHeight`: the tallest the list may be. `lg` is about seven and a half rows with a mouse. */
+export const comboboxListMaxHeightPx = { md: 240, lg: 310 } as const;
+
+/** `listAppearance`: the space between the field and the list. */
+export const comboboxListOffsetPx = { default: 4, floating: 8 } as const;
+
+
+/**
+ * A row that is shown and reached but not picked (an "Added" tag): the muted ink in place of 50% opacity,
+ * so the label and its end text stay readable (4.5:1); an arrow cursor, no pressed look.
+ */
+export const comboboxUnavailableRowClasses = "cursor-default text-muted";

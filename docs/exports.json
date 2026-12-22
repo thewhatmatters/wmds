@@ -290,7 +290,9 @@
         "title": "Components/Chip",
         "docs": "?path=/docs/components-chip--docs"
       },
-      "patterns": []
+      "patterns": [
+        "components-chip--picked-tags"
+      ]
     },
     {
       "name": "CodeInput",
@@ -316,7 +318,8 @@
       },
       "patterns": [
         "components-combobox--pinned-option",
-        "components-combobox--server-search"
+        "components-combobox--server-search",
+        "components-combobox--tag-picker-pattern"
       ]
     },
     {

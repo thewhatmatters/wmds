@@ -14,6 +14,7 @@ import {
 } from "react";
 import { cn } from "../../../lib/cn";
 import { useFloatingLayer } from "../../../lib/floatingLayer";
+import { NestedMenuContext, useNestedMenuCount } from "../../../lib/nestedMenu";
 import { OverlayPanelHeader } from "../Dialog/OverlayPanelHeader";
 import { Sheet } from "../Sheet/Sheet";
 import { useSheetContext } from "../Sheet/SheetContext";
@@ -111,6 +112,9 @@ function serverSheetQuery() {
   return false;
 }
 
+/** Why a popover would close that a menu open inside it takes instead. */
+const nestedMenuReasons = new Set<string>(["escape-key", "outside-press", "focus-out"]);
+
 function PopoverRoot({ open: openProp, defaultOpen = false, onOpenChange, phone = "popover", children }: PopoverProps) {
   const [inner, setInner] = useState(defaultOpen);
   const open = openProp ?? inner;
@@ -124,6 +128,9 @@ function PopoverRoot({ open: openProp, defaultOpen = false, onOpenChange, phone 
   const narrow = useSyncExternalStore(subscribeSheetQuery, readSheetQuery, serverSheetQuery);
   const sheet = phone === "sheet" && narrow;
   const contentId = useId();
+  // A menu inside counts until the Escape or the press that closed it is over: that event reaches the
+  // popover (or its phone sheet) too, and must not close it.
+  const { report: reportMenuOpen, menuOpen } = useNestedMenuCount();
   const context: PopoverContextValue = { sheet, open, setOpen, contentId };
 
   return (
@@ -133,8 +140,19 @@ function PopoverRoot({ open: openProp, defaultOpen = false, onOpenChange, phone 
           {children}
         </Sheet>
       ) : (
-        <BasePopover.Root open={open} onOpenChange={(next) => setOpen(next)}>
-          {children}
+        <BasePopover.Root
+          open={open}
+          onOpenChange={(next, details) => {
+            // A menu open inside the popover takes the Escape, the press outside and the focus that moved
+            // into it; the popover stays open.
+            if (!next && menuOpen() && nestedMenuReasons.has(details.reason)) {
+              details.cancel();
+              return;
+            }
+            setOpen(next);
+          }}
+        >
+          <NestedMenuContext.Provider value={reportMenuOpen}>{children}</NestedMenuContext.Provider>
         </BasePopover.Root>
       )}
     </PopoverContext.Provider>

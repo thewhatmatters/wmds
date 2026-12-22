@@ -48,16 +48,46 @@ export function comboboxResultsMessage(total: number, shown: number, emptyText: 
  * `-1` when no row can be active.
  */
 export function comboboxPinnedActiveIndex(
-  rows: readonly { pinned?: boolean; disabled?: boolean }[],
+  rows: readonly { pinned?: boolean; disabled?: boolean; unavailable?: boolean }[],
   typed: boolean,
   pickedIndex: number,
 ): number {
-  const enabled = (index: number) => rows[index] != null && rows[index]?.disabled !== true;
+  const pickable = (row: { disabled?: boolean; unavailable?: boolean } | undefined) =>
+    row != null && row.disabled !== true && row.unavailable !== true;
   if (!typed) {
-    if (pickedIndex >= 0 && enabled(pickedIndex)) return pickedIndex;
-    return rows.findIndex((row) => row.disabled !== true);
+    if (pickedIndex >= 0 && pickable(rows[pickedIndex])) return pickedIndex;
+    return rows.findIndex(pickable);
   }
-  const match = rows.findIndex((row) => row.pinned !== true && row.disabled !== true);
+  const match = rows.findIndex((row) => row.pinned !== true && pickable(row));
   if (match >= 0) return match;
-  return rows.findIndex((row) => row.pinned === true && row.disabled !== true);
+  return rows.findIndex((row) => row.pinned === true && pickable(row));
+}
+
+/**
+ * The row a new search highlights: the first that a pick can take — not `disabled`, not `unavailable`
+ * (an "Added" tag). `-1` when there is none, so Enter picks nothing.
+ */
+export function comboboxFirstPickableIndex(rows: readonly { disabled?: boolean; unavailable?: boolean }[]): number {
+  return rows.findIndex((row) => row.disabled !== true && row.unavailable !== true);
+}
+
+/**
+ * `listHeight="lg"`: the list's height when its rows don't all fit in `maxHeight` — cut through the middle
+ * of the last row that shows, so the list plainly goes on. `rows` are the row boxes' tops and heights from
+ * the top of the scrolling content; `chrome` is what sits outside them (padding and border).
+ */
+export function comboboxPeekHeightFor(
+  rows: readonly { top: number; height: number }[],
+  maxHeight: number,
+  contentHeight: number,
+  chrome: number,
+): number {
+  if (contentHeight <= maxHeight) return maxHeight;
+  let height = maxHeight;
+  for (const row of rows) {
+    const half = row.top + row.height / 2 + chrome;
+    if (half > maxHeight) break;
+    height = half;
+  }
+  return Math.floor(height);
 }
