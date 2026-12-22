@@ -13,7 +13,7 @@ export const toastPositions = [
 export type ToastPosition = (typeof toastPositions)[number];
 
 const toastViewportBaseClasses =
-  "pointer-events-none fixed z-[70] w-[min(24rem,calc(100vw-2rem))]";
+  "pointer-events-none fixed w-[min(24rem,calc(100vw-2rem))]";
 
 export const toastShapes = ["card", "pill"] as const;
 
@@ -21,15 +21,17 @@ export const toastShapes = ["card", "pill"] as const;
 export type ToastShape = (typeof toastShapes)[number];
 
 /** `Toaster` with `above`: the place is set in script (`useToastPlace`), 16px from each side at least. */
-export const toastAnchoredViewportClasses = "pointer-events-none fixed left-0 top-0 z-[70]";
+export const toastAnchoredViewportClasses =
+  "pointer-events-none fixed left-0 top-0 z-[70] w-max max-w-[calc(100vw-2rem)]";
 
-export const toastAnchoredShapeClasses: Record<ToastShape, string> = {
-  card: "w-[min(24rem,calc(100vw-2rem))]",
-  pill: "w-max max-w-[calc(100vw-2rem)]",
+/** Each toast there has its own width, so a card that leaves doesn't move the pill that comes back. */
+export const toastAnchoredItemClasses: Record<ToastShape, string> = {
+  card: "w-[min(24rem,calc(100vw-2rem))] justify-self-center self-end",
+  pill: "self-end",
 };
 
-/** The list inside the region: one grid cell that every toast stacks in. */
-export const toastListClasses = "grid w-full";
+/** The list inside the region: one grid cell that every toast stacks in, never wider than the screen, so a long message wraps. */
+export const toastListClasses = "grid w-full grid-cols-1";
 
 export const toastViewportPositionClasses: Record<ToastPosition, string> = {
   "top-left": cn(
@@ -59,7 +61,14 @@ export const toastViewportPositionClasses: Record<ToastPosition, string> = {
 };
 
 export const toastItemClasses =
-  "col-start-1 row-start-1 w-full min-w-0 rounded-[var(--radius-card-shell)] border border-border bg-popover p-3 shadow-lg";
+  "col-start-1 row-start-1 min-w-0 rounded-[var(--radius-card-shell)] border border-border bg-popover p-3 shadow-lg";
+
+/** Over the page, or over an open dialog and its dimmed page (`z-[100]`). */
+export const toastPageLayerClasses = "z-[70]";
+export const toastModalLayerClasses = "z-[110]";
+
+/** A card at an edge of the window fills the 24rem viewport. */
+export const toastCornerCardClasses = "w-full";
 
 export const toastItemContentRowClasses =
   "flex min-w-0 items-start gap-3";
@@ -83,9 +92,6 @@ export const toastActionsClasses =
 export const toastPillItemClasses =
   "col-start-1 row-start-1 min-h-12 w-max min-w-0 max-w-full rounded-[24px] border border-border bg-surface p-[5px] text-fg shadow-floating [--radius-control:9999px]";
 
-/** The one column never grows past the screen, so a long message wraps. */
-export const toastPillListClasses = "grid-cols-1";
-
 /** A pill in a corner of the window keeps to that corner of the 24rem viewport. */
 export function toastPillJustifyClasses(position: ToastPosition | null): string {
   if (position?.endsWith("left")) return "justify-self-start";
@@ -93,20 +99,24 @@ export function toastPillJustifyClasses(position: ToastPosition | null): string 
   return "justify-self-center";
 }
 
-export const toastPillRowClasses = "flex min-h-9 min-w-0 items-center gap-1";
+/** With very large text the buttons go under the words, so a word is never squeezed to a letter a line. */
+export const toastPillRowClasses = "flex min-h-9 min-w-0 flex-wrap items-center justify-end gap-1";
 
 /** Words: 20px in from the edge, 16px when a glyph leads; 16px before the first button. */
 export function toastPillWordsClasses(hasGlyph: boolean, hasButtons: boolean): string {
   return cn(
-    "flex min-w-0 items-center gap-2",
+    "flex min-w-0 grow basis-[min-content] items-center gap-2",
     hasGlyph ? "ps-2.5" : "ps-3.5",
     hasButtons ? "pe-3" : "pe-3.5",
   );
 }
 
-export const toastPillTextClasses = "flex min-w-0 flex-wrap items-baseline gap-x-2 [overflow-wrap:anywhere]";
+export const toastPillTextClasses = "flex min-w-0 flex-wrap items-baseline gap-x-2 break-words *:min-w-0";
 
 export const toastPillDescriptionClasses = `${typographyClass("caption")} text-muted`;
+
+/** The buttons keep together when they go under the words. */
+export const toastPillButtonsClasses = "inline-flex min-w-0 flex-wrap items-center justify-end gap-1";
 
 /** 44px-tall tap area on a touch screen; the dismiss circle's own layer meets this one without overlap. */
 export const toastPillActionClasses =

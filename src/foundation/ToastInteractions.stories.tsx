@@ -189,6 +189,7 @@ function PlacedFixture({ place = "auto" }: { place?: "auto" | "none" }) {
   const [undone, setUndone] = useState(0);
   const [none, setNone] = useState(place === "none");
   const [shown, setShown] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
 
   useEffect(() => {
     (window as unknown as { __wmdsToast?: typeof toast }).__wmdsToast = toast;
@@ -229,6 +230,7 @@ function PlacedFixture({ place = "auto" }: { place?: "auto" | "none" }) {
           </Button>
         ) : null}
         <Button onClick={() => setNone((value) => !value)}>Toggle place</Button>
+        <Button onClick={() => setDialogOpen(true)}>Open dialog</Button>
         <p>{`Undone ${undone}`}</p>
       </div>
       <div ref={setBar} className="fixed bottom-6 left-1/2 flex -translate-x-1/2 gap-2" data-testid="bar">
@@ -244,6 +246,28 @@ function PlacedFixture({ place = "auto" }: { place?: "auto" | "none" }) {
         <Button onClick={() => hide(700)}>Short</Button>
       </div>
       <Button className="fixed bottom-2 right-2">After</Button>
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <Dialog.Content title="Pitch">
+          <div className="flex gap-2">
+            <Button onClick={() => hide(null)}>Hide behind</Button>
+            <Button
+              onClick={() =>
+                toast.add({
+                  id: "link",
+                  title: "Pitch link copied",
+                  description: "Paste it anywhere to share your pitch.",
+                  tone: "success",
+                  shape: "card",
+                  wait: false,
+                  duration: 1500,
+                })
+              }
+            >
+              Copy link
+            </Button>
+          </div>
+        </Dialog.Content>
+      </Dialog>
       <Toaster shape="pill" above={none ? null : open && panel != null ? panel : bar} />
     </main>
   );
@@ -506,6 +530,107 @@ export const CornerPressKeepsPopover: Story = {
     await userEvent.click(await within(region).findByRole("button", { name: "Dismiss notification" }));
     await waitFor(() => expect(region.querySelector("li")).toBeNull());
     expect(panel).toBeVisible();
+  },
+};
+
+const middle = (element: Element) => {
+  const box = element.getBoundingClientRect();
+  return box.left + box.width / 2;
+};
+
+export const CardOverPill: Story = {
+  name: "Toast — a card covers a pill, and the pill comes back in place",
+  render: () => <PlacedFixture />,
+  play: async ({ canvas }) => {
+    const bar = canvas.getByTestId("bar");
+    const gap = (item: Element) => bar.getBoundingClientRect().top - item.getBoundingClientRect().bottom;
+    await userEvent.click(canvas.getByRole("button", { name: "Hide map" }));
+    await placedPill();
+    toast.add({ id: "rates", title: "Rates saved", description: "New pitches use them.", shape: "card", duration: null });
+    await waitFor(() => {
+      expect(pillRegion().querySelectorAll("li")).toHaveLength(1);
+      expect(pillRegion()).toHaveTextContent("Rates saved");
+    });
+    const card = await placedPill();
+    expect((card as HTMLElement).offsetWidth).toBe(Math.min(384, document.documentElement.clientWidth - 32));
+    expect(Math.abs(gap(card) - 12)).toBeLessThanOrEqual(1);
+    expect(Math.abs(middle(card) - middle(bar))).toBeLessThanOrEqual(1);
+
+    toast.dismiss("rates");
+    // Centred and 12px over the bar from its first visible frame, while the wider card is still fading out.
+    await waitFor(() => expect(pillRegion().querySelector("li:not([data-leaving])")).toHaveTextContent("Location map hidden"));
+    const pill = pillRegion().querySelector<HTMLElement>("li:not([data-leaving])")!;
+    const off: number[] = [];
+    const end = performance.now() + 500;
+    while (performance.now() < end) {
+      if (Number(getComputedStyle(pill).opacity) > 0) off.push(Math.abs(middle(pill) - middle(bar)));
+      await new Promise(requestAnimationFrame);
+    }
+    expect(off.length).toBeGreaterThan(0);
+    expect(Math.max(...off)).toBeLessThanOrEqual(1);
+    await placedPill();
+    expect(pill.offsetHeight).toBe(48);
+    expect(Math.abs(gap(pill) - 12)).toBeLessThanOrEqual(1);
+  },
+};
+
+export const NoWaitInDialog: Story = {
+  name: "Toast — wait: false shows over an open dialog; the others still wait",
+  render: () => <PlacedFixture />,
+  play: async ({ canvas }) => {
+    const corner = () => document.querySelector<HTMLElement>("section[aria-label=Notifications][data-position]");
+    const announced: string[] = [];
+    const watch = new MutationObserver((changes) =>
+      changes.forEach((change) =>
+        change.addedNodes.forEach((node) => {
+          if (node instanceof Element && node.matches("[data-toast-announcer] p")) announced.push(node.textContent ?? "");
+        }),
+      ),
+    );
+    watch.observe(document.body, { childList: true, subtree: true });
+
+    await userEvent.click(canvas.getByRole("button", { name: "Open dialog" }));
+    const dialog = await within(document.body).findByRole("dialog", { name: "Pitch" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Hide behind" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Copy link" }));
+    await waitFor(() => expect(corner()?.querySelector("li")).toHaveTextContent("Pitch link copied"));
+    await settledToast(corner()!);
+    expect(corner()!.querySelectorAll("li")).toHaveLength(1);
+    expect(corner()!.closest("[inert]")).toBeNull();
+    expect(corner()).toHaveAttribute("data-position", "bottom-right");
+    expect(document.querySelector("section[data-place=shown]")).toBeNull();
+
+    // It can be pressed, which leaves the dialog open and gives focus back to it.
+    const close = within(corner()!).getByRole("button", { name: "Dismiss notification" });
+    const box = close.getBoundingClientRect();
+    expect(close.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))).toBe(true);
+    await userEvent.click(close);
+    await waitFor(() => expect(corner()).toBeNull());
+    expect(dialog).toBeVisible();
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Copy link" })).toHaveFocus());
+
+    // Escape in it closes it alone.
+    await userEvent.click(within(dialog).getByRole("button", { name: "Copy link" }));
+    await waitFor(() => expect(corner()).not.toBeNull());
+    within(corner()!).getByRole("button", { name: "Dismiss notification" }).focus();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(corner()).toBeNull());
+    expect(dialog).toBeVisible();
+
+    // Its own time runs while the dialog stays open.
+    await userEvent.click(within(dialog).getByRole("button", { name: "Copy link" }));
+    await waitFor(() => expect(corner()).not.toBeNull());
+    await userEvent.hover(within(dialog).getByRole("button", { name: "Hide behind" }));
+    await waitFor(() => expect(corner()).toBeNull(), { timeout: 3000 });
+    expect(document.querySelector("section[data-place=shown]")).toBeNull();
+
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(await placedPill()).toHaveTextContent("Location map hidden");
+    watch.disconnect();
+    expect(announced.filter((text) => text.startsWith("Location map"))).toHaveLength(1);
+    // Three presses, one message each.
+    expect(announced.filter((text) => text.startsWith("Pitch link"))).toHaveLength(3);
   },
 };
 

@@ -166,9 +166,16 @@ export function useToastPlace({
 
       const element = region.current;
       if (element == null) return false;
+      // The toast that shows, not one still fading out over it: they may differ in width and height.
+      const item = element.querySelector<HTMLElement>("li:not([data-leaving])");
+      if (item == null) {
+        // Nothing to place: the next toast looks for itself whether there is room.
+        if (state.status === "held") setStatus("waiting");
+        return true;
+      }
       const box = surface.getBoundingClientRect();
-      const width = element.offsetWidth;
-      const height = element.offsetHeight;
+      const width = item.offsetWidth;
+      const height = item.offsetHeight;
       if (height === 0) return false;
 
       const windowWidth = document.documentElement.clientWidth;
@@ -179,9 +186,11 @@ export function useToastPlace({
       // `fixed` counts from a transformed ancestor when there is one (a popover's positioner), so correct by
       // the distance to where the region is, not by an absolute place.
       const now = element.getBoundingClientRect();
-      if (Math.abs(x - now.left) > 0.1 || Math.abs(y - now.top) > 0.1) {
-        state.left += x - now.left;
-        state.top += y - now.top;
+      const moveX = x - (now.left + item.offsetLeft);
+      const moveY = y - (now.top + item.offsetTop);
+      if (Math.abs(moveX) > 0.1 || Math.abs(moveY) > 0.1) {
+        state.left += moveX;
+        state.top += moveY;
         element.style.left = `${state.left}px`;
         element.style.top = `${state.top}px`;
       }

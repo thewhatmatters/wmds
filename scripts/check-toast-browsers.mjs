@@ -16,10 +16,11 @@ const inPage = {
   },
   boxes: () => {
     const region = document.querySelector("section[aria-label=Notifications]");
-    const pill = region?.querySelector("li")?.getBoundingClientRect();
+    const pill = region?.querySelector("li:not([data-leaving])")?.getBoundingClientRect();
     const anchor = (document.querySelector('[role="dialog"]') ?? document.querySelector('[data-testid="bar"]')).getBoundingClientRect();
     return {
       height: pill.height,
+      width: pill.width,
       gap: anchor.top - pill.bottom,
       centre: pill.left + pill.width / 2 - (anchor.left + anchor.width / 2),
       left: pill.left,
@@ -58,7 +59,7 @@ async function checks(engine, type, width) {
     const box = await page.evaluate(inPage.boxes);
     check(
       `${label}: 48px, 12px above, centred, 16px at the sides`,
-      box.height === 48 && Math.abs(box.gap - 12) <= 1 && Math.abs(box.centre) <= 1 && box.left >= 16 && box.right >= 16,
+      box.height === 48 && Math.abs(box.gap - 12) <= 1 && Math.abs(box.centre) <= 1 && box.left >= 15.9 && box.right >= 15.9,
       JSON.stringify(box),
     );
   };
@@ -113,7 +114,29 @@ async function checks(engine, type, width) {
   });
   await shown();
   const long = await page.evaluate(inPage.boxes);
-  check("a long message stays 16px from the sides", long.left >= 16 && long.right >= 16 && Math.abs(long.gap - 12) <= 1, JSON.stringify(long));
+  check("a long message stays 16px from the sides", long.left >= 15.9 && long.right >= 15.9 && Math.abs(long.gap - 12) <= 1, JSON.stringify(long));
+
+  // At 200% text on a narrow screen the buttons go under the words, and nothing leaves the pill.
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+  await page.evaluate(inPage.add, { id: "t", title: "Couldn’t save", tone: "error", duration: null, action: "Try again" });
+  await page.waitForTimeout(400);
+  const large = await page.evaluate(() => {
+    const item = document.querySelector("section[data-place] li:not([data-leaving])");
+    const box = item.getBoundingClientRect();
+    const words = [...item.querySelectorAll("span")].find((span) => span.textContent === "Couldn’t save" && span.children.length === 0);
+    return {
+      inside: [...item.querySelectorAll("button, span")].every((node) => {
+        const inner = node.getBoundingClientRect();
+        return inner.left >= box.left - 0.5 && inner.right <= box.right + 0.5;
+      }),
+      lines: Math.round(words.getBoundingClientRect().height / parseFloat(getComputedStyle(words).lineHeight)),
+      side: box.left,
+    };
+  });
+  check("320 at 200% text: whole words, all inside the pill", large.inside && large.lines <= 2 && large.side >= 16, JSON.stringify(large));
+  await page.evaluate(() => document.documentElement.style.removeProperty("font-size"));
+  await page.setViewportSize({ width, height: 844 });
 
   // Tab order: right after the bar.
   await page.evaluate(inPage.add, { id: "t", title: "Location map hidden", duration: null, action: "Undo" });
@@ -125,6 +148,66 @@ async function checks(engine, type, width) {
     order.push(await name());
   }
   check("Tab: bar, action, dismiss, then the page", order.join() === "Undo,Dismiss notification,After", order.join(" → "));
+
+  // A card covers the pill in the same place; the pill comes back where it was.
+  const item = "section[data-place] li:not([data-leaving])";
+  const settled = (words) =>
+    page.waitForFunction(
+      ([selector, text]) => {
+        const items = document.querySelectorAll("section[data-place] li");
+        const front = document.querySelector(selector);
+        return items.length === 1 && front?.textContent.includes(text) && getComputedStyle(front).opacity === "1";
+      },
+      [item, words],
+    );
+  await page.evaluate(inPage.add, {
+    id: "rates",
+    title: "Rates saved",
+    description: "New pitches use these rates.",
+    shape: "card",
+    duration: null,
+  });
+  await settled("Rates saved");
+  const card = await page.evaluate(inPage.boxes);
+  check(
+    "a card shows 12px above the bar, centred",
+    Math.abs(card.width - Math.min(384, width - 32)) <= 1 && Math.abs(card.gap - 12) <= 1 && Math.abs(card.centre) <= 1,
+    JSON.stringify(card),
+  );
+  await page.evaluate(() => window.__wmdsToast.dismiss("rates"));
+  await settled("Location map hidden");
+  await place("the pill after the card");
+
+  // Over an open dialog: a toast that doesn't wait shows at the edge, the pill waits for the dialog to close.
+  await page.getByRole("button", { name: "Open dialog" }).click();
+  const dialog = page.getByRole("dialog", { name: "Pitch" });
+  await dialog.waitFor();
+  await page.waitForTimeout(400);
+  await dialog.getByRole("button", { name: "Copy link" }).click();
+  const corner = page.locator("section[data-position]");
+  await corner.getByText("Pitch link copied").waitFor();
+  await page.waitForTimeout(400);
+  const edge = await page.evaluate(() => {
+    const box = document.querySelector("section[data-position] li").getBoundingClientRect();
+    return { right: document.documentElement.clientWidth - box.right, bottom: window.innerHeight - box.bottom };
+  });
+  check("over a dialog: at the edge of the window", Math.abs(edge.right - 16) <= 1 && Math.abs(edge.bottom - 16) <= 1, JSON.stringify(edge));
+  check("over a dialog: the pill waits", (await page.locator("section[data-place=shown]").count()) === 0);
+  const heard = await page.locator("[data-toast-announcer] p", { hasText: "Pitch link copied" }).count();
+  check("over a dialog: read out once, in the dialog", heard === 1 && (await dialog.locator("[data-toast-announcer]").count()) === 1);
+  await corner.getByRole("button", { name: "Dismiss notification" }).click({ timeout: 3000 });
+  await corner.waitFor({ state: "detached", timeout: 3000 });
+  check("over a dialog: a press closes the toast, not the dialog", await dialog.isVisible());
+  start = Date.now();
+  await dialog.getByRole("button", { name: "Copy link" }).click();
+  await corner.waitFor();
+  await page.mouse.move(5, 5);
+  await corner.waitFor({ state: "detached", timeout: 4000 });
+  check("over a dialog: its own time", Date.now() - start >= 1490, `${Date.now() - start}ms`);
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "detached" });
+  await settled("Location map hidden");
+  await place("the pill after the dialog");
 
   // The panel opens with the toast up: out, and in above the panel.
   await page.getByRole("button", { name: "Widgets" }).click();

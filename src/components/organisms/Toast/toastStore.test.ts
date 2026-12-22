@@ -108,4 +108,12 @@ describe("toast manager", () => {
     toast.update(id, { title: "Saved", tone: "success" });
     expect(getToastSnapshot()[0]!.revision).toBeGreaterThan(first);
   });
+
+  it("keeps a toast's own shape and place through an update, and neither is a new message", () => {
+    const id = toast.add({ title: "Link copied", shape: "card", wait: false, duration: null });
+    const { revision } = getToastSnapshot()[0]!;
+    toast.update(id, { duration: 3000 });
+    toast.update(id, { shape: "pill" });
+    expect(getToastSnapshot()[0]).toMatchObject({ shape: "pill", wait: false, revision });
+  });
 });

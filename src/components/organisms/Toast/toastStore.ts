@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { ToastShape } from "./toastStyles";
 
 export const toastTones = [
   "neutral",
@@ -30,6 +31,13 @@ export interface ToastOptions {
   duration?: number | null;
   /** Show the dismiss IconButton. Default `true`. */
   dismissible?: boolean;
+  /** This toast's own shape, in place of the **Toaster**'s: a message with a second line among pills. */
+  shape?: ToastShape;
+  /**
+   * `false`: with `above` on the **Toaster** and no place there now (a dialog that stays open), show at once
+   * at the Toaster's `position` instead, and stay there until it closes. Default `true`: wait for the place.
+   */
+  wait?: boolean;
   /**
    * What screen readers hear, when that is more than the words on screen ("Featured posts moved, 1 of 4").
    * Default: the title and description.
@@ -117,6 +125,8 @@ function add(options: ToastOptions): ToastId {
     action: options.action,
     duration: options.duration === undefined ? 5000 : options.duration,
     dismissible: options.dismissible ?? true,
+    shape: options.shape,
+    wait: options.wait,
     announcement: options.announcement,
     returnFocus: options.returnFocus,
     onClose: options.onClose,

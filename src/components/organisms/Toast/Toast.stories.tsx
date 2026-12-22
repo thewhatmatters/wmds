@@ -10,6 +10,7 @@ import {
 import { Button } from "../../atoms/Button/Button";
 import { Switch } from "../../atoms/Switch/Switch";
 import { Card } from "../../molecules/Card/Card";
+import { Dialog } from "../Dialog/Dialog";
 import { Popover } from "../Popover/Popover";
 import { Toast, Toaster, toast, type ToastOptions } from "./Toast";
 import { toastPositions, type ToastPosition } from "./toastStyles";
@@ -46,6 +47,8 @@ Temporary layered notification stack with optional semantic tone, description, a
 | **Placement** | Six \`position\` values: top/bottom × left/center/right |
 | **Above an element** | \`above={bar}\` — centred, 12px over a bar, an open **Popover** or a **Sheet**; \`null\` holds the toast until there is a place |
 | **Pill** | \`shape="pill"\` — as wide as its words, 48px high |
+| **Shape per toast** | \`toast.add({ shape: "card" })\` wins over the **Toaster**'s \`shape\`: a message with a second line in the place the pills use |
+| **Not waiting** | \`toast.add({ wait: false })\` — with \`above\` and no place there (a dialog that stays open after the press), the toast shows at once at \`position\`. The others wait |
 | **Progress** | \`tone="loading"\` with \`duration: null\`, then \`toast.update(id, …)\` or \`toast.add\` with the same \`id\` |
 | **Focus** | \`toast.focus(id)\` moves focus to the action; \`returnFocus\` names where it goes after |
 | **Persistent** | \`duration: null\`; otherwise default auto-dismiss is 5000ms. The time stops under the pointer and while focus is inside, then starts again in full |
@@ -66,6 +69,7 @@ Temporary layered notification stack with optional semantic tone, description, a
 - **Do** keep one \`id\` for messages that replace each other. Which message may replace which is the app's rule: \`onClose\` says when the toast has gone, so the next one can follow (**Pattern — editing bar**).
 - **Do** call \`toast.focus(id)\` when the press that raised the toast removes its own button. Otherwise leave focus where it is.
 - **Do** give \`announcement\` when the words need their place to make sense: "Featured posts moved, 1 of 4".
+- **Do** set \`wait: false\` only on the confirmation of a press inside a dialog that stays open, such as copying a link. The dialog keeps Tab inside, so don't put an action there that people need.
 - **Don't** use Toast for blocking confirmation — use **AlertDialog**.
 - **Don't** mount multiple Toasters for one application shell.
         `.trim(),
@@ -638,6 +642,67 @@ export const PillHeld: Story = {
     },
   },
   render: () => <PillReference message="moved" open tall />,
+};
+
+/** A message with a second line in the pills' place, over an Undo that comes back when it goes. */
+export const CardAboveBar: Story = {
+  name: "Reference — card above the bar, over a waiting pill",
+  parameters: framed,
+  render: function CardAboveBarRender() {
+    useEffect(() => {
+      toast.add({
+        id: "rates",
+        title: "Rates saved",
+        description: "New pitches use these rates.",
+        tone: "success",
+        shape: "card",
+        duration: null,
+      });
+      return () => toast.dismiss();
+    }, []);
+    return <PillReference message="hidden" />;
+  },
+  play: pillAtRest,
+};
+
+export const OverOpenDialog: Story = {
+  name: "Reference — confirmation over a dialog that stays open",
+  parameters: framed,
+  render: function OverOpenDialogRender() {
+    const [bar, setBar] = useState<HTMLElement | null>(null);
+    const [open, setOpen] = useState(true);
+    useEffect(() => () => toast.dismiss(), []);
+    return (
+      <main className="h-full w-full bg-body p-6">
+        <div ref={setBar} className="fixed bottom-6 left-1/2 z-40 w-max -translate-x-1/2">
+          <Card variant="floating" shape="pill" padding="bare">
+            <div className="p-1.5">
+              <Button role="secondary">Widgets 4 of 4</Button>
+            </div>
+          </Card>
+        </div>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <Dialog.Content title="Pitch for Glossier">
+            <Button
+              onClick={() =>
+                toast.add({
+                  id: "link",
+                  title: "Pitch link copied",
+                  description: "Paste it anywhere to share your pitch.",
+                  tone: "success",
+                  shape: "card",
+                  wait: false,
+                })
+              }
+            >
+              Copy link
+            </Button>
+          </Dialog.Content>
+        </Dialog>
+        <Toaster shape="pill" above={bar} />
+      </main>
+    );
+  },
 };
 
 export const PillInCorner: Story = {
