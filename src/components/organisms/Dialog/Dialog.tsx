@@ -38,6 +38,7 @@ import {
   dialogFrameHeaderTextClasses,
   dialogFramePanelClasses,
   dialogFrameTitleClasses,
+  dialogFocusTargetClasses,
   dialogHeaderLayouts,
   dialogOutsideClasses,
   dialogOutsideInkClasses,
@@ -100,6 +101,13 @@ export interface DialogContentProps {
   description?: ReactNode;
   /** The close (X) at the header's end — default `true`. Only a gate with no way out sets `false`. */
   showClose?: boolean;
+  /**
+   * Where focus goes on open. `first-field` (default): the first text field in the body, else the close.
+   * `dialog`: the title (or the panel when there is none), `tabIndex={-1}` and no ring — a long form opens at
+   * the top with no phone keyboard, and Tab starts from there. Or a CSS selector inside the panel; when it
+   * matches nothing, focus goes to the first focusable control.
+   */
+  initialFocus?: DialogInitialFocus;
   /**
    * `sm` / `md` (default) / `lg` — a centred panel of that width. `xl` — a 65rem (1040px) panel for a
    * wide picker or editor. `full` — the window less a margin (up to 90rem × 60rem): media viewers and
@@ -289,14 +297,27 @@ function DialogTrigger({
   );
 }
 
+/** Where focus goes on open: the first field (default), the dialog itself (its title), or a selector. */
+export type DialogInitialFocus = "first-field" | "dialog" | (string & {});
+
 /** First field in the body takes focus on open; else the close. */
-const initialFocusSelector =
+const firstFieldSelector =
   "[data-dialog-body] :is(input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled]))";
+
+/** `initialFocus="dialog"`: the element marked to take focus — the title, or the panel when there is none. */
+const dialogTargetSelector = "[data-dialog-initial-focus]";
+
+function initialFocusSelectorFor(initialFocus: DialogInitialFocus): string {
+  if (initialFocus === "first-field") return firstFieldSelector;
+  if (initialFocus === "dialog") return dialogTargetSelector;
+  return initialFocus;
+}
 
 function DialogContent({
   title,
   description,
   showClose = true,
+  initialFocus = "first-field",
   size = "md",
   phone,
   "aria-labelledby": ariaLabelledBy,
@@ -321,6 +342,8 @@ function DialogContent({
   const fillOnMobile = phoneFull && size !== "full";
   const { titleId, descriptionId } = useDialogContext("Dialog.Content");
   const hasTitle = title != null;
+  const focusTitle = initialFocus === "dialog" && hasTitle;
+  const focusPanel = initialFocus === "dialog" && !hasTitle;
 
   // Sort the children: Dialog.Body and Dialog.Footer as they are; anything else goes in a body.
   const items = Children.toArray(children);
@@ -346,19 +369,22 @@ function DialogContent({
       role="dialog"
       aria-labelledby={hasTitle ? titleId : ariaLabelledBy}
       aria-describedby={description != null ? descriptionId : undefined}
-      initialFocusSelector={initialFocusSelector}
+      initialFocusSelector={initialFocusSelectorFor(initialFocus)}
       fill={size === "full"}
       fillOnMobile={fillOnMobile}
     >
       <Card
         padding="bare"
         data-dialog-size={size}
+        data-dialog-initial-focus={focusPanel ? "" : undefined}
+        tabIndex={focusPanel ? -1 : undefined}
         data-dialog-phone={phoneMode}
         className={cn(
           dialogPanelSizeClasses[size],
           dialogFramePanelClasses,
           size === "full" ? undefined : overlayPanelMaxHeightClasses,
           fillOnMobile && dialogPanelFullOnMobileClasses,
+          focusPanel && dialogFocusTargetClasses,
           className,
         )}
       >
@@ -370,7 +396,12 @@ function DialogContent({
             {headerStart != null ? <div className={dialogFrameHeaderSlotClasses}>{headerStart}</div> : null}
             <div className={dialogFrameHeaderTextClasses}>
               {hasTitle ? (
-                <h2 id={titleId} className={dialogFrameTitleClasses}>
+                <h2
+                  id={titleId}
+                  className={cn(dialogFrameTitleClasses, focusTitle && dialogFocusTargetClasses)}
+                  data-dialog-initial-focus={focusTitle ? "" : undefined}
+                  tabIndex={focusTitle ? -1 : undefined}
+                >
                   {title}
                 </h2>
               ) : null}

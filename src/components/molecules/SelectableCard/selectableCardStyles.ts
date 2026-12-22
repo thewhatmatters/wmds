@@ -49,6 +49,20 @@ export const selectableCardMarkPositions = ["end", "start"] as const;
 
 export type SelectableCardMarkPosition = (typeof selectableCardMarkPositions)[number];
 
+/** The pick mark's size: `md` (default, 22px) or `lg` (28px — a picker drawn with larger marks). */
+export const selectableCardMarkSizes = ["md", "lg"] as const;
+
+export type SelectableCardMarkSize = (typeof selectableCardMarkSizes)[number];
+
+/**
+ * `lg` on the mark slot: the unpicked circle, the tick and the number all 28px, the tick glyph 16px and the
+ * numeral 14px. Set on the slot (the marks are its children) so every mark — Badge or flush — scales together.
+ */
+export const selectableCardMarkSizeClasses: Record<SelectableCardMarkSize, string> = {
+  md: "",
+  lg: "*:!size-7 *:!min-h-7 *:!min-w-7 *:!text-sm [&>*>span]:!size-4 [&>*>svg]:!size-4",
+};
+
 /**
  * How options look: `cards` (default — raised cards with a 2px brand border when picked) or `flush` (no card:
  * list rows sit on the page with a hairline between each and under the last; grid tiles are the picture and

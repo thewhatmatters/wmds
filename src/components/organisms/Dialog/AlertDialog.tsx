@@ -149,7 +149,9 @@ export function AlertDialog({
             className={dialogHeaderInsetTopClasses}
           />
 
-          <div className={overlayPanelDialogBodyScrollClasses}>
+          {/* No description and no children: no body, so the buttons sit under the title (the discard guard). */}
+          {description != null || children != null ? (
+          <div className={overlayPanelDialogBodyScrollClasses} data-alert-dialog-body="">
             {description != null ? (
               <p id={descriptionId} className={dialogBodyMutedClasses}>
                 {description}
@@ -159,6 +161,7 @@ export function AlertDialog({
               <div className={description != null ? "mt-3" : undefined}>{children}</div>
             ) : null}
           </div>
+          ) : null}
 
           <footer className={cn(overlayPanelDialogFooterClasses, alertDialogFooterPhoneClasses)}>
             <Button

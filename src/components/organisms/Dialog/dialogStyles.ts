@@ -302,6 +302,9 @@ export const dialogFrameHeaderTextClasses = "flex min-w-0 flex-1 flex-col";
 /** Title — `type-heading-3` (17px, semibold), one line, truncated; the whole text stays in the heading. */
 export const dialogFrameTitleClasses = "type-heading-3 min-w-0 truncate text-fg";
 
+/** `initialFocus="dialog"`: the title (or panel) takes focus to start from, not to act on — no ring. */
+export const dialogFocusTargetClasses = "outline-none focus:outline-none";
+
 /** `description` — the first paragraph of the body, under the header: 14px (`type-body`), muted, at every width. */
 export const dialogFrameDescriptionClasses = cn(typographyClass("body"), "text-muted");
 

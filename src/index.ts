@@ -628,6 +628,7 @@ export {
   selectableCardLayouts,
   selectableCardAppearances,
   selectableCardMarkPositions,
+  selectableCardMarkSizes,
   selectableCardMediaSizes,
   selectableCardResolveColumns,
   type SelectableCardColumns,
@@ -637,6 +638,7 @@ export {
   type SelectableCardLayoutClassName,
   type SelectableCardAppearance,
   type SelectableCardMarkPosition,
+  type SelectableCardMarkSize,
   type SelectableCardMediaSize,
   type SelectableCardProps,
 } from "./components/molecules/SelectableCard/SelectableCard";
@@ -936,6 +938,7 @@ export {
   dialogSizes,
   type DialogContentProps,
   type DialogHeaderLayout,
+  type DialogInitialFocus,
   type DialogLayoutClassName,
   type DialogOutsideProps,
   type DialogProps,
