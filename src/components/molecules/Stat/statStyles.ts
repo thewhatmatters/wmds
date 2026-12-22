@@ -252,25 +252,32 @@ export const statGroupedLabelRowClasses = "flex items-start gap-2";
 export const statGroupedLabelClasses = "line-clamp-2";
 
 /**
- * A label in a `divided` cell breaks only between words: it is never narrower than its longest word. The info
- * button's room is a float at the row's top-end corner (a spacer under a tab's placed button, or a plain tile's
- * button itself), and the label is laid out beside it: when its longest word doesn't fit there (Engagement in a
- * two-across row on a 300px phone), the whole label moves under the button and takes the cell's full width,
- * instead of splitting, clipping, running under the button or past the cell.
+ * A label in a `divided` cell breaks only between words: it is never narrower than its longest word. Below `sm`
+ * the gap before the info button closes from 8px to 4px. When the longest word still doesn't fit beside the
+ * button, the cell goes inline (`statDividedInline*`): the label keeps its place and the button follows its
+ * last word on the same line, wrapping with it.
  */
 export const statDividedLabelClasses = "min-w-[min-content]";
 
-/** A `divided` cell's label row: block flow, so the label sits beside the button's float or below it. */
-export const statDividedLabelRowClasses = "flow-root";
+/** A `divided` cell's label row with a plain tile's button in it: the 8px gap, 4px below `sm`. */
+export const statDividedLabelRowGapClasses = "max-sm:gap-1";
 
-/** The room a tab's placed info button takes in its cell's label row: its 16px glyph and an 8px gap, one line tall. */
-export const statDividedActionSpacerClasses = "float-end h-[1lh] w-6";
+/** A `divided` tab's room for its placed button: 24px (16px glyph, 8px gap), 20px below `sm`. */
+export const statDividedTabReserveClasses = "max-sm:pe-5";
+
+/** Inline: the label row and the label are plain text flow (no clamp), so the button can follow the last word. */
+export const statDividedInlineRowClasses = "block";
+
+export const statDividedInlineLabelClasses = "block";
+
+/** Inline: the button's room after the last word (16px glyph, 4px gap), one line tall; a tab's placed button moves onto it. */
+export const statDividedInlineAnchorClasses = "ms-1 inline-block h-[1lh] w-4 align-top";
 
 /**
- * A plain tile's info button in a `divided` cell, floated at the row's top-end: the same 8px up and 10px out
- * overhang as in the flex row, and an 8px gap before its glyph (-10px + 8px at the start).
+ * Inline: a plain tile's button after the last word — the 36px circle overhangs the line 8px above and below,
+ * and its glyph starts 4px after the word (-10px + 4px).
  */
-export const statDividedTrailClasses = "float-end -my-2 -ms-0.5 -me-2.5 flex items-center gap-2";
+export const statDividedInlineTrailClasses = "-my-2 -ms-1.5 inline-flex items-center gap-2 align-top";
 
 /** A tab's label row keeps the 24px corner free for the action placed over it. */
 export const statTabLabelRowReserveClasses = "pe-6";

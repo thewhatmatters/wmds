@@ -70,45 +70,97 @@ function InsightsRow({ labels }: { labels: [string, string, string, string] }) {
 const insights: [string, string, string, string] = ["Daily reach", "Typical reach", "Followers", "Engagement"];
 const longWords: [string, string, string, string] = ["Impressions", "Subscribers", "Conversions", "Interactions"];
 
-/** Every label's text node: its words, each laid out on one line (no break inside a word). */
-async function checkLabels(canvasElement: HTMLElement) {
-  // Measure in the label's own face: the fallback font is wider.
-  await document.fonts.ready;
+/** Text nodes of a label, without a button placed in it. */
+function textNodes(label: HTMLElement): Text[] {
+  const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+  const nodes: Text[] = [];
+  for (let node = walker.nextNode(); node != null; node = walker.nextNode()) {
+    if (!(node.parentElement?.closest("button") && node.parentElement.closest("button") !== label.closest("button"))) nodes.push(node as Text);
+  }
+  return nodes.filter((node) => node.data.trim() !== "" && node.parentElement?.closest("[data-stat-sep]") == null);
+}
+
+/** Rects of each word in a label, in order. */
+function wordRects(label: HTMLElement) {
+  const words: { word: string; rects: DOMRect[] }[] = [];
+  for (const text of textNodes(label)) {
+    const pattern = /\S+/g;
+    for (let match = pattern.exec(text.data); match != null; match = pattern.exec(text.data)) {
+      const range = document.createRange();
+      range.setStart(text, match.index);
+      range.setEnd(text, match.index + match[0].length);
+      words.push({ word: match[0], rects: [...range.getClientRects()].filter((r) => r.width > 0) });
+    }
+  }
+  return words;
+}
+
+/**
+ * Every label: each word on one line (never broken inside it), inside its cell, unclipped; its info button
+ * after it in the DOM and in the layout — at the row's top-end beside the first line, or after the last word —
+ * never alone on a line above the label, never over a word; figures aligned across each row.
+ */
+async function checkLabels(canvasElement: HTMLElement, expectInline?: boolean) {
   const group = within(canvasElement).getByRole("group", { name: "Insights metrics" });
   await waitFor(() => expect(group.querySelectorAll("[data-stat-label-row]").length).toBe(4));
-  for (const row of group.querySelectorAll<HTMLElement>("[data-stat-label-row]")) {
-    const label = row.lastElementChild as HTMLElement;
-    const text = label.firstChild as Text;
-    const face = getComputedStyle(label);
-    await document.fonts.load(`${face.fontWeight} ${face.fontSize} ${face.fontFamily}`, text.data);
-    await document.fonts.ready;
-    const cell = row.closest<HTMLElement>("article, [role='tab']") ?? row.parentElement!;
-    const cellBox = cell.getBoundingClientRect();
-    const words = text.data.split(" ");
-    let offset = 0;
-    for (const word of words) {
-      const range = document.createRange();
-      range.setStart(text, offset);
-      range.setEnd(text, offset + word.length);
-      const tops = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)));
-      // One line per word: never broken inside it.
-      await expect(tops.size).toBe(1);
-      // Never past its cell, never clipped by its own box.
-      const box = range.getBoundingClientRect();
-      await expect(box.right).toBeLessThanOrEqual(cellBox.right + 0.5);
-      await expect(box.left).toBeGreaterThanOrEqual(cellBox.left - 0.5);
-      offset += word.length + 1;
-    }
-    await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth + 0.5);
-    // The label keeps clear of its info button's glyph (the word takes the gap, never the glyph).
-    const glyph = canvasElement
-      .querySelector(`[aria-label="About ${text.data.toLowerCase()}"] svg`)!
-      .getBoundingClientRect();
-    const whole = document.createRange();
-    whole.selectNodeContents(text);
-    const lines = [...whole.getClientRects()].filter((r) => r.width > 0 && r.bottom > glyph.top && r.top < glyph.bottom);
-    for (const line of lines) await expect(line.right).toBeLessThanOrEqual(glyph.left);
+  const rows = [...group.querySelectorAll<HTMLElement>("[data-stat-label-row]")];
+  // Measure in the label's own face: the fallback font is wider.
+  const face = getComputedStyle(rows[0].querySelector("span")!);
+  await document.fonts.load(`${face.fontWeight} ${face.fontSize} ${face.fontFamily}`, "Engagement");
+  await document.fonts.ready;
+  if (expectInline != null) {
+    await waitFor(() => expect(rows.some((row) => row.hasAttribute("data-stat-label-inline"))).toBe(expectInline));
   }
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+  const figureTops = new Map<number, number[]>();
+  for (const row of rows) {
+    const label = [...row.children].find((child) => child.tagName === "SPAN") as HTMLElement;
+    const name = textNodes(label).map((node) => node.data).join("").trim();
+    const cell = row.closest<HTMLElement>("article, [role='tab']")!;
+    const cellBox = cell.getBoundingClientRect();
+    const words = wordRects(label);
+    for (const { rects } of words) {
+      // One line per word.
+      await expect(new Set(rects.map((r) => Math.round(r.top))).size).toBe(1);
+      await expect(rects[0].right).toBeLessThanOrEqual(cellBox.right + 0.5);
+      await expect(rects[0].left).toBeGreaterThanOrEqual(cellBox.left - 0.5);
+    }
+    // Never clipped: no clamp or hidden overflow cuts a word.
+    if (!row.hasAttribute("data-stat-label-inline")) await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth + 0.5);
+
+    const button = canvasElement.querySelector<HTMLElement>(`[aria-label="About ${name.toLowerCase()}"]`)!;
+    const glyph = button.querySelector("svg")!.getBoundingClientRect();
+    const first = words[0].rects[0];
+    const last = words[words.length - 1].rects[0];
+    // Inside the cell, and never over a word.
+    await expect(glyph.right).toBeLessThanOrEqual(cellBox.right + 0.5);
+    // Its 36px circle too (10px past the glyph).
+    await expect(glyph.right + 10).toBeLessThanOrEqual(cellBox.right + 0.5);
+    for (const { rects } of words) {
+      const r = rects[0];
+      const overlaps = r.left < glyph.right && glyph.left < r.right && r.top < glyph.bottom && glyph.top < r.bottom;
+      await expect(overlaps).toBe(false);
+    }
+    // Never above the label: the glyph's line is the first line (top-end) or a line at or after the last word.
+    const glyphMid = glyph.top + glyph.height / 2;
+    await expect(glyphMid).toBeGreaterThanOrEqual(first.top);
+    if (row.hasAttribute("data-stat-label-inline")) {
+      const sameLine = glyphMid > last.top && glyphMid < last.bottom;
+      if (sameLine) await expect(glyph.left - last.right).toBeGreaterThanOrEqual(3.5);
+      else await expect(glyph.top).toBeGreaterThanOrEqual(last.bottom - 0.5);
+    }
+    // DOM and focus order: a plain tile's button follows its label; a tab's info button follows the tablist.
+    await expect(label.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // 44px on a coarse pointer: the tap-area layer is on the button's wrapper.
+    await expect(button.parentElement!.className).toContain("pointer-coarse:[&>button]:after:-inset-1");
+
+    const figure = row.nextElementSibling as HTMLElement;
+    const key = Math.round(cellBox.top);
+    figureTops.set(key, [...(figureTops.get(key) ?? []), figure.getBoundingClientRect().top]);
+  }
+  // Figures aligned across each row.
+  for (const tops of figureTops.values()) await expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(0.5);
   // No sideways scroll anywhere.
   await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
 }
@@ -117,12 +169,14 @@ const at = (value: string, theme?: string) => ({ viewport: { value, isRotated: f
 
 export const InsightsAt300Light: Story = { name: "Insights at 300, light: Engagement stays whole", globals: at("w300"), render: () => <InsightsRow labels={insights} />, play: async ({ canvasElement }) => checkLabels(canvasElement) };
 export const InsightsAt300Dark: Story = { name: "Insights at 300, dark: Engagement stays whole", globals: at("w300", "dark"), render: () => <InsightsRow labels={insights} />, play: async ({ canvasElement }) => checkLabels(canvasElement) };
-export const InsightsAt305Light: Story = { name: "Insights at 305, light: Engagement stays whole", globals: at("w305"), render: () => <InsightsRow labels={insights} />, play: async ({ canvasElement }) => checkLabels(canvasElement) };
-export const InsightsAt305Dark: Story = { name: "Insights at 305, dark: Engagement stays whole", globals: at("w305", "dark"), render: () => <InsightsRow labels={insights} />, play: async ({ canvasElement }) => checkLabels(canvasElement) };
-export const InsightsAt320Light: Story = { name: "Insights at 320, light: Engagement stays whole", globals: at("w320"), render: () => <InsightsRow labels={insights} />, play: async ({ canvasElement }) => checkLabels(canvasElement) };
+export const InsightsAt305Light: Story = { name: "Insights at 305, light: Engagement stays whole", globals: at("w305"), render: () => <InsightsRow labels={insights} />, play: async ({ canvasElement }) => checkLabels(canvasElement, false) };
+export const InsightsAt305Dark: Story = { name: "Insights at 305, dark: Engagement stays whole", globals: at("w305", "dark"), render: () => <InsightsRow labels={insights} />, play: async ({ canvasElement }) => checkLabels(canvasElement, false) };
+export const InsightsAt320Light: Story = { name: "Insights at 320, light: Engagement stays whole", globals: at("w320"), render: () => <InsightsRow labels={insights} />, play: async ({ canvasElement }) => checkLabels(canvasElement, false) };
 export const InsightsAt320Dark: Story = { name: "Insights at 320, dark: Engagement stays whole", globals: at("w320", "dark"), render: () => <InsightsRow labels={insights} />, play: async ({ canvasElement }) => checkLabels(canvasElement) };
 export const LongWordsAt300: Story = { name: "long single-word labels at 300: each stays whole, inside its cell", globals: at("w300"), render: () => <InsightsRow labels={longWords} />, play: async ({ canvasElement }) => checkLabels(canvasElement) };
 export const LongWordsAt320: Story = { name: "long single-word labels at 320: each stays whole, inside its cell", globals: at("w320"), render: () => <InsightsRow labels={longWords} />, play: async ({ canvasElement }) => checkLabels(canvasElement) };
-export const InsightsAt285Light: Story = { name: "Insights at 285 (300 less a scrollbar), light: Engagement moves under its button, whole", globals: at("w285"), render: () => <InsightsRow labels={insights} />, play: async ({ canvasElement }) => checkLabels(canvasElement) };
-export const InsightsAt290Dark: Story = { name: "Insights at 290 (305 less a scrollbar), dark: Engagement moves under its button, whole", globals: at("w290", "dark"), render: () => <InsightsRow labels={insights} />, play: async ({ canvasElement }) => checkLabels(canvasElement) };
-export const LongWordsAt285: Story = { name: "long single-word labels at 285: each stays whole, inside its cell, clear of its button", globals: at("w285"), render: () => <InsightsRow labels={longWords} />, play: async ({ canvasElement }) => checkLabels(canvasElement) };
+export const InsightsAt285Light: Story = { name: "Insights at 285 (300 less a scrollbar), light: the button follows Engagement", globals: at("w285"), render: () => <InsightsRow labels={insights} />, play: async ({ canvasElement }) => checkLabels(canvasElement) };
+export const InsightsAt290Dark: Story = { name: "Insights at 290 (305 less a scrollbar), dark: the button follows Engagement", globals: at("w290", "dark"), render: () => <InsightsRow labels={insights} />, play: async ({ canvasElement }) => checkLabels(canvasElement) };
+export const LongWordsAt285: Story = { name: "long single-word labels at 285: the button follows each word, never above it", globals: at("w285"), render: () => <InsightsRow labels={longWords} />, play: async ({ canvasElement }) => checkLabels(canvasElement, true) };
+export const LongWordsAt285Dark: Story = { name: "long single-word labels at 285, dark: the button follows each word, never above it", globals: at("w285", "dark"), render: () => <InsightsRow labels={longWords} />, play: async ({ canvasElement }) => checkLabels(canvasElement, true) };
+export const InsightsAt305LightTwoWords: Story = { name: "two-word labels at 285: the button follows the last word, the label keeps its first line", globals: at("w285"), render: () => <InsightsRow labels={["Story replies", "Typical reach", "Profile visits", "Engagement rate"]} />, play: async ({ canvasElement }) => checkLabels(canvasElement) };

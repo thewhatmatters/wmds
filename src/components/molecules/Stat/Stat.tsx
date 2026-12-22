@@ -8,6 +8,7 @@ import {
   useId,
   useLayoutEffect,
   useRef,
+  useState,
   type CSSProperties,
   type HTMLAttributes,
   type KeyboardEvent,
@@ -57,9 +58,12 @@ import {
   statDividedCellClasses,
   statDividedGroupCornerClasses,
   statDividedLabelClasses,
-  statDividedLabelRowClasses,
-  statDividedActionSpacerClasses,
-  statDividedTrailClasses,
+  statDividedLabelRowGapClasses,
+  statDividedTabReserveClasses,
+  statDividedInlineRowClasses,
+  statDividedInlineLabelClasses,
+  statDividedInlineAnchorClasses,
+  statDividedInlineTrailClasses,
   statDividedLoadingLabelBarClasses,
   statDividedLoadingLinesClasses,
   statDividedLoadingSecondLineClasses,
@@ -281,8 +285,10 @@ function StatLoadingContent({
     const line = statDetailClassesFor(size);
     return (
       <>
-        <div className={statDividedLabelRowClasses} data-stat-label-row>
-          {cell.reserve ? <span className={cn(statLabelClassesFor(size), statDividedActionSpacerClasses)} aria-hidden /> : null}
+        <div
+          className={cn(statGroupedLabelRowClasses, cell.reserve && cn(statTabLabelRowReserveClasses, statDividedTabReserveClasses))}
+          data-stat-label-row
+        >
           <span className={cn(statLabelClassesFor(size), statGroupedLabelClasses, statDividedLabelClasses, "relative")}>
             <span className={statDividedLoadingKnownTextClasses} aria-hidden>
               {cell.label}
@@ -380,7 +386,152 @@ function large(size: StatSize) {
 
 /** Zero-size comma, so a tab's name reads "Daily reach, 61.4K, +38% vs previous". */
 function StatTabSeparator() {
-  return <span className={statTabSeparatorClasses}>,</span>;
+  return (
+    <span className={statTabSeparatorClasses} data-stat-sep>
+      ,
+    </span>
+  );
+}
+
+/** The label with the button's room after its last word; `together` keeps that word and the button on one line. */
+function InlineLabel({ label, together, after }: { label: string; together: boolean; after: ReactNode }) {
+  const cut = label.trimEnd().lastIndexOf(" ");
+  const head = cut < 0 ? "" : label.slice(0, cut + 1);
+  const last = cut < 0 ? label : label.slice(cut + 1);
+  return (
+    <>
+      {head}
+      {together ? (
+        <span className="whitespace-nowrap">
+          {last}
+          {after}
+        </span>
+      ) : (
+        <>
+          {last}
+          {after}
+        </>
+      )}
+    </>
+  );
+}
+
+/** The widest word in an element's text (its min-content width for plain text), skipping a button inside it. */
+function widestWord(element: HTMLElement): { widest: number; last: number } {
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
+    acceptNode: (node) =>
+      node.parentElement?.closest("[data-stat-inline-trail], [data-stat-sep]") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+  });
+  let widest = 0;
+  let last = 0;
+  for (let node = walker.nextNode(); node != null; node = walker.nextNode()) {
+    const text = node as Text;
+    const pattern = /\S+/g;
+    for (let match = pattern.exec(text.data); match != null; match = pattern.exec(text.data)) {
+      const range = document.createRange();
+      range.setStart(text, match.index);
+      range.setEnd(text, match.index + match[0].length);
+      const width = Math.max(0, ...Array.from(range.getClientRects(), (rect) => rect.width));
+      widest = Math.max(widest, width);
+      last = width;
+    }
+  }
+  return { widest, last };
+}
+
+/** The info button's room beside a `divided` label: its 16px glyph and the gap (8px, 4px below `sm`). */
+function dividedActionRoom(gapOnly = false) {
+  const gap = window.matchMedia("(width < 40rem)").matches ? 4 : 8;
+  return gapOnly ? gap : 16 + gap;
+}
+
+type DividedLabelMode = "corner" | "inline" | "inline-break";
+
+/**
+ * A `divided` cell's label row: `corner` (the button at the row's top-end), `inline` (the longest word doesn't fit
+ * beside it: the button follows the last word on its line) or `inline-break` (the last word and the button don't fit
+ * one line: the button follows on the next). A tab's placed button is moved onto the room after the last word.
+ */
+function useDividedLabelLayout(enabled: boolean) {
+  const rowRef = useRef<HTMLDivElement>(null);
+  const labelRef = useRef<HTMLSpanElement>(null);
+  const anchorRef = useRef<HTMLSpanElement>(null);
+  const [mode, setMode] = useState<DividedLabelMode>("corner");
+
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    const label = labelRef.current;
+    if (!enabled || row == null || label == null) {
+      setMode("corner");
+      return undefined;
+    }
+    const measure = () => {
+      const box = row.getBoundingClientRect();
+      const { widest, last } = widestWord(label);
+      if (widest + dividedActionRoom() <= box.width + 0.5) {
+        setMode("corner");
+        return;
+      }
+      // The last word and the button share a line while the button's 36px circle (10px past its glyph) stays
+      // inside the cell's padding.
+      const cellBox = row.closest("article, [role='tab']")?.getBoundingClientRect() ?? box;
+      const rtl = getComputedStyle(row).direction === "rtl";
+      const spare = Math.max(0, (rtl ? box.left - cellBox.left : cellBox.right - box.right) - 10);
+      setMode(last + 4 + 16 <= box.width + spare + 0.5 ? "inline" : "inline-break");
+    };
+    measure();
+    // Next frame: a mode change resizes the row, so measuring inside the observer would loop.
+    let frame = 0;
+    const later = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    };
+    const observer = new ResizeObserver(later);
+    observer.observe(row);
+    void document.fonts?.ready.then(later);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [enabled]);
+
+  // A tab's info button is placed over its cell's corner, outside the tab: move its glyph onto the anchor.
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    const tabElement = row?.closest<HTMLElement>("[role='tab']");
+    const value = tabElement?.dataset.value;
+    const placed =
+      value == null
+        ? null
+        : row?.closest("[data-variant='divided']")?.querySelector<HTMLElement>(`[data-stat-tab-action="${CSS.escape(value)}"]`);
+    if (placed == null) return undefined;
+    const place = () => {
+      placed.style.translate = "";
+      const anchor = anchorRef.current;
+      const glyph = placed.querySelector("svg");
+      if (mode === "corner" || anchor == null || glyph == null) return;
+      const to = anchor.getBoundingClientRect();
+      const from = glyph.getBoundingClientRect();
+      const rtl = getComputedStyle(row!).direction === "rtl";
+      const dx = rtl ? to.right - from.right : to.left - from.left;
+      const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+      placed.style.translate = `${Math.round(dx * 2) / 2}px ${Math.round(dy * 2) / 2}px`;
+    };
+    place();
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(place);
+    });
+    observer.observe(row!);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      placed.style.translate = "";
+    };
+  }, [mode]);
+
+  return { rowRef, labelRef, anchorRef, mode };
 }
 
 function StatBody({
@@ -405,9 +556,11 @@ function StatBody({
   // Tabs, and every cell of a `divided` row: the skeleton holds the loaded line boxes, so the row lines up.
   const loadingLines = tab != null || cell;
   const trail = end != null || action != null;
-  // A `divided` cell's label row floats the info button's room so the label never splits a word (a row with an
-  // icon or a `start` slot keeps the flex row).
-  const floatRow = cell && icon == null && start == null;
+  // A `divided` cell with an info button (no icon or `start`): when its longest word doesn't fit beside the
+  // button, the button follows the label's last word instead (`inline`), so a word never splits.
+  const inlineCapable = cell && icon == null && start == null && (tab != null ? tab.reserveAction : action != null);
+  const labelLayout = useDividedLabelLayout(inlineCapable && !loading);
+  const inline = labelLayout.mode !== "corner";
   const sep = tab != null ? <StatTabSeparator /> : null;
 
   return (
@@ -434,21 +587,15 @@ function StatBody({
       ) : (
         <>
           <div
+            ref={labelLayout.rowRef}
             className={cn(
-              floatRow ? statDividedLabelRowClasses : grouped ? statGroupedLabelRowClasses : statLabelRowClasses,
-              !floatRow && tab?.reserveAction && statTabLabelRowReserveClasses,
+              inline ? statDividedInlineRowClasses : grouped ? statGroupedLabelRowClasses : statLabelRowClasses,
+              !inline && tab?.reserveAction && statTabLabelRowReserveClasses,
+              !inline && cell && (tab?.reserveAction ? statDividedTabReserveClasses : statDividedLabelRowGapClasses),
             )}
             data-stat-label-row={grouped || undefined}
+            data-stat-label-inline={inline || undefined}
           >
-            {floatRow && tab?.reserveAction ? (
-              <span className={cn(statLabelClassesFor(size), statDividedActionSpacerClasses)} aria-hidden />
-            ) : null}
-            {floatRow && trail ? (
-              <div className={cn(statDividedTrailClasses, action != null && statDividedActionTapAreaClasses)}>
-                {end}
-                {action}
-              </div>
-            ) : null}
             {icon != null ? (
               <span className={cn(statIconTileClasses, statIconTileSizeClasses[size])}>
                 <ButtonIcon size={statIconButtonSize[size]}>{icon}</ButtonIcon>
@@ -456,16 +603,35 @@ function StatBody({
             ) : null}
             {start != null ? <div className={statLabelStartClasses}>{start}</div> : null}
             <span
+              ref={labelLayout.labelRef}
               className={cn(
                 statLabelClassesFor(size),
-                grouped && statGroupedLabelClasses,
+                grouped && !inline && statGroupedLabelClasses,
                 cell && statDividedLabelClasses,
+                inline && statDividedInlineLabelClasses,
               )}
             >
-              {label}
+              {inline ? (
+                <InlineLabel
+                  label={label}
+                  together={labelLayout.mode === "inline"}
+                  after={
+                    tab != null ? (
+                      <span ref={labelLayout.anchorRef} className={statDividedInlineAnchorClasses} aria-hidden />
+                    ) : (
+                      <span className={cn(statDividedInlineTrailClasses, statDividedActionTapAreaClasses)} data-stat-inline-trail>
+                        {end}
+                        {action}
+                      </span>
+                    )
+                  }
+                />
+              ) : (
+                label
+              )}
               {sep}
             </span>
-            {trail && !floatRow ? (
+            {trail && !inline ? (
               <div
                 className={cn(
                   action != null ? (grouped ? statGroupedTrailClasses : statLabelTrailClasses) : statLabelEndClasses,
