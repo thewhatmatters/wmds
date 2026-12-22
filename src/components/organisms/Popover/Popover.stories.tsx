@@ -4,6 +4,7 @@ import { Mail, QrCode, Share } from "lucide-react";
 import { Button } from "../../atoms/Button/Button";
 import { IconButton } from "../../atoms/IconButton/IconButton";
 import { CopyField } from "../../molecules/CopyField/CopyField";
+import { MoreMenu } from "../MoreMenu/MoreMenu";
 import { storyMetaDocsDefaults, withStoryCopySource } from "../../../lib/storyCopySource";
 import { Popover, popoverAlignments, popoverSides } from "./Popover";
 
@@ -166,6 +167,42 @@ export const OpenState: Story = {
   render: () => (
     <div className="min-h-[420px]">
       <SharePopover address="https://kit.example/maya" defaultOpen />
+    </div>
+  ),
+};
+
+export const MenusInside: Story = {
+  name: "Reference — menus inside",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "A **MoreMenu** (or a **Select**, a **Combobox**) inside the panel opens at its trigger, from a portal, and flips above it near the bottom of the screen. While it is open, Escape and a press outside close the menu and leave the popover open; with no menu open they close the popover as before.",
+      },
+    },
+  },
+  render: () => (
+    <div className="min-h-[420px]">
+      <Popover defaultOpen>
+        <Popover.Trigger render={<Button role="outline">Versions</Button>} />
+        <Popover.Content title="Saved versions">
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {["Monday, 10:42", "Tuesday, 16:05"].map((label) => (
+              <li key={label} className="flex items-center justify-between gap-3">
+                <span>{label}</span>
+                <MoreMenu
+                  aria-label={`${label} actions`}
+                  items={[
+                    { id: "restore", label: "Restore" },
+                    { id: "rename", label: "Rename" },
+                    { id: "delete", label: "Delete" },
+                  ]}
+                />
+              </li>
+            ))}
+          </ul>
+        </Popover.Content>
+      </Popover>
     </div>
   ),
 };

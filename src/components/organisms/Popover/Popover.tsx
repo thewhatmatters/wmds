@@ -6,6 +6,7 @@ import {
   useCallback,
   useContext,
   useId,
+  useRef,
   useState,
   useSyncExternalStore,
   type MouseEvent,
@@ -14,6 +15,7 @@ import {
 } from "react";
 import { cn } from "../../../lib/cn";
 import { useFloatingLayer } from "../../../lib/floatingLayer";
+import { NestedMenuContext } from "../../../lib/nestedMenu";
 import { OverlayPanelHeader } from "../Dialog/OverlayPanelHeader";
 import { Sheet } from "../Sheet/Sheet";
 import { useSheetContext } from "../Sheet/SheetContext";
@@ -111,6 +113,9 @@ function serverSheetQuery() {
   return false;
 }
 
+/** Why a popover would close that a menu open inside it takes instead. */
+const nestedMenuReasons = new Set<string>(["escape-key", "outside-press", "focus-out"]);
+
 function PopoverRoot({ open: openProp, defaultOpen = false, onOpenChange, phone = "popover", children }: PopoverProps) {
   const [inner, setInner] = useState(defaultOpen);
   const open = openProp ?? inner;
@@ -124,6 +129,19 @@ function PopoverRoot({ open: openProp, defaultOpen = false, onOpenChange, phone 
   const narrow = useSyncExternalStore(subscribeSheetQuery, readSheetQuery, serverSheetQuery);
   const sheet = phone === "sheet" && narrow;
   const contentId = useId();
+  const openMenus = useRef(0);
+  const reportMenuOpen = useCallback(() => {
+    openMenus.current += 1;
+    let closed = false;
+    return () => {
+      if (closed) return;
+      closed = true;
+      // After this event: the Escape that closes the menu reaches the popover too, and it must still count.
+      setTimeout(() => {
+        openMenus.current -= 1;
+      }, 0);
+    };
+  }, []);
   const context: PopoverContextValue = { sheet, open, setOpen, contentId };
 
   return (
@@ -133,8 +151,19 @@ function PopoverRoot({ open: openProp, defaultOpen = false, onOpenChange, phone 
           {children}
         </Sheet>
       ) : (
-        <BasePopover.Root open={open} onOpenChange={(next) => setOpen(next)}>
-          {children}
+        <BasePopover.Root
+          open={open}
+          onOpenChange={(next, details) => {
+            // A menu open inside the popover takes the Escape, the press outside and the focus that moved
+            // into it; the popover stays open.
+            if (!next && openMenus.current > 0 && nestedMenuReasons.has(details.reason)) {
+              details.cancel();
+              return;
+            }
+            setOpen(next);
+          }}
+        >
+          <NestedMenuContext.Provider value={reportMenuOpen}>{children}</NestedMenuContext.Provider>
         </BasePopover.Root>
       )}
     </PopoverContext.Provider>

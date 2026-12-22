@@ -12,6 +12,7 @@ import {
   type RefObject,
 } from "react";
 import { floatingRepositionEvent } from "../../../lib/floatingReposition";
+import { useReportNestedMenuOpen } from "../../../lib/nestedMenu";
 
 export type DropdownMenuRow = { label: string; disabled?: boolean };
 
@@ -74,6 +75,9 @@ export function useDropdownMenu({
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [menuStyle, setMenuStyle] = useState<CSSProperties | null>(null);
+
+  // A Popover around the menu leaves Escape and a press outside to the menu while it is open.
+  useReportNestedMenuOpen(open);
 
   const measureRef = useRef(measure);
   useEffect(() => {
@@ -217,6 +221,10 @@ export function useDropdownMenu({
         close({ returnFocus: true });
         return;
       case "Tab":
+        // A menu in a portal sits at the end of the page: Tab moves on from the trigger, as from a menu beside it.
+        if (focus === "items" && menuRef.current != null && rootRef.current?.contains(menuRef.current) === false) {
+          triggerRef.current?.focus();
+        }
         close();
         return;
       case "ArrowDown":

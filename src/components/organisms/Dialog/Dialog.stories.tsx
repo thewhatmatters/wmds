@@ -44,6 +44,7 @@ Modal overlay system — **Dialog** for general modals, **AlertDialog** for bloc
 | **Confirm button size** | \`AlertDialog buttonSize\` | \`md\` (default, 44px); \`sm\` (36px) only in a desktop-only tool. Below 640px the two share the row |
 | **Destructive confirm** | \`AlertDialog confirmRole="destructive"\` | Irreversible actions |
 | **Typed confirmation** | \`AlertDialog\` + \`children\` (an **Input**) + \`confirmDisabled\` | \`children\` renders between the description and the actions |
+| **Confirm failed** | \`AlertDialog notice\` (a **Notice** \`tone="error"\` \`live\`) | Above the description; the dialog stays open |
 | **Links outside the panel** | \`Dialog.Outside\` beside \`Dialog.Content\` | A pill over the bottom of the window — Privacy, Support, Delete your data under a dialog that can't be closed |
 
 Shared overlay: portal to \`document.body\`, \`aria-modal\`, focus trap, scroll lock, **medium** enter/exit motion. Focus goes to the first field (or the close), and back to the control that opened it.
@@ -531,6 +532,46 @@ export const AlertDialogWithClose: Story = {
     close.click();
     await waitFor(() => expect(within(document.body).queryByRole("alertdialog")).toBeNull());
     await expect(canvasElement.querySelector("[data-cancelled]")).toHaveAttribute("data-cancelled", "1");
+  },
+};
+
+export const AlertDialogNotice: Story = {
+  name: "Reference — alert dialog with an error",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`notice`: a **Notice** at the top of the body, above the description — the confirm failed. Give it `tone=\"error\"` and `live` so it is read as it appears; the dialog stays open, the description still describes it, and the buttons keep their place. When the two buttons don't fit side by side (200% text on a phone) they wrap onto lines of their own, inside the panel.",
+      },
+    },
+  },
+  render: function AlertDialogNoticeRender() {
+    const [open, setOpen] = useState(true);
+    const [failed, setFailed] = useState(true);
+    return (
+      <>
+        <Button role="destructive" onClick={() => setOpen(true)}>
+          Delete version
+        </Button>
+        <AlertDialog
+          open={open}
+          onOpenChange={setOpen}
+          title="Delete this version?"
+          description="Monday's version goes for good."
+          notice={
+            failed ? (
+              <Notice tone="error" live>
+                Couldn&apos;t delete the version. Try again.
+              </Notice>
+            ) : undefined
+          }
+          cancelLabel="Keep version"
+          confirmLabel="Delete version"
+          confirmRole="destructive"
+          onConfirm={() => setFailed(!failed)}
+        />
+      </>
+    );
   },
 };
 
