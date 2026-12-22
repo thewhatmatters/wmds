@@ -26,3 +26,9 @@ export const comboboxListOffsetPx = { default: 4, floating: 8 } as const;
  * so the label and its end text stay readable (4.5:1); an arrow cursor, no pressed look.
  */
 export const comboboxUnavailableRowClasses = "cursor-default text-muted";
+
+/**
+ * A row's label and the line in an empty list ("No tag matches …", "Suggest …") wrap, and a word longer than the list
+ * (a 30-letter tag typed at 390px) breaks anywhere, so nothing is cut at the list's edge.
+ */
+export const comboboxWrapTextClasses = "min-w-0 whitespace-normal [overflow-wrap:anywhere]";

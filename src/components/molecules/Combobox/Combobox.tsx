@@ -42,6 +42,7 @@ import {
   comboboxListMaxHeightPx,
   comboboxListOffsetPx,
   comboboxUnavailableRowClasses,
+  comboboxWrapTextClasses,
 } from "./comboboxStyles";
 
 export { comboboxFirstPickableIndex, comboboxPinnedActiveIndex, filterComboboxOptions } from "./comboboxFilter";
@@ -555,13 +556,14 @@ export function Combobox({
         className={cn(
           typographyClass("body"),
           "m-0",
+          comboboxWrapTextClasses,
           listState === "error" || (lineAboveRows && listState === "empty") ? "text-fg" : "text-muted",
         )}
       >
         {listLine}
       </p>
       {listState === "empty" && emptyDescription != null ? (
-        <p className={cn(typographyClass("caption"), "m-0 text-muted")}>{emptyDescription}</p>
+        <p className={cn(typographyClass("caption"), "m-0 text-muted", comboboxWrapTextClasses)}>{emptyDescription}</p>
       ) : null}
     </div>
   );
@@ -711,7 +713,7 @@ export function Combobox({
                         {option.description != null ? (
                           <span
                             className={cn(
-                              "flex min-w-0 whitespace-normal break-words",
+                              "flex min-w-0 whitespace-normal [overflow-wrap:anywhere]",
                               descriptionPlacement === "end" ? "items-baseline justify-between gap-3" : "flex-col",
                             )}
                           >
@@ -727,7 +729,7 @@ export function Combobox({
                             </span>
                           </span>
                         ) : (
-                          option.label
+                          <span className={comboboxWrapTextClasses}>{option.label}</span>
                         )}
                       </Dropdown.Item>
                     </li>
