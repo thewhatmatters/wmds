@@ -1,6 +1,6 @@
 {
   "package": "@thewhatmatters/wmds",
-  "version": "0.9.8",
+  "version": "0.9.9",
   "import": "import { Button } from \"@thewhatmatters/wmds\";",
   "styles": [
     "@thewhatmatters/wmds/styles.css",
@@ -66,7 +66,8 @@
       },
       "patterns": [
         "components-avatar--dropdown-row",
-        "components-avatar--filled-initials"
+        "components-avatar--filled-initials",
+        "components-avatar--filled-logo"
       ]
     },
     {
@@ -289,7 +290,9 @@
         "title": "Components/Chip",
         "docs": "?path=/docs/components-chip--docs"
       },
-      "patterns": []
+      "patterns": [
+        "components-chip--picked-tags"
+      ]
     },
     {
       "name": "CodeInput",
