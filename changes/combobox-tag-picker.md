@@ -15,7 +15,6 @@ bump: patch
 - New: **Components/Combobox → Pattern — tag picker**.
 
 - **Combobox** in a **Dialog**: the list stays above the dialog's footer only while two rows still fit under the field; with a phone keyboard up it keeps to the visible area and stays below the field, as before.
-
 - **Combobox**: clearing the text and pressing Enter now does what leaving the field does (with a pinned row it used to bring the old pick back). Opening the list and pressing Enter without typing still keeps the pick.
 
 ### Consumer actions
