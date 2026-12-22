@@ -39,7 +39,14 @@ export default defineConfig({
         })],
         test: {
           name: 'storybook',
+          // Gives story play functions a real `prefers-reduced-motion` switch (see the setup file).
+          setupFiles: ['./.storybook/vitest.setup.ts'],
           browser: {
+            commands: {
+              emulateReducedMotion: async (ctx, value: 'reduce' | 'no-preference') => {
+                await ctx.page.emulateMedia({ reducedMotion: value });
+              },
+            },
             enabled: true,
             headless: true,
             // Motion on, whatever the machine's setting (CI has none): stories that test reduced motion set it themselves.
