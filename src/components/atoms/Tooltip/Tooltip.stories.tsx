@@ -289,3 +289,28 @@ export const ReferencePlacements: Story = {
     </div>
   ),
 };
+
+export const ReferenceThreeLines: Story = {
+  name: "Reference — three-line label",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "A label that wraps to three lines at the 16rem width cap. The text sits on the caption size on a 16px line (`type-caption`), so the lines read as one note; the 4px top and bottom padding and the arrow are the same at any line count.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex justify-center px-4 pt-28 pb-8">
+      <Tooltip defaultOpen>
+        <Tooltip.Trigger
+          render={<IconButton size="xs" icon={<Info strokeWidth={2} />} aria-label="About engagement rate" title="" />}
+        />
+        <Tooltip.Content>
+          Engagement rate is likes, comments, saves and shares on the posts in this range, divided by the accounts they
+          reached.
+        </Tooltip.Content>
+      </Tooltip>
+    </div>
+  ),
+};

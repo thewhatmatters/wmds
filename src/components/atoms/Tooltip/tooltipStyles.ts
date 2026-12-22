@@ -3,8 +3,12 @@ import { typographyClass } from "../../../lib/typography";
 
 export const tooltipPositionerClasses = "z-50 max-w-[min(16rem,calc(100vw-1rem))]";
 
+/**
+ * The label is the caption size on a 16px line (`caption-tight`, `--text-caption-leading` 1.3333), not the 20px
+ * `caption` line: a label that wraps to two or three lines reads as one note, and one line keeps the pill 24px tall.
+ */
 export const tooltipPopupClasses = [
-  typographyClass("caption").replace("text-muted", "text-on-accent"),
+  typographyClass("caption-tight").replace("text-muted", "text-on-accent"),
   "pointer-events-none max-w-full rounded-md bg-accent px-2 py-1 text-balance shadow-sm",
   "origin-[var(--transform-origin)] transition-[opacity,transform]",
   motionTransition("fast-min"),

@@ -138,7 +138,8 @@
 
   /**
    * WMDS extension — a single line directly under a label: `type-supporting`'s size and weight on
-   * a 16px line, so the pair reads as one unit (**LinkTile**'s meta line). Not for wrapped text —
+   * a 16px line, so the pair reads as one unit (**LinkTile**'s meta line), and **Tooltip**'s label,
+   * a short note on a dark pill whose lines read as one unit. Not for wrapped body or caption text —
    * that stays on `type-supporting`.
    */
   --text-caption-size: var(--text-supporting-size);
