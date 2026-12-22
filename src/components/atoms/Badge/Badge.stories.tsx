@@ -434,7 +434,7 @@ const monoSizeEmphases = ["solid", "muted", "outline"] as const;
 function MonoSizeGrid() {
   return (
     <div className="flex flex-col gap-4">
-      {(["sm", "md"] as const).map((size) =>
+      {(["xs", "sm", "md"] as const).map((size) =>
         [false, true].map((mono) => (
           <div key={`${size}-${mono}`} className="flex flex-col gap-2">
             <span className="type-supporting text-muted">
@@ -469,7 +469,7 @@ export const MonoBySize: Story = {
     docs: {
       description: {
         story:
-          "`mono` follows `size`. `sm` mono is 10px caps (`--font-size-xs`, one step under the 12px `sm` label) with the 0.12em tracking, so in the 20px pill it reads at the weight of a plain `sm` label — a tab's \"Pro\" badge. `md` mono is 12px, the face, size and tracking of **Button** `mono`. Solid, muted and outline in each row; light and dark side by side.",
+          "`size=\"xs\"` is a 16px pill with 6px sides and 10px text (`--font-size-xs`) — with `mono`, 10px caps and the 0.12em tracking: a tag inside a control, such as a tab\'s \"Pro\". `sm` (20px) and `md` (24px) mono stay at 12px, the face, size and tracking of **Button** `mono`. Solid, muted and outline in each row; light and dark side by side.",
       },
     },
   },
@@ -488,30 +488,37 @@ export const MonoBySize: Story = {
       const panel = canvasElement.querySelector<HTMLElement>(`[data-testid="${scheme}"]`)!;
       const badge = (id: string) => panel.querySelector<HTMLElement>(`[data-testid="${id}"] > *`)!;
       for (const emphasis of monoSizeEmphases) {
-        const smMono = getComputedStyle(badge(`badge-sm-mono-${emphasis}`));
-        const mdMono = getComputedStyle(badge(`badge-md-mono-${emphasis}`));
-        const smPlain = getComputedStyle(badge(`badge-sm-plain-${emphasis}`));
-        // sm mono is one step under the sm label; md mono is unchanged at 12px.
-        await expect(smMono.fontSize).toBe("10px");
-        await expect(mdMono.fontSize).toBe("12px");
-        await expect(smPlain.fontSize).toBe("12px");
-        await expect(Number.parseFloat(smMono.fontSize)).toBeLessThan(Number.parseFloat(smPlain.fontSize));
-        // Still mono caps with the tracking: 0.12em of each size.
-        for (const [style, px] of [[smMono, 10], [mdMono, 12]] as const) {
+        // xs: a 16px pill, 6px sides, 10px text, plain and mono.
+        for (const kind of ["plain", "mono"]) {
+          const xs = badge(`badge-xs-${kind}-${emphasis}`);
+          const style = getComputedStyle(xs);
+          await expect(Math.round(xs.getBoundingClientRect().height)).toBe(16);
+          await expect(style.paddingLeft).toBe("6px");
+          await expect(style.paddingRight).toBe("6px");
+          await expect(style.fontSize).toBe("10px");
+        }
+        // sm and md are unchanged: 20 and 24px pills, 12px mono.
+        await expect(Math.round(badge(`badge-sm-mono-${emphasis}`).getBoundingClientRect().height)).toBe(20);
+        await expect(Math.round(badge(`badge-md-mono-${emphasis}`).getBoundingClientRect().height)).toBe(24);
+        await expect(getComputedStyle(badge(`badge-sm-mono-${emphasis}`)).fontSize).toBe("12px");
+        await expect(getComputedStyle(badge(`badge-md-mono-${emphasis}`)).fontSize).toBe("12px");
+        await expect(getComputedStyle(badge(`badge-sm-plain-${emphasis}`)).fontSize).toBe("12px");
+        // Mono caps with the tracking: 0.12em of each size.
+        for (const [id, px] of [[`badge-xs-mono-${emphasis}`, 10], [`badge-sm-mono-${emphasis}`, 12], [`badge-md-mono-${emphasis}`, 12]] as const) {
+          const style = getComputedStyle(badge(id));
           await expect(style.textTransform).toBe("uppercase");
           await expect(style.fontFamily).toMatch(/mono/i);
           await expect(Number.parseFloat(style.letterSpacing)).toBeCloseTo(px * 0.12, 1);
         }
-        // The pill keeps its height.
-        await expect(Math.round(badge(`badge-sm-mono-${emphasis}`).getBoundingClientRect().height)).toBe(20);
-        await expect(Math.round(badge(`badge-md-mono-${emphasis}`).getBoundingClientRect().height)).toBe(24);
         // Text contrast holds AA (4.5:1) on the badge's own fill, or the page under an outline badge.
-        for (const id of [`badge-sm-mono-${emphasis}`, `badge-md-mono-${emphasis}`]) {
-          const element = badge(id);
-          const page = rgbOf(getComputedStyle(panel).backgroundColor);
-          const fill = rgbOf(paintedBackground(element), `rgb(${page.join(",")})`);
-          const ink = rgbOf(getComputedStyle(element).color, `rgb(${fill.join(",")})`);
-          await expect(contrastOf(ink, fill)).toBeGreaterThanOrEqual(4.5);
+        for (const size of ["xs", "sm", "md"]) {
+          for (const kind of ["plain", "mono"]) {
+            const element = badge(`badge-${size}-${kind}-${emphasis}`);
+            const page = rgbOf(getComputedStyle(panel).backgroundColor);
+            const fill = rgbOf(paintedBackground(element), `rgb(${page.join(",")})`);
+            const ink = rgbOf(getComputedStyle(element).color, `rgb(${fill.join(",")})`);
+            await expect(contrastOf(ink, fill)).toBeGreaterThanOrEqual(4.5);
+          }
         }
       }
     }

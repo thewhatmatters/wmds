@@ -55,7 +55,7 @@ Tab.Group
 - Use \`count\` for compact totals.
 - Pick the height with \`size\`: \`sm\` 28px, \`md\` 36px (default), \`lg\` 44px. On a touch screen \`sm\` and \`md\` tabs, and More, get an invisible layer that makes the tap area 44px tall, so a phone keeps \`md\`'s narrower tabs; \`lg\` is 44px everywhere but each tab is 8px wider.
 - More appears only when the tabs don't fit their row; tabs that fit, to the fraction of a pixel, all show.
-- Use \`end\` for one small mark after the label — a **Badge** \`size="sm"\` ("Pro"), never a control. The tab's content is its name — never an \`aria-label\` — so the visible words, a mono "PRO" included, stay in the name; a visually hidden comma before \`end\` reads "Pitches, Pro". It also shows in More and counts toward the fit. An icon-only \`end\` takes its own \`aria-label\` (read after the comma), or \`aria-hidden\` when it only decorates (no comma).
+- Use \`end\` for one small mark after the label — a **Badge** \`size="xs"\` \`mono\` ("Pro", a 16px pill), never a control. The tab's content is its name — never an \`aria-label\` — so the visible words, a mono "PRO" included, stay in the name; a visually hidden comma before \`end\` reads "Pitches, Pro". It also shows in More and counts toward the fit. An icon-only \`end\` takes its own \`aria-label\` (read after the comma), or \`aria-hidden\` when it only decorates (no comma).
 - Render the controlled panel outside Tab.Group and connect it with \`panelId\`.
 - \`variant="pill"\` draws the tabs in a rounded track (the **SegmentedControl** well) with the selected tab as a raised pill that slides to the next one — page tabs in a top bar. It is still a \`tablist\`: arrow keys move, \`end\`, counts, the fit and More all work. Under reduced motion the pill moves without sliding. The track is the \`size\` height (\`lg\` 44px; on a touch screen \`sm\` and \`md\` tabs get a 44px tap area). Page tabs, each with a URL, navigate in \`onValueChange\`. Not **SegmentedControl**, which is a setting, not navigation.
 - \`layout="stretch"\` fills the container and shares it equally between the tabs (a long label keeps its width; the rest share what is left). \`layout="stretch-mobile"\` does that below \`md\` and hugs the labels from \`md\` — three page tabs across a phone, a centred pill in a desktop top bar (\`className="justify-center"\`).
@@ -151,7 +151,7 @@ function PlanTabs({ width = "100%" }: { width?: string }) {
         <Tab
           value="pitches"
           end={
-            <Badge size="sm" emphasis="outline" mono>
+            <Badge size="xs" emphasis="outline" mono>
               Pro
             </Badge>
           }
@@ -191,7 +191,7 @@ export function KitTabs() {
       <Tab
         value="pitches"
         end={
-          <Badge size="sm" emphasis="outline" mono>
+          <Badge size="xs" emphasis="outline" mono>
             Pro
           </Badge>
         }
@@ -237,7 +237,7 @@ function PagePillTabs({ width = "100%", layout = "stretch-mobile" }: { width?: s
         <Tab
           value="pitches"
           end={
-            <Badge size="sm" emphasis="outline" mono>
+            <Badge size="xs" emphasis="outline" mono>
               Pro
             </Badge>
           }
@@ -288,7 +288,7 @@ export function KitPageTabs({ page, onNavigate }: KitPageTabsProps) {
       <Tab
         value="pitches"
         end={
-          <Badge size="sm" emphasis="outline" mono>
+          <Badge size="xs" emphasis="outline" mono>
             Pro
           </Badge>
         }
@@ -387,7 +387,7 @@ export const PagePillTopBar: Story = {
             <Tab
               value="pitches"
               end={
-                <Badge size="sm" emphasis="outline" mono>
+                <Badge size="xs" emphasis="outline" mono>
                   Pro
                 </Badge>
               }
