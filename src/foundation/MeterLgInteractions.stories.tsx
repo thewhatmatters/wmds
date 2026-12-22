@@ -5,7 +5,8 @@ import { contrastRatio } from "../lib/contrast";
 
 /**
  * Meter `size="lg"` and `pulsing`: the 8px rounded bar at 320, 390 and 1440 in light and dark; the pulse on the fill
- * only (never the track), off under reduced motion, and the fill and the written figure keep their colours. Run via
+ * only (never the track), off under reduced motion, and the fill and the written figure keep their colours; the fill
+ * at least 3:1 on its track in both themes at every size. Run via
  * `npm run test:interactions`.
  */
 const meta = {
@@ -116,6 +117,34 @@ async function expectSizes(canvasElement: HTMLElement, width: number) {
     }
   }
 }
+
+/**
+ * Fill against track, at rest, at least 3:1 in light and dark for every size — over the page and over the theme's
+ * surface (a Meter on a Card). The ratios land in `data-contrast` on each track ("page / surface").
+ */
+export const FillOnTrackAtLeast3: Story = {
+  globals: { viewport: { value: "phone390", isRotated: false } },
+  parameters: { viewport: { options: viewports } },
+  render: () => <Specimen />,
+  play: async ({ canvasElement }) => {
+    for (const theme of ["light", "dark"]) {
+      const scope = canvasElement.querySelector<HTMLElement>(`[data-specimen='${theme}']`)!;
+      const grounds = [ground(scope), getComputedStyle(scope).getPropertyValue("--color-background-surface").trim()];
+      for (const size of meterSizes) {
+        const track = scope.querySelector<HTMLElement>(`[data-case='${size}']`)!;
+        const fill = track.querySelector<HTMLElement>("[data-meter-fill]")!;
+        const ratios = grounds.map((under) =>
+          contrastRatio(
+            paint([{ color: under }, { color: getComputedStyle(fill).backgroundColor }]),
+            paint([{ color: under }, { color: getComputedStyle(track).backgroundColor }]),
+          ),
+        );
+        track.dataset.contrast = ratios.map((ratio) => ratio.toFixed(2)).join(" / ");
+        for (const ratio of ratios) await expect(ratio).toBeGreaterThanOrEqual(3);
+      }
+    }
+  },
+};
 
 export const LgAt320: Story = {
   globals: { viewport: { value: "phone320", isRotated: false } },

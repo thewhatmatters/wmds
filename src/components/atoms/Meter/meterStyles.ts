@@ -24,9 +24,12 @@ export const meterSizeClasses: Record<MeterSize, string> = {
 export const meterFillClasses =
   "absolute inset-y-0 start-0 block rounded-full transition-[width] duration-medium ease-standard motion-reduce:transition-none";
 
-/** A brand kit may set `--meter-fill` (a colour or a gradient) for every meter in its scope. */
+/**
+ * A brand kit may set `--meter-fill` (a colour or a gradient) for every meter in its scope. `primary` reads
+ * `--color-meter-fill` first (dark lifts it to 3:1 on the track, colors.css), then `--color-primary`.
+ */
 export const meterFillToneClasses: Record<MeterTone, string> = {
-  primary: "[background:var(--meter-fill,var(--color-primary))]",
+  primary: "[background:var(--meter-fill,var(--color-meter-fill,var(--color-primary)))]",
   neutral: "[background:var(--meter-fill,var(--color-text-primary))]",
 };
 
