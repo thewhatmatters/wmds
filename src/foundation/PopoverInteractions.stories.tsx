@@ -119,11 +119,24 @@ export const DarkOpen: Story = {
   },
 };
 
-function SavedVersions({ bottom = false }: { bottom?: boolean }) {
+/** A press held as a person holds it: down, 100ms, up (the click follows the release). */
+async function heldPress(target: Element) {
+  // One session, so the release belongs to the press.
+  const user = userEvent.setup();
+  await user.pointer({ keys: "[MouseLeft>]", target });
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  await user.pointer({ keys: "[/MouseLeft]", target });
+}
+
+const viewports = {
+  phone390: { name: "Phone 390", styles: { width: "390px", height: "844px" }, type: "mobile" as const },
+};
+
+function SavedVersions({ bottom = false, phone }: { bottom?: boolean; phone?: "sheet" }) {
   const [chosen, setChosen] = useState("none");
   return (
     <div className={bottom ? "flex min-h-[calc(100vh-4rem)] flex-col justify-end" : "flex min-h-[480px] flex-col"}>
-      <Popover>
+      <Popover phone={phone}>
         <Popover.Trigger render={<Button role="outline">Versions</Button>} />
         <Popover.Content title="Saved versions" side={bottom ? "top" : "bottom"}>
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -172,12 +185,22 @@ export const MenuInside: Story = {
     await waitFor(() => expect(page.queryByRole("menu")).toBeNull());
     await expect(kebab).toHaveFocus();
     await expect(page.getByRole("dialog", { name: "Saved versions" })).toBeInTheDocument();
-    // A press outside while the menu is open closes the menu only.
+    // A held press outside while the menu is open closes the menu only, and focus goes back to the kebab.
     await userEvent.click(kebab);
     await page.findByRole("menu", { name: "Monday actions" });
-    await userEvent.click(canvas.getByTestId("chosen"));
+    await waitFor(() => expect(page.getByRole("menuitem", { name: "Restore" })).toHaveFocus());
+    await heldPress(canvas.getByTestId("chosen"));
+    await waitFor(() => expect(page.queryByRole("menu")).toBeNull());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await expect(page.getByRole("dialog", { name: "Saved versions" })).toBeInTheDocument();
+    await waitFor(() => expect(kebab).toHaveFocus());
+    // A held press on the panel's own background: the menu closes, the popover stays, focus on the kebab.
+    await userEvent.click(kebab);
+    await page.findByRole("menu", { name: "Monday actions" });
+    await heldPress(within(dialog).getByText("Monday"));
     await waitFor(() => expect(page.queryByRole("menu")).toBeNull());
     await expect(page.getByRole("dialog", { name: "Saved versions" })).toBeInTheDocument();
+    await waitFor(() => expect(kebab).toHaveFocus());
     // A row in the menu is chosen and the popover stays.
     await userEvent.click(kebab);
     await userEvent.click(await page.findByRole("menuitem", { name: "Rename" }));
@@ -209,5 +232,65 @@ export const MenuInsideFlipsUp: Story = {
     });
     await userEvent.keyboard("{Escape}");
     await userEvent.keyboard("{Escape}");
+  },
+};
+
+export const MenuInsidePhoneSheet: Story = {
+  name: "Popover as a phone sheet — Escape and a held press on the scrim close the menu, not the sheet",
+  globals: { viewport: { value: "phone390", isRotated: false } },
+  parameters: { viewport: { options: viewports } },
+  render: () => <SavedVersions phone="sheet" />,
+  play: async ({ canvas }) => {
+    const page = within(document.body);
+    await userEvent.click(canvas.getByRole("button", { name: "Versions" }));
+    const sheet = await page.findByRole("dialog", { name: "Saved versions" });
+    await waitFor(() => expect(getComputedStyle(sheet.closest("[role=dialog]")!).opacity).toBe("1"), { timeout: 3000 });
+    await settle();
+    const kebab = within(sheet).getByRole("button", { name: "Monday actions" });
+    await userEvent.click(kebab);
+    await page.findByRole("menu", { name: "Monday actions" });
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(page.queryByRole("menu")).toBeNull());
+    await expect(page.getByRole("dialog", { name: "Saved versions" })).toBeInTheDocument();
+    await expect(kebab).toHaveFocus();
+    // The scrim: above the sheet, at the top of the screen.
+    await userEvent.click(kebab);
+    await page.findByRole("menu", { name: "Monday actions" });
+    const scrim = document.elementFromPoint(195, 20)!;
+    await heldPress(scrim);
+    await waitFor(() => expect(page.queryByRole("menu")).toBeNull());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await expect(page.getByRole("dialog", { name: "Saved versions" })).toBeInTheDocument();
+    // With no menu open the scrim closes the sheet as before.
+    await heldPress(document.elementFromPoint(195, 20)!);
+    await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
+  },
+};
+
+export const MenuOutsidePanels: Story = {
+  name: "MoreMenu outside any panel — a held press outside closes it and focus goes back to the trigger",
+  render: function MenuOutsideRender() {
+    return (
+      <div className="flex min-h-[320px] flex-col items-start gap-6">
+        <MoreMenu aria-label="Page actions" items={[{ id: "a", label: "Rename" }, { id: "b", label: "Delete" }]} />
+        <p data-testid="blank">Blank text</p>
+        <Button role="outline">Elsewhere</Button>
+      </div>
+    );
+  },
+  play: async ({ canvas }) => {
+    const page = within(document.body);
+    const trigger = canvas.getByRole("button", { name: "Page actions" });
+    await userEvent.click(trigger);
+    await waitFor(() => expect(page.getByRole("menuitem", { name: "Rename" })).toHaveFocus());
+    await heldPress(canvas.getByTestId("blank"));
+    await waitFor(() => expect(page.queryByRole("menu")).toBeNull());
+    await waitFor(() => expect(trigger).toHaveFocus());
+    // A press on a control takes the focus there.
+    await userEvent.click(trigger);
+    await waitFor(() => expect(page.getByRole("menuitem", { name: "Rename" })).toHaveFocus());
+    await userEvent.click(canvas.getByRole("button", { name: "Elsewhere" }));
+    await waitFor(() => expect(page.queryByRole("menu")).toBeNull());
+    await expect(canvas.getByRole("button", { name: "Elsewhere" })).toHaveFocus();
   },
 };

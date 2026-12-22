@@ -4,6 +4,7 @@ import { Mail, QrCode, Share } from "lucide-react";
 import { Button } from "../../atoms/Button/Button";
 import { IconButton } from "../../atoms/IconButton/IconButton";
 import { CopyField } from "../../molecules/CopyField/CopyField";
+import { Select } from "../../molecules/Select/Select";
 import { MoreMenu } from "../MoreMenu/MoreMenu";
 import { storyMetaDocsDefaults, withStoryCopySource } from "../../../lib/storyCopySource";
 import { Popover, popoverAlignments, popoverSides } from "./Popover";
@@ -177,16 +178,25 @@ export const MenusInside: Story = {
     docs: {
       description: {
         story:
-          "A **MoreMenu** (or a **Select**, a **Combobox**) inside the panel opens at its trigger, from a portal, and flips above it near the bottom of the screen. While it is open, Escape and a press outside close the menu and leave the popover open; with no menu open they close the popover as before.",
+          "A **Select** and a **MoreMenu** inside the panel (a **Combobox** too) open at their trigger and flip above it near the bottom of the screen. While one is open, Escape and a press outside close the menu and leave the popover open — on a phone (`phone=\"sheet\"`) Escape and a press on the scrim leave the sheet open; with no menu open they close it as before. After a press outside, the focus goes back to the menu's trigger unless the press lands on a control.",
       },
     },
   },
   render: () => (
     <div className="min-h-[420px]">
-      <Popover defaultOpen>
+      <Popover defaultOpen phone="sheet">
         <Popover.Trigger render={<Button role="outline">Versions</Button>} />
         <Popover.Content title="Saved versions">
-          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          <Select
+            label="Sort by"
+            size="sm"
+            value="newest"
+            options={[
+              { value: "newest", label: "Newest first" },
+              { value: "oldest", label: "Oldest first" },
+            ]}
+          />
+          <ul className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
             {["Monday, 10:42", "Tuesday, 16:05"].map((label) => (
               <li key={label} className="flex items-center justify-between gap-3">
                 <span>{label}</span>

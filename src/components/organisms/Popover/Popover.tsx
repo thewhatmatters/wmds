@@ -6,7 +6,6 @@ import {
   useCallback,
   useContext,
   useId,
-  useRef,
   useState,
   useSyncExternalStore,
   type MouseEvent,
@@ -15,7 +14,7 @@ import {
 } from "react";
 import { cn } from "../../../lib/cn";
 import { useFloatingLayer } from "../../../lib/floatingLayer";
-import { NestedMenuContext } from "../../../lib/nestedMenu";
+import { NestedMenuContext, useNestedMenuCount } from "../../../lib/nestedMenu";
 import { OverlayPanelHeader } from "../Dialog/OverlayPanelHeader";
 import { Sheet } from "../Sheet/Sheet";
 import { useSheetContext } from "../Sheet/SheetContext";
@@ -129,19 +128,9 @@ function PopoverRoot({ open: openProp, defaultOpen = false, onOpenChange, phone 
   const narrow = useSyncExternalStore(subscribeSheetQuery, readSheetQuery, serverSheetQuery);
   const sheet = phone === "sheet" && narrow;
   const contentId = useId();
-  const openMenus = useRef(0);
-  const reportMenuOpen = useCallback(() => {
-    openMenus.current += 1;
-    let closed = false;
-    return () => {
-      if (closed) return;
-      closed = true;
-      // After this event: the Escape that closes the menu reaches the popover too, and it must still count.
-      setTimeout(() => {
-        openMenus.current -= 1;
-      }, 0);
-    };
-  }, []);
+  // A menu inside counts until the Escape or the press that closed it is over: that event reaches the
+  // popover (or its phone sheet) too, and must not close it.
+  const { report: reportMenuOpen, menuOpen } = useNestedMenuCount();
   const context: PopoverContextValue = { sheet, open, setOpen, contentId };
 
   return (
@@ -156,7 +145,7 @@ function PopoverRoot({ open: openProp, defaultOpen = false, onOpenChange, phone 
           onOpenChange={(next, details) => {
             // A menu open inside the popover takes the Escape, the press outside and the focus that moved
             // into it; the popover stays open.
-            if (!next && openMenus.current > 0 && nestedMenuReasons.has(details.reason)) {
+            if (!next && menuOpen() && nestedMenuReasons.has(details.reason)) {
               details.cancel();
               return;
             }
