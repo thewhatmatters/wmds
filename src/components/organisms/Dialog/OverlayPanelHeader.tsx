@@ -29,13 +29,13 @@ export interface OverlayPanelHeaderProps {
   headerStart?: ReactNode;
   /** Actions before the close — **IconButton** `size="sm"`, for example previous and next. */
   headerEnd?: ReactNode;
+  /** Classes of the `delineated` hairline — default a `border` line. */
+  hairlineClassName?: string;
   showClose?: boolean;
   closeLabel?: string;
   onClose?: () => void;
   /** Bottom hairline — under content chrome when a footer or scroll body follows. */
   delineated?: boolean;
-  /** Classes of that hairline — default a `border` line. */
-  hairlineClassName?: string;
   className?: string;
 }
 
@@ -76,11 +76,11 @@ export function OverlayPanelHeader({
   descriptionClassName = cardSubtitleClasses,
   headerStart,
   headerEnd,
+  hairlineClassName = overlayPanelHeaderHairlineClasses,
   showClose = true,
   closeLabel = "Close",
   onClose,
   delineated = false,
-  hairlineClassName = overlayPanelHeaderHairlineClasses,
   className,
 }: OverlayPanelHeaderProps) {
   const hasTitle = title != null;
