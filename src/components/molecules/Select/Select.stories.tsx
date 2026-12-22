@@ -383,7 +383,7 @@ const softBottomBarCode = `
 "use client";
 
 import { FileText, Feather, LayoutGrid, Moon, Sun } from "lucide-react";
-import { Button, Card, Select, type SelectOption } from "@thewhatmatters/wmds";
+import { Button, Select, type SelectOption } from "@thewhatmatters/wmds";
 
 const kitThemes: SelectOption[] = [
   { value: "pitchkit", label: "PitchKit", start: <LayoutGrid strokeWidth={2} /> },
@@ -401,11 +401,7 @@ export interface KitThemeBarProps {
 
 export function KitThemeBar({ theme, onThemeChange, onShare }: KitThemeBarProps) {
   return (
-    <Card
-      variant="surface"
-      padding="bare"
-      className="fixed inset-x-4 bottom-6 z-40 mx-auto max-w-md flex-row items-center gap-2 p-2"
-    >
+    <div className="fixed inset-x-4 bottom-6 z-40 mx-auto flex max-w-md items-center gap-2 rounded-[var(--radius-surface)] bg-surface p-2 shadow-soft-sm">
       <Select
         appearance="soft"
         aria-label="Kit theme"
@@ -415,7 +411,7 @@ export function KitThemeBar({ theme, onThemeChange, onShare }: KitThemeBarProps)
         onValueChange={onThemeChange}
       />
       <Button onClick={onShare}>Share</Button>
-    </Card>
+    </div>
   );
 }
 `;
@@ -427,11 +423,7 @@ export const SoftBottomBar: Story = {
     const [theme, setTheme] = useState("pitchkit");
 
     return (
-      <Card
-        variant="surface"
-        padding="bare"
-        className="fixed inset-x-4 bottom-6 z-40 mx-auto max-w-md flex-row items-center gap-2 p-2"
-      >
+      <div className="fixed inset-x-4 bottom-6 z-40 mx-auto flex max-w-md items-center gap-2 rounded-[var(--radius-surface)] bg-surface p-2 shadow-soft-sm">
         <Select
           appearance="soft"
           aria-label="Kit theme"
@@ -441,7 +433,7 @@ export const SoftBottomBar: Story = {
           onValueChange={setTheme}
         />
         <Button onClick={() => undefined}>Share</Button>
-      </Card>
+      </div>
     );
   },
   parameters: withStoryCopySource(
@@ -497,7 +489,9 @@ export const SoftBesideOutline: Story = {
 function MenuOverCardPanel({ label }: { label: string }) {
   return (
     <div className="flex flex-col gap-2">
-      <Select appearance="soft" aria-label={label} options={kitThemes} defaultValue="pitchkit" />
+      <Card variant="surface" padding="bare" className="p-2">
+        <Select appearance="soft" aria-label={label} options={kitThemes} defaultValue="pitchkit" />
+      </Card>
       <Card variant="outlined" padding="md" className="gap-3">
         <p className="type-label">Rates</p>
         <p className="type-body">Paid usage, perpetual</p>
