@@ -23,7 +23,11 @@ import {
   cardBandShapeClasses,
   cardBandShellClasses,
   cardBandTitleClasses,
+  cardBandMetaRowClasses,
+  cardBandTitleControlRowClasses,
   cardBandTitleGroupClasses,
+  cardHeaderMetaClasses,
+  cardHeaderTitleGroupClasses,
   cardBareShellClasses,
   cardBaseClasses,
   cardBodyTextClasses,
@@ -141,8 +145,12 @@ export const cardTones = ["default", "inverse", "field", "light"] as const;
 export type CardTone = (typeof cardTones)[number];
 
 /** `data-tone` / `data-theme` for a card tone (the same scopes Band uses; `light` is the light palette). */
-function cardToneAttributes(tone: CardTone): { "data-tone"?: string; "data-theme"?: string } {
-  if (tone === "inverse") return { "data-tone": "inverse", "data-theme": "dark" };
+function cardToneAttributes(tone: CardTone): {
+  "data-tone"?: string;
+  "data-theme"?: string;
+} {
+  if (tone === "inverse")
+    return { "data-tone": "inverse", "data-theme": "dark" };
   if (tone === "field") return { "data-tone": "field" };
   if (tone === "light") return { "data-theme": "light" };
   return {};
@@ -260,40 +268,51 @@ function CardRoot({
   return (
     <CardPaddingContext.Provider value={padding}>
       <CardVariantContext.Provider value={variant}>
-      <CardBodyTerminalContext.Provider value={terminalBody}>
-        <Component
-          className={cn(
-            cardBaseClasses,
-            band
-              ? cn(cardBandShellClasses, cardBandShapeClasses[shape], cardBandClasses)
-              : bare
-              ? cn(cardBareShellClasses, cardLayoutShellShapeClasses[shape], cardLayoutVariantClasses[variant])
-              : isLayout
-              ? cn(
-                  cardLayoutShellClasses,
-                  cardLayoutShellTopClasses(!omitHeader),
-                  cardLayoutShellBottomClasses(terminalBody, flushTerminal),
-                  cardLayoutShellShapeClasses[shape],
-                  cardLayoutVariantClasses[variant],
-                )
-              : cn(
-                  cardOverflowClasses,
-                  cardShapeClasses[shape],
-                  cardVariantClasses[variant],
-                  cardRootPaddingClasses[padding],
-                ),
-            className,
-          )}
-          data-shape={shape}
-          data-variant={variant}
-          data-padding={padding}
-          data-layout={isLayout ? "shell" : bare ? "bare" : undefined}
-          {...cardToneAttributes(tone)}
-          {...props}
-        >
-          {children}
-        </Component>
-      </CardBodyTerminalContext.Provider>
+        <CardBodyTerminalContext.Provider value={terminalBody}>
+          <Component
+            className={cn(
+              cardBaseClasses,
+              band
+                ? cn(
+                    cardBandShellClasses,
+                    cardBandShapeClasses[shape],
+                    cardBandClasses,
+                  )
+                : bare
+                  ? cn(
+                      cardBareShellClasses,
+                      cardLayoutShellShapeClasses[shape],
+                      cardLayoutVariantClasses[variant],
+                    )
+                  : isLayout
+                    ? cn(
+                        cardLayoutShellClasses,
+                        cardLayoutShellTopClasses(!omitHeader),
+                        cardLayoutShellBottomClasses(
+                          terminalBody,
+                          flushTerminal,
+                        ),
+                        cardLayoutShellShapeClasses[shape],
+                        cardLayoutVariantClasses[variant],
+                      )
+                    : cn(
+                        cardOverflowClasses,
+                        cardShapeClasses[shape],
+                        cardVariantClasses[variant],
+                        cardRootPaddingClasses[padding],
+                      ),
+              className,
+            )}
+            data-shape={shape}
+            data-variant={variant}
+            data-padding={padding}
+            data-layout={isLayout ? "shell" : bare ? "bare" : undefined}
+            {...cardToneAttributes(tone)}
+            {...props}
+          >
+            {children}
+          </Component>
+        </CardBodyTerminalContext.Provider>
       </CardVariantContext.Provider>
     </CardPaddingContext.Provider>
   );
@@ -306,7 +325,14 @@ function CardHeaderInfo({ info, label }: { info: ReactNode; label: string }) {
       <Tooltip>
         <Tooltip.Trigger
           render={
-            <IconButton role="ghost" tone="muted" size="xs" title="" icon={<IconButtonInfoGlyph />} aria-label={label} />
+            <IconButton
+              role="ghost"
+              tone="muted"
+              size="xs"
+              title=""
+              icon={<IconButtonInfoGlyph />}
+              aria-label={label}
+            />
           }
         />
         <Tooltip.Content>{info}</Tooltip.Content>
@@ -331,21 +357,41 @@ function CardHeader({
   const padding = useCardPadding();
   const variant = useContext(CardVariantContext);
   const startContent = start ?? children;
-  const resolvedInfoLabel = infoLabel ?? (typeof title === "string" ? `About ${title}` : "More information");
+  const resolvedInfoLabel =
+    infoLabel ??
+    (typeof title === "string" ? `About ${title}` : "More information");
+  // A row with a 28px control (info, or `end` in a band) pads the heading so its first line centres on the control.
+  const controlRow = info != null || (variant === "band" && end != null);
   const heading =
     title != null ? (
-      <TitleElement className={cardBandTitleClasses} title={typeof title === "string" ? title : undefined}>
+      <TitleElement
+        className={cn(
+          cardBandTitleClasses,
+          controlRow && cardBandTitleControlRowClasses,
+        )}
+      >
         {title}
       </TitleElement>
     ) : null;
-  const infoControl = info != null ? <CardHeaderInfo info={info} label={resolvedInfoLabel} /> : null;
+  const infoControl =
+    info != null ? (
+      <CardHeaderInfo info={info} label={resolvedInfoLabel} />
+    ) : null;
   const asideContent =
-    aside == null ? null : typeof aside === "string" ? <span>{aside}</span> : aside;
+    aside == null ? null : typeof aside === "string" ? (
+      <span>{aside}</span>
+    ) : (
+      aside
+    );
 
   if (variant === "band") {
     return (
       // A div, not a header: a band card is a region of the page, never its banner.
-      <div className={cn(cardBandHeaderClasses, className)} data-card-band-header="" {...props}>
+      <div
+        className={cn(cardBandHeaderClasses, className)}
+        data-card-band-header=""
+        {...props}
+      >
         <div className={cardBandHeaderGridClasses}>
           {heading != null || infoControl != null || startContent != null ? (
             <div className={cardBandTitleGroupClasses}>
@@ -353,8 +399,22 @@ function CardHeader({
               {infoControl}
             </div>
           ) : null}
-          {meta != null ? <p className={cardBandMetaClasses} data-card-band-meta="">{meta}</p> : null}
-          {asideContent != null ? <div className={cardBandAsideClasses} data-card-band-aside="">{asideContent}</div> : null}
+          {meta != null ? (
+            <p
+              className={cn(
+                cardBandMetaClasses,
+                cardBandMetaRowClasses[controlRow ? "control" : "plain"],
+              )}
+              data-card-band-meta=""
+            >
+              {meta}
+            </p>
+          ) : null}
+          {asideContent != null ? (
+            <div className={cardBandAsideClasses} data-card-band-aside="">
+              {asideContent}
+            </div>
+          ) : null}
           {end != null ? <div className={cardBandEndClasses}>{end}</div> : null}
         </div>
       </div>
@@ -363,13 +423,18 @@ function CardHeader({
 
   if (title != null || info != null || meta != null || aside != null) {
     return (
-      <header className={cn(cardSectionPaddingClasses[padding].header, className)} {...props}>
+      <header
+        className={cn(cardSectionPaddingClasses[padding].header, className)}
+        {...props}
+      >
         <div className={cardLayoutHeaderStartClasses}>
-          <div className={cardBandTitleGroupClasses}>
+          <div className={cardHeaderTitleGroupClasses}>
             {heading ?? startContent}
             {infoControl}
           </div>
-          {meta != null ? <p className={cn(cardBandMetaClasses, "mt-0.5")}>{meta}</p> : null}
+          {meta != null ? (
+            <p className={cardHeaderMetaClasses}>{meta}</p>
+          ) : null}
         </div>
         {asideContent != null || end != null ? (
           <div className={cardLayoutHeaderEndClasses}>
@@ -382,11 +447,16 @@ function CardHeader({
   }
 
   return (
-    <header className={cn(cardSectionPaddingClasses[padding].header, className)} {...props}>
+    <header
+      className={cn(cardSectionPaddingClasses[padding].header, className)}
+      {...props}
+    >
       {startContent != null ? (
         <div className={cardLayoutHeaderStartClasses}>{startContent}</div>
       ) : null}
-      {end != null ? <div className={cardLayoutHeaderEndClasses}>{end}</div> : null}
+      {end != null ? (
+        <div className={cardLayoutHeaderEndClasses}>{end}</div>
+      ) : null}
     </header>
   );
 }
@@ -414,7 +484,9 @@ function CardBody({
   return (
     <div
       className={cn(
-        frame ? cardTerminalFrameClasses : cardSectionPaddingClasses[padding].body,
+        frame
+          ? cardTerminalFrameClasses
+          : cardSectionPaddingClasses[padding].body,
         frame && cardTerminalHeightClasses[height],
         !frame && isLayout && terminal && cardLayoutTerminalBodyClasses,
         !frame && isLayout && !terminal && cardLayoutScrollBodyClasses,
@@ -440,7 +512,9 @@ function CardBody({
             className={cardTerminalStageClasses}
             aria-busy={state === "loading" || undefined}
           >
-            {state === "loading" ? <Skeleton width="100%" height="100%" radius="inner" /> : null}
+            {state === "loading" ? (
+              <Skeleton width="100%" height="100%" radius="inner" />
+            ) : null}
             {state === "disconnected" ? (
               <p className={cardTerminalMessageClasses} role="status">
                 {message}
@@ -470,7 +544,10 @@ function CardBody({
 function CardFooter({ className, children, ...props }: CardSectionProps) {
   const padding = useCardPadding();
   return (
-    <footer className={cn(cardSectionPaddingClasses[padding].footer, className)} {...props}>
+    <footer
+      className={cn(cardSectionPaddingClasses[padding].footer, className)}
+      {...props}
+    >
       {children}
     </footer>
   );
@@ -488,7 +565,13 @@ export interface CardMediaProps extends CardSectionProps {
  * edge, as the last the bottom edge; size it with `className` (an `aspect-*` or a height). Images and videos
  * directly inside cover the box. It adds no role: give a picture its `alt`, or `alt=""` when it is decoration.
  */
-function CardMedia({ bleed = "edges", fade = false, className, children, ...props }: CardMediaProps) {
+function CardMedia({
+  bleed = "edges",
+  fade = false,
+  className,
+  children,
+  ...props
+}: CardMediaProps) {
   const padding = useCardPadding();
   return (
     <div
@@ -513,9 +596,22 @@ function CardDivider({ className, ...props }: HTMLAttributes<HTMLHRElement>) {
 }
 
 /** The surface panel of a `band` card: 6px inside its sides and bottom, on the emphasized hairline. */
-function CardInset({ className, children, padding = "md", ...props }: CardInsetProps) {
+function CardInset({
+  className,
+  children,
+  padding = "md",
+  ...props
+}: CardInsetProps) {
   return (
-    <div className={cn(cardInsetClasses, cardInsetPaddingClasses[padding], className)} data-card-inset={padding} {...props}>
+    <div
+      className={cn(
+        cardInsetClasses,
+        cardInsetPaddingClasses[padding],
+        className,
+      )}
+      data-card-inset={padding}
+      {...props}
+    >
       {children}
     </div>
   );
