@@ -38,6 +38,8 @@ import {
   inputFieldStackClasses,
   inputIconGapClasses,
   inputIconPositionClasses,
+  inputLabelEndClasses,
+  inputLabelRowClasses,
   inputIconSizeClasses,
   inputInlineClasses,
   inputMonoFaceClasses,
@@ -80,6 +82,11 @@ export interface InputProps
    * Text or inline markup (`<strong>`, `<code>`). It names the field, so keep it to phrasing content.
    */
   label?: ReactNode;
+  /**
+   * Short muted text at the end of the label's line — a count such as "3 of 5". Tabular figures; screen
+   * readers hear it as part of the field's description. Needs `label`.
+   */
+  labelEnd?: ReactNode;
   /** Neutral helper below the control — hidden when validation `message` is shown. */
   description?: string;
   /** Validation status — border + trailing icon. */
@@ -274,6 +281,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   {
     size = "md",
     label,
+    labelEnd,
     description,
     status,
     message,
@@ -338,8 +346,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         .filter(Boolean)
         .join(", ")
     : "";
+  // The count beside the label is read with the field, before the hint.
+  const labelEndId = label != null && labelEnd != null ? `${controlId}-label-end` : undefined;
   const describedBy =
-    [affixId, ariaDescribedBy, descriptionId, badgeId, messageId].filter(Boolean).join(" ") || undefined;
+    [affixId, ariaDescribedBy, labelEndId, descriptionId, badgeId, messageId].filter(Boolean).join(" ") || undefined;
 
   const trailingItems = (
     <>
@@ -558,7 +568,19 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
 
   return (
     <div className={inputFieldStackClasses}>
-      {label != null ? (
+      {label != null && labelEndId != null ? (
+        <div className={inputLabelRowClasses}>
+          <label
+            htmlFor={controlId}
+            className={cn(typographyClass("ui-label"), "min-w-0", disabled && inputDisabledLabelClasses)}
+          >
+            {label}
+          </label>
+          <span id={labelEndId} className={inputLabelEndClasses}>
+            {labelEnd}
+          </span>
+        </div>
+      ) : label != null ? (
         <label
           htmlFor={controlId}
           className={cn(typographyClass("ui-label"), disabled && inputDisabledLabelClasses)}

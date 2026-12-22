@@ -1,5 +1,6 @@
 import { motionTransition } from "../../../lib/motion";
 import { cn } from "../../../lib/cn";
+import { typographyClass } from "../../../lib/typography";
 
 export const inputSizes = ["sm", "md", "lg"] as const;
 
@@ -402,3 +403,9 @@ export const inputAffixTrailingClasses = "pointer-events-none flex shrink-0 item
 /** Leading icon in an affix shell (with a `suffix` only — never beside a `prefix`). */
 export const inputAffixIconClasses =
   "pointer-events-none inline-flex shrink-0 [&>svg]:size-full [&>svg]:shrink-0 [&>svg]:stroke-current";
+
+/** The label's line when it carries `labelEnd`: the label at the start, the count at the end, on one baseline. */
+export const inputLabelRowClasses = "flex min-w-0 items-baseline justify-between gap-3";
+
+/** `labelEnd` — a short count ("3 of 5"): caption size, muted, tabular, never wrapping. */
+export const inputLabelEndClasses = cn(typographyClass("caption"), "shrink-0 whitespace-nowrap text-muted tabular-nums");

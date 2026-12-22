@@ -317,7 +317,8 @@
       },
       "patterns": [
         "components-combobox--pinned-option",
-        "components-combobox--server-search"
+        "components-combobox--server-search",
+        "components-combobox--tag-picker-pattern"
       ]
     },
     {
