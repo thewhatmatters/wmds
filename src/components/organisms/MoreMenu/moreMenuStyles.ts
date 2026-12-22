@@ -1,7 +1,6 @@
 import { cn } from "../../../lib/cn";
 import { motionTransition } from "../../../lib/motion";
 import { typographyClass } from "../../../lib/typography";
-import { textLinkFocusClasses } from "../../atoms/TextLink/textLinkStyles";
 
 /** MoreMenu root — inline with header clusters; menu positions via fixed coords. */
 export const moreMenuRootClasses = "relative inline-flex shrink-0";
@@ -46,6 +45,8 @@ export const moreMenuLinkTriggerClasses = cn(
   "underline decoration-solid decoration-border-emphasized underline-offset-4",
   "transition-[color,text-decoration-color] hover:decoration-fg aria-expanded:decoration-fg",
   motionTransition("fast"),
-  textLinkFocusClasses,
+  // One outline, not TextLink's ring: the ring's offset is a second box-shadow, and on a rounded
+  // box its anti-aliased edge leaves a faint line at the corners inside the ring.
+  "outline-none focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
   "aria-disabled:cursor-default aria-disabled:opacity-70 aria-disabled:hover:decoration-border-emphasized",
 );

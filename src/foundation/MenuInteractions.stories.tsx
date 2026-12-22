@@ -567,11 +567,19 @@ export const SortMenuLinkTrigger: Story = {
     expect(trigger).toHaveAttribute("aria-haspopup", "menu");
     expect(trigger).not.toHaveAttribute("aria-label");
 
-    // Keyboard focus draws the ring (a box-shadow with spread in the focus colour).
+    // Keyboard focus draws one ring: a 2px outline 2px out, and no box-shadow layers (an offset
+    // shadow left a faint line at the rounded corners inside the ring).
+    expect(style.outlineStyle).toBe("none");
     expect(style.boxShadow).toBe("none");
     await userEvent.tab();
     expect(trigger).toHaveFocus();
-    await waitFor(() => expect(getComputedStyle(trigger).boxShadow).not.toBe("none"));
+    await waitFor(() => {
+      const focused = getComputedStyle(trigger);
+      expect(focused.outlineStyle).toBe("solid");
+      expect(focused.outlineWidth).toBe("2px");
+      expect(focused.outlineOffset).toBe("2px");
+      expect(focused.boxShadow).toBe("none");
+    });
 
     // The same menu: menuitemradio rows, arrows, Escape back to the trigger.
     await userEvent.keyboard("{Enter}");
