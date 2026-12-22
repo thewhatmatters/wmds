@@ -35,6 +35,8 @@ import {
   dialogFrameFooterUnruledClasses,
   dialogFrameFooterStartClasses,
   dialogFrameHeaderClasses,
+  dialogFrameHeaderRuledClasses,
+  dialogFrameHeaderUnruledClasses,
   dialogFrameHeaderFullOnMobileClasses,
   dialogFrameHeaderSlotClasses,
   dialogFrameHeaderTextClasses,
@@ -186,6 +188,7 @@ interface DialogFrameState {
   hasFooter: boolean;
   moreBelow: boolean;
   setMoreBelow: (value: boolean) => void;
+  setMoreAbove: (value: boolean) => void;
   /** The `description` paragraph, drawn first in the body (the loose region, else Dialog.Body). */
   lead: ReactNode;
   leadIn: "loose" | "body";
@@ -207,16 +210,27 @@ function warnDeprecated(prop: string, instead: string) {
   console.warn(`[WMDS Dialog] \`${prop}\` is deprecated (wmds#225): ${instead}`);
 }
 
-/** A tall body: the footer's hairline shows while there is content below the fold. */
-function useMoreBelow(element: HTMLElement | null, overflows: boolean, onChange: (value: boolean) => void) {
+/**
+ * A tall body: the footer's hairline shows while there is content below the fold, the header's while
+ * content has scrolled under it.
+ */
+function useScrollEdges(
+  element: HTMLElement | null,
+  overflows: boolean,
+  onBelow: (value: boolean) => void,
+  onAbove: (value: boolean) => void,
+) {
   // Re-checked when overflow flips (a resize, new content) and on every scroll.
   useEffect(() => {
     if (element == null) return undefined;
-    const update = () => onChange(element.scrollTop + element.clientHeight < element.scrollHeight - 1);
+    const update = () => {
+      onBelow(element.scrollTop + element.clientHeight < element.scrollHeight - 1);
+      onAbove(element.scrollTop > 0.5);
+    };
     update();
     element.addEventListener("scroll", update, { passive: true });
     return () => element.removeEventListener("scroll", update);
-  }, [element, overflows, onChange]);
+  }, [element, overflows, onBelow, onAbove]);
 }
 
 const DialogLabelsContext = createContext<string>(defaultLabels.close);
@@ -370,6 +384,7 @@ function DialogContent({
   const leadIn: "loose" | "body" = loose.length > 0 || !hasBodyPart ? "loose" : "body";
 
   const [moreBelow, setMoreBelow] = useState(false);
+  const [moreAbove, setMoreAbove] = useState(false);
 
   return (
     <DialogPortal
@@ -398,7 +413,12 @@ function DialogContent({
         {hasTitle || showClose || headerStart != null || headerEnd != null ? (
           <div
             data-dialog-header=""
-            className={cn(dialogFrameHeaderClasses, phoneFull && dialogFrameHeaderFullOnMobileClasses)}
+            data-ruled={moreAbove ? "" : undefined}
+            className={cn(
+              dialogFrameHeaderClasses,
+              moreAbove ? dialogFrameHeaderRuledClasses : dialogFrameHeaderUnruledClasses,
+              phoneFull && dialogFrameHeaderFullOnMobileClasses,
+            )}
           >
             {headerStart != null ? <div className={dialogFrameHeaderSlotClasses}>{headerStart}</div> : null}
             <div className={dialogFrameHeaderTextClasses}>
@@ -418,7 +438,7 @@ function DialogContent({
           </div>
         ) : null}
 
-        <DialogFrameContext.Provider value={{ phoneFull, hasFooter, moreBelow, setMoreBelow, lead, leadIn }}>
+        <DialogFrameContext.Provider value={{ phoneFull, hasFooter, moreBelow, setMoreBelow, setMoreAbove, lead, leadIn }}>
           {(lead != null && leadIn === "loose") || loose.length > 0 ? (
             <DialogBodyRegion stack={loose.length === 0} lead={leadIn === "loose"}>
               {loose}
@@ -455,7 +475,7 @@ function DialogBodyRegion({
   /** A tall body scrolls; it takes the focus then so a keyboard can scroll it. State, not a ref: the portal mounts on open. */
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   const overflows = useOverflowsY(element);
-  useMoreBelow(element, overflows, frame.setMoreBelow);
+  useScrollEdges(element, overflows, frame.setMoreBelow, frame.setMoreAbove);
   return (
     <div
       ref={setElement}

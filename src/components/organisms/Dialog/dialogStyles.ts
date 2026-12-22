@@ -287,11 +287,17 @@ export type DialogPhoneMode = (typeof dialogPhoneModes)[number];
 export const dialogFramePanelClasses = "flex min-h-0 flex-col overflow-hidden";
 
 /**
- * Header — title at the start, the close at the end, a hairline under it always. 56px tall below 640px
- * (16px in at the start, 6px at the end so the 44px close sits 6px in) and 64px from 640px (24px / 12px).
+ * Header — title at the start, the close at the end. 56px tall below 640px (16px in at the start, 6px at
+ * the end so the 44px close sits 6px in) and 64px from 640px (24px / 12px). The bottom hairline is
+ * transparent until the body has scrolled content under it.
  */
 export const dialogFrameHeaderClasses =
-  "flex shrink-0 items-center gap-2 border-b border-border min-h-16 pl-6 pr-3 max-sm:min-h-14 max-sm:pl-4 max-sm:pr-1.5";
+  "flex shrink-0 items-center gap-2 border-b min-h-16 pl-6 pr-3 max-sm:min-h-14 max-sm:pl-4 max-sm:pr-1.5";
+
+/** The hairline under the header: `border-emphasized` while the body has scrolled content under it, else transparent. */
+export const dialogFrameHeaderRuledClasses = "border-border-emphasized";
+
+export const dialogFrameHeaderUnruledClasses = "border-transparent";
 
 /** `phone="full"` — the header clears the status bar / notch; `box-content` keeps the 56px row. */
 export const dialogFrameHeaderFullOnMobileClasses = "max-sm:box-content max-sm:pt-[env(safe-area-inset-top)]";
@@ -342,8 +348,11 @@ export const dialogFrameFooterWithNoticeClasses = "flex-wrap gap-y-3";
 /** `notice` — a full-width row at the top of the footer, under the hairline and above the buttons. */
 export const dialogFrameFooterNoticeClasses = "w-full min-w-0 basis-full";
 
-/** The hairline above the footer: `border` while the body scrolls under it, else transparent. */
-export const dialogFrameFooterRuledClasses = "border-border";
+/**
+ * The hairline above the footer: `border-emphasized` while the body has content below it, else transparent.
+ * The scroll rules are a step stronger than the `border` rows inside the body, so the edge reads as an edge.
+ */
+export const dialogFrameFooterRuledClasses = "border-border-emphasized";
 
 export const dialogFrameFooterUnruledClasses = "border-transparent";
 
