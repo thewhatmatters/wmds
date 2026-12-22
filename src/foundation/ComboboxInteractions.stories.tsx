@@ -462,7 +462,7 @@ export const OpensUpward: Story = {
     const field = canvas.getByRole("combobox", { name: "Headings font" });
     await userEvent.click(field);
     const list = await waitFor(() => within(document.body).getByRole("listbox"));
-    const panel = list.parentElement as HTMLElement;
+    const panel = list.closest<HTMLElement>("[data-dropdown-panel]")!;
     await waitFor(() => expect(panel).toHaveAttribute("data-side", "top"));
     const fieldBox = field.getBoundingClientRect();
     const panelBox = panel.getBoundingClientRect();
@@ -481,7 +481,7 @@ export const OpensDownward: Story = {
     const field = canvas.getByRole("combobox", { name: "Headings font" });
     await userEvent.click(field);
     const list = await waitFor(() => within(document.body).getByRole("listbox"));
-    const panel = list.parentElement as HTMLElement;
+    const panel = list.closest<HTMLElement>("[data-dropdown-panel]")!;
     expect(panel).toHaveAttribute("data-side", "bottom");
     expect(panel.getBoundingClientRect().top).toBeGreaterThanOrEqual(field.getBoundingClientRect().bottom);
     await userEvent.keyboard("{Escape}");

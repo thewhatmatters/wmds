@@ -6,11 +6,20 @@ import { cn } from "../../../lib/cn";
  * Floating panel — fixed positioning applied by parent (Select, Combobox, MoreMenu). The edge is the control
  * border (3:1 on the surface in every theme) under the soft shadow, so a menu opened over a white card keeps a
  * clear edge; the elevation edge alone (near white) vanished there.
+ *
+ * The panel clips (`overflow-hidden`) and does not scroll: the scroller is the element inside it
+ * ({@link dropdownMenuScrollerClasses}). A scroller's own scrollbar is drawn square past its rounded corners
+ * (classic, always-shown scrollbars), so the rounded clip has to sit on its parent. Not `clip-path`, which
+ * would cut the shadow too. The panel is a column so the scroller shrinks to the panel's max height.
+ * `data-dropdown-panel` marks it (dismissal counts a press on its border as inside).
  */
 export const dropdownMenuClasses = cn(
-  "z-50 max-h-60 overflow-y-auto rounded-[var(--radius-surface)] border border-border-control bg-surface p-0.5 shadow-soft-sm",
+  "z-50 flex max-h-60 flex-col overflow-hidden rounded-[var(--radius-surface)] border border-border-control bg-surface shadow-soft-sm",
   motionTransition("fast"),
 );
+
+/** The scroller inside {@link dropdownMenuClasses}: holds the listbox or menu role, the padding, and the rows. */
+export const dropdownMenuScrollerClasses = "min-h-0 overflow-y-auto p-0.5";
 
 /** Vertical stack — 2px gap; item radius = shell radius − inset 2px (14px at the default 16px; 0 when the surface knob is 0). */
 export const dropdownMenuListClasses = "m-0 flex list-none flex-col gap-0.5 p-0";

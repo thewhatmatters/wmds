@@ -4,6 +4,7 @@ import { Sparkles } from "lucide-react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../components/atoms/Button/Button";
 import { Breadcrumb } from "../components/molecules/Breadcrumb/Breadcrumb";
+import { Combobox } from "../components/molecules/Combobox/Combobox";
 import { Dropdown } from "../components/molecules/Dropdown/Dropdown";
 import { measureDropdownMenuStyle } from "../components/molecules/Dropdown/dropdownMenuPosition";
 import { useDropdownMenu } from "../components/molecules/Dropdown/useDropdownMenu";
@@ -599,5 +600,79 @@ export const SortMenuLinkTrigger: Story = {
     expect(canvas.getByRole("button", { name: "Sorted by Likes" })).toHaveFocus();
     await userEvent.click(canvas.getByRole("button", { name: "Sorted by Likes" }));
     await body().findByRole("menu", { name: "Sort posts" });
+  },
+};
+
+const manyOptions = Array.from({ length: 40 }, (_, index) => ({
+  value: `option-${index + 1}`,
+  label: `Option ${index + 1}`,
+}));
+
+/**
+ * The rounded panel clips and the list inside it scrolls, so a classic (always shown) scrollbar is cut by
+ * the panel's corners instead of drawn square past them.
+ */
+async function expectScrollerInsideClippedPanel(list: HTMLElement) {
+  const panel = list.closest<HTMLElement>("[data-dropdown-panel]");
+  expect(panel).not.toBeNull();
+  expect(panel).not.toBe(list);
+  const panelStyle = getComputedStyle(panel!);
+  expect(panelStyle.overflowX).toBe("hidden");
+  expect(panelStyle.overflowY).toBe("hidden");
+  expect(parseFloat(panelStyle.borderTopRightRadius)).toBeGreaterThan(0);
+  expect(panelStyle.boxShadow).not.toBe("none");
+  // The panel is not a scroller; the element between it and the rows is.
+  expect(panel!.scrollHeight).toBeLessThanOrEqual(panel!.clientHeight + 1);
+  // Select: the listbox scrolls. Combobox: a box around the listbox (and its "more" line) scrolls.
+  const scroller = getComputedStyle(list).overflowY === "auto" ? list : list.parentElement!;
+  expect(panel!.contains(scroller)).toBe(true);
+  expect(getComputedStyle(scroller).overflowY).toBe("auto");
+  expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight);
+  // Inside the panel's border: the scroller's box (and its scrollbar) sits within the clip.
+  const outer = panel!.getBoundingClientRect();
+  const inner = scroller.getBoundingClientRect();
+  expect(inner.top).toBeGreaterThanOrEqual(outer.top);
+  expect(inner.right).toBeLessThanOrEqual(outer.right);
+  expect(inner.bottom).toBeLessThanOrEqual(outer.bottom);
+  expect(inner.left).toBeGreaterThanOrEqual(outer.left);
+  // Same height cap as before the split: the panel, border included, is at most 240px.
+  expect(Math.round(outer.height)).toBeLessThanOrEqual(240);
+}
+
+export const ScrollerInsideClippedPanel: Story = {
+  name: "a long list scrolls inside the rounded panel (Select, Combobox), a press on its edge keeps it open",
+  render: () => (
+    <div className="flex w-80 flex-col gap-6">
+      <Select label="Long select" options={manyOptions} defaultValue="option-1" />
+      <Combobox label="Long combobox" options={manyOptions} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const select = canvas.getByRole("combobox", { name: "Long select" });
+    await userEvent.click(select);
+    const selectList = await body().findByRole("listbox", { name: "Long select" });
+    await expectScrollerInsideClippedPanel(selectList);
+    // ↓ scrolls the active row into view inside the scroller.
+    await userEvent.keyboard("{End}");
+    const last = within(selectList).getByRole("option", { name: "Option 40" });
+    await waitFor(() => expect(select).toHaveAttribute("aria-activedescendant", last.id));
+    await waitFor(() => expect(selectList.scrollTop).toBeGreaterThan(0));
+    const lastBox = last.getBoundingClientRect();
+    const listBox = selectList.getBoundingClientRect();
+    expect(lastBox.bottom).toBeLessThanOrEqual(listBox.bottom + 1);
+    // A press on the panel's border is inside the menu.
+    const panel = selectList.closest<HTMLElement>("[data-dropdown-panel]")!;
+    panel.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    expect(body().getByRole("listbox", { name: "Long select" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(body().queryByRole("listbox")).toBeNull());
+    expect(select).toHaveFocus();
+
+    const combobox = canvas.getByRole("combobox", { name: "Long combobox" });
+    await userEvent.click(combobox);
+    const comboList = await body().findByRole("listbox", { name: "Long combobox" });
+    await expectScrollerInsideClippedPanel(comboList);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(body().queryByRole("listbox")).toBeNull());
   },
 };
