@@ -101,3 +101,36 @@
     animation: none;
   }
 }
+
+/*
+ * Meter `pulsing` — a layer over the fill breathes toward the text colour and back, so the fill only ever gains
+ * contrast on its track; the track never moves. Still under reduced motion.
+ */
+@keyframes wmds-meter-pulse {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: var(--meter-pulse-strength, 0.28);
+  }
+}
+
+@utility meter-pulse {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--meter-pulse, var(--color-text-primary));
+    opacity: 0;
+    pointer-events: none;
+    animation: wmds-meter-pulse 2s var(--ease-standard) infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      animation: none;
+    }
+  }
+}

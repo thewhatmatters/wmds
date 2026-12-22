@@ -1019,6 +1019,14 @@
       "source": "src/components/atoms/Media/Media.stories.tsx"
     },
     {
+      "id": "components-meter--goal-bar",
+      "title": "Components/Meter",
+      "name": "Pattern — goal bar",
+      "file": "patterns/components-meter--goal-bar.tsx",
+      "storybook": "?path=/story/components-meter--goal-bar",
+      "source": "src/components/atoms/Meter/Meter.stories.tsx"
+    },
+    {
       "id": "components-meter--named-levels",
       "title": "Components/Meter",
       "name": "Pattern — named levels",
