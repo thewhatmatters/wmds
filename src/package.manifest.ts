@@ -66,6 +66,7 @@ const molecules = [
   "Progress",
   "PromptBar",
   "RadioGroup",
+  "ReorderList",
   "ResendButton",
   "Search",
   "SegmentedControl",

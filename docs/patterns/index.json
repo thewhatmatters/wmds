@@ -1259,6 +1259,22 @@
       "source": "src/components/molecules/RadioGroup/RadioGroup.stories.tsx"
     },
     {
+      "id": "components-reorderlist--basic-pattern",
+      "title": "Components/ReorderList",
+      "name": "Pattern — reorder list",
+      "file": "patterns/components-reorderlist--basic-pattern.tsx",
+      "storybook": "?path=/story/components-reorderlist--basic-pattern",
+      "source": "src/components/molecules/ReorderList/ReorderList.stories.tsx"
+    },
+    {
+      "id": "components-reorderlist--popover-pattern",
+      "title": "Components/ReorderList",
+      "name": "Pattern — order in a popover",
+      "file": "patterns/components-reorderlist--popover-pattern.tsx",
+      "storybook": "?path=/story/components-reorderlist--popover-pattern",
+      "source": "src/components/molecules/ReorderList/ReorderList.stories.tsx"
+    },
+    {
       "id": "components-resendbutton--resend-pattern",
       "title": "Components/ResendButton",
       "name": "Pattern — resend code",
