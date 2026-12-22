@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.0 · Pattern — metric tabs in a card
+// @thewhatmatters/wmds@0.9.1 · Pattern — metric tabs in a card
 // Storybook: Components/Stat → Pattern — metric tabs in a card (?path=/story/components-stat--metric-tabs-in-card)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

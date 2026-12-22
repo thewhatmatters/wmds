@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.0 · Pattern — metric tabs
+// @thewhatmatters/wmds@0.9.1 · Pattern — metric tabs
 // Storybook: Components/Stat → Pattern — metric tabs (?path=/story/components-stat--metric-tabs)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
