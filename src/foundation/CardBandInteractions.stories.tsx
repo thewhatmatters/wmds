@@ -285,6 +285,11 @@ async function expectWraps(
   await expect(element.textContent).toBe(text);
   await expect(style.textOverflow).not.toBe("ellipsis");
   await expect(style.whiteSpace).not.toBe("nowrap");
+  if (style.display === "inline") {
+    // The band title is inline (its info button follows the last word): count its line boxes.
+    await expect(textLines(element).length).toBeGreaterThanOrEqual(minLines);
+    return;
+  }
   await expect(element.scrollWidth).toBeLessThanOrEqual(element.clientWidth);
   await expect(element.scrollHeight).toBeLessThanOrEqual(
     element.clientHeight + 1,
@@ -297,6 +302,25 @@ async function expectWraps(
       lineHeight,
   );
   await expect(lines).toBeGreaterThanOrEqual(minLines);
+}
+
+/** The text's line boxes, top to bottom (one rect per line). */
+function textLines(element: HTMLElement) {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  const lines = new Map<number, DOMRect>();
+  for (const rect of range.getClientRects()) {
+    if (rect.width === 0) continue;
+    const top = Math.round(rect.top);
+    const line = lines.get(top);
+    lines.set(
+      top,
+      line == null
+        ? rect
+        : new DOMRect(line.left, line.top, Math.max(line.right, rect.right) - line.left, line.height),
+    );
+  }
+  return [...lines.values()].sort((a, b) => a.top - b.top);
 }
 
 async function expectLongHeaders(
@@ -321,14 +345,14 @@ async function expectLongHeaders(
     await expect(box(meta!).top).toBeGreaterThan(box(title).bottom - 1);
     await expect(box(title).right).toBeLessThanOrEqual(box(card).right);
     await expect(box(meta!).right).toBeLessThanOrEqual(box(card).right);
-    // The info button sits on the title's first line.
+    // The info button follows the title's last word, 6px after it, centred on that line.
     const info = header.querySelector<HTMLElement>(
       "button[aria-label^='About']",
     )!;
-    const firstLine =
-      box(title).top + parseFloat(getComputedStyle(title).paddingTop);
+    const last = textLines(title).at(-1)!;
+    await expect(box(info).left - last.right).toBeCloseTo(6, 0);
     await expect(
-      Math.abs(box(info).top + box(info).height / 2 - (firstLine + 10)),
+      Math.abs(box(info).top + box(info).height / 2 - (last.top + last.height / 2)),
     ).toBeLessThan(2);
   }
   const switcher = chart.card.querySelector("[role='radiogroup']")!;

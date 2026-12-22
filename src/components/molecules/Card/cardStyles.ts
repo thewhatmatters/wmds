@@ -336,9 +336,13 @@ export const cardTerminalMessageClasses = `${typographyClass("caption")} px-3 py
  * `end` moves to a line of its own under the title (still at the end); then the range, then the supplemental data.
  * From 40rem a grid: the range joins the title line and the supplemental data takes a line under it; from 64rem
  * everything is one line. A part that is left out leaves no space.
+ *
+ * The content starts at the top, 12px down (8px under it): the 28px title row then puts a one-line title's text 16px
+ * from the band's top whatever the band holds, so every title in a row of cards — or a page of lone cards — shares
+ * its y. A one-line band is still 52px with its title centred.
  */
 export const cardBandHeaderClasses =
-  "@container/card-band flex min-h-13 shrink-0 flex-col justify-center px-4 py-2.5 md:px-5";
+  "@container/card-band flex min-h-13 shrink-0 flex-col justify-start px-4 pt-3 pb-2 md:px-5";
 
 export const cardBandHeaderGridClasses = [
   "flex flex-wrap items-start gap-x-4 gap-y-2",
@@ -348,26 +352,40 @@ export const cardBandHeaderGridClasses = [
 ].join(" ");
 
 /**
- * Title group: the heading and its info control, 6px apart. The heading and the range wrap at any width and never
- * truncate; only a word longer than its line breaks. From 40rem the title column is at most 60% of the band (50% from
- * 64rem), so a long title leaves the range room to wrap beside it. The info control sits on the first line: the
- * heading's 4px block padding (`cardBandTitleControlRowClasses`, only on a row holding a 28px control: info or `end`) centres its 20px line on that control, and the range beside it (from 40rem) and
- * `end` hold to that first line, so a wrapped title never pulls them down.
+ * Title group: the heading and its info control in one line of text, so the info control follows the title's last
+ * word 6px after it, wrapped or not, and never takes a line of its own (the group does not wrap where the heading
+ * meets the control; the heading wraps inside itself). The group is 4px taller than its text above and below
+ * (`py-1`), with or without info or `end`, so the row is 28px — the height of the info control and of a 28px `end`
+ * control — and every title sits at the same y. The heading and the range wrap at any width and never truncate; only
+ * a word longer than its line breaks. From 40rem the title column is at most 60% of the band (50% from 64rem), so a
+ * long title leaves the range room to wrap beside it. The range (from 40rem) and `end` hold to the first line.
  */
 export const cardBandTitleGroupClasses =
-  "order-1 col-start-1 row-start-1 flex min-w-0 flex-[1_1_8rem] items-start gap-1.5";
+  "order-1 col-start-1 row-start-1 min-w-0 flex-[1_1_8rem] py-1";
 
-/** Added to the heading (and, from 40rem, the range) on a title row that holds info or `end`. */
+/** The title group with a title: one inline flow on the label line, no break between the heading and its control. */
+export const cardBandTitleFlowClasses = "block type-label whitespace-nowrap";
+
+/** The title group without a title (`start` content and info): side by side. */
+export const cardBandTitleSlotClasses = "flex items-start gap-1.5";
+
+/** Added to the heading of a plain (non-band) header row that holds info, so its first line centres on the control. */
 export const cardBandTitleControlRowClasses = "py-1";
 
-/** The range from 40rem, beside the title: 4px down on a row with a 28px control, so it shares the title's line. */
-export const cardBandMetaRowClasses = {
-  control: "@min-[40rem]/card-band:mt-1",
-  plain: "@min-[40rem]/card-band:mt-0",
-} as const;
+/** The range from 40rem, beside the title: 4px down, so it shares the title's line. */
+export const cardBandMetaRowClasses = "@min-[40rem]/card-band:mt-1";
 
 export const cardBandTitleClasses =
   "min-w-0 type-label text-fg [overflow-wrap:anywhere]";
+
+/** The band heading: inline, so the info control can follow its last line; it wraps inside itself. */
+export const cardBandTitleInlineClasses = "inline whitespace-normal";
+
+/**
+ * The info control after the band heading: 6px after the last word, on a box the height of the line (20px) so the
+ * 28px button (centred on it, 4px over above and below, inside the group's padding) never makes the line taller.
+ */
+export const cardBandInfoClasses = "ms-1.5 inline-flex h-5 items-center align-top";
 
 /** The header row's range: 2px under the title (the row gap is 8px), and beside it from 40rem. */
 export const cardBandMetaClasses = [
@@ -390,9 +408,25 @@ export const cardBandAsideClasses = [
   "@min-[64rem]/card-band:mt-0 @min-[64rem]/card-band:ms-4 @min-[64rem]/card-band:justify-end",
 ].join(" ");
 
-/** `end`: hidden when what it holds renders nothing (a control left out for this person), so no slot is kept. */
+/**
+ * `end`: hidden when what it holds renders nothing (a control left out for this person), so no slot is kept. It is the 28px title row: a taller control (a 36px or 44px button) is centred on it and reaches into the band's
+ * padding instead of making the band taller, so the title keeps its y. A control with no fill at rest at the end of
+ * the slot (a ghost **Button** xs–md, a **MoreMenu** text trigger, a ghost **IconButton**) moves out by its own
+ * inline padding, less the gap between the band's padding and the inset's content (27px from the card's edge: the
+ * inset's 6px margin, 1px border and 20px padding), so its words or glyph end on the inset content's edge — the
+ * label over the figures under it. Its hover fill and focus ring stay inside the card. A filled or outlined control
+ * (a **SegmentedControl**, a secondary button) keeps its box at the band's padding.
+ */
 export const cardBandEndClasses = [
-  "order-2 col-start-2 row-start-1 ms-auto flex min-h-7 shrink-0 items-center gap-2 self-start empty:hidden",
+  "order-2 col-start-2 row-start-1 ms-auto flex h-7 shrink-0 items-center gap-2 self-start empty:hidden",
+  "[--card-band-end-edge:0.6875rem] md:[--card-band-end-edge:0.4375rem]",
+  "[&>:last-child:is([data-role=ghost][data-size=xs]:not([data-pattern]),:has(>[aria-haspopup=menu][data-role=ghost][data-size=xs]:not([data-pattern])))]:[--card-band-trail:0.875rem]",
+  "[&>:last-child:is([data-role=ghost][data-size=sm]:not([data-pattern]),:has(>[aria-haspopup=menu][data-role=ghost][data-size=sm]:not([data-pattern])))]:[--card-band-trail:1rem]",
+  "[&>:last-child:is([data-role=ghost][data-size=md]:not([data-pattern]),:has(>[aria-haspopup=menu][data-role=ghost][data-size=md]:not([data-pattern])))]:[--card-band-trail:1.25rem]",
+  "[&>:last-child:is([data-role=ghost][data-size=xs][data-pattern=icon],:has(>[aria-haspopup=menu][data-role=ghost][data-size=xs][data-pattern=icon]))]:[--card-band-trail:0.4375rem]",
+  "[&>:last-child:is([data-role=ghost][data-size=sm][data-pattern=icon],:has(>[aria-haspopup=menu][data-role=ghost][data-size=sm][data-pattern=icon]))]:[--card-band-trail:0.625rem]",
+  "[&>:last-child:is([data-role=ghost][data-size=md][data-pattern=icon],:has(>[aria-haspopup=menu][data-role=ghost][data-size=md][data-pattern=icon]))]:[--card-band-trail:0.875rem]",
+  "[&>:last-child]:me-[calc(var(--card-band-end-edge)-var(--card-band-trail,var(--card-band-end-edge)))]",
   "@min-[40rem]/card-band:col-start-3 @min-[40rem]/card-band:ms-4",
   "@min-[64rem]/card-band:col-start-4",
 ].join(" ");

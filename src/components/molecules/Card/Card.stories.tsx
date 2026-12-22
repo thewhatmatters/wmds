@@ -1993,7 +1993,7 @@ export const BandLongTitle: Story = {
     docs: {
       description: {
         story:
-          "The title wraps at every width and never truncates; it wraps beside the controls. The info button stays on the title's first line, and the range is in its tooltip.",
+          "The title wraps at every width and never truncates; it wraps beside the controls. The info button follows the title's last word, 6px after it, and the range is in its tooltip.",
       },
     },
   },

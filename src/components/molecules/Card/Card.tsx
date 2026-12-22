@@ -24,9 +24,13 @@ import {
   cardBandShapeClasses,
   cardBandShellClasses,
   cardBandTitleClasses,
+  cardBandInfoClasses,
   cardBandMetaRowClasses,
   cardBandTitleControlRowClasses,
+  cardBandTitleFlowClasses,
   cardBandTitleGroupClasses,
+  cardBandTitleInlineClasses,
+  cardBandTitleSlotClasses,
   cardHeaderMetaClasses,
   cardHeaderTitleGroupClasses,
   cardBareShellClasses,
@@ -425,16 +429,19 @@ function CardHeader({
   const resolvedInfoLabel =
     infoLabel ??
     (typeof title === "string" ? `About ${title}` : "More information");
-  // A row with a 28px control (info, or `end` in a band) pads the heading so its first line centres on the control.
   // `end={false}` or `end={cond && <Control />}` is no end: no slot, no room.
   const hasEnd = end != null && end !== false && end !== true && end !== "";
-  const controlRow = info != null || (variant === "band" && hasEnd);
+  const band = variant === "band";
+  // A plain header row with info pads the heading so its first line centres on the control. A band pads its whole
+  // title group, with or without a control, so every band title sits at the same y.
   const heading =
     title != null ? (
       <TitleElement
         className={cn(
           cardBandTitleClasses,
-          controlRow && cardBandTitleControlRowClasses,
+          band
+            ? cardBandTitleInlineClasses
+            : info != null && cardBandTitleControlRowClasses,
         )}
       >
         {title}
@@ -451,7 +458,7 @@ function CardHeader({
       aside
     );
 
-  if (variant === "band") {
+  if (band) {
     return (
       // A div, not a header: a band card is a region of the page, never its banner.
       <div
@@ -460,18 +467,24 @@ function CardHeader({
         {...props}
       >
         <div className={cardBandHeaderGridClasses}>
-          {heading != null || infoControl != null || startContent != null ? (
-            <div className={cardBandTitleGroupClasses}>
-              {heading ?? startContent}
+          {heading != null ? (
+            // One line of text: the info control follows the title's last word and never wraps away from it. It
+            // stays outside the heading, so the heading's name is the title alone.
+            <div className={cn(cardBandTitleGroupClasses, cardBandTitleFlowClasses)}>
+              {heading}
+              {infoControl != null ? (
+                <span className={cardBandInfoClasses}>{infoControl}</span>
+              ) : null}
+            </div>
+          ) : infoControl != null || startContent != null ? (
+            <div className={cn(cardBandTitleGroupClasses, cardBandTitleSlotClasses)}>
+              {startContent}
               {infoControl}
             </div>
           ) : null}
           {meta != null ? (
             <p
-              className={cn(
-                cardBandMetaClasses,
-                cardBandMetaRowClasses[controlRow ? "control" : "plain"],
-              )}
+              className={cn(cardBandMetaClasses, cardBandMetaRowClasses)}
               data-card-band-meta=""
             >
               {meta}
