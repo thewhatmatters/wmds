@@ -1007,6 +1007,7 @@
       },
       "patterns": [
         "components-select--bottom-bar",
+        "components-select--icon-bottom-bar",
         "components-select--rates-row",
         "components-select--soft-bottom-bar"
       ]

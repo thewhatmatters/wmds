@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { Apple, Banana, Citrus, ChevronDown, FileText, Feather, LayoutGrid, Moon, Sun } from "lucide-react";
+import { Apple, Banana, Citrus, ChevronDown, FileText, Feather, LayoutGrid, Moon, Palette, Sun } from "lucide-react";
 import { Button } from "../../atoms/Button/Button";
 import { withStoryCopySource } from "../../../lib/storyCopySource";
 import { lockedViewportStory } from "../../../lib/viewports";
@@ -453,12 +453,94 @@ export const SoftBottomBar: Story = {
   ),
 };
 
+const iconBottomBarCode = `
+"use client";
+
+import { FileText, Feather, LayoutGrid, Moon, Palette, Sun } from "lucide-react";
+import { Button, Select, type SelectOption } from "@thewhatmatters/wmds";
+
+const kitThemes: SelectOption[] = [
+  { value: "pitchkit", label: "PitchKit", start: <LayoutGrid strokeWidth={2} /> },
+  { value: "soft", label: "Soft", start: <Sun strokeWidth={2} /> },
+  { value: "paper", label: "Paper", start: <Feather strokeWidth={2} /> },
+  { value: "studio", label: "Studio", start: <Moon strokeWidth={2} /> },
+  { value: "report", label: "Report", start: <FileText strokeWidth={2} /> },
+];
+
+export interface KitThemeButtonBarProps {
+  theme: string;
+  onThemeChange: (theme: string) => void;
+  onShare: () => void;
+}
+
+export function KitThemeButtonBar({ theme, onThemeChange, onShare }: KitThemeButtonBarProps) {
+  const current = kitThemes.find((option) => option.value === theme)?.label ?? theme;
+  return (
+    <div className="fixed inset-x-4 bottom-6 z-40 mx-auto flex max-w-md items-center gap-2 rounded-[var(--radius-surface)] bg-surface p-2 shadow-soft-sm">
+      <Button className="min-w-0 flex-1" onClick={onShare}>
+        Share
+      </Button>
+      <Select
+        appearance="icon"
+        icon={<Palette strokeWidth={2} />}
+        aria-label={\`Kit theme: \${current}\`}
+        options={kitThemes}
+        value={theme}
+        onValueChange={onThemeChange}
+      />
+    </div>
+  );
+}
+`;
+
+export const IconBottomBar: Story = {
+  name: "Pattern — round theme button in a bottom bar",
+  globals: phoneStory.globals,
+  render: function IconBottomBarRender() {
+    const [theme, setTheme] = useState("pitchkit");
+    const current = kitThemes.find((option) => option.value === theme)?.label ?? theme;
+    return (
+      <div className="fixed inset-x-4 bottom-6 z-40 mx-auto flex max-w-md items-center gap-2 rounded-[var(--radius-surface)] bg-surface p-2 shadow-soft-sm">
+        <Button className="min-w-0 flex-1" onClick={() => undefined}>
+          Share
+        </Button>
+        <Select
+          appearance="icon"
+          icon={<Palette strokeWidth={2} />}
+          aria-label={`Kit theme: ${current}`}
+          options={kitThemes}
+          value={theme}
+          onValueChange={setTheme}
+        />
+      </div>
+    );
+  },
+  parameters: withStoryCopySource(
+    {
+      ...phoneStory.parameters,
+      wmdsLayout: "fullscreen",
+      docs: {
+        ...phoneStory.parameters.docs,
+        description: {
+          story:
+            "`appearance=\"icon\"` + `icon`: a 44px round button that opens the list — the fill, hover and press of a secondary button, the glyph at its centre, no chevron. It is still a listbox trigger (`aria-haspopup`, `aria-expanded`); `aria-label` names it, so put the current choice in it (\"Kit theme: PitchKit\"). Keyboard focus draws the inset ring. The list opens above it on a bar fixed to the bottom.",
+        },
+      },
+    },
+    iconBottomBarCode,
+  ),
+};
+
 function AppearancePanel() {
   return (
     <div className="flex flex-col gap-4">
       <Select aria-label="Theme, outline" options={kitThemes} defaultValue="pitchkit" />
       <Card variant="surface" padding="bare" className="p-2">
         <Select appearance="soft" aria-label="Theme, soft" options={kitThemes} defaultValue="pitchkit" />
+      </Card>
+      <Card variant="surface" padding="bare" className="flex-row items-center gap-2 p-2">
+        <Select appearance="icon" icon={<Palette strokeWidth={2} />} aria-label="Theme, icon" options={kitThemes} defaultValue="pitchkit" />
+        <span className="type-supporting text-muted">icon</span>
       </Card>
     </div>
   );
@@ -471,7 +553,7 @@ export const SoftBesideOutline: Story = {
     docs: {
       description: {
         story:
-          "`appearance` `outline` (default: control border, raised shadow, chevron) above `soft` (muted fill, no border, no chevron), light and dark. Both are 44px at `md`.",
+          "`appearance` `outline` (default: control border, raised shadow, chevron) above `soft` (muted fill, no border, no chevron) and `icon` (a 44px round button with the secondary fill), light and dark. All are 44px tall.",
       },
     },
   },

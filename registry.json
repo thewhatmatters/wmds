@@ -2648,6 +2648,23 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-select--icon-bottom-bar",
+      "type": "registry:block",
+      "title": "Select — round theme button in a bottom bar",
+      "description": "Show code for Storybook Components/Select → Pattern — round theme button in a bottom bar.",
+      "dependencies": [
+        "@thewhatmatters/wmds",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-select--icon-bottom-bar.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-select--rates-row",
       "type": "registry:block",
       "title": "Select — menu above a footer, lined up with fields",

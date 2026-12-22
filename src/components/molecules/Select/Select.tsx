@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
+import { ButtonIcon } from "../../atoms/Button/ButtonIcon";
 import { Dropdown } from "../Dropdown/Dropdown";
 import { useDropdownMenu } from "../Dropdown/useDropdownMenu";
 import { cn } from "../../../lib/cn";
@@ -18,7 +19,9 @@ import {
   selectNativeClasses,
   selectRootClasses,
   selectShellClasses,
+  selectShellIconClasses,
   selectShellSoftClasses,
+  selectTriggerIconClasses,
   selectNativeSoftClasses,
   type SelectAppearance,
   selectShellDisabledClasses,
@@ -101,6 +104,11 @@ export interface SelectProps {
    * `aria-expanded`), 44px tall at `md`, with the inset focus ring.
    */
   appearance?: SelectAppearance;
+  /**
+   * `appearance="icon"` only: the glyph drawn at the centre of the 44px round button (a Lucide icon). The button is
+   * named by `aria-label` — say what it picks and, if it helps, the current choice ("Theme: Dark").
+   */
+  icon?: ReactNode;
   /** Extra ids that describe the trigger (Field passes its description here); joined with `description`. */
   "aria-describedby"?: string;
 }
@@ -164,6 +172,7 @@ export function Select({
   "aria-label": ariaLabel,
   "aria-describedby": ariaDescribedBy,
   appearance = "outline",
+  icon,
 }: SelectProps) {
   const generatedId = useId();
   const controlId = idProp ?? generatedId;
@@ -225,13 +234,22 @@ export function Select({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- re-measure when the list is drawn or its rows change, not on every render
   }, [menuOpen, menuMeasured, options.length]);
 
-  const native = nativeProp ?? (name != null || autoComplete != null);
-  const soft = appearance === "soft";
-  const shellClasses = soft ? selectShellSoftClasses[size] : selectShellClasses[size];
+  const iconOnly = appearance === "icon";
+  if (iconOnly && (icon == null || ariaLabel == null || label != null || nativeProp === true)) {
+    console.warn('[WMDS Select] `appearance="icon"` takes an `icon` and an `aria-label`, no `label`, and is never `native`.');
+  }
+  const native = !iconOnly && (nativeProp ?? (name != null || autoComplete != null));
+  const soft = appearance === "soft" || iconOnly;
+  const shellClasses = iconOnly
+    ? selectShellIconClasses
+    : soft
+      ? selectShellSoftClasses[size]
+      : selectShellClasses[size];
   const widthChrome = soft ? selectSoftWidthChrome[size] : selectWidthChrome[size];
   // `fieldWidth` is the least width: the select grows to its longest option so a choice is never cut.
-  const widthStyle =
-    fieldWidth != null
+  const widthStyle = iconOnly
+    ? undefined
+    : fieldWidth != null
       ? { width: "fit-content", minWidth: `min(${fieldWidth}, 100%)`, maxWidth: "100%" }
       : fieldWidthStyle(width, widthChrome);
   if (native && options.some((option) => option.start != null || option.end != null)) {
@@ -273,7 +291,7 @@ export function Select({
     <div
       {...menu.rootProps}
       style={widthStyle}
-      className={cn(selectRootClasses, className)}
+      className={cn(iconOnly ? "relative w-fit" : selectRootClasses, className)}
     >
       <div
         ref={shellRef}
@@ -295,8 +313,12 @@ export function Select({
           onClick={() => {
             if (!disabled) menu.toggle();
           }}
-          className={selectTriggerInnerClasses[size]}
+          className={iconOnly ? selectTriggerIconClasses : selectTriggerInnerClasses[size]}
         >
+          {iconOnly ? (
+            <ButtonIcon size="md">{icon}</ButtonIcon>
+          ) : (
+          <>
           {/* The selected option's icon before its label, as in its row; the label names it. */}
           {selectedOption?.start != null ? (
             <span className={selectTriggerStartClasses[size]} aria-hidden data-slot="select-trigger-start">
@@ -335,6 +357,8 @@ export function Select({
                 <ChevronDown strokeWidth={2} />
               </span>
             </span>
+          )}
+          </>
           )}
         </button>
       </div>

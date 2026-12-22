@@ -57,9 +57,12 @@ export const selectShellClasses: Record<SelectSize, string> = {
   ),
 };
 
-export const selectAppearances = ["outline", "soft"] as const;
+export const selectAppearances = ["outline", "soft", "icon"] as const;
 
-/** `outline` (default): the Input pill — control border and raised shadow. `soft`: a filled pill, no border, no chevron. */
+/**
+ * `outline` (default): the Input pill — control border and raised shadow. `soft`: a filled pill, no border, no
+ * chevron. `icon`: a 44px round button with the `icon` alone (a theme picker on a phone).
+ */
 export type SelectAppearance = (typeof selectAppearances)[number];
 
 /**
@@ -86,6 +89,25 @@ export const selectShellSoftClasses: Record<SelectSize, string> = {
     selectSoftShellFocusClasses,
   ),
 };
+
+/**
+ * `appearance="icon"` — a 44px circle with the fill, hover and press of a secondary button (the same strength), the
+ * glyph centred and no chevron. The inset focus ring shows on keyboard focus only, as on `soft`.
+ */
+export const selectShellIconClasses = cn(
+  "relative flex size-11 shrink-0 items-center justify-center rounded-full border-0",
+  "bg-secondary text-secondary-foreground shadow-raised",
+  "not-has-[:disabled]:hover:bg-secondary-hover not-has-[:disabled]:active:bg-secondary-active",
+  motionTransition("fast"),
+  selectSoftShellFocusClasses,
+);
+
+/** The icon trigger fills the circle, so the whole 44px takes a press and the glyph sits at its centre. */
+export const selectTriggerIconClasses = cn(
+  "flex size-full cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-inherit",
+  "shadow-none outline-none focus:outline-none focus-visible:outline-none",
+  inputDisabledClasses,
+);
 
 export const selectShellDisabledClasses = "pointer-events-none opacity-50";
 

@@ -1307,6 +1307,14 @@
       "source": "src/components/molecules/Select/Select.stories.tsx"
     },
     {
+      "id": "components-select--icon-bottom-bar",
+      "title": "Components/Select",
+      "name": "Pattern — round theme button in a bottom bar",
+      "file": "patterns/components-select--icon-bottom-bar.tsx",
+      "storybook": "?path=/story/components-select--icon-bottom-bar",
+      "source": "src/components/molecules/Select/Select.stories.tsx"
+    },
+    {
       "id": "components-select--rates-row",
       "title": "Components/Select",
       "name": "Pattern — menu above a footer, lined up with fields",
