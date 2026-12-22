@@ -1572,20 +1572,22 @@ export function TopPostsCard({ posts, total }: { posts: RankedPost[]; total: num
         aside={\`\${total} posts · ranked by reach\`}
       />
       <Card.Inset padding="none">
-        <Table aria-label="Posts that did the work" inset>
+        <Table aria-label="Posts that did the work" inset className="scroll-fade-x">
           <TableHeader tone="muted">
             <TableRow>
               <TableHead>Post</TableHead>
-              <TableHead className="w-30">Posted</TableHead>
-              <TableHead align="end" className="w-27.5">Reach</TableHead>
-              <TableHead align="end" className="w-27.5">Saves</TableHead>
-              <TableHead align="end" className="w-27.5">Shares</TableHead>
+              <TableHead className="md:w-30">Posted</TableHead>
+              <TableHead align="end" className="md:w-27.5">Reach</TableHead>
+              <TableHead align="end" className="md:w-27.5">Saves</TableHead>
+              <TableHead align="end" className="md:w-27.5">Shares</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {posts.map((post) => (
               <TableRow key={post.id}>
-                <TableCell>{post.title}</TableCell>
+                <TableCell>
+                  <span className="line-clamp-2 max-w-[calc(55vw-4rem)] md:line-clamp-none md:max-w-none">{post.title}</span>
+                </TableCell>
                 <TableCell>{day.format(post.posted)}</TableCell>
                 <TableCell align="end">{count.format(post.reach)}</TableCell>
                 <TableCell align="end">{count.format(post.saves)}</TableCell>
@@ -1625,7 +1627,7 @@ export const BandTableCard: Story = {
       docs: {
         description: {
           story:
-            "A table in a band card: **Card.Header** `title`, `info` and an `aside` text line; **Card.Inset** `padding=\"none\"` holds a **Table** `inset` (first and last columns 20px from the panel's edges) with a grey **TableHeader** `tone=\"muted\"` row. The header cells set the column widths (the post title takes the rest). On a phone the table scrolls sideways inside the panel.",
+            "A table in a band card: **Card.Header** `title`, `info` and an `aside` text line; **Card.Inset** `padding=\"none\"` holds a **Table** `inset` (first and last columns 20px from the panel's edges) with a grey **TableHeader** `tone=\"muted\"` row. The header cells set the column widths from `md` (the post title takes the rest). Below `md` the title is capped at about 55% of a full-width panel (`55vw` less the cell and page room) and wraps to two lines, so on a phone Posted and Reach show beside it; the rest scrolls sideways under a `scroll-fade-x` fade at the panel's edge, gone at the end of the scroll.",
         },
       },
     },

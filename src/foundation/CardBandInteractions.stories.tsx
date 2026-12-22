@@ -13,6 +13,7 @@ const meta = {
   parameters: {
     docs: { disable: true },
     layout: "fullscreen",
+    wmdsLayout: "fullscreen",
   },
 } satisfies Meta;
 
@@ -104,20 +105,54 @@ async function expectPhoneRows(canvasElement: HTMLElement, width: number) {
   // The table scrolls inside its panel.
   const region = table.card.querySelector<HTMLElement>("[role='region']")!;
   await expect(region.scrollWidth).toBeGreaterThan(region.clientWidth);
+  return { table, region };
+}
+
+/** The end fade's width: a calc of the fade size, times 0 when it is off (the start of the scroll-driven reveal). */
+const fadeEndOn = (region: HTMLElement) => {
+  const value = getComputedStyle(region).getPropertyValue("--scroll-fade-e").replace(/\s+/g, "");
+  return value !== "" && value !== "0px" && !value.includes("(0*");
+};
+
+/** 390: the post title takes about 55% of the panel and wraps to two lines, so Posted and Reach show unscrolled. */
+async function expectTitleColumnAndFade(table: ReturnType<typeof parts>[number], region: HTMLElement) {
+  const inset = box(table.inset);
+  const heads = [...table.card.querySelectorAll<HTMLElement>("thead th")];
+  const [post, posted, reach] = heads;
+  await expect(box(post).width).toBeLessThanOrEqual(inset.width * 0.57);
+  await expect(box(posted).right).toBeLessThanOrEqual(box(region).right + 0.5);
+  await expect(box(reach).right).toBeLessThanOrEqual(box(region).right + 0.5);
+  const title = table.card.querySelector<HTMLElement>("tbody td span")!;
+  const lineHeight = parseFloat(getComputedStyle(title).lineHeight);
+  await expect(Math.round(box(title).height / lineHeight)).toBeLessThanOrEqual(2);
+  await expect(box(title).height).toBeGreaterThan(lineHeight * 1.5);
+  // A soft fade on the panel's end edge while more is off to the right; none at the end of the scroll. A CSS mask:
+  // nothing in the DOM, nothing to focus or announce.
+  await expect(getComputedStyle(region).maskImage).toContain("linear-gradient");
+  await waitFor(() => expect(fadeEndOn(region)).toBe(true));
+  region.scrollLeft = region.scrollWidth;
+  await waitFor(() => expect(fadeEndOn(region)).toBe(false));
+  region.scrollLeft = 0;
+  await waitFor(() => expect(fadeEndOn(region)).toBe(true));
 }
 
 export const PhoneRowsAt390: Story = {
   globals: { viewport: { value: "phone390", isRotated: false } },
   parameters: { viewport: { options: viewports } },
   render: () => <Cards />,
-  play: async ({ canvasElement }) => expectPhoneRows(canvasElement, 390),
+  play: async ({ canvasElement }) => {
+    const { table, region } = await expectPhoneRows(canvasElement, 390);
+    await expectTitleColumnAndFade(table, region);
+  },
 };
 
 export const PhoneRowsAt320: Story = {
   globals: { viewport: { value: "phone320", isRotated: false } },
   parameters: { viewport: { options: viewports } },
   render: () => <Cards />,
-  play: async ({ canvasElement }) => expectPhoneRows(canvasElement, 320),
+  play: async ({ canvasElement }) => {
+    await expectPhoneRows(canvasElement, 320);
+  },
 };
 
 /** Tab: info → switch; the info tooltip opens on focus; the switch swaps the chart for the table. */

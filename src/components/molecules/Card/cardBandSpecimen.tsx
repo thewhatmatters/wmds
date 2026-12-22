@@ -148,20 +148,22 @@ export function TopPostsCard({ posts, total }: { posts: RankedPost[]; total: num
         aside={`${total} posts · ranked by reach`}
       />
       <Card.Inset padding="none">
-        <Table aria-label="Posts that did the work" inset>
+        <Table aria-label="Posts that did the work" inset className="scroll-fade-x">
           <TableHeader tone="muted">
             <TableRow>
               <TableHead>Post</TableHead>
-              <TableHead className="w-30">Posted</TableHead>
-              <TableHead align="end" className="w-27.5">Reach</TableHead>
-              <TableHead align="end" className="w-27.5">Saves</TableHead>
-              <TableHead align="end" className="w-27.5">Shares</TableHead>
+              <TableHead className="md:w-30">Posted</TableHead>
+              <TableHead align="end" className="md:w-27.5">Reach</TableHead>
+              <TableHead align="end" className="md:w-27.5">Saves</TableHead>
+              <TableHead align="end" className="md:w-27.5">Shares</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {posts.map((post) => (
               <TableRow key={post.id}>
-                <TableCell>{post.title}</TableCell>
+                <TableCell>
+                  <span className="line-clamp-2 max-w-[calc(55vw-4rem)] md:line-clamp-none md:max-w-none">{post.title}</span>
+                </TableCell>
                 <TableCell>{day.format(post.posted)}</TableCell>
                 <TableCell align="end">{count.format(post.reach)}</TableCell>
                 <TableCell align="end">{count.format(post.saves)}</TableCell>
