@@ -8,7 +8,7 @@ bump: patch
 - **PriceList**: under 14rem the price goes on its own line under the name and note, and names break only between words.
 - **Chart.RankedBars**: a long label wraps instead of ending in an ellipsis.
 - **Chart.Cartesian** and **Chart.CalendarHeatmap**: an axis or month label that would touch one already shown is hidden in place (nothing moves); a Cartesian chart keeps its latest tick.
-- **Button** `wrap` (new, opt-in): in a narrow pill the side padding gives way and the label wraps between words, centred; the size's height stays the least height.
+- **Button** `wrap` (new, opt-in): in a narrow pill the side padding gives way and the label wraps between words, centred, in balanced lines; the size's height stays the least height.
 
 ### Consumer actions
 

@@ -686,7 +686,7 @@ export const WrapInNarrowButton: Story = {
     docs: {
       description: {
         story:
-          "`wrap`: in a narrow button (a phone at 200% text) the side padding gives way and the label wraps between words, centred, instead of breaking inside a word or being cut. The size's height stays the least height. Left: the default at 176px; right: `wrap`.",
+          "`wrap`: in a narrow button (a phone at 200% text) the side padding gives way and the label wraps between words, centred, instead of breaking inside a word or being cut, in balanced lines. The size's height stays the least height. Both at 176px. At 200% text the default's side padding grows with the text and leaves a word too little room, so it breaks inside the word; `wrap` gives up the padding first (the interaction test at 320px checks it).",
       },
     },
   },
