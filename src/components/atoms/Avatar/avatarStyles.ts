@@ -30,8 +30,12 @@ export const avatarRootClasses = "relative inline-flex shrink-0 overflow-visible
 
 export const avatarImageClasses = "size-full rounded-full object-cover";
 
+/**
+ * `ring`: the 1px hairline is drawn inside the named size (an inset ring), so a 32px avatar is 32px across with its
+ * edge, the same as a photo; the initials and the glyph sit in the rest.
+ */
 export const avatarFallbackShellClasses = cn(
-  "flex size-full items-center justify-center rounded-full bg-body ring-1 ring-border",
+  "flex size-full items-center justify-center rounded-full bg-body ring-1 ring-inset ring-border",
 );
 
 export const avatarFallbacks = ["icon", "empty"] as const;
@@ -73,6 +77,23 @@ export const avatarInitialsClasses: Record<AvatarSize, string> = {
   md: cn(typographyClass("ui-label"), "font-medium uppercase leading-none text-fg"),
   lg: cn(typographyClass("body"), "font-medium uppercase leading-none text-fg"),
   xl: cn(typographyClass("subheading"), "font-semibold uppercase leading-none text-fg"),
+};
+
+/**
+ * `logo` with `appearance="filled"`: a one-colour logo drawn as a CSS mask in the ink (`text-fg`), so it takes the
+ * theme's text colour. The box is 22px in the 32px size and 16px in the 24px size (about 0.69 of the circle).
+ * Forced colours: the system text colour.
+ */
+export const avatarLogoMaskClasses =
+  "block shrink-0 bg-current text-fg [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain] forced-colors:bg-[CanvasText] forced-color-adjust-none";
+
+export const avatarLogoBoxClasses: Record<AvatarSize, string> = {
+  xsm: "size-3.5",
+  sm: "size-4",
+  smd: "size-[22px]",
+  md: "size-6",
+  lg: "size-8",
+  xl: "size-22",
 };
 
 export const avatarIconClasses: Record<AvatarSize, string> = {

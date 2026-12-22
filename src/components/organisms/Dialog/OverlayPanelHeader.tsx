@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { IconButton } from "../../atoms/IconButton/IconButton";
 import { iconButtonCoarseTapAreaClasses } from "../../atoms/IconButton/iconButtonStyles";
@@ -34,8 +34,20 @@ export interface OverlayPanelHeaderProps {
   onClose?: () => void;
   /** Bottom hairline — under content chrome when a footer or scroll body follows. */
   delineated?: boolean;
+  /** Centre the title's first line on the close button (the close stays where it is). */
+  closeLine?: boolean;
   className?: string;
 }
+
+/**
+ * How an overlay's header sets its title, from a component that renders another overlay's header (a **Popover**'s
+ * phone **Sheet**): `closeLine` centres the title's first line on the 36px close; `titleClassName` replaces the
+ * title type. Internal — not exported from the package.
+ */
+export const OverlayPanelHeaderStyleContext = createContext<{ closeLine?: boolean; titleClassName?: string } | null>(null);
+
+/** The title's first line centred on the 36px close (**IconButton** `sm`): half the difference above it. */
+export const overlayPanelTitleOnCloseLineClasses = "pt-[calc((2.25rem-1lh)/2)]";
 
 /** The built-in dismiss — a ghost **IconButton** `sm` with a 44px tap area on touch screens. */
 export function OverlayPanelCloseButton({
@@ -70,7 +82,7 @@ export function OverlayPanelHeader({
   descriptionId,
   title,
   description,
-  titleClassName = cardTitleClasses,
+  titleClassName: titleClassNameProp,
   descriptionClassName = cardSubtitleClasses,
   headerStart,
   headerEnd,
@@ -78,8 +90,12 @@ export function OverlayPanelHeader({
   closeLabel = "Close",
   onClose,
   delineated = false,
+  closeLine: closeLineProp = false,
   className,
 }: OverlayPanelHeaderProps) {
+  const style = useContext(OverlayPanelHeaderStyleContext);
+  const titleClassName = style?.titleClassName ?? titleClassNameProp ?? cardTitleClasses;
+  const closeLine = (style?.closeLine ?? closeLineProp) && showClose;
   const hasTitle = title != null;
   const hasDescription = description != null;
 
@@ -104,7 +120,7 @@ export function OverlayPanelHeader({
             ) : null}
             {hasTitle ? (
               <div className="flex min-w-0 flex-col gap-0">
-                <h2 id={titleId} className={titleClassName}>
+                <h2 id={titleId} className={cn(titleClassName, closeLine && overlayPanelTitleOnCloseLineClasses)}>
                   {title}
                 </h2>
                 {hasDescription ? (
