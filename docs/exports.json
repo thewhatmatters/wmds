@@ -1083,6 +1083,7 @@
         "components-stat--aligned-row",
         "components-stat--hero-stat",
         "components-stat--insights-row",
+        "components-stat--lead-figure",
         "components-stat--metric-tabs",
         "components-stat--metric-tabs-in-card",
         "components-stat--ruled-figures"

@@ -2701,6 +2701,22 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-stat--lead-figure",
+      "type": "registry:block",
+      "title": "Stat — lead figure on phones",
+      "description": "Show code for Storybook Components/Stat → Pattern — lead figure on phones.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-stat--lead-figure.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-stat--metric-tabs",
       "type": "registry:block",
       "title": "Stat — metric tabs",

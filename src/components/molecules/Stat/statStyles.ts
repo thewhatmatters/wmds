@@ -306,6 +306,12 @@ export function statTrendBadgeVariant(direction: StatTrendDirection): BadgeVaria
 export const statGroupVariants = ["grid", "divided"] as const;
 
 /**
+ * `divided` rows below lg: `full` puts the first cell across the whole first row (the lead figure) and the rest
+ * two across under it — a 1 + 2 phone layout for three figures. From lg the row is `columns` across, as without it.
+ */
+export type StatGroupLead = "full";
+
+/**
  * **Stat.Group** frame. `grid` (default): separate tiles with a 16px gap. `divided`: one ruled row of
  * cells with no gap, a hairline between columns and between rows and a rule under the row, each cell
  * padded to the card inset, for a header set flush inside a **Card** (as **Card.Media**).
@@ -347,7 +353,17 @@ export const statDividedCellClasses = cn(
  * Where cell `index` of `count` sits, its hairlines (`className`) and, for a tab, the outer card corners its focus
  * ring follows (`ringClassName`), on phones and from lg.
  */
-export function statDividedCell(index: number, count: number, columns: StatGroupColumns) {
+export function statDividedCell(index: number, count: number, columns: StatGroupColumns, lead?: StatGroupLead) {
+  /** `lead="full"` below lg: the first cell takes the whole first row, the rest two across under it. */
+  const leadAt = () => {
+    const rows = 1 + Math.ceil((count - 1) / 2);
+    if (index === 0) {
+      return { col: "1 / -1", row: 1, start: false, below: count > 1, topStart: true, topEnd: true, rows };
+    }
+    const col = (index - 1) % 2;
+    const row = Math.floor((index - 1) / 2) + 2;
+    return { col: col + 1, row, start: col > 0, below: row < rows, topStart: false, topEnd: false, rows };
+  };
   const at = (cols: number) => {
     const col = index % cols;
     const row = Math.floor(index / cols);
@@ -362,7 +378,8 @@ export function statDividedCell(index: number, count: number, columns: StatGroup
       rows,
     };
   };
-  const base = at(2);
+  const base: { col: number | string; row: number; start: boolean; below: boolean; topStart: boolean; topEnd: boolean; rows: number } =
+    lead === "full" ? leadAt() : at(2);
   const lg = at(columns);
   const className = cn(
     base.start && "border-s",

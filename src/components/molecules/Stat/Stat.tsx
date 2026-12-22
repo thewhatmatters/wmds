@@ -75,6 +75,7 @@ import {
   statValueSizeClasses,
   type StatContextTone,
   type StatGroupColumns,
+  type StatGroupLead,
   type StatGroupVariant,
   type StatSize,
   type StatTrendDirection,
@@ -84,6 +85,7 @@ import {
 export type {
   StatContextTone,
   StatGroupColumns,
+  StatGroupLead,
   StatGroupVariant,
   StatSize,
   StatTrendDirection,
@@ -214,6 +216,12 @@ export interface StatGroupProps extends Omit<HTMLAttributes<HTMLDivElement>, "ch
    * move the page. Cells in a visual row always share the tallest one's height.
    */
   loadingLines?: StatGroupLoadingLines;
+  /**
+   * `divided` rows below lg: `"full"` puts the first cell across the whole first row (the lead figure,
+   * Followers) and the rest two across under it, with the hairlines drawn for that layout. From lg the row is
+   * `columns` across, unchanged. Default: two across from the first cell.
+   */
+  lead?: StatGroupLead;
   className?: StatLayoutClassName;
 }
 
@@ -727,6 +735,7 @@ function StatGroup({
   aligned = false,
   variant = "grid",
   loadingLines = 1,
+  lead,
   className,
   style,
   ...props
@@ -783,7 +792,7 @@ function StatGroup({
   const dividedStyle = { ...statLoadingLineVars(loadingLines), ...style };
   /** `divided`: each child gets the cell of its place among the children, tabs and plain tiles alike. */
   const cellAt = (index: number): StatCell => {
-    const { base, lg, className: cellClassName, ringClassName } = statDividedCell(index, items.length, columns);
+    const { base, lg, className: cellClassName, ringClassName } = statDividedCell(index, items.length, columns, lead);
     return {
       className: cellClassName,
       ringClassName,
@@ -886,7 +895,7 @@ function StatGroup({
 
   if (divided) {
     const rows = {
-      "--stat-rows": Math.ceil(items.length / 2),
+      "--stat-rows": lead === "full" ? 1 + Math.ceil((items.length - 1) / 2) : Math.ceil(items.length / 2),
       "--stat-rows-lg": Math.ceil(items.length / columns),
     } as CSSProperties;
     return (
@@ -914,7 +923,7 @@ function StatGroup({
           {items.map((child, index) => {
             if (!isStatTab(child)) return inCell(child, index);
             if (child.props.action == null || child.props.loading) return null;
-            const { base, lg } = statDividedCell(index, items.length, columns);
+            const { base, lg } = statDividedCell(index, items.length, columns, lead);
             const cell = {
               "--stat-tab-col": base.col,
               "--stat-tab-row": base.row,
