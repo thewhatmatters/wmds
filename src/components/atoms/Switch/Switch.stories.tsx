@@ -86,7 +86,7 @@ Instant on/off — pill track + sliding thumb for settings and preferences.
 
 ## Anatomy
 
-- **Track** — off: \`bg-body\` with a \`border-control\` edge (3:1 on the page); on: \`bg-primary\` fill; **fast** CSS transition on fill
+- **Track** — off: filled with \`border-control\` (3:1 on the page and a card; the surface knob 3:1 on it); an error or warning track keeps a body well under its status edge; on: \`bg-primary\` fill; **fast** CSS transition on fill
 - **Thumb** — Motion slide on \`motionTransitionProp("fast")\` — same tier as **SegmentedControl** thumb
 - **Label column** — \`ui-label\` + optional \`caption\` description
 - **Hit target** — whole row clickable; focus ring on track
@@ -391,7 +391,7 @@ export const TouchTapArea: Story = {
     docs: {
       description: {
         story:
-          "On a touch screen (`pointer: coarse`) every Switch takes taps in a 44 × 44px area centred on its track — the invisible input reaches past the 28px (`sm`) or 36px (`md`) box. The track, the box and the row keep their size, so an `sm` row stays 28px tall; with a mouse nothing changes. The dashed square is that area, drawn here on the input (Storybook only).",
+          "On a touch screen (`pointer: coarse`) every Switch takes taps in a 44 × 44px area centred on its track — the invisible input reaches past the 32 × 28px (`sm`) or 40 × 36px (`md`) box, which is exactly the track's width. The track, the box and the row keep their size, so an `sm` row stays 28px tall; with a mouse nothing changes. The dashed square is that area, drawn here on the input (Storybook only).",
       },
     },
   },
@@ -403,8 +403,8 @@ export const TouchTapArea: Story = {
           <span
             className={
               size === "sm"
-                ? "flex h-11 items-center [&_input]:!-inset-2 [&_input]:!size-auto [&_input]:!opacity-100 [&_input]:appearance-none [&_input]:bg-transparent [&_input]:outline-1 [&_input]:outline-dashed [&_input]:outline-border-control"
-                : "flex h-11 items-center [&_input]:!-inset-1 [&_input]:!size-auto [&_input]:!opacity-100 [&_input]:appearance-none [&_input]:bg-transparent [&_input]:outline-1 [&_input]:outline-dashed [&_input]:outline-border-control"
+                ? "flex h-11 items-center [&_input]:!-inset-y-2 [&_input]:!-inset-x-1.5 [&_input]:!size-auto [&_input]:!opacity-100 [&_input]:appearance-none [&_input]:bg-transparent [&_input]:outline-1 [&_input]:outline-dashed [&_input]:outline-border-control"
+                : "flex h-11 items-center [&_input]:!-inset-y-1 [&_input]:!-inset-x-0.5 [&_input]:!size-auto [&_input]:!opacity-100 [&_input]:appearance-none [&_input]:bg-transparent [&_input]:outline-1 [&_input]:outline-dashed [&_input]:outline-border-control"
             }
           >
             <Switch size={size} label={`Size ${size}`} labelHidden defaultChecked={size === "md"} />
