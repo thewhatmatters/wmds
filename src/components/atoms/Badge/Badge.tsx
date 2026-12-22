@@ -20,6 +20,10 @@ import {
   badgeStatusSizeClasses,
   badgeStatusSurfaceClasses,
   badgeSurfaceClasses,
+  badgeWrapBaseClasses,
+  badgeWrapIconLineClasses,
+  badgeWrapLabelSizeClasses,
+  badgeWrapTextClasses,
   type BadgeEmphasis,
   type BadgeSize,
   type BadgeStatus,
@@ -90,6 +94,14 @@ export interface BadgeProps {
   avatar?: BadgeAvatar;
   /** Circular icon-only badge — **TaskRows** leading done/failed. Requires `icon`; no `children`. */
   iconOnly?: boolean;
+  /**
+   * Let a long label wrap instead of being clipped — a place name in a narrow tile. A label that fits stays one
+   * line at the usual height; a longer one grows to more lines with the corners capped at 14px, and a word longer
+   * than the line breaks anywhere. The height follows the content, so anchor the badge in its parent (pin it to
+   * the bottom to grow upward). Label and icon badges only (with `mono` and `render`); not `status`, `avatar`,
+   * `count`, or `iconOnly`.
+   */
+  wrap?: boolean;
   /** DOM id — section `aria-labelledby` targets this badge. */
   id?: string;
   /** Layout-only: margin in prose, flex placement. */
@@ -97,8 +109,15 @@ export interface BadgeProps {
 }
 
 function assertBadgePattern(
-  props: Pick<BadgeProps, "count" | "icon" | "avatar" | "iconOnly" | "children" | "render" | "mono" | "status" | "dot">,
+  props: Pick<
+    BadgeProps,
+    "count" | "icon" | "avatar" | "iconOnly" | "children" | "render" | "mono" | "status" | "dot" | "wrap"
+  >,
 ) {
+  if (props.wrap && (props.status || props.avatar || props.count != null || props.iconOnly)) {
+    console.warn("[WMDS Badge] `wrap` applies to label and icon badges — not `status`, `avatar`, `count`, or `iconOnly`.");
+  }
+
   if ((props.render != null || props.mono) && (props.count != null || props.iconOnly)) {
     console.warn("[WMDS Badge] `render` and `mono` apply to label, icon, and avatar badges — not `count` or `iconOnly`.");
   }
@@ -145,6 +164,7 @@ interface BadgeLabelProps {
   "data-pattern": string;
   "data-mono"?: string;
   "data-status"?: BadgeStatus;
+  "data-wrap"?: string;
 }
 
 /** Label shell — a `<span>` by default, or badge chrome composed onto `render` (Base UI). */
@@ -171,10 +191,11 @@ export function Badge({
   iconOnly = false,
   status,
   dot = false,
+  wrap = false,
   id,
   className,
 }: BadgeProps) {
-  assertBadgePattern({ count, icon, avatar, iconOnly, children, render, mono, status, dot });
+  assertBadgePattern({ count, icon, avatar, iconOnly, children, render, mono, status, dot, wrap });
 
   const isCount = count != null && avatar == null && status == null;
   const isIconOnly = iconOnly && icon != null && !isCount && avatar == null && status == null;
@@ -182,6 +203,7 @@ export function Badge({
   const isStatus = status != null && !isCount && !isIconOnly && !hasAvatar;
   const isIconLabel = icon != null && !isCount && !isIconOnly && !hasAvatar;
   const showDot = isStatus && dot;
+  const isWrap = wrap && !isStatus && !hasAvatar;
   const surface = isStatus ? badgeStatusSurfaceClasses[status] : badgeSurfaceClasses(variant, emphasis);
 
   if (isCount) {
@@ -218,13 +240,15 @@ export function Badge({
       render={render}
       id={id}
       className={cn(
-        badgeBaseClasses,
+        isWrap ? badgeWrapBaseClasses : badgeBaseClasses,
         surface,
         isStatus
           ? badgeStatusSizeClasses[size]
           : hasAvatar
             ? badgeAvatarLabelSizeClasses[size]
-            : badgeLabelSizeClasses[size],
+            : isWrap
+              ? badgeWrapLabelSizeClasses[size]
+              : badgeLabelSizeClasses[size],
         !isStatus && isIconLabel && badgeIconGapClasses[size],
         mono && badgeMonoClasses[size],
         render != null && badgeInteractiveClasses,
@@ -237,6 +261,7 @@ export function Badge({
       data-pattern={isStatus ? "status" : hasAvatar ? "avatar" : isIconLabel ? "icon" : "label"}
       data-mono={mono ? "" : undefined}
       data-status={isStatus ? status : undefined}
+      data-wrap={isWrap ? "" : undefined}
     >
       {hasAvatar && avatar != null ? (
         <Avatar name={avatar.alt} src={avatar.src} size={badgeAvatarSize[size]} />
@@ -252,8 +277,14 @@ export function Badge({
           aria-hidden
         />
       ) : null}
-      {isIconLabel ? <BadgeIcon size={size}>{icon}</BadgeIcon> : null}
-      {children}
+      {isIconLabel && isWrap ? (
+        <span className={badgeWrapIconLineClasses[size]}>
+          <BadgeIcon size={size}>{icon}</BadgeIcon>
+        </span>
+      ) : isIconLabel ? (
+        <BadgeIcon size={size}>{icon}</BadgeIcon>
+      ) : null}
+      {isWrap ? <span className={badgeWrapTextClasses}>{children}</span> : children}
     </BadgeLabel>
   );
 }

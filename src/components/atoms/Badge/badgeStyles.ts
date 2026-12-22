@@ -136,6 +136,36 @@ export const badgeLabelSizeClasses: Record<BadgeSize, string> = {
   md: "h-6 rounded-[var(--radius-control)] px-2.5 text-sm leading-none",
 };
 
+/**
+ * `wrap` label sizing. One line is the same box as `badgeLabelSizeClasses` (the line height plus 2px above and
+ * below is the 16 / 20 / 24px pill), so a label that fits is unchanged. A longer label wraps onto more lines at
+ * that line height, the corners cap at 14px (a rounded rectangle, not a lozenge), and a word longer than the
+ * line breaks anywhere so nothing is clipped. The height follows the content; the parent anchors it.
+ */
+export const badgeWrapLabelSizeClasses: Record<BadgeSize, string> = {
+  xs: "min-h-4 rounded-[min(var(--radius-control),14px)] px-1.5 py-0.5 text-[length:var(--font-size-xs)] leading-3",
+  sm: "min-h-5 rounded-[min(var(--radius-control),14px)] px-2 py-0.5 text-xs leading-4",
+  md: "min-h-6 rounded-[min(var(--radius-control),14px)] px-2.5 py-0.5 text-sm leading-5",
+};
+
+/**
+ * `wrap` shell in place of `badgeBaseClasses` — shrinks to its container, text starts at the inline start, lines
+ * break at spaces (and after commas), and a word longer than the line breaks anywhere. A fill with a 1px edge
+ * (neutral solid and muted, outline) takes 1px less padding, so its one-line box is the usual height too.
+ */
+export const badgeWrapBaseClasses =
+  "inline-flex max-w-full min-w-0 items-start justify-start text-start whitespace-normal [overflow-wrap:anywhere] font-sans font-medium normal-case tracking-normal [&.border]:py-px";
+
+/** The label text in a `wrap` badge — may shrink below its longest word. */
+export const badgeWrapTextClasses = "min-w-0";
+
+/** A leading icon in a `wrap` badge sits in a box one line tall, so it lines up with the first line. */
+export const badgeWrapIconLineClasses: Record<BadgeSize, string> = {
+  xs: "inline-flex h-3 shrink-0 items-center",
+  sm: "inline-flex h-4 shrink-0 items-center",
+  md: "inline-flex h-5 shrink-0 items-center",
+};
+
 /** Gap between leading icon and label — only when `icon` is set. */
 export const badgeIconGapClasses: Record<BadgeSize, string> = {
   xs: "gap-1",

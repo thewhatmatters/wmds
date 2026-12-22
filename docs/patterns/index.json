@@ -43,6 +43,14 @@
       "source": "src/components/atoms/Avatar/Avatar.stories.tsx"
     },
     {
+      "id": "components-badge--long-label",
+      "title": "Components/Badge",
+      "name": "Pattern — long label that wraps",
+      "file": "patterns/components-badge--long-label.tsx",
+      "storybook": "?path=/story/components-badge--long-label",
+      "source": "src/components/atoms/Badge/Badge.stories.tsx"
+    },
+    {
       "id": "components-badge--outline-tags",
       "title": "Components/Badge",
       "name": "Pattern — outline tags",
