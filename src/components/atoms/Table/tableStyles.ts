@@ -28,6 +28,18 @@ export const tableFitClasses = "!min-w-0 [&_th]:!whitespace-normal [&_td]:break-
 
 export const tableHeaderClasses = "[&_tr]:border-b [&_tr]:border-border";
 
+export const tableHeaderTones = ["default", "muted"] as const;
+
+/** `TableHeader` `tone`: `default` (today's header) or `muted` (a grey column header row, for a table in a panel). */
+export type TableHeaderTone = (typeof tableHeaderTones)[number];
+
+/** `tone="muted"`: the row on the muted fill, 40px tall, labels in the caption style and secondary ink. */
+export const tableHeaderMutedClasses =
+  "[&_tr]:bg-muted-surface [&_th]:h-10 [&_th]:type-supporting [&_th]:text-muted";
+
+/** `inset`: the first and last columns 20px from the panel's edges, so the table lines up with a band card's insets. */
+export const tableInsetClasses = "[&_tr>*:first-child]:ps-5 [&_tr>*:last-child]:pe-5";
+
 /** Only body rows fill on hover: header and footer rows aren't things to pick out, so they stay still. */
 export const tableBodyClasses = "[&_tr:last-child]:border-b-0 [@media(hover:hover)]:[&>tr:hover]:bg-ghost-hover";
 

@@ -508,6 +508,39 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-card-card--band-chart-card",
+      "type": "registry:block",
+      "title": "Card — header band chart card",
+      "description": "Show code for Storybook Components/Card/Card → Pattern — header band chart card.",
+      "dependencies": [
+        "@thewhatmatters/wmds",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-card-card--band-chart-card.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
+      "name": "components-card-card--band-table-card",
+      "type": "registry:block",
+      "title": "Card — header band table card",
+      "description": "Show code for Storybook Components/Card/Card → Pattern — header band table card.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-card-card--band-table-card.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-card-card--bare",
       "type": "registry:block",
       "title": "Card — bare (a bento cell)",

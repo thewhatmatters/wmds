@@ -163,6 +163,8 @@
         "docs": "?path=/docs/components-card-card--docs"
       },
       "patterns": [
+        "components-card-card--band-chart-card",
+        "components-card-card--band-table-card",
         "components-card-card--bare",
         "components-card-card--body-slot-occupancy-history",
         "components-card-card--empty-slot",

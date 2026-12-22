@@ -251,6 +251,22 @@
       "source": "src/components/molecules/CalEmbed/CalEmbed.stories.tsx"
     },
     {
+      "id": "components-card-card--band-chart-card",
+      "title": "Components/Card/Card",
+      "name": "Pattern — header band chart card",
+      "file": "patterns/components-card-card--band-chart-card.tsx",
+      "storybook": "?path=/story/components-card-card--band-chart-card",
+      "source": "src/components/molecules/Card/Card.stories.tsx"
+    },
+    {
+      "id": "components-card-card--band-table-card",
+      "title": "Components/Card/Card",
+      "name": "Pattern — header band table card",
+      "file": "patterns/components-card-card--band-table-card.tsx",
+      "storybook": "?path=/story/components-card-card--band-table-card",
+      "source": "src/components/molecules/Card/Card.stories.tsx"
+    },
+    {
       "id": "components-card-card--bare",
       "title": "Components/Card/Card",
       "name": "Pattern — bare (a bento cell)",

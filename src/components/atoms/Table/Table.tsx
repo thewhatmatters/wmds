@@ -12,6 +12,9 @@ import {
   tableHeadWrapClasses,
   tableHeadClasses,
   tableHeaderClasses,
+  tableHeaderMutedClasses,
+  tableInsetClasses,
+  type TableHeaderTone,
   tableRowClasses,
   tableScrollClasses,
   tableStickyClasses,
@@ -20,7 +23,7 @@ import {
   type TableAlign,
 } from "./tableStyles";
 
-export { tableAligns, type TableAlign } from "./tableStyles";
+export { tableAligns, tableHeaderTones, type TableAlign, type TableHeaderTone } from "./tableStyles";
 
 /** Layout-only — width, margin, or grid placement. */
 export type TableLayoutClassName = string;
@@ -49,6 +52,11 @@ export interface TableProps {
    * table should scroll instead. `rules="grid"` already fits its box.
    */
   fit?: boolean;
+  /**
+   * In a panel (**Card.Inset** `padding="none"` of a `band` card): the first and last columns sit 20px from the
+   * panel's edges. The region and its sideways scroll are unchanged.
+   */
+  inset?: boolean;
   /** Layout-only — applies to the scroll box. */
   className?: TableLayoutClassName;
 }
@@ -56,6 +64,11 @@ export interface TableProps {
 export interface TableSectionProps {
   children?: ReactNode;
   className?: TableLayoutClassName;
+}
+
+export interface TableHeaderProps extends TableSectionProps {
+  /** `muted`: a grey column header row (40px, caption labels in the secondary ink). Default `default`. */
+  tone?: TableHeaderTone;
 }
 
 export interface TableRowProps extends Omit<HTMLAttributes<HTMLTableRowElement>, "className"> {
@@ -90,7 +103,7 @@ export interface TableCaptionProps {
  * Semantic table in a horizontal-scroll box. The box is a focusable `region` named by the table's
  * label, so a keyboard can scroll it; the table never squeezes its columns below their content, unless `fit`.
  */
-function Table({ children, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy, rules = "rows", stickyHeader, fit, className }: TableProps) {
+function Table({ children, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy, rules = "rows", stickyHeader, fit, inset, className }: TableProps) {
   const pinHeader = stickyHeader === true && rules === "grid";
   return (
     <div
@@ -100,15 +113,19 @@ function Table({ children, "aria-label": ariaLabel, "aria-labelledby": ariaLabel
       aria-labelledby={ariaLabelledBy}
       className={cn(tableScrollClasses, pinHeader && tableStickyHeaderScrollClasses, className)}
     >
-      <table className={cn(tableClasses, rules === "grid" && tableGridRulesClasses, fit && tableFitClasses, pinHeader && tableStickyHeaderClasses)} data-rules={rules} data-fit={fit ? "" : undefined}>
+      <table className={cn(tableClasses, rules === "grid" && tableGridRulesClasses, fit && tableFitClasses, inset && tableInsetClasses, pinHeader && tableStickyHeaderClasses)} data-rules={rules} data-fit={fit ? "" : undefined} data-inset={inset ? "" : undefined}>
         {children}
       </table>
     </div>
   );
 }
 
-function TableHeader({ children, className }: TableSectionProps) {
-  return <thead className={cn(tableHeaderClasses, className)}>{children}</thead>;
+function TableHeader({ children, tone = "default", className }: TableHeaderProps) {
+  return (
+    <thead className={cn(tableHeaderClasses, tone === "muted" && tableHeaderMutedClasses, className)} data-tone={tone === "muted" ? "muted" : undefined}>
+      {children}
+    </thead>
+  );
 }
 
 function TableBody({ children, className }: TableSectionProps) {
