@@ -31,13 +31,22 @@ function Rows() {
   );
 }
 
-function RuleSheet({ headerRule }: { headerRule?: SheetHeaderRule }) {
+interface RuleProps {
+  headerRule?: SheetHeaderRule;
+  description?: string;
+  showClose?: boolean;
+}
+
+const DESCRIPTION = "Your page shows the ones you turn on, in this order.";
+const LONG_DESCRIPTION = `${DESCRIPTION} Turn one off to hide it. Your city stays under your name.`;
+
+function RuleSheet({ headerRule, description, showClose }: RuleProps) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button onClick={() => setOpen(true)}>Open</Button>
       <Sheet open={open} onOpenChange={setOpen}>
-        <Sheet.Content title="Sections" size="sm" headerRule={headerRule}>
+        <Sheet.Content title="Sections" description={description} size="sm" showClose={showClose} headerRule={headerRule}>
           <Rows />
         </Sheet.Content>
       </Sheet>
@@ -45,11 +54,11 @@ function RuleSheet({ headerRule }: { headerRule?: SheetHeaderRule }) {
   );
 }
 
-function RulePopover({ headerRule }: { headerRule?: SheetHeaderRule }) {
+function RulePopover({ headerRule, description }: Omit<RuleProps, "showClose">) {
   return (
     <Popover phone="sheet">
       <Popover.Trigger render={<Button>Open</Button>} />
-      <Popover.Content title="Sections" headerRule={headerRule}>
+      <Popover.Content title="Sections" description={description} headerRule={headerRule}>
         <Rows />
       </Popover.Content>
     </Popover>
@@ -82,6 +91,16 @@ function tokenColor(token: string): string {
   return color;
 }
 
+/** From the header's lowest part (its text, or the close's 44px tap area) to the first row's line. */
+function spaceAboveFirstLine(dialog: HTMLElement, row: HTMLElement): number {
+  const heading = within(dialog).getByRole("heading", { name: "Sections" });
+  const close = within(dialog).queryByRole("button", { name: "Close sheet" });
+  const text = heading.parentElement!.getBoundingClientRect().bottom;
+  const circle = close?.getBoundingClientRect();
+  const tapArea = circle ? circle.top + circle.height / 2 + 22 : 0;
+  return row.getBoundingClientRect().top - Math.max(text, tapArea);
+}
+
 async function checkScrolled(canvas: ReturnType<typeof within>) {
   const { dialog, line, scroller, row } = await open(canvas);
   // Read once, outside `waitFor`: the probe changes the DOM, which would run `waitFor` again without end.
@@ -93,8 +112,12 @@ async function checkScrolled(canvas: ReturnType<typeof within>) {
   expect(getComputedStyle(row).borderTopWidth).toBe("1px");
   expect(row.getBoundingClientRect().left).toBeGreaterThan(line.getBoundingClientRect().left);
 
+  expect(spaceAboveFirstLine(dialog, row)).toBeCloseTo(12, 1);
+
   scroller.scrollTop = 40;
   await waitFor(() => expect(lineColor(line)).toBe(ruled));
+  // The rows pass right under the line.
+  expect(scroller.getBoundingClientRect().top).toBe(line.getBoundingClientRect().bottom);
   // Full width, 1px, and nothing moved.
   expect(line.getBoundingClientRect().width).toBe(scroller.getBoundingClientRect().width);
   expect(getComputedStyle(line).borderBottomWidth).toBe("1px");
@@ -114,7 +137,12 @@ async function checkScrolled(canvas: ReturnType<typeof within>) {
 }
 
 async function checkAlways(canvas: ReturnType<typeof within>) {
-  const { line, scroller } = await open(canvas);
+  const { dialog, line, scroller } = await open(canvas);
+  // The spacing before `headerRule`: 12px under the header row, the line, 12px to the body.
+  const header = line.previousElementSibling!;
+  expect(getComputedStyle(header).paddingBottom).toBe("12px");
+  expect(scroller.getBoundingClientRect().top - line.getBoundingClientRect().bottom).toBe(12);
+  expect(line.getBoundingClientRect().bottom - within(dialog).getByRole("button", { name: "Close sheet" }).getBoundingClientRect().bottom).toBe(13);
   const color = tokenColor("--color-border");
   expect(lineColor(line)).toBe(color);
   scroller.scrollTop = 40;
@@ -125,6 +153,24 @@ async function checkAlways(canvas: ReturnType<typeof within>) {
 export const SheetScrolled: Story = {
   name: "Sheet headerRule=scrolled — no line at rest, back while scrolled, none again on reopen",
   render: () => <RuleSheet headerRule="scrolled" />,
+  play: ({ canvas }) => checkScrolled(canvas),
+};
+
+export const SheetScrolledText: Story = {
+  name: "Sheet headerRule=scrolled — text under the title",
+  render: () => <RuleSheet headerRule="scrolled" description={DESCRIPTION} />,
+  play: ({ canvas }) => checkScrolled(canvas),
+};
+
+export const SheetScrolledLongText: Story = {
+  name: "Sheet headerRule=scrolled — text on two lines, lower than the close",
+  render: () => <RuleSheet headerRule="scrolled" description={LONG_DESCRIPTION} />,
+  play: ({ canvas }) => checkScrolled(canvas),
+};
+
+export const SheetScrolledNoClose: Story = {
+  name: "Sheet headerRule=scrolled — title only, no close",
+  render: () => <RuleSheet headerRule="scrolled" showClose={false} />,
   play: ({ canvas }) => checkScrolled(canvas),
 };
 
@@ -144,6 +190,12 @@ export const SheetDefault: Story = {
 export const PopoverScrolled: Story = {
   name: "Phone Popover headerRule=scrolled — the same",
   render: () => <RulePopover headerRule="scrolled" />,
+  play: ({ canvas }) => checkScrolled(canvas),
+};
+
+export const PopoverScrolledText: Story = {
+  name: "Phone Popover headerRule=scrolled — text under the title",
+  render: () => <RulePopover headerRule="scrolled" description={DESCRIPTION} />,
   play: ({ canvas }) => checkScrolled(canvas),
 };
 

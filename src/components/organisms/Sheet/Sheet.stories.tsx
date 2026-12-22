@@ -35,7 +35,7 @@ Dismissible edge overlay — bottom drawer or side sheet. Shares portal scrim, f
 | **Start sheet** | \`side="start"\` — nav or tool palette |
 | **Size** | \`sm\` / \`md\` / \`lg\` — max-height (bottom) or width (side) |
 | **Links outside the panel** | \`Sheet.Outside\` beside \`Sheet.Content\` — a pill on the scrim, 12px above a bottom sheet (under a side sheet's panel), on the page's ink — Privacy, Support, Delete your data under a sheet that can't be closed. In the dialog and its focus trap, after the panel; each link 44px tall |
-| **Line under the header** | \`headerRule="always"\` (default) or \`"scrolled"\` — no line at rest, back while content is scrolled under the header. For content that starts with a line of its own |
+| **Line under the header** | \`headerRule="always"\` (default) or \`"scrolled"\` — no line at rest, back while content is scrolled under the header. For content that starts with a line of its own: that line sits 12px under the title or description, or under the close button's 44px tap area when that ends lower |
 
 Below \`md\`: \`side="end"\` is **full-screen** — no inset, no radius, close stays top-right; the header and footer stay pinned, only the body scrolls, and the footer clears the home indicator (safe-area padding). From \`md\` it is a rail with a light scrim. \`bottom\` and \`start\` keep a 16px strip of scrim on the trailing edge below \`md\`.
 

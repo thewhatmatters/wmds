@@ -12,6 +12,11 @@ import {
   overlayPanelHeaderClasses,
   overlayPanelHeaderDelineatedInnerClasses,
   overlayPanelHeaderHairlineClasses,
+  overlayPanelHeaderScrollInnerClasses,
+  overlayPanelHeaderScrollInnerWithControlsClasses,
+  overlayPanelHeaderScrollRuledClasses,
+  overlayPanelHeaderScrollShellClasses,
+  overlayPanelHeaderScrollUnruledClasses,
   overlayPanelHeaderStartClusterClasses,
   overlayPanelHeaderStartSlotClasses,
 } from "./dialogStyles";
@@ -29,8 +34,11 @@ export interface OverlayPanelHeaderProps {
   headerStart?: ReactNode;
   /** Actions before the close — **IconButton** `size="sm"`, for example previous and next. */
   headerEnd?: ReactNode;
-  /** Classes of the `delineated` hairline — default a `border` line. */
-  hairlineClassName?: string;
+  /**
+   * With `delineated`, over a scrolling body: whether content is scrolled under the header. The hairline shows only
+   * then, and the header sits closer to the body. Leave out for a hairline that is always there.
+   */
+  scrolledUnder?: boolean;
   showClose?: boolean;
   closeLabel?: string;
   onClose?: () => void;
@@ -76,7 +84,7 @@ export function OverlayPanelHeader({
   descriptionClassName = cardSubtitleClasses,
   headerStart,
   headerEnd,
-  hairlineClassName = overlayPanelHeaderHairlineClasses,
+  scrolledUnder,
   showClose = true,
   closeLabel = "Close",
   onClose,
@@ -90,13 +98,17 @@ export function OverlayPanelHeader({
     return null;
   }
 
+  const scrollRule = delineated && scrolledUnder != null;
+
   const header = (
     <Card.Header
       // A header in a portaled dialog is not the page banner; drop the role so a page header stays the only one.
       role="presentation"
       className={cn(
         overlayPanelHeaderClasses,
-        delineated ? overlayPanelHeaderDelineatedInnerClasses : undefined,
+        delineated && !scrollRule ? overlayPanelHeaderDelineatedInnerClasses : undefined,
+        scrollRule && overlayPanelHeaderScrollInnerClasses,
+        scrollRule && (showClose || headerEnd != null) && overlayPanelHeaderScrollInnerWithControlsClasses,
         className,
       )}
       start={
@@ -133,9 +145,18 @@ export function OverlayPanelHeader({
 
   if (delineated) {
     return (
-      <div className={cn(overlayPanelHeaderClasses, "w-full")}>
+      <div className={cn(overlayPanelHeaderClasses, "w-full", scrollRule && overlayPanelHeaderScrollShellClasses)}>
         {header}
-        <hr className={hairlineClassName} aria-hidden="true" />
+        <hr
+          className={
+            !scrollRule
+              ? overlayPanelHeaderHairlineClasses
+              : scrolledUnder
+                ? overlayPanelHeaderScrollRuledClasses
+                : overlayPanelHeaderScrollUnruledClasses
+          }
+          aria-hidden="true"
+        />
       </div>
     );
   }

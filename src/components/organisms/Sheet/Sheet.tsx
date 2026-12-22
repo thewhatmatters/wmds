@@ -18,9 +18,6 @@ import {
   overlayPanelFooterDelineatedInnerClasses,
   overlayPanelFooterDelineatedShellClasses,
   overlayPanelFooterHairlineClasses,
-  overlayPanelHeaderHairlineClasses,
-  overlayPanelHeaderScrollRuledClasses,
-  overlayPanelHeaderScrollUnruledClasses,
   overlayPanelSectionStackClasses,
 } from "../Dialog/dialogStyles";
 import { OverlayPanelHeader } from "../Dialog/OverlayPanelHeader";
@@ -80,7 +77,8 @@ export interface SheetContentProps {
   showClose?: boolean;
   /**
    * The line under the header — `always` (default), or `scrolled`: none at rest, back while content is scrolled
-   * under the header. For content that starts with a line of its own (ruled rows).
+   * under the header. For content that starts with a line of its own (ruled rows): that line sits 12px under the
+   * header's text, or under the close button's tap area when that ends lower.
    */
   headerRule?: SheetHeaderRule;
   footer?: ReactNode;
@@ -326,13 +324,7 @@ function SheetContent({
           closeLabel="Close sheet"
           onClose={() => onOpenChange(false)}
           delineated={hasScrollBody || hasFooter}
-          hairlineClassName={
-            headerRule === "always"
-              ? overlayPanelHeaderHairlineClasses
-              : scrolledUnder
-                ? overlayPanelHeaderScrollRuledClasses
-                : overlayPanelHeaderScrollUnruledClasses
-          }
+          scrolledUnder={headerRule === "scrolled" && hasScrollBody ? scrolledUnder : undefined}
         />
 
         {hasScrollBody ? (
