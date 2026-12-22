@@ -161,3 +161,19 @@ describe("Avatar decorative", () => {
     expect(el.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Online");
   });
 });
+
+describe("Avatar logo", () => {
+  it("renders an empty filled circle named by the name while the logo loads (no initials flash)", () => {
+    const node = render(createElement(Avatar, { name: "Pine Studio", logo: "/logo.svg", size: "smd", appearance: "filled" }));
+    const mark = node.querySelector("[data-logo]");
+    expect(mark?.getAttribute("data-logo")).toBe("loading");
+    expect(mark?.getAttribute("aria-label")).toBe("Pine Studio");
+    expect(node.textContent).toBe("");
+  });
+
+  it("ignores logo in the ring appearance", () => {
+    const node = render(createElement(Avatar, { name: "Pine Studio", logo: "/logo.svg", size: "smd" }));
+    expect(node.querySelector("[data-logo]")).toBeNull();
+    expect(node.textContent).toBe("PS");
+  });
+});
