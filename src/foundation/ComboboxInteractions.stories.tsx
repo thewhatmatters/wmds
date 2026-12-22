@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { Avatar } from "../components/atoms/Avatar/Avatar";
 import { Input } from "../components/atoms/Input/Input";
 import { Combobox, type ComboboxOption } from "../components/molecules/Combobox/Combobox";
 import { Select } from "../components/molecules/Select/Select";
@@ -912,5 +913,79 @@ export const PinnedClearKeys: Story = {
     await userEvent.keyboard("{Enter}");
     await expect(value.textContent).toBe("nike");
     await expect(field).toHaveValue("Nike");
+  },
+};
+
+const avatarBrands = [
+  "Aesop", "Bobbi Brown", "Clinique", "Dior", "Estée Lauder", "Fenty", "Glossier", "Hourglass", "Ilia", "Jo Malone",
+  "Kiehl's", "Laneige", "MAC", "Nars", "Ouai",
+];
+
+function StartRowsField({ starts, listHeight }: { starts: boolean; listHeight: "md" | "lg" }) {
+  const [value, setValue] = useState<string | undefined>(undefined);
+  const options: ComboboxOption[] = avatarBrands.map((name) => ({
+    value: name,
+    label: name,
+    start: starts ? <Avatar name={name} size="sm" appearance="filled" decorative /> : undefined,
+  }));
+  return (
+    <Combobox
+      label={starts ? "Brand with logo" : "Brand"}
+      options={options}
+      value={value}
+      onValueChange={setValue}
+      listHeight={listHeight}
+    />
+  );
+}
+
+export const StartRows: Story = {
+  name: "rows with a 24px start item: 38px row to row with a mouse; md shows six rows; lg ends halfway through a row",
+  render: () => (
+    <div className="flex flex-col gap-6" style={{ paddingBottom: 420 }}>
+      <StartRowsField starts listHeight="md" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const page = within(document.body);
+    await userEvent.click(canvas.getByRole("combobox", { name: "Brand with logo" }));
+    const list = await waitFor(() => page.getByRole("listbox", { name: "Brand with logo" }));
+    const rows = within(list).getAllByRole("option").map((row) => row.getBoundingClientRect());
+    await expect(Math.round(rows[0]!.height)).toBe(36);
+    await expect(Math.round(rows[1]!.top - rows[0]!.top)).toBe(38);
+    const panel = list.closest<HTMLElement>("[data-dropdown-panel]")!.getBoundingClientRect();
+    // Six whole rows inside the 240px list.
+    await expect(rows.filter((row) => row.bottom <= panel.bottom).length).toBeGreaterThanOrEqual(6);
+    await expect(panel.height).toBeLessThanOrEqual(240);
+    await userEvent.keyboard("{Escape}");
+  },
+};
+
+export const StartRowsPeek: Story = {
+  name: "lg list with and without start items ends halfway through a row",
+  render: () => (
+    <div className="flex flex-col gap-6" style={{ paddingBottom: 420 }}>
+      <StartRowsField starts listHeight="lg" />
+      <StartRowsField starts={false} listHeight="lg" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const page = within(document.body);
+    for (const name of ["Brand with logo", "Brand"]) {
+      await userEvent.click(canvas.getByRole("combobox", { name }));
+      const list = await waitFor(() => page.getByRole("listbox", { name }));
+      const panel = list.closest<HTMLElement>("[data-dropdown-panel]")!;
+      await waitFor(() => expect(panel.getBoundingClientRect().height).toBeGreaterThan(100));
+      const box = panel.getBoundingClientRect();
+      await expect(box.height).toBeLessThanOrEqual(310);
+      const rows = within(list).getAllByRole("option").map((row) => row.getBoundingClientRect());
+      await expect(Math.round(rows[1]!.top - rows[0]!.top)).toBe(38);
+      const cut = rows.find((row) => row.top < box.bottom - 1 && row.bottom > box.bottom + 1);
+      await expect(cut).toBeDefined();
+      // About halfway: the edge is within 6px of the cut row's middle.
+      await expect(Math.abs((cut!.top + cut!.bottom) / 2 - box.bottom)).toBeLessThanOrEqual(6);
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(page.queryByRole("listbox", { name })).toBeNull());
+    }
   },
 };
