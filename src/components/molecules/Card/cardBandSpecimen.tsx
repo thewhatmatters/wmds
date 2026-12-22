@@ -20,7 +20,7 @@ import {
 } from "../../../lib/chartTheme";
 import { SegmentedControl } from "../SegmentedControl/SegmentedControl";
 import { Stat } from "../Stat/Stat";
-import { Card } from "./Card";
+import { Card, type CardGroupColumns } from "./Card";
 
 /**
  * Storybook-only live canvases for **Pattern — header band chart card** and **Pattern — header band table card**.
@@ -406,3 +406,68 @@ export const rankedPosts: RankedPost[] = [
     shares: 27,
   },
 ];
+
+export interface InsightCard {
+  title: string;
+  info: string;
+  range: string;
+  label: string;
+  value: string;
+  detail: string;
+}
+
+export const insightCards: InsightCard[] = [
+  {
+    title: "Followers",
+    info: "Accounts following you at the end of the range.",
+    range: "Nov 22 to Dec 21",
+    label: "Followers",
+    value: "12,480",
+    detail: "312 new",
+  },
+  {
+    title: "Reach across every connected account this month",
+    info: "Accounts that saw at least one post.",
+    range: "Nov 22 to Dec 21",
+    label: "Accounts reached",
+    value: "48,200",
+    detail: "Up 18% on the month before",
+  },
+  {
+    title:
+      "Saves and shares on the posts that went out in this range, compared with the same posts in the 30 days before it",
+    info: "Saves and shares added together.",
+    range: "Nov 22 to Dec 21",
+    label: "Saves and shares",
+    value: "1,964",
+    detail: "Down 4% on the month before",
+  },
+];
+
+/** Band cards in a **Card.Group**: the bands in a row share the tallest band's height. */
+export function InsightCardRow({
+  cards = insightCards,
+  columns,
+}: {
+  cards?: InsightCard[];
+  columns?: CardGroupColumns;
+}) {
+  return (
+    <Card.Group columns={columns}>
+      {cards.map((card) => (
+        <Card key={card.title} variant="band">
+          <Card.Header title={card.title} info={card.info} meta={card.range} />
+          <Card.Inset>
+            <Stat
+              variant="plain"
+              size="md"
+              label={card.label}
+              value={card.value}
+              detail={card.detail}
+            />
+          </Card.Inset>
+        </Card>
+      ))}
+    </Card.Group>
+  );
+}

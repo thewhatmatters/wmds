@@ -332,6 +332,7 @@ export {
   cardLayoutBodyOccupantRadiusClasses,
   cardLayoutBodyOccupantWellClasses,
   cardBodyVariants,
+  cardGroupDefaultColumns,
   cardHeaderTitleElements,
   cardInsetPaddings,
   cardMediaBleeds,
@@ -344,6 +345,8 @@ export {
   cardVariants,
   type CardBodyProps,
   type CardBodyVariant,
+  type CardGroupColumns,
+  type CardGroupProps,
   type CardHeaderProps,
   type CardHeaderTitleElement,
   type CardInsetPadding,
@@ -579,7 +582,10 @@ export {
   type PromptBarLayoutClassName,
   type PromptBarProps,
 } from "./components/molecules/PromptBar/PromptBar";
-export { promptBarVariants, type PromptBarVariant } from "./components/molecules/PromptBar/promptBarStyles";
+export {
+  promptBarVariants,
+  type PromptBarVariant,
+} from "./components/molecules/PromptBar/promptBarStyles";
 export {
   RadioGroup,
   radioGroupOrientations,
@@ -1175,7 +1181,10 @@ export type {
   ChartCartesianYDomain,
 } from "./components/organisms/Chart/ChartCartesian";
 export type { ChartSegmentedBarAnimate } from "./components/organisms/Chart/chartSegmentedBarMotion";
-export type { ChartLoadingLayoutClassName, ChartLoadingProps } from "./components/organisms/Chart/ChartLoading";
+export type {
+  ChartLoadingLayoutClassName,
+  ChartLoadingProps,
+} from "./components/organisms/Chart/ChartLoading";
 export type {
   ChartLegendLayoutClassName,
   ChartLegendProps,
@@ -1249,7 +1258,10 @@ export {
   type ClusterTier,
 } from "./lib/clusterScale";
 export { cn } from "./lib/cn";
-export { useDelayedLoading, type DelayedLoadingOptions } from "./lib/useDelayedLoading";
+export {
+  useDelayedLoading,
+  type DelayedLoadingOptions,
+} from "./lib/useDelayedLoading";
 export { GridOverlay, type GridOverlayProps } from "./lib/GridOverlay";
 export {
   GRID_ON_CLASS,
@@ -1277,7 +1289,8 @@ export {
   type SheetParamValue,
   type UseSheetParamOptions,
   type UseSheetParamResult,
-} from "./lib/sheetParam";export {
+} from "./lib/sheetParam";
+export {
   EmptyState,
   emptyStateKinds,
   type EmptyStateKind,
@@ -1292,4 +1305,3 @@ export {
   type ErrorSummaryLayoutClassName,
   type ErrorSummaryProps,
 } from "./components/molecules/ErrorSummary/ErrorSummary";
-

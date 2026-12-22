@@ -3,6 +3,7 @@ import {
   createContext,
   isValidElement,
   useContext,
+  type CSSProperties,
   type HTMLAttributes,
   type ReactNode,
 } from "react";
@@ -30,6 +31,10 @@ import {
   cardHeaderTitleGroupClasses,
   cardBareShellClasses,
   cardBaseClasses,
+  cardGroupBandClasses,
+  cardGroupClasses,
+  cardGroupItemClasses,
+  cardGroupResolveColumns,
   cardBodyTextClasses,
   cardBodyWellClasses,
   cardDividerClasses,
@@ -68,6 +73,7 @@ import {
   cardTitleClasses,
   cardVariantClasses,
   type CardBodyVariant,
+  type CardGroupColumns,
   type CardInsetPadding,
   type CardMediaBleed,
   type CardPadding,
@@ -79,6 +85,7 @@ import {
 
 export type {
   CardBodyVariant,
+  CardGroupColumns,
   CardInsetPadding,
   CardMediaBleed,
   CardPadding,
@@ -89,6 +96,7 @@ export type {
 } from "./cardStyles";
 export {
   cardBodyVariants,
+  cardGroupDefaultColumns,
   cardInsetPaddings,
   cardMediaBleeds,
   cardPaddings,
@@ -221,6 +229,8 @@ export interface CardInsetProps extends HTMLAttributes<HTMLDivElement> {
 const CardPaddingContext = createContext<CardPadding>("none");
 const CardVariantContext = createContext<CardVariant>("surface");
 const CardBodyTerminalContext = createContext(false);
+/** True for a card placed directly in a **Card.Group** (reset inside each card, so a nested card is not). */
+const CardGroupContext = createContext(false);
 
 function useCardPadding() {
   return useContext(CardPaddingContext);
@@ -264,57 +274,106 @@ function CardRoot({
   const omitHeader = headerless ?? inferredHeaderless;
   const flushTerminal = hasTerminalFrame && !hasFooter;
   const band = variant === "band" && (isLayout || bare);
+  const grouped = useContext(CardGroupContext);
 
   return (
-    <CardPaddingContext.Provider value={padding}>
-      <CardVariantContext.Provider value={variant}>
-        <CardBodyTerminalContext.Provider value={terminalBody}>
-          <Component
-            className={cn(
-              cardBaseClasses,
-              band
-                ? cn(
-                    cardBandShellClasses,
-                    cardBandShapeClasses[shape],
-                    cardBandClasses,
-                  )
-                : bare
+    <CardGroupContext.Provider value={false}>
+      <CardPaddingContext.Provider value={padding}>
+        <CardVariantContext.Provider value={variant}>
+          <CardBodyTerminalContext.Provider value={terminalBody}>
+            <Component
+              className={cn(
+                grouped && band ? cardGroupBandClasses : cardBaseClasses,
+                grouped && !band && cardGroupItemClasses,
+                band
                   ? cn(
-                      cardBareShellClasses,
-                      cardLayoutShellShapeClasses[shape],
-                      cardLayoutVariantClasses[variant],
+                      cardBandShellClasses,
+                      cardBandShapeClasses[shape],
+                      cardBandClasses,
                     )
-                  : isLayout
+                  : bare
                     ? cn(
-                        cardLayoutShellClasses,
-                        cardLayoutShellTopClasses(!omitHeader),
-                        cardLayoutShellBottomClasses(
-                          terminalBody,
-                          flushTerminal,
-                        ),
+                        cardBareShellClasses,
                         cardLayoutShellShapeClasses[shape],
                         cardLayoutVariantClasses[variant],
                       )
-                    : cn(
-                        cardOverflowClasses,
-                        cardShapeClasses[shape],
-                        cardVariantClasses[variant],
-                        cardRootPaddingClasses[padding],
-                      ),
-              className,
-            )}
-            data-shape={shape}
-            data-variant={variant}
-            data-padding={padding}
-            data-layout={isLayout ? "shell" : bare ? "bare" : undefined}
-            {...cardToneAttributes(tone)}
-            {...props}
-          >
-            {children}
-          </Component>
-        </CardBodyTerminalContext.Provider>
-      </CardVariantContext.Provider>
-    </CardPaddingContext.Provider>
+                    : isLayout
+                      ? cn(
+                          cardLayoutShellClasses,
+                          cardLayoutShellTopClasses(!omitHeader),
+                          cardLayoutShellBottomClasses(
+                            terminalBody,
+                            flushTerminal,
+                          ),
+                          cardLayoutShellShapeClasses[shape],
+                          cardLayoutVariantClasses[variant],
+                        )
+                      : cn(
+                          cardOverflowClasses,
+                          cardShapeClasses[shape],
+                          cardVariantClasses[variant],
+                          cardRootPaddingClasses[padding],
+                        ),
+                className,
+              )}
+              data-shape={shape}
+              data-variant={variant}
+              data-padding={padding}
+              data-layout={isLayout ? "shell" : bare ? "bare" : undefined}
+              {...cardToneAttributes(tone)}
+              {...props}
+            >
+              {children}
+            </Component>
+          </CardBodyTerminalContext.Provider>
+        </CardVariantContext.Provider>
+      </CardPaddingContext.Provider>
+    </CardGroupContext.Provider>
+  );
+}
+
+export interface CardGroupProps extends HTMLAttributes<HTMLDivElement> {
+  /** **Card** children: band cards (one **Card.Header** and one **Card.Inset**) and any other card. */
+  children: ReactNode;
+  /**
+   * Columns: one number, or `{ base, md, lg, xl }` (each left out takes the one below). Default
+   * `{ base: 1, md: 2, lg: 3 }`.
+   */
+  columns?: CardGroupColumns;
+}
+
+/**
+ * **Card.Group**: a row of cards whose header bands share one height. Each band card's band and panel sit on the
+ * group's two row tracks (CSS subgrid), so in a visual row every band takes the tallest band's height and every
+ * panel the tallest panel's; a stacked phone column keeps each band at its own height. `className` is layout only.
+ */
+function CardGroup({
+  columns,
+  className,
+  style,
+  children,
+  ...props
+}: CardGroupProps) {
+  const resolved = cardGroupResolveColumns(columns);
+  return (
+    <CardGroupContext.Provider value>
+      <div
+        className={cn(cardGroupClasses, className)}
+        data-card-group=""
+        style={
+          {
+            "--card-group-cols": resolved.base,
+            "--card-group-cols-md": resolved.md,
+            "--card-group-cols-lg": resolved.lg,
+            "--card-group-cols-xl": resolved.xl,
+            ...style,
+          } as CSSProperties
+        }
+        {...props}
+      >
+        {children}
+      </div>
+    </CardGroupContext.Provider>
   );
 }
 
@@ -635,6 +694,7 @@ export const Card = Object.assign(CardRoot, {
   Media: CardMedia,
   Divider: CardDivider,
   Inset: CardInset,
+  Group: CardGroup,
 });
 
 export {

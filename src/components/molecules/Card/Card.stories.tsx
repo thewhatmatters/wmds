@@ -51,6 +51,7 @@ import {
   TableRow,
 } from "../../atoms/Table/Table";
 import {
+  InsightCardRow,
   ReachCardWithStats,
   ReachPerDayCard,
   TopPostsCard,
@@ -1816,6 +1817,33 @@ export function TopPostsCard({ posts, total }: { posts: RankedPost[]; total: num
 }
 `;
 
+const bandRowCode = `import { Card, Stat } from "@thewhatmatters/wmds";
+
+export interface InsightCard {
+  title: string;
+  info: string;
+  range: string;
+  label: string;
+  value: string;
+  detail: string;
+}
+
+export function InsightCardRow({ cards }: { cards: InsightCard[] }) {
+  return (
+    <Card.Group>
+      {cards.map((card) => (
+        <Card key={card.title} variant="band">
+          <Card.Header title={card.title} info={card.info} meta={card.range} />
+          <Card.Inset>
+            <Stat variant="plain" size="md" label={card.label} value={card.value} detail={card.detail} />
+          </Card.Inset>
+        </Card>
+      ))}
+    </Card.Group>
+  );
+}
+`;
+
 export const BandChartCard: Story = {
   name: "Pattern — header band chart card",
   parameters: withStoryCopySource(
@@ -1859,6 +1887,29 @@ export const BandTableCard: Story = {
     <div className="grid-page">
       <div className="col-span-full">
         <TopPostsCard posts={rankedPosts} total={12} />
+      </div>
+    </div>
+  ),
+};
+
+export const BandRow: Story = {
+  name: "Pattern — band cards in a row",
+  parameters: withStoryCopySource(
+    {
+      wmdsLayout: "fullscreen",
+      docs: {
+        description: {
+          story:
+            "**Card.Group** lays band cards out in a grid (`columns`, default one on phones, two from `md`, three from `lg`) and puts each card's band and panel on two shared row tracks (CSS subgrid). In a row, every band takes the tallest band's height, so the bands' tops and bottoms line up and the panels start on one line; every panel takes the tallest panel's height. A stacked phone column keeps each band at its own height. No measuring and no script: the server render is already aligned. Each band card holds one **Card.Header** and one **Card.Inset**.",
+        },
+      },
+    },
+    bandRowCode,
+  ),
+  render: () => (
+    <div className="grid-page">
+      <div className="col-span-full">
+        <InsightCardRow />
       </div>
     </div>
   ),

@@ -542,6 +542,22 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-card-card--band-row",
+      "type": "registry:block",
+      "title": "Card — band cards in a row",
+      "description": "Show code for Storybook Components/Card/Card → Pattern — band cards in a row.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-card-card--band-row.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-card-card--band-table-card",
       "type": "registry:block",
       "title": "Card — header band table card",

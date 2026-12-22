@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import {
+  InsightCardRow,
   rankedPosts,
   reachDays,
   ReachPerDayCard,
@@ -31,6 +32,11 @@ const viewports = {
     name: "Phone 390",
     styles: { width: "390px", height: "844px" },
     type: "mobile" as const,
+  },
+  desktop1280: {
+    name: "Desktop 1280",
+    styles: { width: "1280px", height: "900px" },
+    type: "desktop" as const,
   },
   phone320: {
     name: "Phone 320",
@@ -410,6 +416,160 @@ export const NoEndAt320: Story = {
         0,
       );
     }
+  },
+};
+
+/** A row of band cards in light and in dark; `twoUp` adds a two-column group of the same cards. */
+function GroupRows({ twoUp = false }: { twoUp?: boolean }) {
+  return (
+    <div className="grid gap-8">
+      {(["light", "dark"] as const).map((theme) => (
+        <div
+          key={theme}
+          data-theme={theme}
+          data-group-theme={theme}
+          className="grid gap-8 bg-body p-4 text-fg"
+        >
+          <div data-group-layout="default">
+            <InsightCardRow />
+          </div>
+          {twoUp ? (
+            <div data-group-layout="two-up">
+              <InsightCardRow columns={2} />
+            </div>
+          ) : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The band's own height: its content plus the 10px block padding, at least 52px. */
+function naturalBandHeight(header: HTMLElement) {
+  return Math.max(52, box(header.firstElementChild!).height + 20);
+}
+
+function titleLines(header: HTMLElement) {
+  const title = header.querySelector<HTMLElement>("h3")!;
+  const style = getComputedStyle(title);
+  const content =
+    box(title).height -
+    parseFloat(style.paddingTop) -
+    parseFloat(style.paddingBottom);
+  return Math.round(content / parseFloat(style.lineHeight));
+}
+
+/**
+ * Every visual row of a group: the bands share the tallest band's height (its own content height), their tops and
+ * bottoms line up, each panel starts right under its band, and the titles share their first line. A card alone in
+ * its row keeps its own band height.
+ */
+async function expectGroupAligned(group: HTMLElement) {
+  const cards = [
+    ...group.querySelectorAll<HTMLElement>("[data-variant='band']"),
+  ];
+  const rows = new Map<number, HTMLElement[]>();
+  for (const card of cards) {
+    const top = Math.round(box(card).top);
+    rows.set(top, [...(rows.get(top) ?? []), card]);
+  }
+  for (const row of rows.values()) {
+    const headers = row.map((card) =>
+      card.querySelector<HTMLElement>("[data-card-band-header]")!,
+    );
+    const tallest = Math.max(...headers.map(naturalBandHeight));
+    for (const [index, header] of headers.entries()) {
+      await expect(box(header).height).toBeCloseTo(tallest, 0);
+      await expect(box(header).top).toBeCloseTo(box(headers[0]).top, 0);
+      const inset = row[index].querySelector<HTMLElement>("[data-card-inset]")!;
+      await expect(box(inset).top).toBeCloseTo(box(header).bottom, 0);
+      await expect(box(header.querySelector("h3")!).top).toBeCloseTo(
+        box(headers[0].querySelector("h3")!).top,
+        0,
+      );
+    }
+  }
+  return rows;
+}
+
+async function expectGroups(
+  canvasElement: HTMLElement,
+  width: number,
+  layout: "row" | "stacked",
+) {
+  await document.fonts.ready;
+  await expect(window.innerWidth).toBe(width);
+  for (const theme of ["light", "dark"]) {
+    const scope = canvasElement.querySelector<HTMLElement>(
+      `[data-group-theme='${theme}']`,
+    )!;
+    const group = scope.querySelector<HTMLElement>(
+      "[data-group-layout='default'] [data-card-group]",
+    )!;
+    const headers = [
+      ...group.querySelectorAll<HTMLElement>("[data-card-band-header]"),
+    ];
+    // One-, two- and three-line titles (three or more on the narrowest phone).
+    const lines = headers.map(titleLines);
+    await expect(lines[0]).toBe(1);
+    await expect(lines[1]).toBe(2);
+    await expect(lines[2]).toBeGreaterThanOrEqual(3);
+    const rows = await expectGroupAligned(group);
+    if (layout === "row") {
+      await expect(rows.size).toBe(1);
+      const heights = headers.map((header) => box(header).height);
+      await expect(new Set(heights.map(Math.round)).size).toBe(1);
+    } else {
+      // Stacked: one card a row, each band at its own height.
+      await expect(rows.size).toBe(3);
+      for (const header of headers)
+        await expect(box(header).height).toBeCloseTo(
+          naturalBandHeight(header),
+          0,
+        );
+      const twoUp = scope.querySelector<HTMLElement>(
+        "[data-group-layout='two-up'] [data-card-group]",
+      )!;
+      const pairs = await expectGroupAligned(twoUp);
+      await expect(pairs.size).toBe(2);
+      const [first] = pairs.values();
+      const firstHeights = first.map(
+        (card) => box(card.querySelector("[data-card-band-header]")!).height,
+      );
+      await expect(Math.round(firstHeights[0])).toBe(
+        Math.round(firstHeights[1]),
+      );
+    }
+  }
+}
+
+/** 1280: three band cards with one-, two- and three-line titles share one band height, light and dark. */
+export const GroupRowAt1280: Story = {
+  globals: { viewport: { value: "desktop1280", isRotated: false } },
+  parameters: { viewport: { options: viewports } },
+  render: () => <GroupRows />,
+  play: async ({ canvasElement }) => {
+    await expectGroups(canvasElement, 1280, "row");
+  },
+};
+
+/** 390: stacked, each band keeps its own height; two up, each pair shares one. */
+export const GroupRowAt390: Story = {
+  globals: { viewport: { value: "phone390", isRotated: false } },
+  parameters: { viewport: { options: viewports } },
+  render: () => <GroupRows twoUp />,
+  play: async ({ canvasElement }) => {
+    await expectGroups(canvasElement, 390, "stacked");
+  },
+};
+
+/** 320: as at 390. */
+export const GroupRowAt320: Story = {
+  globals: { viewport: { value: "phone320", isRotated: false } },
+  parameters: { viewport: { options: viewports } },
+  render: () => <GroupRows twoUp />,
+  play: async ({ canvasElement }) => {
+    await expectGroups(canvasElement, 320, "stacked");
   },
 };
 
