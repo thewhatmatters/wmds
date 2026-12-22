@@ -386,14 +386,14 @@ export const MarqueeTrack: Story = {
   render: function MarqueeTrackRender() {
     const [paused, setPaused] = useState(false);
     return (
-      <div className="flex max-w-2xl flex-col gap-4">
+      <div className="flex w-full min-w-0 max-w-2xl flex-col gap-4">
         <Switch
           label="data-marquee-paused"
           checked={paused}
           onChange={(event) => setPaused(event.currentTarget.checked)}
         />
         <div
-          className="group overflow-hidden rounded-lg border border-border py-3"
+          className="group min-w-0 overflow-hidden rounded-lg border border-border py-3"
           data-marquee-paused={paused ? "" : undefined}
           data-testid="marquee-group"
         >
@@ -411,6 +411,8 @@ export const MarqueeTrack: Story = {
   play: async ({ canvasElement }) => {
     const group = canvasElement.querySelector('[data-testid="marquee-group"]')!;
     const track = canvasElement.querySelector('[data-testid="marquee-track"]')!;
+    // The strip clips inside its frame: the page never scrolls sideways, at any width.
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
     // A play-state change lands on the next frame; read the time once the animation has applied it.

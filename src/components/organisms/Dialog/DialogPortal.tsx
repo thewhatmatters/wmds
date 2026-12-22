@@ -10,7 +10,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { AnimatePresence, MotionConfigContext, motion, useReducedMotion } from "motion/react";
 import { cn } from "../../../lib/cn";
 import { FloatingLayerProvider } from "../../../lib/floatingLayer";
@@ -114,7 +114,9 @@ export function DialogPortal({
     const end = performance.now() + seconds * 1000 + 50;
     let frame = 0;
     const follow = () => {
-      requestFloatingReposition();
+      // Commit the menus' new place in this frame, before it paints: a plain state update would land a frame
+      // later, behind the card.
+      flushSync(requestFloatingReposition);
       if (performance.now() < end) frame = requestAnimationFrame(follow);
       else clear();
     };
@@ -122,14 +124,24 @@ export function DialogPortal({
       box.style.position = "";
       box.style.transition = "";
       box.style.top = "";
+      // The slide has ended: place open menus at the card's resting place.
+      requestFloatingReposition();
     };
     frame = requestAnimationFrame(follow);
     return () => {
       cancelAnimationFrame(frame);
       clear();
-      requestFloatingReposition();
     };
   }, [keyboardOpen, reduceMotion]);
+  // The visible area moved or changed size while the keyboard stays up (the page scrolled under it): the card
+  // has just moved with it, without a slide. Menus measured in that same viewport event, before the card's new
+  // place was on the page, so they measure again now, after the commit and before the paint.
+  const keyboardTop = keyboard?.top;
+  const keyboardHeight = keyboard?.height;
+  useLayoutEffect(() => {
+    if (keyboardTop == null) return;
+    requestFloatingReposition();
+  }, [keyboardTop, keyboardHeight]);
   const keyboardStyle: CSSProperties | undefined =
     keyboard != null
       ? ({
