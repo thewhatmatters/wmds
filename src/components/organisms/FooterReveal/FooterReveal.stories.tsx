@@ -493,6 +493,14 @@ export const MarketingHeroPattern: Story = {
     await waitFor(() => {
       expect(openProjectModal).toHaveBeenCalled();
     });
+    // The accessibility check after the play reads colours: let the nav's and the hero's finite transitions
+    // end first (normal motion runs in the test browser), so it never reads a fill mid-fade.
+    await Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    );
   },
 };
 
