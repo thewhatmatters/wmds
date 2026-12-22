@@ -161,7 +161,9 @@ async function expectTitleColumnAndFade(
   const title = table.card.querySelector<HTMLElement>("tbody td span")!;
   const lineHeight = parseFloat(getComputedStyle(title).lineHeight);
   // The title wraps (three lines at most) and shows in full.
-  await expect(Math.round(box(title).height / lineHeight)).toBeLessThanOrEqual(3);
+  await expect(Math.round(box(title).height / lineHeight)).toBeLessThanOrEqual(
+    3,
+  );
   await expect(box(title).height).toBeGreaterThan(lineHeight * 1.5);
   await expect(title.scrollHeight).toBeLessThanOrEqual(title.clientHeight + 1);
   // A soft fade on the panel's end edge while more is off to the right; none at the end of the scroll. A CSS mask:
@@ -193,6 +195,7 @@ async function expectColumnsFitAt320(
       Math.round(box(title).height / lineHeight),
     ).toBeLessThanOrEqual(3);
   }
+  await document.fonts.ready;
   const fadeStart = box(region).right - 20;
   const rows = [...table.card.querySelectorAll<HTMLTableRowElement>("tr")];
   for (const row of rows) {
@@ -222,8 +225,22 @@ export const PhoneRowsAt320: Story = {
   parameters: { viewport: { options: viewports } },
   render: () => <Cards />,
   play: async ({ canvasElement }) => {
-    const { table, region } = await expectPhoneRows(canvasElement, 320);
-    await expectColumnsFitAt320(table, region);
+    // A phone's scrollbar overlays the page, so 100vw is the layout width. A desktop Chromium on Linux (CI) gives
+    // the story's scroller a 15px classic scrollbar inside 100vw; take it away here so the page lays out as on a phone.
+    const scrollers = [document.documentElement, document.body];
+    const overflow = scrollers.map((element) => element.style.overflow);
+    for (const element of scrollers) element.style.overflow = "hidden";
+    try {
+      await waitFor(() =>
+        expect(document.body.clientWidth).toBe(window.innerWidth),
+      );
+      const { table, region } = await expectPhoneRows(canvasElement, 320);
+      await expectColumnsFitAt320(table, region);
+    } finally {
+      scrollers.forEach((element, index) => {
+        element.style.overflow = overflow[index];
+      });
+    }
   },
 };
 
