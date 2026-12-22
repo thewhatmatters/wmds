@@ -87,7 +87,7 @@ function borderTokenColor(token: "border-border" | "border-border-emphasized" = 
 const px = (value: string) => Math.round(parseFloat(value));
 
 export const DesktopFrame: Story = {
-  name: "1440: header 64px with a border hairline, 17px title, 44px close 12px in; body 24px; footer at the end, 36px",
+  name: "1440: header 64px with a border hairline, 17px title, 44px close 12px in; body 6px under the header, 24px on the other sides; footer at the end, 36px",
   ...at("desktop1440"),
   render: () => <Frame />,
   play: async () => {
@@ -113,7 +113,9 @@ export const DesktopFrame: Story = {
     expect(close.querySelector("svg")!.getBoundingClientRect().width).toBe(16);
 
     const bodyStyle = getComputedStyle(body);
-    for (const side of ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"] as const) {
+    // Under the header the body starts 6px down: the header already leaves 20px under the title.
+    expect(px(bodyStyle.paddingTop)).toBe(6);
+    for (const side of ["paddingRight", "paddingBottom", "paddingLeft"] as const) {
       expect(px(bodyStyle[side])).toBe(24);
     }
     expect(bodyStyle.rowGap).toBe("20px");
@@ -151,6 +153,7 @@ export const PhoneCardFrame: Story = {
     const close = portal().getByRole("button", { name: "Close" }).getBoundingClientRect();
     expect(Math.round(rect.right - close.right)).toBe(6);
     expect(px(getComputedStyle(body).paddingLeft)).toBe(16);
+    expect(px(getComputedStyle(body).paddingTop)).toBe(6);
     const footerStyle = getComputedStyle(footer!);
     expect([px(footerStyle.paddingTop), px(footerStyle.paddingBottom), px(footerStyle.paddingLeft)]).toEqual([8, 16, 16]);
     const cancel = portal().getByRole("button", { name: "Cancel" }).getBoundingClientRect();
