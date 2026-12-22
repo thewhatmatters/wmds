@@ -50,6 +50,7 @@ import {
   statTabUnselectedClasses,
   statLabelEndClasses,
   statLabelRowClasses,
+  statLevelFirstPaintClasses,
   statLabelStartClasses,
   statLabelTrailClasses,
   statStandaloneTrailClasses,
@@ -582,6 +583,8 @@ function levelStandaloneRows(parent: Element) {
   const tiles = [...parent.children].filter((child): child is HTMLElement =>
     child instanceof HTMLElement && child.hasAttribute("data-stat-level"),
   );
+  // The first-paint CSS (`statLevelFirstPaintClasses`) steps aside: the margin below is measured from natural rows.
+  for (const tile of tiles) tile.setAttribute("data-stat-measured", "");
   const rows = tiles.map((tile) => tile.querySelector<HTMLElement>(":scope > div > [data-stat-level-row]"));
   for (const row of rows) if (row != null) row.style.marginBottom = "";
   const lines = new Map<number, number[]>();
@@ -625,6 +628,7 @@ function useLevelStandaloneRow(enabled: boolean) {
       observer.disconnect();
       const row = tile.querySelector<HTMLElement>("[data-stat-level-row]");
       if (row != null) row.style.marginBottom = "";
+      tile.removeAttribute("data-stat-measured");
     };
   }, [enabled]);
   return ref;
@@ -831,7 +835,13 @@ function StatRoot({
       className={
         cell != null
           ? cn(statShellClasses, statShellSizeClasses.plain[size], statDividedCellClasses, cell.className, className)
-          : cn(statShellClasses, statShellVariantClasses[variant], statShellSizeClasses[variant][size], className)
+          : cn(
+              statShellClasses,
+              statShellVariantClasses[variant],
+              statShellSizeClasses[variant][size],
+              !grouped && !loading && statLevelFirstPaintClasses,
+              className,
+            )
       }
       data-variant={variant}
       aria-busy={loading || undefined}
