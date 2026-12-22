@@ -135,6 +135,8 @@
    */
   --color-primary: #39485c;
   --color-on-primary: #fafafa;
+  /* Meter's primary fill: the primary here; dark lifts it to 3:1 on the track (below). Resets a light scope inside a dark one. */
+  --color-meter-fill: var(--color-primary);
 
   /*
    * WhatMatters brand navy. Not status info (`--color-info`, #00458c) and not
@@ -338,6 +340,16 @@
   --shadow-drop-sm: 0 2px 4px rgb(0 0 0 / 18%);
   --shadow-drop-lg: 0 4px 8px rgb(0 0 0 / 20%), 0 16px 48px -12px rgb(0 0 0 / 36%);
   --shadow-inset-well: inset 0 1px 3px rgb(0 0 0 / 32%);
+}
+
+/*
+ * Meter fill (primary tone) in dark: --color-primary (#5a6d85) is 2.45:1 on the track over the body and 2.11:1
+ * over the surface, below 3:1. Lifted 25% toward white in oklch (#8190a2) it is 3.99:1 and 3.44:1; the track
+ * stays as it is, so the empty part still reads as empty. Follows a consumer --color-primary override.
+ * Dark only: light and the kit themes keep --color-primary (Meter falls back to it).
+ */
+[data-theme="dark"] {
+  --color-meter-fill: color-mix(in oklch, var(--color-primary) 75%, white);
 }
 
 /**

@@ -2,6 +2,7 @@ import type { HTMLAttributes } from "react";
 import { cn } from "../../../lib/cn";
 import {
   meterFillClasses,
+  meterFillPulseClasses,
   meterFillToneClasses,
   meterSizeClasses,
   meterTrackClasses,
@@ -29,10 +30,19 @@ export interface MeterProps extends Omit<HTMLAttributes<HTMLSpanElement>, "child
   label?: string;
   /** What a screen reader says for the value ("48 mg/l"). Default: the percentage of the range. */
   valueText?: string;
-  /** `xs`: a 2px hairline for table cells and dense rows. `sm` (default): 4px. `md`: 6px. */
+  /**
+   * `xs`: a 2px hairline for table cells and dense rows. `sm` (default): 4px. `md`: 6px. `lg`: 8px, a bar that
+   * stands on its own (a goal: "97 of 100 followers").
+   */
   size?: MeterSize;
   /** `primary` (default): the action colour. `neutral`: the text colour, for editorial tables. */
   tone?: MeterTone;
+  /**
+   * A gentle pulse on the fill, never the track: a layer over it breathes toward the text colour and back every 2s,
+   * so the fill only gains contrast. Off under reduced motion. Shows on `primary`; a `neutral` fill is the text
+   * colour already.
+   */
+  pulsing?: boolean;
   className?: MeterLayoutClassName;
 }
 
@@ -56,6 +66,7 @@ export function Meter({
   valueText,
   size = "sm",
   tone = "primary",
+  pulsing = false,
   className,
   ...props
 }: MeterProps) {
@@ -82,7 +93,12 @@ export function Meter({
       data-meter=""
       data-size={size}
     >
-      <span data-meter-fill="" className={cn(meterFillClasses, meterFillToneClasses[tone])} style={{ width: `${percent}%` }} />
+      <span
+        data-meter-fill=""
+        data-pulsing={pulsing ? "" : undefined}
+        className={cn(meterFillClasses, meterFillToneClasses[tone], pulsing && meterFillPulseClasses)}
+        style={{ width: `${percent}%` }}
+      />
     </span>
   );
 }

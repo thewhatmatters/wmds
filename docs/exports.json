@@ -719,6 +719,7 @@
         "docs": "?path=/docs/components-meter--docs"
       },
       "patterns": [
+        "components-meter--goal-bar",
         "components-meter--named-levels",
         "components-meter--table-column"
       ]
