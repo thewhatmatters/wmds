@@ -9,7 +9,7 @@ import {
   isChartReferenceTickSeries,
 } from "../../../lib/chartTheme";
 import { chartCartesianBarPath, chartCartesianReferenceTick } from "./chartCartesianBars";
-import { chartCartesianTooltipItems } from "./chartCartesianSeries";
+import { chartCartesianTooltipItems, chartTooltipVerticalPlacement } from "./chartCartesianSeries";
 
 describe("chartCartesianReferenceTick", () => {
   const bar = { tone: "default" as const, top: 40, bottom: 200 };
@@ -83,5 +83,27 @@ describe("reference mark tick", () => {
       "square",
       "tick",
     ]);
+  });
+});
+
+describe("chartTooltipVerticalPlacement", () => {
+  const base = { viewportHeight: 844, gap: 4, height: 100 };
+
+  it("keeps the preferred side when it fits", () => {
+    expect(chartTooltipVerticalPlacement({ ...base, preferred: "below", anchorY: 300 })).toEqual({ side: "below", shiftY: 0 });
+    expect(chartTooltipVerticalPlacement({ ...base, preferred: "above", anchorY: 300 })).toEqual({ side: "above", shiftY: 0 });
+  });
+
+  it("flips above when the panel would run past the bottom", () => {
+    expect(chartTooltipVerticalPlacement({ ...base, preferred: "below", anchorY: 760 })).toEqual({ side: "above", shiftY: 0 });
+  });
+
+  it("flips below when the panel would run past the top", () => {
+    expect(chartTooltipVerticalPlacement({ ...base, preferred: "above", anchorY: 60 })).toEqual({ side: "below", shiftY: 0 });
+  });
+
+  it("nudges back inside when neither side fits", () => {
+    const tall = { viewportHeight: 200, gap: 4, height: 150 };
+    expect(chartTooltipVerticalPlacement({ ...tall, preferred: "below", anchorY: 100 })).toEqual({ side: "below", shiftY: -62 });
   });
 });

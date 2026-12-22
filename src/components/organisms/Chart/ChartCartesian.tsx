@@ -79,6 +79,7 @@ import {
   chartCartesianTooltipItems,
   chartCartesianTooltipLineTexts,
   chartTooltipClampShift,
+  chartTooltipVerticalPlacement,
 } from "./chartCartesianSeries";
 import {
   chartCartesianCalloutIndex,
@@ -1714,9 +1715,18 @@ export function ChartCartesianTooltipLayer() {
   }, [onTooltipIndexChange, openIndex]);
   useEffect(() => () => onTooltipIndexChange?.(null), [onTooltipIndexChange]);
 
+  /**
+   * The measured vertical side for the open tooltip (flipped when the preferred side would leave the viewport) and a
+   * nudge when neither side fits — keyed to the point and its rows, so a new point starts from the preferred side.
+   */
+  const preferredBelow = anchorY != null && anchorY < 56;
+  const verticalKey = tooltipData != null ? `${tooltipData.index}:${tooltipItems.length}` : null;
+  const [vertical, setVertical] = useState<{ key: string; side: "above" | "below"; shiftY: number } | null>(null);
+  const verticalFit = vertical != null && vertical.key === verticalKey ? vertical : null;
+
   /** Stable while snapped to one index — avoids flip thrash at thresholds. */
   const tooltipPlacement = useMemo(() => {
-    const below = anchorY != null && anchorY < 56;
+    const below = verticalFit != null ? verticalFit.side === "below" : preferredBelow;
     const crosshairAbsoluteX = crosshairX != null ? margin.left + crosshairX : null;
     const left =
       crosshairAbsoluteX != null &&
@@ -1732,7 +1742,7 @@ export function ChartCartesianTooltipLayer() {
       return chartTooltipAnchorAboveLeftClasses;
     }
     return chartTooltipAnchorAboveRightClasses;
-  }, [anchorY, crosshairX, margin.left, width]);
+  }, [crosshairX, margin.left, preferredBelow, verticalFit, width]);
 
   /**
    * Keep the panel (capped at the plot width) inside the chart: after the flip, shift it by the measured overflow.
@@ -1755,6 +1765,31 @@ export function ChartCartesianTooltipLayer() {
     const start = opensLeft ? anchor - TOOLTIP_ANCHOR_GAP - panelWidth : anchor + TOOLTIP_ANCHOR_GAP;
     setTooltipShift(chartTooltipClampShift(start, panelWidth, 0, width));
   }, [crosshairX, margin.left, tooltipIndex, tooltipItems.length, tooltipPlacement, width]);
+
+  // Keep the panel inside the viewport vertically: a chart low on a phone flips its tooltip above the point (as it
+  // flips left at the right edge), or nudges it back inside when neither side fits. Measured from the zero-size
+  // anchor, which does not move with the side, so this settles in one pass.
+  useLayoutEffect(() => {
+    const panel = tooltipPanelRef.current;
+    const anchor = panel?.parentElement?.parentElement;
+    if (panel == null || anchor == null || verticalKey == null || typeof window === "undefined") {
+      return;
+    }
+    const viewport = window.visualViewport;
+    const next = chartTooltipVerticalPlacement({
+      preferred: preferredBelow ? "below" : "above",
+      anchorY: anchor.getBoundingClientRect().top,
+      height: panel.offsetHeight,
+      viewportTop: 0,
+      viewportHeight: viewport?.height ?? window.innerHeight,
+      gap: TOOLTIP_ANCHOR_GAP,
+    });
+    setVertical((current) =>
+      current != null && current.key === verticalKey && current.side === next.side && current.shiftY === next.shiftY
+        ? current
+        : { key: verticalKey, ...next },
+    );
+  }, [preferredBelow, verticalKey, crosshairX, anchorY, width]);
 
   return (
     <>
@@ -1849,7 +1884,15 @@ export function ChartCartesianTooltipLayer() {
           style={{ pointerEvents: "none" }}
         >
           <div className={cn(tooltipPlacement, chartTooltipPortalClasses, chartTooltipPlacementWidthClasses)}>
-            <div ref={tooltipPanelRef} style={tooltipShift !== 0 ? { transform: `translateX(${tooltipShift}px)` } : undefined}>
+            <div
+              ref={tooltipPanelRef}
+              style={
+                tooltipShift !== 0 || (verticalFit?.shiftY ?? 0) !== 0
+                  ? { transform: `translate(${tooltipShift}px, ${verticalFit?.shiftY ?? 0}px)` }
+                  : undefined
+              }
+              data-tooltip-side={verticalFit?.side ?? (preferredBelow ? "below" : "above")}
+            >
               <ChartCartesianTooltipPanel point={tooltipData.point} />
             </div>
           </div>
