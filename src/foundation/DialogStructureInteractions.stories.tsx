@@ -379,7 +379,7 @@ export const DisabledSaveTooltip: Story = {
 };
 
 export const UnsavedGuard: Story = {
-  name: "unsaved: Escape, the close and Cancel ask \"Discard changes?\"; Keep editing stays, Discard closes; the scrim does nothing",
+  name: "unsaved: Escape, the close and Cancel ask \"Discard changes?\" (with its own close); Keep editing and its close stay, Discard closes; the scrim does nothing",
   ...at("desktop1440"),
   render: () => <RenameFixture />,
   play: async ({ canvas }) => {
@@ -388,8 +388,16 @@ export const UnsavedGuard: Story = {
     await userEvent.type(field, " 2");
     // Escape asks.
     await userEvent.keyboard("{Escape}");
+    const first = await portal().findByRole("alertdialog", { name: "Discard changes?" });
+    // The question has a close (every modal does), named by the dialog's close label; it keeps editing.
+    await userEvent.click(await within(first).findByRole("button", { name: "Close" }));
+    await waitFor(() => expect(portal().queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(canvas.getByTestId("open")).toHaveTextContent("true");
+    await userEvent.keyboard("{Escape}");
     const ask = await portal().findByRole("alertdialog", { name: "Discard changes?" });
     await within(ask).findByRole("button", { name: "Keep editing" });
+    // Keep editing keeps the first focus, not the close.
+    await waitFor(() => expect(within(ask).getByRole("button", { name: "Keep editing" })).toHaveFocus());
     await userEvent.click(within(ask).getByRole("button", { name: "Keep editing" }));
     await waitFor(() => expect(portal().queryByRole("alertdialog")).not.toBeInTheDocument());
     expect(canvas.getByTestId("open")).toHaveTextContent("true");
