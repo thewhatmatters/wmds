@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.8.1 · Pattern — slides with controls
+// @thewhatmatters/wmds@0.8.2 · Pattern — slides with controls
 // Storybook: Components/Carousel → Pattern — slides with controls (?path=/story/components-carousel--slides-with-controls)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.8.1 · Pattern — step progress
+// @thewhatmatters/wmds@0.8.2 · Pattern — step progress
 // Storybook: Components/StepProgress → Pattern — step progress (?path=/story/components-stepprogress--step-progress-pattern)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

@@ -7,6 +7,50 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.8.2
+
+**Badge: `size="xs"` — a 16px pill for a tag inside a control (a tab's "Pro").**
+
+- New `size="xs"`: a 16px pill with 6px sides and 10px text (`--font-size-xs`). With `mono` it is 10px mono caps with the 0.12em tracking. It is for text labels only; a status pill and an `avatar` badge draw at `sm`. Text contrast meets AA (4.5:1) on solid, muted and outline badges in light and dark.
+- `sm` (20px, the default) and `md` (24px) are unchanged, `mono` included (12px).
+- **Components/Tab**: the "Pro" `end` badge in every Tab story is now `size="xs"` `mono`. Re-copy **Pattern — tab with a plan badge** and **Pattern — page tabs as a pill** if you pasted them.
+- New **Components/Badge → Reference — mono by size**: xs, sm and md, mono and plain, solid, muted and outline, light and dark.
+
+**Chart.Cartesian: an inverse (ink) callout, mono axis ticks, bars without axes, and no tick at a previous 0.**
+
+- **Chart.Cartesian** `calloutTone`: `"default"` (unchanged) or `"inverse"` — with `calloutContent`, the callout is an ink panel with 12px corners and a soft shadow (new token `--shadow-chart-callout`, 0 8px 20px at 18%; none in the `report` theme). Inside it `text-fg` reads as the surface colour and `text-muted` as the surface at 80%, so the content (a thumbnail, a bold caption, one line) needs no colours of its own. Contrast on the ink: caption 17.9:1 in light, 14.5:1 in dark; the 80% line 11.7:1 and 7.7:1. Without `calloutContent` the callout keeps the tooltip panel. New exports: `chartCartesianCalloutTones`, `ChartCartesianCalloutTone`.
+- **Chart.Cartesian** `tickFont`: `"sans"` (unchanged) or `"mono"` — both axes' tick labels in the mono face at 11px, tabular, same muted colour. New exports: `chartCartesianTickFonts`, `ChartCartesianTickFont`.
+- **Chart.Cartesian** `axes`: `"default"` (unchanged) or `"none"` — no grid and no axis labels, a 1px baseline in the border colour under the bars, and no side margins, so bars run edge to edge (a phone card). Tooltips, keyboard and pins are unchanged. New exports: `chartCartesianAxesModes`, `ChartCartesianAxes`.
+- **Chart.Cartesian** reference `mark: "tick"`: a previous value of `0` now draws no tick, like a missing value (zero ticks along the baseline read as a broken dashed axis). The tooltip still shows the 0.
+- Storybook: **Components/Chart → Reference — inverse callout and mono ticks**, **… on a phone**, and **Reference — bars without axes**.
+
+**Select: `appearance="soft"`; menu panels get a clear edge.**
+
+- **Select** `appearance`: `outline` (default, unchanged) or `soft` — a filled pill on the muted surface with no border, no shadow and no chevron, for a theme picker in a phone's bottom bar. The selected option's icon still leads the label. It is still a listbox trigger (`aria-haspopup="listbox"`, `aria-expanded`), 44px tall at `md`, and keyboard focus draws the inset focus ring (3:1 on the fill and on the surface around it, light and dark). Native mode drops the chevron too. `selectAppearances` and `SelectAppearance` are exported.
+- **Dropdown** menu panels (**Select**, **Combobox**, **MoreMenu**, **Breadcrumb**'s collapsed path): the edge is now the control border (`border-border-control`, 3:1 on the surface in every theme) under the same soft shadow. Before, it was the near-white elevation edge, so a menu opened over a white card had no visible edge and card text ran into it. This came from WMDS, not a kit theme: `data-theme="pitchkit"` does not change the menu tokens.
+- New **Components/Select → Pattern — soft theme picker in a bottom bar**, **Reference — soft beside outline** and **Reference — menu over a white card**.
+
+**SelectableCard: columns per breakpoint, the pick number in list rows, a 60px list thumbnail, a top-start mark, flush rows and tiles, and `meta`; Card `dashed` for an empty slot.**
+
+- **SelectableCard.Group** `columns`: one number or `{ base, md, lg }`, each left out taking the one below it. Default unchanged (`{ base: 2, lg: 3 }`; a `responsive` group 3 from `md`). `columns={{ md: 3, lg: 4 }}` gives a post picker four at `lg`. `selectableCardResolveColumns` is exported.
+- **SelectableCard.Group** `numbered`: a list row (and a `responsive` group below `md`) now shows the pick number in its mark, as the grid does. It showed a tick before. Screen readers still hear "Pick 2".
+- **SelectableCard.Group** `mediaSize`: `md` (40px list thumbnail, default) or `lg` (60px). Grid cards keep the square picture.
+- **SelectableCard.Group** `markPosition`: `end` (default, unchanged) or `start` — a grid card's mark in the top-start corner, over the picture.
+- **SelectableCard.Group** `appearance`: `cards` (default, unchanged) or `flush` — no card. List rows (and a `responsive` group below `md`) sit on the page with a hairline between each and under the last, and the pick shows in the mark alone. Grid tiles (and `responsive` from `md`) are the picture and the words with no fill, border or padding; a pick puts a 2px primary ring on the picture itself. Flush marks are drawn for photos: a picked one is a dark number or tick (primary fill, light numeral) with a light halo, an unpicked one an outline circle (a light ring between dark hairlines) — 3:1 over light and dark pictures in both themes.
+- **SelectableCard** `meta`: a one-line caption such as "Reel · Aug 24" — above the title in a grid card or tile, after the description in a list row. Pass no-break spaces to keep the date whole. Screen readers hear it first in the description.
+- **Card** `variant="dashed"`: an empty slot — a dashed `border-control` edge, no fill, no shadow, muted text ("Pick up to 2 more"). Not a control. New **Components/Card/Card → Pattern — empty slot**.
+- New **Components/Card/SelectableCard → Pattern — featured post picker**: the picker beside the featured list (numbers over each picture's top-start corner in the grid, flush rows on a phone), with move and remove buttons and the dashed slot. Caption order in a tile: "Reel · Aug 24", the reach in bold, then likes and saves. In the featured list, Up on the first row and Down on the last stay in place, disabled (`aria-disabled`, still focusable) with the reason in a tooltip and the description ("Already first" / "Already last"), so the button columns line up; "type · date" never cuts the date: a narrow line breaks only after the dot ("Carousel ·" then "Aug 26"), only a type word too long for its line truncates, and under 20rem the row's buttons take their own line.
+
+### Consumer actions
+
+- A tab's "Pro" (or any mark in a Tab `end`): set `size="xs"` on its **Badge**, e.g. `<Badge size="xs" emphasis="outline" mono>Pro</Badge>`.
+- None otherwise.
+- None. The new options default to the current look. Bar charts with `mark: "tick"` lose the tick on days whose previous value is 0; nothing to change.
+- PitchKit's phone theme bar: set `appearance="soft"` on its **Select**, or re-copy **Pattern — soft theme picker in a bottom bar** (`KitThemeBar`).
+- Menus now draw a darker 1px edge. Nothing to change, unless an app re-styled the panel's border with `className`.
+- A `numbered` SelectableCard group with `layout="list"` or `"responsive"` now shows numbers in its list rows. Nothing to change unless an app relied on the tick there.
+- None otherwise. For PitchKit's featured posts, copy **Pattern — featured post picker** (`FeaturedPosts`).
+
 ## 0.8.1
 
 **IconButton muted tone on inverse surfaces; Studio's inverse card ink.**

@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.8.1 · Pattern — how it works
+// @thewhatmatters/wmds@0.8.2 · Pattern — how it works
 // Storybook: Components/Steps → Pattern — how it works (?path=/story/components-steps--how-it-works)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
