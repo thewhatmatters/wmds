@@ -18,7 +18,7 @@ export function InsightCardRow({ cards }: { cards: InsightCard[] }) {
     <Card.Group>
       {cards.map((card) => (
         <Card key={card.title} variant="band">
-          <Card.Header title={card.title} info={card.info} meta={card.range} />
+          <Card.Header title={card.title} info={`${card.range}. ${card.info}`} />
           <Card.Inset>
             <Stat variant="plain" size="md" label={card.label} value={card.value} detail={card.detail} />
           </Card.Inset>

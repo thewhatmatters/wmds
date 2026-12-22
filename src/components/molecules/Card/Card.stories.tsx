@@ -178,6 +178,8 @@ Card (bg-surface shell, gap-3)
 - **Don't** put fill or surface styling on \`Card.Body\` itself — only the 2px gutter belongs on the slot.
 - **Don't** use \`rounded-lg\` (8px) on inset body wells — use \`cardLayoutBodyOccupantWellClasses\` so corners track the shell.
 - **Don't** re-theme the slot with \`className\` — put layout tweaks on the root only.
+- **Do** keep a \`band\` card's header to its title. The band shows the title only. The range and any description go in \`info\`. A legend or short figure goes in \`aside\`. Controls go in \`end\`.
+- **Don't** use \`meta\` in a band card, for a range ("Last 28 days") or a subtitle: a second line makes bands uneven, most of all side by side in a **Card.Group**.
         `.trim(),
       },
     },
@@ -1694,8 +1696,7 @@ export function ReachPerDayCard({ days, range }: { days: ReachDay[]; range: stri
     <Card variant="band">
       <Card.Header
         title="Reach per day"
-        info="Accounts reached each day. A tick marks the same day in the previous 30 days."
-        meta={range}
+        info={\`\${range}. Reach is each day's count, added up. A tick marks the same day in the previous 30 days.\`}
         aside={view === "chart" ? <Chart.Legend config={legendConfig} /> : null}
         end={
           <SegmentedControl aria-label="View" size="sm" value={view} onValueChange={setView}>
@@ -1778,13 +1779,12 @@ export type RankedPost = {
 const count = new Intl.NumberFormat("en-US");
 const day = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
 
-export function TopPostsCard({ posts, total }: { posts: RankedPost[]; total: number }) {
+export function TopPostsCard({ posts, total, range }: { posts: RankedPost[]; total: number; range: string }) {
   return (
     <Card variant="band">
       <Card.Header
         title="Posts that did the work"
-        info="The posts with the most reach in this range."
-        aside={\`\${total} posts · ranked by reach\`}
+        info={\`\${range}. The \${total} posts with the most reach, ranked by reach.\`}
       />
       <Card.Inset padding="none">
         <Table aria-label="Posts that did the work" inset className="scroll-fade-x [--scroll-fade-size:min(12%,40px,calc(31.25vw-80px))]">
@@ -1833,7 +1833,7 @@ export function InsightCardRow({ cards }: { cards: InsightCard[] }) {
     <Card.Group>
       {cards.map((card) => (
         <Card key={card.title} variant="band">
-          <Card.Header title={card.title} info={card.info} meta={card.range} />
+          <Card.Header title={card.title} info={\`\${card.range}. \${card.info}\`} />
           <Card.Inset>
             <Stat variant="plain" size="md" label={card.label} value={card.value} detail={card.detail} />
           </Card.Inset>
@@ -1852,7 +1852,7 @@ export const BandChartCard: Story = {
       docs: {
         description: {
           story:
-            '**Card** `variant="band"`: a 52px header band on the muted fill — **Card.Header** `title`, `info` (an **IconButton** `xs` with a **Tooltip**), `meta` (the range), `aside` (**Chart.Legend**; "Pins mark posts" joins it only while the chart has pins) and `end` (a **SegmentedControl** `sm` Chart / Table switch) — over a **Card.Inset** surface panel 6px inside the card. The table view is the same inset with `padding="none"` and a **Table** `inset` under a **TableHeader** `tone="muted"`. Below 40rem of card width the range moves under the title, and below 64rem the legend takes its own line.',
+            '**Card** `variant="band"`: a 52px header band on the muted fill — **Card.Header** `title`, `info` (an **IconButton** `xs` with a **Tooltip**: the range and what the chart counts, "Nov 22 to Dec 21. Reach is each day\'s count, added up."), `aside` (**Chart.Legend**; "Pins mark posts" joins it only while the chart has pins) and `end` (a **SegmentedControl** `sm` Chart / Table switch) — over a **Card.Inset** surface panel 6px inside the card. The table view is the same inset with `padding="none"` and a **Table** `inset` under a **TableHeader** `tone="muted"`. The band shows the title only — no range or subtitle line. Below 64rem of card width the legend takes its own line.',
         },
       },
     },
@@ -1876,7 +1876,7 @@ export const BandTableCard: Story = {
       docs: {
         description: {
           story:
-            'A table in a band card: **Card.Header** `title`, `info` and an `aside` text line; **Card.Inset** `padding="none"` holds a **Table** `inset` (first and last columns 20px from the panel\'s edges) with a grey **TableHeader** `tone="muted"` row. The header cells set the column widths from `md` (the post title takes the rest). Below `md` the title is capped at about 55% of a full-width panel (`55vw` less the cell and page room) and wraps to three lines at most; the Posted and Reach cell sides scale from 12px at 384px wide to 8px at 320 and the fade from 40px to 20px, so on a phone down to 320 Posted and Reach show in full beside it; the rest scrolls sideways under a `scroll-fade-x` fade at the panel\'s edge, gone at the end of the scroll.',
+            'A table in a band card: **Card.Header** `title` and `info` (the description, "ranked by reach", is in the tooltip, never a line in the band); **Card.Inset** `padding="none"` holds a **Table** `inset` (first and last columns 20px from the panel\'s edges) with a grey **TableHeader** `tone="muted"` row. The header cells set the column widths from `md` (the post title takes the rest). Below `md` the title is capped at about 55% of a full-width panel (`55vw` less the cell and page room) and wraps to three lines at most; the Posted and Reach cell sides scale from 12px at 384px wide to 8px at 320 and the fade from 40px to 20px, so on a phone down to 320 Posted and Reach show in full beside it; the rest scrolls sideways under a `scroll-fade-x` fade at the panel\'s edge, gone at the end of the scroll.',
         },
       },
     },
@@ -1900,7 +1900,7 @@ export const BandRow: Story = {
       docs: {
         description: {
           story:
-            "**Card.Group** lays band cards out in a grid (`columns`, default one on phones, two from `md`, three from `lg`) and puts each card's band and panel on two shared row tracks (CSS subgrid). In a row, every band takes the tallest band's height, so the bands' tops and bottoms line up and the panels start on one line; every panel takes the tallest panel's height. A stacked phone column keeps each band at its own height. No measuring and no script: the server render is already aligned. Each band card holds one **Card.Header** and one **Card.Inset**.",
+            "**Card.Group** lays band cards out in a grid (`columns`, default one on phones, two from `md`, three from `lg`) and puts each card's band and panel on two shared row tracks (CSS subgrid). In a row, every band takes the tallest band's height, so the bands' tops and bottoms line up and the panels start on one line; every panel takes the tallest panel's height. A stacked phone column keeps each band at its own height. No measuring and no script: the server render is already aligned. Each band card holds one **Card.Header** and one **Card.Inset**. A band holds the title and the info button only: the range and a card's description go in `info`, never as a second line, or the cards with one stand taller than the cards without. Keep titles short (two lines at most in a three-up row).",
         },
       },
     },
@@ -1936,16 +1936,15 @@ export const BandAnatomy: Story = {
           <Card variant="band" data-band-anatomy={theme}>
             <Card.Header
               title="Inset padding md"
-              info="The panel's padding for a chart."
-              meta="Range"
-              aside="Supplemental"
+              info="Nov 22 to Dec 21. The panel's padding for a chart."
+              aside="Legend"
             />
             <Card.Inset>
               <p className="type-body text-muted">Chart</p>
             </Card.Inset>
           </Card>
           <Card variant="band">
-            <Card.Header title="Inset padding none" aside="12 rows" />
+            <Card.Header title="Inset padding none" info="The panel with no padding, for a table." />
             <Card.Inset padding="none">
               <Table aria-label={`Rows, ${theme}`} inset>
                 <TableHeader tone="muted">
@@ -1976,7 +1975,7 @@ export const BandAtPhoneWidth: Story = {
     docs: {
       description: {
         story:
-          "Both band cards at phone width: title, info and the switch on the first line (a long title wraps; it never truncates), the range under them, then the legend (or the supplemental text) on its own line. The table scrolls sideways inside its panel.",
+          "Both band cards at phone width: title, info and the switch on the first line (a long title wraps; it never truncates), then the legend on its own line. The table scrolls sideways inside its panel.",
       },
     },
   },
@@ -1994,7 +1993,7 @@ export const BandLongTitle: Story = {
     docs: {
       description: {
         story:
-          "The title and the range wrap at every width and never truncate. Below 40rem the title wraps beside the controls and the range wraps under it; from 40rem the title column takes at most 60% of the band (50% from 64rem) and the range wraps beside it. The info button stays on the title's first line.",
+          "The title wraps at every width and never truncates; it wraps beside the controls. The info button stays on the title's first line, and the range is in its tooltip.",
       },
     },
   },
@@ -2009,7 +2008,6 @@ export const BandLongTitle: Story = {
         posts={rankedPosts}
         total={12}
         title="Posts that did the most work for the brand this month, ranked by accounts reached"
-        meta="Instagram, TikTok and LinkedIn · November 22 to December 21, 2026"
       />
     </div>
   ),

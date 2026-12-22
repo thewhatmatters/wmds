@@ -416,6 +416,34 @@ function InlineLabel({ label, together, after }: { label: string; together: bool
   );
 }
 
+/**
+ * Whether this environment can measure a `divided` label: a DOM without layout (jsdom in an app's unit tests) may
+ * lack any of these, and the label then keeps its default layout.
+ */
+function canMeasureLabels(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof NodeFilter !== "undefined" &&
+    typeof document.createTreeWalker === "function" &&
+    typeof document.createRange === "function" &&
+    typeof Range !== "undefined" &&
+    typeof Range.prototype.getClientRects === "function" &&
+    typeof window.matchMedia === "function" &&
+    typeof ResizeObserver === "function" &&
+    typeof requestAnimationFrame === "function"
+  );
+}
+
+/** Whether a tab's placed info button can be found and followed (`CSS.escape`, a ResizeObserver, frames). */
+function canPlaceTabAction(): boolean {
+  return (
+    typeof CSS !== "undefined" &&
+    typeof CSS.escape === "function" &&
+    typeof ResizeObserver === "function" &&
+    typeof requestAnimationFrame === "function"
+  );
+}
+
 /** The widest word in an element's text (its min-content width for plain text), skipping a button inside it. */
 function widestWord(element: HTMLElement): { widest: number; last: number } {
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
@@ -461,7 +489,7 @@ function useDividedLabelLayout(enabled: boolean) {
   useLayoutEffect(() => {
     const row = rowRef.current;
     const label = labelRef.current;
-    if (!enabled || row == null || label == null) {
+    if (!enabled || row == null || label == null || !canMeasureLabels()) {
       setMode("corner");
       return undefined;
     }
@@ -498,6 +526,7 @@ function useDividedLabelLayout(enabled: boolean) {
   // A tab's info button is placed over its cell's corner, outside the tab: move its glyph onto the anchor.
   useLayoutEffect(() => {
     const row = rowRef.current;
+    if (!canPlaceTabAction()) return undefined;
     const tabElement = row?.closest<HTMLElement>("[role='tab']");
     const value = tabElement?.dataset.value;
     const placed =
@@ -955,6 +984,7 @@ function StatGroup({
       }
     };
     equalize();
+    if (typeof ResizeObserver !== "function") return undefined;
     // The group's width, and each label's own size (a web font arriving re-wraps a label).
     const observer = new ResizeObserver(equalize);
     observer.observe(group);

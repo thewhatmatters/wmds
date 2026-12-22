@@ -70,10 +70,13 @@ export function ReachPerDayCard({
   days,
   range,
   title = "Reach per day",
+  meta,
 }: {
   days: ReachDay[];
   range: string;
   title?: string;
+  /** Tests only: a range line in the band, to check the `meta` layout. A band card's range goes in `info`. */
+  meta?: string;
 }) {
   const [view, setView] = useState("chart");
   const points: ChartCartesianPoint[] = days.map((entry, index) => ({
@@ -102,8 +105,8 @@ export function ReachPerDayCard({
     <Card variant="band">
       <Card.Header
         title={title}
-        info="Accounts reached each day. A tick marks the same day in the previous 30 days."
-        meta={range}
+        info={`${range}. Reach is each day's count, added up. A tick marks the same day in the previous 30 days.`}
+        meta={meta}
         aside={view === "chart" ? <Chart.Legend config={legendConfig} /> : null}
         end={
           <SegmentedControl
@@ -186,21 +189,23 @@ export function ReachPerDayCard({
 export function TopPostsCard({
   posts,
   total,
+  range = "Nov 22 to Dec 21",
   title = "Posts that did the work",
   meta,
 }: {
   posts: RankedPost[];
   total: number;
+  range?: string;
   title?: string;
+  /** Tests only: a range line in the band, to check the `meta` layout. A band card's range goes in `info`. */
   meta?: string;
 }) {
   return (
     <Card variant="band">
       <Card.Header
         title={title}
-        info="The posts with the most reach in this range."
+        info={`${range}. The ${total} posts with the most reach, ranked by reach.`}
         meta={meta}
-        aside={`${total} posts · ranked by reach`}
       />
       <Card.Inset padding="none">
         <Table
@@ -276,8 +281,7 @@ export function ReachCardWithStats({
     <Card variant="band">
       <Card.Header
         title="Reach"
-        info="Accounts reached in this range."
-        meta={range}
+        info={`${range}. Accounts reached, added up over the range.`}
         aside={<Chart.Legend config={chartConfig} />}
       />
       <Card.Inset>
@@ -426,7 +430,7 @@ export const insightCards: InsightCard[] = [
     detail: "312 new",
   },
   {
-    title: "Reach across every connected account this month",
+    title: "Accounts reached",
     info: "Accounts that saw at least one post.",
     range: "Nov 22 to Dec 21",
     label: "Accounts reached",
@@ -434,9 +438,8 @@ export const insightCards: InsightCard[] = [
     detail: "Up 18% on the month before",
   },
   {
-    title:
-      "Saves and shares on the posts that went out in this range, compared with the same posts in the 30 days before it",
-    info: "Saves and shares added together.",
+    title: "Saves and shares",
+    info: "Saves and shares on the posts that went out in this range, added together.",
     range: "Nov 22 to Dec 21",
     label: "Saves and shares",
     value: "1,964",
@@ -456,7 +459,7 @@ export function InsightCardRow({
     <Card.Group columns={columns}>
       {cards.map((card) => (
         <Card key={card.title} variant="band">
-          <Card.Header title={card.title} info={card.info} meta={card.range} />
+          <Card.Header title={card.title} info={`${card.range}. ${card.info}`} />
           <Card.Inset>
             <Stat
               variant="plain"

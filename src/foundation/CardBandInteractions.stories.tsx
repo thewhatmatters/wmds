@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import {
   InsightCardRow,
+  insightCards,
   rankedPosts,
   reachDays,
   ReachPerDayCard,
@@ -51,7 +52,7 @@ function Cards({ width }: { width?: number | string }) {
       className="grid gap-6 bg-body p-4"
       style={width != null ? { width } : undefined}
     >
-      <ReachPerDayCard days={reachDays} range="Nov 22 to Dec 21" />
+      <ReachPerDayCard days={reachDays} range="Nov 22 to Dec 21" meta="Nov 22 to Dec 21" />
       <TopPostsCard posts={rankedPosts} total={12} />
     </div>
   );
@@ -240,6 +241,17 @@ export const PhoneRowsAt320: Story = {
   },
 };
 
+/** One-, two- and three-line titles, to check the shared band height (the pattern keeps its titles short). */
+const unevenTitleCards = [
+  insightCards[0],
+  { ...insightCards[1], title: "Reach across every connected account this month" },
+  {
+    ...insightCards[2],
+    title:
+      "Saves and shares on the posts that went out in this range, compared with the same posts in the 30 days before it",
+  },
+];
+
 const longRange =
   "Monday, November 22, 2026 to Monday, December 21, 2026, compared with the 30 days before";
 const longTitle =
@@ -247,12 +259,12 @@ const longTitle =
 const longPostsTitle =
   "Posts that did the most work for the brand this month, ranked by accounts reached";
 const longPostsMeta =
-  "Instagram, TikTok and LinkedIn · November 22 to December 21, 2026";
+  "Monday, November 22, 2026 to Monday, December 21, 2026";
 
 function LongCards() {
   return (
     <div className="grid gap-6 bg-body p-4">
-      <ReachPerDayCard days={reachDays} range={longRange} title={longTitle} />
+      <ReachPerDayCard days={reachDays} range={longRange} meta={longRange} title={longTitle} />
       <TopPostsCard
         posts={rankedPosts}
         total={12}
@@ -431,11 +443,11 @@ function GroupRows({ twoUp = false }: { twoUp?: boolean }) {
           className="grid gap-8 bg-body p-4 text-fg"
         >
           <div data-group-layout="default">
-            <InsightCardRow />
+            <InsightCardRow cards={unevenTitleCards} />
           </div>
           {twoUp ? (
             <div data-group-layout="two-up">
-              <InsightCardRow columns={2} />
+              <InsightCardRow cards={unevenTitleCards} columns={2} />
             </div>
           ) : null}
         </div>
@@ -605,14 +617,15 @@ export const DarkRoles: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
-    const [, table] = parts(canvasElement);
+    const [chart, table] = parts(canvasElement);
     const band = hex(getComputedStyle(table.card).backgroundColor);
     const inset = hex(getComputedStyle(table.inset).backgroundColor);
     await expect(band).toBe("#1b1b1b");
     await expect(inset).toBe("#262626");
     const title = hex(getComputedStyle(table.title).color);
+    // The band's caption text: the chart card's range (the table card's band holds the title only).
     const aside = hex(
-      getComputedStyle(table.card.querySelector("[data-card-band-aside]")!)
+      getComputedStyle(chart.card.querySelector("[data-card-band-meta]")!)
         .color,
     );
     const cell = hex(
