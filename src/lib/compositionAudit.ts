@@ -56,6 +56,11 @@ export const compositionShellExceptions: CompositionShellException[] = [
     reason: "Carousel owns the Pause / Play glyphs on its autoplay control (IconButton): moving content must be stoppable (WCAG 2.2.2); and the ChevronLeft / ChevronRight glyphs on its `controls` (IconButton).",
   },
   {
+    file: "components/molecules/ReorderList/ReorderList.tsx",
+    ruleId: "lucide-import",
+    reason: "ReorderList owns its six-dot drag handle (decorative, pointer only) and the ArrowUp / ArrowDown glyphs it passes to its IconButtons.",
+  },
+  {
     file: "components/molecules/Accordion/Accordion.tsx",
     ruleId: "lucide-import",
     reason: "Accordion owns the built-in disclosure chevron (ButtonIcon inside the molecule shell).",

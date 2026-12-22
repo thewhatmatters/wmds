@@ -98,7 +98,8 @@
     "check:overlays-webkit": "node scripts/check-overlay-keyboard-webkit.mjs",
     "check:toast-browsers": "node scripts/check-toast-browsers.mjs",
     "check:touch-targets": "node scripts/check-touch-targets.mjs",
-    "check:tab-resize": "node scripts/check-tab-resize.mjs"
+    "check:tab-resize": "node scripts/check-tab-resize.mjs",
+    "check:reorder-list": "node scripts/check-reorder-list.mjs"
   },
   "peerDependencies": {
     "@visx/visx": "^4.0.0",

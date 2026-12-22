@@ -923,6 +923,20 @@
       ]
     },
     {
+      "name": "ReorderList",
+      "tier": "molecule",
+      "category": "Form controls",
+      "summary": "A list people put in their own order: up and down buttons on every row, a drag handle for a mouse, and rows that stay put.",
+      "storybook": {
+        "title": "Components/ReorderList",
+        "docs": "?path=/docs/components-reorderlist--docs"
+      },
+      "patterns": [
+        "components-reorderlist--basic-pattern",
+        "components-reorderlist--popover-pattern"
+      ]
+    },
+    {
       "name": "ResendButton",
       "tier": "molecule",
       "category": "Form controls",

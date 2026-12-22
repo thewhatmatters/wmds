@@ -2601,6 +2601,38 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-reorderlist--basic-pattern",
+      "type": "registry:block",
+      "title": "ReorderList — reorder list",
+      "description": "Show code for Storybook Components/ReorderList → Pattern — reorder list.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-reorderlist--basic-pattern.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
+      "name": "components-reorderlist--popover-pattern",
+      "type": "registry:block",
+      "title": "ReorderList — order in a popover",
+      "description": "Show code for Storybook Components/ReorderList → Pattern — order in a popover.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-reorderlist--popover-pattern.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-resendbutton--resend-pattern",
       "type": "registry:block",
       "title": "ResendButton — resend code",
