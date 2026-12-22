@@ -117,7 +117,10 @@ export type CardLayoutClassName = string;
 
 export interface CardProps extends HTMLAttributes<HTMLElement> {
   children: ReactNode;
-  /** `rounded` (default) — shell + inset well with outer radius/shadow; `flush` when parent owns chrome. */
+  /**
+   * `rounded` (default) — shell + inset well with outer radius/shadow; `flush` when parent owns chrome; `pill` — a
+   * fixed 28px corner whatever the theme's surface radius (a floating bar, a short card).
+   */
   shape?: CardShape;
   /**
    * Surface treatment: layout cards use soft card elevation. `outlined` is that elevation with no stroke.

@@ -207,6 +207,52 @@ export const Simple: Story = {
   ),
 };
 
+export const PillShape: Story = {
+  name: "Reference — pill shape in every theme",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`shape=\"pill\"`: a fixed 28px corner whatever the theme sets for surfaces (16px by default, 20px in `studio` and `pitchkit`, square in `report`) — a floating bar or a short card. The radius knobs inside the card follow it, so a body well or an inset keeps the outer corner's curve.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex w-full max-w-md flex-col gap-6">
+      {(["", "pitchkit", "studio", "report"] as const).map((theme) => (
+        <div key={theme || "default"} data-theme={theme || undefined} className="bg-body p-4">
+          <Card shape="pill" padding="md" data-pill={theme || "default"}>
+            <p className={cardBodyTextClasses}>{theme === "" ? "Default theme" : `${theme} theme`}: 28px corners</p>
+          </Card>
+          <Card
+            shape="pill"
+            padding="none"
+            variant="outlined"
+            as="section"
+            aria-label={`Layout card, ${theme || "default"} theme`}
+            className="mt-4"
+            data-pill-layout={theme || "default"}
+          >
+            <Card.Header start={<h2 className={cardTitleClasses}>Layout card</h2>} />
+            <Card.Body>
+              <div
+                className={`${cardLayoutBodyOccupantWellClasses} ${cardLayoutBodyOccupantInsetXClasses} ${cardLayoutBodyOccupantPadYClasses} ${cardBodyTextClasses}`}
+              >
+                Body well
+              </div>
+            </Card.Body>
+          </Card>
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    for (const card of canvasElement.querySelectorAll<HTMLElement>("[data-pill], [data-pill-layout]")) {
+      await expect(getComputedStyle(card).borderTopLeftRadius).toBe("28px");
+    }
+  },
+};
+
 export const Layout: Story = {
   name: "Pattern — layout",
   parameters: {
