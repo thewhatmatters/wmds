@@ -7,6 +7,31 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.9.6
+
+**Card: a header band shows the title only; the range and any description go in the info tooltip.**
+
+- **Card** `variant="band"`: the band shows the title only. The range ("Nov 22 to Dec 21", "Last 28 days") and any description go in `info`, the tooltip on the (i) after the title. A legend or short figure goes in `aside`, and controls go in `end`. A second line under the title (a range or a subtitle) makes bands uneven, most of all side by side in a **Card.Group** row. The docs, **Best practices**, and the **Card.Header** `meta` and `aside` prop docs say so.
+- **Card.Header** `meta` stays, but is documented as not for band cards.
+- **Pattern — header band chart card**: the range moved from `meta` into `info` ("Nov 22 to Dec 21. Reach is each day's count, added up. …"). Re-copy it.
+- **Pattern — header band table card**: the "12 posts · ranked by reach" `aside` line and the range moved into `info`; `TopPostsCard` takes a `range`. Re-copy it.
+- **Pattern — band cards in a row**: the range moved from `meta` into `info`, and the example titles are shorter. Re-copy it.
+
+**Stat: a `divided` row mounts in a test DOM without layout.**
+
+- **Stat** (`Stat.Group` `variant="divided"` with an info `action`): the label measuring added in 0.9.5 now checks for each API it uses (`NodeFilter`, `Range.getClientRects`, `matchMedia`, `ResizeObserver`, `requestAnimationFrame`, `CSS.escape`). When one is missing, as in jsdom without polyfills, the label keeps its default layout (the info button in the cell's top-end corner) and nothing throws. Browsers are unchanged.
+
+**Tooltip: a tighter line height for the label.**
+
+- **Tooltip**: the label now uses the caption size (12px) on a 16px line (`type-caption`, `--text-caption-leading` 1.3333), down from a 20px line (1.6667). A label that wraps to two or three lines, such as an info tooltip that explains a metric, reads as one note instead of spaced lines. A one-line tooltip is 24px tall, down from 28px; the 8px side and 4px top and bottom padding and the arrow are unchanged. Every **Tooltip** gets it, including **Card** band info tooltips, **Button** `disabledReason`, and **IconButton** labels.
+- **Components/Tooltip → Reference — three-line label** shows a label that wraps to three lines.
+
+### Consumer actions
+
+- Re-copy **Components/Card/Card → Pattern — header band chart card**, **Pattern — header band table card** and **Pattern — band cards in a row** (`TopPostsCard` now needs `range`).
+- In a band card, move any range or subtitle from `meta`, or a text `aside`, into `info`.
+- None. Unit tests that polyfilled `CSS.escape` or `Range.getClientRects` only to mount **Stat.Tab** can drop those polyfills.
+
 ## 0.9.5
 
 **Stat: a label breaks only between words.**
