@@ -438,7 +438,7 @@ export const OutlinedEdges: Story = {
         <div
           key={theme || "default"}
           data-theme={theme || undefined}
-          className="grid grid-cols-1 gap-4 bg-body p-4 sm:grid-cols-2"
+          className="grid grid-cols-1 gap-4 bg-body p-4 md:grid-cols-2"
         >
           {(["shadow", "hairline"] as const).map((edge) => (
             <Card
