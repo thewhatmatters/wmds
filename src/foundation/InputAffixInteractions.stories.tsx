@@ -226,12 +226,12 @@ export const AffixDark: Story = {
   },
 };
 
-/** The inset the stylesheet gives `pointer-coarse:-inset-*` under (pointer: coarse), applied by hand: this browser has a mouse. */
-function coarseInset(token: string): string | null {
+/** The declarations the stylesheet gives `pointer-coarse:<token>` under (pointer: coarse), as CSS text: `inset-block` or `inset-inline`. */
+function coarseDeclarations(token: string): string | null {
   const visit = (rules: CSSRuleList, coarse: boolean): string | null => {
     for (const rule of Array.from(rules)) {
-      if (rule instanceof CSSStyleRule && coarse && rule.selectorText.includes(`pointer-coarse\\:${token}`)) {
-        return rule.style.getPropertyValue("inset").trim();
+      if (rule instanceof CSSStyleRule && coarse && rule.selectorText.includes(CSS.escape(`pointer-coarse:${token}`))) {
+        return rule.style.cssText;
       }
       if (rule instanceof CSSGroupingRule) {
         const inCoarse = coarse || (rule instanceof CSSMediaRule && rule.conditionText.includes("pointer: coarse"));
@@ -262,21 +262,24 @@ export const SwitchTouchTapArea: Story = {
   name: "Switch: 44 × 44px tap area on touch, centred on the track; mouse unchanged",
   render: () => <SwitchFixture />,
   play: async ({ canvas }) => {
-    for (const [name, token, box] of [
-      ["Small with a label", "-inset-2", 28],
-      ["Small, label hidden", "-inset-2", 28],
-      ["Medium, label hidden", "-inset-1", 36],
+    // The box is the track (32 × 28 small, 40 × 36 medium), so the row ends on the track.
+    for (const [name, tokens, w, h] of [
+      ["Small with a label", ["-inset-y-2", "-inset-x-1.5"], 32, 28],
+      ["Small, label hidden", ["-inset-y-2", "-inset-x-1.5"], 32, 28],
+      ["Medium, label hidden", ["-inset-y-1", "-inset-x-0.5"], 40, 36],
     ] as const) {
       const input = canvas.getByRole("switch", { name });
       const hit = input.parentElement!;
       // Mouse: the input fills the hit box, as before.
-      expect(Math.round(input.getBoundingClientRect().width)).toBe(box);
-      expect(Math.round(hit.getBoundingClientRect().height)).toBe(box);
-      expect(input.className).toContain(`pointer-coarse:${token}`);
-      // Touch: the stylesheet's coarse rule, applied by hand.
-      const inset = coarseInset(token);
-      expect(inset).not.toBeNull();
-      input.style.inset = inset!;
+      expect(Math.round(input.getBoundingClientRect().width)).toBe(w);
+      expect(Math.round(hit.getBoundingClientRect().height)).toBe(h);
+      // Touch: the stylesheet's coarse rules, applied by hand.
+      for (const token of tokens) {
+        expect(input.className).toContain(`pointer-coarse:${token}`);
+        const declarations = coarseDeclarations(token);
+        expect(declarations).not.toBeNull();
+        input.style.cssText += declarations!;
+      }
       input.style.width = "auto";
       input.style.height = "auto";
       const area = input.getBoundingClientRect();
@@ -287,13 +290,11 @@ export const SwitchTouchTapArea: Story = {
       expect(Math.abs(area.top + area.height / 2 - (track.top + track.height / 2))).toBeLessThanOrEqual(0.5);
       // A tap just inside the layer, above the box (7px for sm, 3px for md), lands on the switch and toggles it.
       const before = (input as HTMLInputElement).checked;
-      const target = document.elementFromPoint(track.left + track.width / 2, track.top - ((44 - box) / 2 - 1));
+      const target = document.elementFromPoint(track.left + track.width / 2, track.top - ((44 - h) / 2 - 1));
       expect(target).toBe(input);
       await userEvent.click(input);
       expect((input as HTMLInputElement).checked).toBe(!before);
-      input.style.inset = "";
-      input.style.width = "";
-      input.style.height = "";
+      input.removeAttribute("style");
     }
     // The row keeps its height.
     const row = canvas.getByRole("switch", { name: "Small with a label" }).closest("label")!;
