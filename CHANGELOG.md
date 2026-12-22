@@ -7,6 +7,24 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.9.4
+
+**Dialog: scroll rules at `border-emphasized`.**
+
+- The hairline above **Dialog.Footer** now uses `border-emphasized` (#d9d9d9 light, #404040 dark), not `border` (6% black). It still shows only while content sits below the fold.
+- The hairline under the header now shows only while body content has scrolled under it, also at `border-emphasized`. Before, it was a `border` hairline that was always on and hard to see.
+- With no scroll there are no rules. Rows inside the body keep `border`.
+
+**Select: `side` and `fieldWidth`.**
+
+- `side` (`"bottom"` default, `"top"`) sets which side of the trigger the list opens on. `top` opens it above, so a select in a form's last row doesn't cover a dialog's Save; it flips below when it doesn't fit above and there is more room below. The default is unchanged. A `native` select ignores it.
+- `fieldWidth` takes a CSS length for the trigger's whole width, the same as **Input** `fieldWidth`, so a select lines up with the fields beside it (136px, not the 143px `width="10ch"` gives). It is a least width, not a cap: when the longest option is wider the select grows to fit it, so the chosen value is never cut. It wins over `width` and is never wider than its container.
+- New **Components/Select → Pattern — menu above a footer, lined up with fields**.
+
+### Consumer actions
+
+- None.
+
 ## 0.9.3
 
 **Input `muted` takes the WMDS fill token.**
