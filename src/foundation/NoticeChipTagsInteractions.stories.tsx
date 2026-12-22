@@ -64,6 +64,49 @@ export const NoticeActionsAt200: Story = {
   },
 };
 
+export const NoticeCopyWidth: Story = {
+  name: "notice: without a close or an icon the copy runs to the notice's edge (no empty column gap)",
+  render: () => (
+    <div className="flex w-[358px] flex-col gap-3">
+      <div data-testid="plain">
+        <Notice tone="info" title="Saved">
+          Your changes are live.
+        </Notice>
+      </div>
+      <div data-testid="bare">
+        <Notice tone="neutral" icon={false} title="Saved">
+          Your changes are live.
+        </Notice>
+      </div>
+      <div data-testid="closable">
+        <Notice tone="info" title="Saved" dismissible>
+          Your changes are live.
+        </Notice>
+      </div>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const box = (id: string) => {
+      const root = canvas.getByTestId(id).firstElementChild!;
+      const copy = root.querySelector(":scope > div")!;
+      const r = root.getBoundingClientRect();
+      const c = copy.getBoundingClientRect();
+      // 16px padding plus the 1px border on each side.
+      return { start: c.left - r.left, end: r.right - c.right };
+    };
+    const plain = box("plain");
+    // Icon (22px) and one 12px gap before the copy; the copy ends on the padding.
+    await expect(plain.start).toBeCloseTo(17 + 22 + 12, 0);
+    await expect(plain.end).toBeCloseTo(17, 0);
+    const bare = box("bare");
+    await expect(bare.start).toBeCloseTo(17, 0);
+    await expect(bare.end).toBeCloseTo(17, 0);
+    const closable = box("closable");
+    // The close (28px, pulled 4px into the padding) and its 12px gap.
+    await expect(closable.end).toBeCloseTo(17 - 4 + 28 + 12, 0);
+  },
+};
+
 export const NoticeActionsWide: Story = {
   name: "notice: wide, the actions line up with the copy",
   render: () => (

@@ -16,8 +16,10 @@ import {
   noticeBodyClasses,
   noticeClasses,
   noticeContentClasses,
+  noticeContentEndClasses,
   noticeDismissClasses,
   noticeIconClasses,
+  noticeStartClasses,
   noticeTitleClasses,
   noticeToneClasses,
   type NoticeTone,
@@ -196,11 +198,19 @@ export function Notice({
           className={noticeIconClasses}
         />
       ) : null}
-      <div className={noticeContentClasses}>
+      <div
+        className={cn(
+          noticeContentClasses,
+          noticeStartClasses[iconElement != null ? "icon" : "none"],
+          noticeContentEndClasses[dismissible ? "dismiss" : "none"],
+        )}
+      >
         {title != null ? <p className={noticeTitleClasses}>{title}</p> : null}
         {children != null ? <div className={noticeBodyClasses}>{children}</div> : null}
       </div>
-      {action != null ? <div className={noticeActionClasses}>{action}</div> : null}
+      {action != null ? <div className={cn(noticeActionClasses, noticeStartClasses[iconElement != null ? "icon" : "none"])}>
+          {action}
+        </div> : null}
       {dismissible ? (
         <IconButton
           size="xs"

@@ -29,7 +29,17 @@ export const noticeClasses =
 
 export const noticeIconClasses = "col-start-1 row-start-1 mt-0.5 shrink-0";
 
-export const noticeContentClasses = "col-start-2 row-start-1 flex min-w-0 flex-col gap-1";
+/**
+ * An empty track still keeps its column gap, so the copy spans the icon's column when there is no icon and
+ * the close's column when there is no close: the line is as long as it was in a flex row.
+ */
+export const noticeContentClasses = "row-start-1 flex min-w-0 flex-col gap-1";
+
+/** Where the copy and the action row start: after the icon, or at the edge with none. */
+export const noticeStartClasses = { icon: "col-start-2", none: "col-start-1" } as const;
+
+/** Where the copy ends: before the close, or at the edge with none. */
+export const noticeContentEndClasses = { dismiss: "col-end-3", none: "col-end-4" } as const;
 
 export const noticeTitleClasses = `${typographyClass("ui-label")} text-fg`;
 
@@ -41,7 +51,7 @@ export const noticeBodyClasses = `${typographyClass("caption")} text-muted`;
  * grows past the row.
  */
 export const noticeActionClasses =
-  "col-start-2 col-end-4 row-start-2 mt-3 flex min-w-0 flex-wrap items-center gap-2 *:max-w-full @max-[24rem]/notice:col-start-1";
+  "col-end-4 row-start-2 mt-3 flex min-w-0 flex-wrap items-center gap-2 *:max-w-full @max-[24rem]/notice:col-start-1";
 
 /** The close button: 44 × 44px to a tap on a touch screen (an invisible layer round the 28px circle). */
 export const noticeDismissClasses =
