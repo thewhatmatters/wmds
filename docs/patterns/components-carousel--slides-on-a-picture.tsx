@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.14 · Pattern — slides on a picture
+// @thewhatmatters/wmds@0.9.15 · Pattern — slides on a picture
 // Storybook: Components/Carousel → Pattern — slides on a picture (?path=/story/components-carousel--slides-on-a-picture)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
