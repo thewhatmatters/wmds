@@ -16,6 +16,7 @@ import {
   type SegmentedControlLayout,
   type SegmentedControlSize,
 } from "../components/molecules/SegmentedControl/SegmentedControl";
+import { ChartCalendarHeatmap } from "../components/organisms/Chart/ChartCalendarHeatmap";
 
 /**
  * 200% text (a 32px root) at 320 and 390: every part shows whole, inside its column. Run via `npm run test:interactions`.
@@ -584,4 +585,64 @@ export const StatusPill390: Story = {
   globals: at390,
   render: () => <StatusPills />,
   play: statusPillsWhole,
+};
+
+/** One value a day for `weeks` weeks up to 23 Dec 2026. */
+const daysFor = (weeks: number) =>
+  Array.from({ length: weeks * 7 }, (_, index) => ({
+    date: new Date(Date.UTC(2026, 11, 23 - index)).toISOString().slice(0, 10),
+    value: index % 5,
+  })).reverse();
+
+/** The number of weeks sets the room between months, so a run of them holds pairs that nearly touch. */
+const calendarWeeks = [18, 20, 22, 23, 24, 25, 26, 27, 30, 34];
+
+function Calendars() {
+  return (
+    <LargeText>
+      <div className="flex flex-col gap-8">
+        {calendarWeeks.map((weeks) => (
+          <ChartCalendarHeatmap
+            key={weeks}
+            aria-label={`Posts per day, ${weeks} weeks`}
+            days={daysFor(weeks)}
+            locale="en-US"
+            dayLabel={(day) => `${day.value} posts`}
+            levelLabels={["None", "1", "2", "3", "4 or more"]}
+          />
+        ))}
+      </div>
+    </LargeText>
+  );
+}
+
+const monthsApart: Story["play"] = async ({ canvasElement }) => {
+  const rows = () =>
+    [...canvasElement.querySelectorAll<HTMLElement>("[aria-hidden]")].filter(
+      (row) => row.children.length > 1 && [...row.children].every((label) => /^[A-Z][a-z]{2}$/.test(label.textContent ?? "")),
+    );
+  await waitFor(() => {
+    expect(rows()).toHaveLength(calendarWeeks.length);
+    for (const row of rows()) {
+      const quarter = parseFloat(getComputedStyle(row).fontSize) / 4;
+      expect(quarter).toBe(6);
+      const shown = [...row.children].filter((label) => getComputedStyle(label).visibility !== "hidden");
+      expect(shown.length).toBeGreaterThan(1);
+      const boxes = shown.map((label) => label.getBoundingClientRect()).sort((a, b) => a.left - b.left);
+      boxes.slice(1).forEach((box, index) => expect(box.left - boxes[index].right).toBeGreaterThanOrEqual(quarter - 0.01));
+    }
+  });
+};
+
+export const CalendarMonths320: Story = {
+  name: "CalendarHeatmap at 320: month names keep a quarter of their size between them",
+  render: () => <Calendars />,
+  play: monthsApart,
+};
+
+export const CalendarMonths390: Story = {
+  name: "CalendarHeatmap at 390: month names keep a quarter of their size between them",
+  globals: at390,
+  render: () => <Calendars />,
+  play: monthsApart,
 };

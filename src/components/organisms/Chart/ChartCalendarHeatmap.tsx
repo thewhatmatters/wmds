@@ -27,7 +27,7 @@ import {
   chartCalendarTooltipClasses,
   chartCalendarWeekRingClasses,
 } from "./chartCalendarHeatmapStyles";
-import { hideOverlappingLabels } from "./chartLabelFit";
+import { chartLabelGapFor, hideOverlappingLabels } from "./chartLabelFit";
 import { chartExplorationEmptyClasses, chartTooltipLabelClasses } from "./chartStyles";
 
 export {
@@ -292,7 +292,7 @@ export function ChartCalendarHeatmap({
   useLayoutEffect(() => {
     const row = monthsRef.current;
     if (row == null) return undefined;
-    const fit = () => hideOverlappingLabels(row.children);
+    const fit = () => hideOverlappingLabels(row.children, { gap: chartLabelGapFor(row) });
     fit();
     if (typeof ResizeObserver === "undefined") return undefined;
     const observer = new ResizeObserver(fit);
