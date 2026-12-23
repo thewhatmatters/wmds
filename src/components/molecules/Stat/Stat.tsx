@@ -473,9 +473,12 @@ function widestWord(element: HTMLElement): { widest: number; last: number } {
       const range = document.createRange();
       range.setStart(text, match.index);
       range.setEnd(text, match.index + match[0].length);
-      // Summed: a word broken over two lines (inline, wider than the line) still measures whole, so the layout
-      // never flips back to `corner` on a part of it.
-      const width = Array.from(range.getClientRects(), (rect) => rect.width).reduce((sum, w) => sum + w, 0);
+      // Summed over its lines: a word broken over two lines (inline, wider than the line) still measures whole, so
+      // the layout never flips back to `corner` on a part of it. One width per line: on the last line of a clamped
+      // label Chromium reports the same word twice, and counted double it would swing between the layouts for good.
+      const lines = new Map<number, number>();
+      for (const rect of range.getClientRects()) lines.set(rect.top, Math.max(lines.get(rect.top) ?? 0, rect.width));
+      const width = [...lines.values()].reduce((sum, w) => sum + w, 0);
       widest = Math.max(widest, width);
       last = width;
     }

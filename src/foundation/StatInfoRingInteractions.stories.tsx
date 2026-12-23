@@ -8,7 +8,8 @@ import { Stat } from "../components/molecules/Stat/Stat";
 /**
  * **Stat.Group** `variant="divided"`: the focus ring of each info button is whole on all four sides, with a 12px
  * inset and the default one, at 320 and 390px, at normal and 200% text. And a tab's button stays on the room after its
- * label's last word each time it is placed again, with motion on and under reduced motion. Run via `npm run test:interactions`.
+ * label's last word each time it is placed again, with motion on and under reduced motion; and a long label, stopped at
+ * two lines, keeps one layout, so its row doesn't move. Run via `npm run test:interactions`.
  */
 const phone = (width: number) => ({
   name: `Phone ${width}`,
@@ -191,14 +192,19 @@ export const Phone390LargeText: Story = {
  * The rule an app's reduced-motion CSS has (`global.css` here): no element names a property, so each one eases all of
  * them for 0.01ms. Set by hand, so the test doesn't hang on the machine's own setting.
  */
-function largeTextReducedMotion() {
+function reducedMotionRule() {
   const rule = document.createElement("style");
   rule.textContent = "*, *::before, *::after { transition-duration: 0.01ms !important; }";
   document.head.append(rule);
+  return () => rule.remove();
+}
+
+function largeTextReducedMotion() {
+  const removeRule = reducedMotionRule();
   const restore = largeText();
   return () => {
     restore();
-    rule.remove();
+    removeRule();
   };
 }
 
@@ -248,5 +254,66 @@ export const PlacedAgainReducedMotion: Story = {
   render: () => <Rows />,
   play: async ({ canvasElement }) => {
     await expectButtonOnAnchor(canvasElement);
+  },
+};
+
+/** The label stops at two lines; there Chromium reports each word of the last line twice. */
+function LongLabelRow() {
+  return (
+    <Card variant="outlined" as="section" aria-label="Figures with a long label">
+      <Card.Media>
+        <Stat.Group aria-label="Long label" columns={4} variant="divided" value="followers" onValueChange={() => undefined}>
+          <Stat.Tab
+            size="xl"
+            tabValue="reach"
+            label="Daily reach across every post and story"
+            value="61.4K"
+            context="+38% vs previous"
+            detail="Aug 5 to Sep 3"
+            action={info("daily reach")}
+          />
+          <Stat size="xl" label="Typical reach" value="11.2K" context="+9%" action={info("typical reach")} />
+          <Stat.Tab size="xl" tabValue="followers" label="Followers" value="18,412" context="+612" action={info("followers")} />
+          <Stat size="xl" label="Engagement rate" value="6.1%" context="−0.4 pts" action={info("engagement rate")} />
+        </Stat.Group>
+      </Card.Media>
+      <Card.Header start={<h2 className="type-label text-fg">New followers per day</h2>} />
+    </Card>
+  );
+}
+
+/** Once settled, the label rows are the same height, in the same layout, on each of 60 frames. */
+async function expectStillRows(canvasElement: HTMLElement) {
+  await document.fonts.ready;
+  const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  const state = () =>
+    [...canvasElement.querySelectorAll<HTMLElement>("[data-stat-label-row]")]
+      .map((row) => `${row.getBoundingClientRect().height}${row.hasAttribute("data-stat-label-inline") ? " inline" : ""}`)
+      .join(", ");
+  for (let i = 0; i < 20; i += 1) await frame();
+  const states = new Set<string>();
+  for (let i = 0; i < 60; i += 1) {
+    await frame();
+    states.add(state());
+  }
+  expect([...states]).toHaveLength(1);
+}
+
+export const LongLabelStill: Story = {
+  name: "320px: a row with a label of more than two lines doesn't move",
+  globals: { viewport: { value: "phone320", isRotated: false } },
+  render: () => <LongLabelRow />,
+  play: async ({ canvasElement }) => {
+    await expectStillRows(canvasElement);
+  },
+};
+
+export const LongLabelStillReducedMotion: Story = {
+  name: "320px, reduced motion: a row with a label of more than two lines doesn't move",
+  globals: { viewport: { value: "phone320", isRotated: false } },
+  beforeEach: reducedMotionRule,
+  render: () => <LongLabelRow />,
+  play: async ({ canvasElement }) => {
+    await expectStillRows(canvasElement);
   },
 };
