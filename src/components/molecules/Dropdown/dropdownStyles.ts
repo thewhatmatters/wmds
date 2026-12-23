@@ -12,9 +12,10 @@ import { cn } from "../../../lib/cn";
  * (classic, always-shown scrollbars), so the rounded clip has to sit on its parent. Not `clip-path`, which
  * would cut the shadow too. The panel is a column so the scroller shrinks to the panel's max height.
  * `data-dropdown-panel` marks it (dismissal counts a press on its border as inside).
+ * `pointer-events-auto`: inside a Dialog's layer (which takes no presses itself) the menu still does.
  */
 const dropdownMenuShellClasses = cn(
-  "z-50 flex max-h-60 flex-col overflow-hidden rounded-[var(--radius-surface)] border bg-surface",
+  "pointer-events-auto z-50 flex max-h-60 flex-col overflow-hidden rounded-[var(--radius-surface)] border bg-surface",
   motionTransition("fast"),
   // The panel is placed by its `top` / `left` / `max-height` each time its anchor moves; none of them may ease, or
   // the list trails its field. Without a property of its own the panel would ease every property under reduced

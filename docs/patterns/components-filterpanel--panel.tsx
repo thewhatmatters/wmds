@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.10 · Pattern — filter panel
+// @thewhatmatters/wmds@0.9.11 · Pattern — filter panel
 // Storybook: Components/FilterPanel → Pattern — filter panel (?path=/story/components-filterpanel--panel)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.10 · Pattern — resend code
+// @thewhatmatters/wmds@0.9.11 · Pattern — resend code
 // Storybook: Components/ResendButton → Pattern — resend code (?path=/story/components-resendbutton--resend-pattern)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
