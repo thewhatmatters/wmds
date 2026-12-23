@@ -175,6 +175,84 @@ export const StatStandaloneLabel: Story = {
   },
 };
 
+export const StatNarrowPaddingInPx: Story = {
+  name: "Stat at 200% text: a narrow divided cell and a narrow tile keep 16px padding, so a label word breaks only when it is wider than the box",
+  render: () => (
+    <RootFont32>
+      <div className="flex flex-col gap-4">
+        <Card padding="none" className="w-full">
+          <Card.Media>
+            <Stat.Group variant="divided" aria-label="Insights">
+              <Stat label="Followers" value="18.4K" context="Typical" action={info("followers")} />
+              <Stat label="Engagement rate" value="9.5%" context="Typical" action={info("engagement rate")} />
+              <Stat label="Reach" value="2.2K" context="Typical" />
+            </Stat.Group>
+          </Card.Media>
+        </Card>
+        <div data-testid="tile" className="w-full">
+          <Stat label="Engagement rate" value="9.5%" action={info("engagement rate tile")} />
+        </div>
+      </div>
+    </RootFont32>
+  ),
+  play: async ({ canvasElement }) => {
+    await waitFor(() => {
+      const articles = [...canvasElement.querySelectorAll("article")];
+      expect(articles).toHaveLength(4);
+      for (const article of articles) {
+        const style = getComputedStyle(article);
+        for (const side of ["paddingLeft", "paddingRight", "paddingTop", "paddingBottom"] as const)
+          expect(style[side], side).toBe("16px");
+      }
+      // Every word in a cell on one line: no word breaks, since each fits the cell at 16px padding.
+      for (const article of articles) {
+        const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node != null; node = walker.nextNode()) {
+          const text = node.textContent ?? "";
+          for (const match of text.matchAll(/\S+/g)) {
+            const range = document.createRange();
+            range.setStart(node, match.index);
+            range.setEnd(node, match.index + match[0].length);
+            const lines = new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top)));
+            expect(lines.size, `"${match[0]}" on one line`).toBe(1);
+          }
+          if (text.trim() !== "") expectTextInside(article, node, `"${text}"`);
+        }
+      }
+    });
+  },
+};
+
+export const StatPaddingAtNormalText: Story = {
+  name: "Stat at normal text: a divided cell keeps 16px and a tile 20px, in a narrow row too (nothing changes)",
+  render: () => (
+    <div className="flex flex-col gap-4">
+      <Card padding="none" className="w-[200px]">
+        <Card.Media>
+          <Stat.Group variant="divided" aria-label="Insights">
+            <Stat label="Followers" value="18.4K" />
+            <Stat label="Reach" value="2.2K" />
+          </Stat.Group>
+        </Card.Media>
+      </Card>
+      <div className="grid w-[200px] grid-cols-1 gap-2">
+        <Stat size="md" label="Engagement rate" value="9.5%" />
+        <Stat label="Reach" value="2.2K" />
+      </div>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const articles = [...canvasElement.querySelectorAll("article")];
+    expect(articles).toHaveLength(4);
+    const expected = ["16px", "16px", "20px", "16px"];
+    articles.forEach((article, index) => {
+      const style = getComputedStyle(article);
+      for (const side of ["paddingLeft", "paddingRight", "paddingTop", "paddingBottom"] as const)
+        expect(style[side], `${index} ${side}`).toBe(expected[index]);
+    });
+  },
+};
+
 export const PriceListNarrow: Story = {
   name: "PriceList under 14rem: names break between words, prices on their own line inside the list",
   render: () => (

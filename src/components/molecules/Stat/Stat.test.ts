@@ -160,7 +160,7 @@ describe("Stat hero", () => {
     expect(article?.getAttribute("data-variant")).toBe("tile");
     expect(article?.className).toContain("border-border");
     expect(article?.className).toContain("bg-surface");
-    expect(article?.className).toContain("p-4");
+    expect(article?.className).toContain("p-[clamp(16px,");
   });
 
   it("drops the frame for plain: no border, fill or padding", () => {
