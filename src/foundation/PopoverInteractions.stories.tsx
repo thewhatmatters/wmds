@@ -232,6 +232,10 @@ export const MenuInsideFlipsUp: Story = {
     });
     await userEvent.keyboard("{Escape}");
     await userEvent.keyboard("{Escape}");
+    // Gone, not only out of sight: a closed popover stays in the page for a frame at opacity 0, and the accessibility
+    // check after the story reads its focus guards there.
+    await waitFor(() => expect(page.queryByRole("menu", { hidden: true })).toBeNull());
+    await waitFor(() => expect(page.queryByRole("dialog", { hidden: true })).toBeNull());
   },
 };
 
