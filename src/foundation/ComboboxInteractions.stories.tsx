@@ -851,9 +851,11 @@ export const TagPickerHeight: Story = {
     const list = await waitFor(() => page.getByRole("listbox", { name: "Tags" }));
     const panel = list.closest<HTMLElement>("[data-dropdown-panel]")!;
     await waitFor(() => expect(panel.getBoundingClientRect().height).toBeGreaterThan(100));
+    // The press can scroll the dialog's body; the list follows its field a frame later.
+    await waitFor(() =>
+      expect(Math.round(panel.getBoundingClientRect().top - field.parentElement!.getBoundingClientRect().bottom)).toBe(8),
+    );
     const box = panel.getBoundingClientRect();
-    const fieldBox = field.parentElement!.getBoundingClientRect();
-    await expect(Math.round(box.top - fieldBox.bottom)).toBe(8);
     const footer = dialog.querySelector<HTMLElement>("[data-dialog-footer]")!.getBoundingClientRect();
     await expect(box.bottom).toBeLessThanOrEqual(footer.top);
     await expect(box.height).toBeLessThanOrEqual(310);

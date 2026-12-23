@@ -337,10 +337,13 @@ export const SideTopInDialogAt1024: Story = {
     await expect(window.innerWidth).toBe(1024);
     const { trigger, list, save } = await openBilling();
     await waitFor(() => expect(list).toHaveAttribute("data-side", "top"));
-    const shell = (trigger.parentElement as HTMLElement).getBoundingClientRect();
+    // The press can scroll the dialog's body; the list follows its trigger a frame later.
+    await waitFor(() => {
+      const gap = (trigger.parentElement as HTMLElement).getBoundingClientRect().top - list.getBoundingClientRect().bottom;
+      expect(gap).toBeGreaterThanOrEqual(0);
+      expect(gap).toBeLessThan(12);
+    });
     const box = list.getBoundingClientRect();
-    await expect(box.bottom).toBeLessThanOrEqual(shell.top);
-    await expect(box.bottom).toBeGreaterThan(shell.top - 12);
     await expect(box.top).toBeGreaterThanOrEqual(0);
     await expect(overlaps(box, save.getBoundingClientRect())).toBe(false);
     // Every option shows; keyboard unchanged.
