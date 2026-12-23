@@ -127,6 +127,50 @@ export const KeepsItsBoxMdWrap: Story = keepsItsBox("md", true);
 export const KeepsItsBoxLg: Story = keepsItsBox("lg", false);
 export const KeepsItsBoxLgWrap: Story = keepsItsBox("lg", true);
 
+export const ChangedLabel: Story = {
+  name: "in a row without room, a label the app changes while it saves does not widen the button; with room it may",
+  render: function ChangedLabelRender() {
+    const [phase] = usePhase();
+    const text = phase === "loading" ? "Disconnecting…" : "Disconnect";
+    const statusLabels = { success: "Disconnected", error: "Not disconnected" };
+    return (
+      <div className="flex flex-col gap-4">
+        {(["rests", "always"] as const).flatMap((kind) =>
+          [false, true].map((wrap) => (
+            <div key={`${kind}-${wrap}`} data-tight="" className="flex w-60 gap-2">
+              <Button role="secondary" wrap={wrap} className="flex-1">
+                Keep connected
+              </Button>
+              <Button status={kind === "always" ? (phase ?? "idle") : phase} statusLabels={statusLabels} wrap={wrap} className="flex-1">
+                {text}
+              </Button>
+            </div>
+          )),
+        )}
+        <div data-roomy="">
+          <Button status={phase}>{text}</Button>
+        </div>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    const boxes = (where: string) =>
+      [...canvasElement.querySelectorAll(`${where} button`)].map((node) => {
+        const box = node.getBoundingClientRect();
+        return [box.left, box.width].map((value) => Math.round(value));
+      });
+    const tight = boxes("[data-tight]");
+    const [[, roomy]] = boxes("[data-roomy]");
+    for (const phase of ["loading", "error", "success", null] as const) {
+      await go(phase);
+      expect(boxes("[data-tight]"), String(phase)).toEqual(tight);
+      expect(boxes("[data-roomy]")[0][1], String(phase)).toBeGreaterThanOrEqual(roomy);
+    }
+    expect(canvasElement.querySelector("[data-roomy] button")).toHaveTextContent(/^Disconnect$/);
+  },
+};
+
 export const LabelOfElements: Story = {
   name: "a label made of elements shows at rest with a status, and is read once",
   render: function LabelOfElementsRender() {

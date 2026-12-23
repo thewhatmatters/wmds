@@ -132,7 +132,7 @@ export const alertDialogFooterPhoneClasses = "max-sm:*:flex-1";
  * line of its own and each button fills its line, never past the panel. On a phone at large text the resting labels
  * alone decide it: a status label counts for no width, as in {@link dialogFrameFooterActionsClasses}.
  */
-export const alertDialogFooterWrapClasses = `@container flex-wrap *:max-w-full max-sm:@max-[14rem]:[&>button]:min-w-fit ${dialogStatusNoWidthClasses}`;
+export const alertDialogFooterWrapClasses = `@container flex-wrap *:max-w-full ${dialogStatusNoWidthClasses}`;
 
 /** @deprecated Prefer {@link dialogBodyCopyClasses} inside {@link overlayPanelBodyScrollClasses}. */
 export const dialogBodyClasses = cn(dialogBodyCopyClasses, "px-4");

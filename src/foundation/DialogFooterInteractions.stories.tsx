@@ -45,6 +45,12 @@ interface FixtureProps {
   /** Fields in the body. */
   fields?: number;
   cancel?: boolean;
+  /** The app changes the label itself while it saves, as well as the status. */
+  pending?: string;
+  /** The alert's Cancel. */
+  keep?: string;
+  /** The alert as a bottom sheet on phones. */
+  sheet?: boolean;
   /** A third action before Cancel. */
   extra?: string;
   /** The save goes through its phases: as the footer's `primary`, or a **Button** `status` of the app's own. */
@@ -53,7 +59,7 @@ interface FixtureProps {
 
 type Story = StoryObj<FixtureProps>;
 
-function Fixture({ alert = false, start = false, disabled = false, label = "Save", full = false, fields = 0, cancel = true, extra, saves }: FixtureProps) {
+function Fixture({ alert = false, start = false, disabled = false, label = "Save", full = false, fields = 0, cancel = true, pending, keep, sheet = false, extra, saves }: FixtureProps) {
   const [open, setOpen] = useState(true);
   const [phase, setPhase] = useState<ButtonStatus>("idle");
   useEffect(() => {
@@ -61,6 +67,7 @@ function Fixture({ alert = false, start = false, disabled = false, label = "Save
     window.addEventListener("wmds-save-phase", onPhase);
     return () => window.removeEventListener("wmds-save-phase", onPhase);
   }, []);
+  const shownLabel = pending != null && phase === "loading" ? pending : label;
   if (alert) {
     return (
       <AlertDialog
@@ -68,8 +75,10 @@ function Fixture({ alert = false, start = false, disabled = false, label = "Save
         onOpenChange={setOpen}
         title="Connect Instagram again?"
         description="Your kit keeps the numbers it has until then."
-        confirmLabel={saves != null && typeof label === "string" ? label : "Disconnect"}
+        confirmLabel={saves != null && typeof shownLabel === "string" ? shownLabel : "Disconnect"}
         confirmStatus={saves != null && phase === "loading" ? "loading" : undefined}
+        cancelLabel={keep}
+        placement={sheet ? "sheet-on-mobile" : undefined}
         showClose
         onConfirm={() => (saves != null ? setPhase("loading") : setOpen(false))}
       />
@@ -100,7 +109,7 @@ function Fixture({ alert = false, start = false, disabled = false, label = "Save
             saves === "status"
               ? undefined
               : {
-                  label,
+                  label: shownLabel,
                   // Saved: nothing is left to save, so the button is off, with its reason.
                   disabled: disabled || (saves != null && phase === "success"),
                   disabledReason: disabled ? "Add a rate first" : saves != null ? "Nothing has changed yet" : undefined,
@@ -111,7 +120,7 @@ function Fixture({ alert = false, start = false, disabled = false, label = "Save
         >
           {saves === "status" ? (
             <Button size="sm" status={phase} onClick={() => setPhase("loading")} statusLabels={{ loading: "Saving…", error: "Not saved", success: "Saved" }}>
-              {label}
+              {shownLabel}
             </Button>
           ) : null}
           {extra != null ? (
@@ -291,7 +300,7 @@ const savesWithEnter = (text: 100 | 200, grows = false) => async () => {
   const run = async () => {
     const scrollers = [...overlay().querySelectorAll<HTMLElement>("*")].filter((node) => /auto|scroll/.test(getComputedStyle(node).overflowY));
     const buttons = () => [...footer().querySelectorAll("button")];
-    const save = buttons().find((node) => !/Cancel/.test(node.textContent!))!;
+    const save = buttons().find((node) => !/Cancel|Keep/.test(node.textContent!))!;
     save.focus({ preventScroll: true });
     for (const node of scrollers) node.scrollTop = node.scrollHeight;
     await new Promise((resolve) => setTimeout(resolve, 300));
@@ -303,6 +312,12 @@ const savesWithEnter = (text: 100 | 200, grows = false) => async () => {
       scroll: scrollers.map((node) => [Math.round(node.scrollTop), node.scrollHeight, node.clientHeight]),
     });
     const rest = measure();
+    // Never past the row, at rest too.
+    const edge = footer().getBoundingClientRect().left + parseFloat(getComputedStyle(footer()).paddingLeft);
+    for (const [left, , width] of rest.boxes) {
+      expect(left).toBeGreaterThanOrEqual(edge - 0.2);
+      expect(left + width).toBeLessThanOrEqual(edge + rowWidth() + 0.2);
+    }
     const holds = async (step: string) => {
       const end = performance.now() + 500;
       while (performance.now() < end) {
@@ -338,6 +353,19 @@ export const EnterAlert320 = story("Enter, alert dialog at 320, 200%", "small", 
 export const EnterAlert390 = story("Enter, alert dialog at 390, 200%", "phone", { alert: true, saves: "primary" }, savesWithEnter(200));
 export const EnterAlert1440 = story("Enter, alert dialog at 1440", "desk", { alert: true, saves: "primary" }, savesWithEnter(100, true));
 export const EnterAlertLong320 = story("Enter, alert dialog at 320, 200%, a label on two lines", "small", { alert: true, saves: "primary", label: "Disconnect Instagram" }, savesWithEnter(200));
+/** No room to grow, and an app that changes the label itself while it saves: the longer text must not widen the button. */
+const word = { saves: "primary", label: "Disconnect", pending: "Disconnecting…" } as const;
+const sheet = { ...word, alert: true, sheet: true, keep: "Keep connected" } as const;
+export const EnterSheetWord320 = story("Enter, alert sheet at 320, Disconnect turns into Disconnecting…", "small", sheet, savesWithEnter(100));
+export const EnterSheetWordLarge320 = story("Enter, alert sheet at 320, 200%, Disconnect turns into Disconnecting…", "small", sheet, savesWithEnter(200));
+export const EnterSheetWord1440 = story("Enter, alert sheet at 1440, Disconnect turns into Disconnecting…: it may grow", "desk", sheet, savesWithEnter(100, true));
+export const EnterAlertWord320 = story("Enter, alert dialog at 320, Disconnect turns into Disconnecting…", "small", { ...word, alert: true }, savesWithEnter(100));
+export const EnterAlertWordLarge320 = story("Enter, alert dialog at 320, 200%, Disconnect turns into Disconnecting…", "small", { ...word, alert: true }, savesWithEnter(200));
+export const EnterAlertPlain320 = story("Enter, alert dialog at 320, 200%, Disconnect stays the label", "small", { alert: true, saves: "primary", label: "Disconnect" }, savesWithEnter(200));
+export const EnterWord320 = story("Enter, card at 320, Disconnect turns into Disconnecting…", "small", { ...word, fields: 12 }, savesWithEnter(100));
+export const EnterWordLarge320 = story("Enter, 320 at 200%, Disconnect turns into Disconnecting…", "small", { ...longForm, ...word }, savesWithEnter(200));
+export const EnterStatusWord320 = story("Enter, card at 320, a Button with status, Disconnect turns into Disconnecting…", "small", { ...word, fields: 12, saves: "status" }, savesWithEnter(100));
+export const EnterStatusWordLarge320 = story("Enter, 320 at 200%, a Button with status, Disconnect turns into Disconnecting…", "small", { ...longForm, ...word, saves: "status" }, savesWithEnter(200));
 export const EnterStatus320 = story("Enter, 320 at 200%, a Button with status", "small", { ...longForm, saves: "status" }, savesWithEnter(200));
 export const EnterStatusElements320 = story("Enter, 320 at 200%, a Button with status and a label made of elements", "small", { ...longForm, saves: "status", label: twoSpans }, savesWithEnter(200));
 export const EnterStatusLong320 = story("Enter, 320 at 200%, a Button with status and a label on two lines", "small", { ...longForm, saves: "status", label: "Disconnect Instagram" }, savesWithEnter(200));
