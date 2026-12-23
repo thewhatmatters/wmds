@@ -509,8 +509,15 @@ export const dialogFrameFooterUnruledClasses = "border-transparent";
 export const dialogFrameFooterCardOnMobileClasses = "max-sm:pb-4";
 export const dialogFrameFooterFullOnMobileClasses = "max-sm:pt-3 max-sm:pb-[calc(1rem+env(safe-area-inset-bottom))]";
 
+/**
+ * On touch a 36px button takes taps 4px past its box: 44px, drawn the same. The buttons are 8px apart, so two layers
+ * meet and never overlap.
+ */
+const dialogFrameFooterTapAreaClasses =
+  "[&_:is(a,button)]:relative pointer-coarse:[&_:is(a,button)]:after:absolute pointer-coarse:[&_:is(a,button)]:after:-inset-1 pointer-coarse:[&_:is(a,button)]:after:content-['']";
+
 /** `start` — content at the start of the footer (a position, previous / next), before the actions. */
-export const dialogFrameFooterStartClasses = "flex min-w-0 items-center gap-2 max-sm:shrink-0";
+export const dialogFrameFooterStartClasses = cn("flex min-w-0 items-center gap-2 max-sm:shrink-0", dialogFrameFooterTapAreaClasses);
 /** With a `start`: the stacked actions take a row of their own under it. */
 export const dialogFrameFooterWithStartClasses = "max-sm:flex-wrap";
 
@@ -527,6 +534,7 @@ export const dialogFrameFooterActionsClasses = cn(
   "flex min-w-0 flex-1 items-center justify-end gap-2",
   "max-sm:grid max-sm:grid-flow-col max-sm:auto-cols-[minmax(0,1fr)] max-sm:[&_:is(a,button)]:min-h-11 max-sm:[&_:is(a,button)]:w-full",
   "max-sm:@max-[14rem]:text-center max-sm:@max-[14rem]:grid-flow-row max-sm:@max-[14rem]:basis-full",
+  dialogFrameFooterTapAreaClasses,
 );
 
 /**
