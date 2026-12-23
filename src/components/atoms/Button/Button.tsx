@@ -453,6 +453,22 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   // drop keyboard focus to <body> mid-submit.
   const busy = status === "loading" || (status === "error" && Boolean(disableOnError));
 
+  // What stands after the label. Under a status it is out of sight and holds its place.
+  const trailing = (
+    <>
+      {endIcon ? (
+        endIconAppearance === "plain" ? (
+          <ButtonIcon size={scale}>{endIcon}</ButtonIcon>
+        ) : (
+          <span className={buttonEndIconSquareClasses}>
+            <ButtonIcon size="xs">{endIcon}</ButtonIcon>
+          </span>
+        )
+      ) : null}
+      {count != null ? <ButtonBadge value={count} /> : null}
+    </>
+  );
+
   // The same component in the same place with and without `status`: one element from rest to saving, failed and saved,
   // so the focus stays on it and nothing around it is laid out without it.
   return (
@@ -572,20 +588,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
               <SquareArrowOutUpRight className={buttonExternalIconClasses} strokeWidth={2} aria-hidden />
             ) : null}
             {/* Out of sight under a status, in their place. */}
-            {(endIcon != null || count != null) && (status == null || held) ? (
-              <span className={cn("contents", covered && "invisible")}>
-                {endIcon ? (
-                  endIconAppearance === "plain" ? (
-                    <ButtonIcon size={scale}>{endIcon}</ButtonIcon>
-                  ) : (
-                    <span className={buttonEndIconSquareClasses}>
-                      <ButtonIcon size="xs">{endIcon}</ButtonIcon>
-                    </span>
-                  )
-                ) : null}
-                {count != null ? <ButtonBadge value={count} /> : null}
-              </span>
-            ) : null}
+            {status == null ? trailing : null}
+            {status != null && held ? <span className={cn("contents", covered && "invisible")}>{trailing}</span> : null}
           </>
         )}
         {tapSpan ? <span aria-hidden className={tapAreaSpanClasses} /> : null}
