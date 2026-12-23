@@ -31,7 +31,11 @@ type Story = StoryObj<typeof meta>;
 
 type Kind = "dialog" | "dialog-full" | "alert" | "alert-sheet";
 const kinds: Kind[] = ["dialog", "dialog-full", "alert", "alert-sheet"];
-const titles = ["Disconnect Instagram?", "Notification settings", "Edit profile"];
+/**
+ * At 320 and 200% text the title has 192px. The long words fit it with room to spare: "Notification" (190.2px) is too wide
+ * for it on Linux, which rounds the letters' widths, and a word too wide for the panel may break.
+ */
+const titles = ["Disconnect Instagram?", "Publishing paused", "Edit profile"];
 const overlay = () => document.querySelector<HTMLElement>("[role=dialog], [role=alertdialog]")!;
 const heading = () => overlay().querySelector<HTMLElement>("h2")!;
 const panel = () => overlay().querySelector<HTMLElement>("[data-dialog-scroll]")!.parentElement!;
@@ -124,6 +128,8 @@ const wholeAt200 = (viewport: string): Story => ({
         for (const title of titles) {
           await open(kind, title);
           expectWholeWords(title, `${kind} "${title}"`);
+          // The case is real: "Disconnect" would break beside the close, so the close is on a line of its own.
+          if (viewport !== "phone" && title === titles[0]) expect(panel(), `${kind} "${title}"`).toHaveAttribute("data-close-strip");
         }
       }
     });
