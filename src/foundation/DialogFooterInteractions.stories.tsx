@@ -293,10 +293,9 @@ const twoSpans = (
 
 /**
  * Saves with Enter from the end of the form, is refused, saves again and is done: the same element keeps the focus,
- * nothing scrolls, and both buttons keep place and size. From 640px the button may grow for a longer status (`grows`),
- * never shrink.
+ * nothing scrolls, and both buttons keep place and size, at every width.
  */
-const savesWithEnter = (text: 100 | 200, grows = false) => async () => {
+const savesWithEnter = (text: 100 | 200) => async () => {
   const run = async () => {
     const scrollers = [...overlay().querySelectorAll<HTMLElement>("*")].filter((node) => /auto|scroll/.test(getComputedStyle(node).overflowY));
     const buttons = () => [...footer().querySelectorAll("button")];
@@ -324,8 +323,7 @@ const savesWithEnter = (text: 100 | 200, grows = false) => async () => {
         await new Promise((resolve) => requestAnimationFrame(resolve));
         const now = measure();
         expect(now.scroll, step).toEqual(rest.scroll);
-        if (grows) expect(save.getBoundingClientRect().width, step).toBeGreaterThanOrEqual(rest.boxes.at(-1)![2] - 0.1);
-        else expect(now.boxes, step).toEqual(rest.boxes);
+        expect(now.boxes, step).toEqual(rest.boxes);
         expect(document.activeElement, step).toBe(save);
         expect(save.isConnected, step).toBe(true);
       }
@@ -344,21 +342,21 @@ const savesWithEnter = (text: 100 | 200, grows = false) => async () => {
 const longForm = { full: true, fields: 12, saves: "primary" } as const;
 export const EnterFull320 = story("Enter, 320 at 200%, form at its end: focus, scroll and buttons stay", "small", longForm, savesWithEnter(200));
 export const EnterFull390 = story("Enter, 390 at 200%, form at its end: focus, scroll and buttons stay", "phone", longForm, savesWithEnter(200));
-export const EnterFull1440 = story("Enter, 1440: focus and scroll stay", "desk", longForm, savesWithEnter(100, true));
+export const EnterFull1440 = story("Enter, 1440: focus, scroll and buttons stay", "desk", longForm, savesWithEnter(100));
 export const EnterCard320 = story("Enter, card at 320, 200%, the panel at its end", "small", { fields: 12, saves: "primary" }, savesWithEnter(200));
 export const EnterElements320 = story("Enter, 320 at 200%, a label made of elements", "small", { ...longForm, label: twoSpans }, savesWithEnter(200));
 export const EnterElements390 = story("Enter, 390 at 200%, a label made of elements", "phone", { ...longForm, label: twoSpans }, savesWithEnter(200));
 export const EnterElements1440 = story("Enter, 1440, a label made of elements: longer than Saving…, so nothing changes size", "desk", { ...longForm, label: twoSpans }, savesWithEnter(100));
 export const EnterAlert320 = story("Enter, alert dialog at 320, 200%", "small", { alert: true, saves: "primary" }, savesWithEnter(200));
 export const EnterAlert390 = story("Enter, alert dialog at 390, 200%", "phone", { alert: true, saves: "primary" }, savesWithEnter(200));
-export const EnterAlert1440 = story("Enter, alert dialog at 1440", "desk", { alert: true, saves: "primary" }, savesWithEnter(100, true));
+export const EnterAlert1440 = story("Enter, alert dialog at 1440", "desk", { alert: true, saves: "primary" }, savesWithEnter(100));
 export const EnterAlertLong320 = story("Enter, alert dialog at 320, 200%, a label on two lines", "small", { alert: true, saves: "primary", label: "Disconnect Instagram" }, savesWithEnter(200));
-/** No room to grow, and an app that changes the label itself while it saves: the longer text must not widen the button. */
+/** An app that changes the label itself while it saves: the longer text must not widen the button. */
 const word = { saves: "primary", label: "Disconnect", pending: "Disconnecting…" } as const;
 const sheet = { ...word, alert: true, sheet: true, keep: "Keep connected" } as const;
 export const EnterSheetWord320 = story("Enter, alert sheet at 320, Disconnect turns into Disconnecting…", "small", sheet, savesWithEnter(100));
 export const EnterSheetWordLarge320 = story("Enter, alert sheet at 320, 200%, Disconnect turns into Disconnecting…", "small", sheet, savesWithEnter(200));
-export const EnterSheetWord1440 = story("Enter, alert sheet at 1440, Disconnect turns into Disconnecting…: it may grow", "desk", sheet, savesWithEnter(100, true));
+export const EnterSheetWord1440 = story("Enter, alert sheet at 1440, Disconnect turns into Disconnecting…", "desk", sheet, savesWithEnter(100));
 export const EnterAlertWord320 = story("Enter, alert dialog at 320, Disconnect turns into Disconnecting…", "small", { ...word, alert: true }, savesWithEnter(100));
 export const EnterAlertWordLarge320 = story("Enter, alert dialog at 320, 200%, Disconnect turns into Disconnecting…", "small", { ...word, alert: true }, savesWithEnter(200));
 export const EnterAlertPlain320 = story("Enter, alert dialog at 320, 200%, Disconnect stays the label", "small", { alert: true, saves: "primary", label: "Disconnect" }, savesWithEnter(200));
@@ -369,7 +367,7 @@ export const EnterStatusWordLarge320 = story("Enter, 320 at 200%, a Button with 
 export const EnterStatus320 = story("Enter, 320 at 200%, a Button with status", "small", { ...longForm, saves: "status" }, savesWithEnter(200));
 export const EnterStatusElements320 = story("Enter, 320 at 200%, a Button with status and a label made of elements", "small", { ...longForm, saves: "status", label: twoSpans }, savesWithEnter(200));
 export const EnterStatusLong320 = story("Enter, 320 at 200%, a Button with status and a label on two lines", "small", { ...longForm, saves: "status", label: "Disconnect Instagram" }, savesWithEnter(200));
-export const EnterStatus1440 = story("Enter, 1440, a Button with status", "desk", { ...longForm, saves: "status" }, savesWithEnter(100, true));
+export const EnterStatus1440 = story("Enter, 1440, a Button with status", "desk", { ...longForm, saves: "status" }, savesWithEnter(100));
 
 function labelWhole(save: HTMLElement, words: string) {
   const label = [...save.querySelectorAll<HTMLElement>("span")].find((node) => node.childElementCount === 0 && node.textContent === words)!;

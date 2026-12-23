@@ -32,8 +32,8 @@ interface StatusPartProps {
 const lineLabelClasses = (size: ButtonScale, wrap: boolean) =>
   cn(buttonStatusLineLabelClasses[size], wrap ? buttonStatusLineWrapLeadingClasses : buttonStatusLineLeadingClasses);
 
-/** Counts for its width where there is room, and never keeps the button from narrowing. */
-const statusCopyYieldsClasses = "h-0 overflow-hidden [overflow-wrap:anywhere]";
+/** A label the app changes during the status gives the button no size: it is not drawn, the status is. */
+const statusCopyYieldsClasses = "h-0 w-0 overflow-hidden [overflow-wrap:anywhere]";
 
 /**
  * Loading states Y8: the button keeps one size through idle, loading, success and error. Hidden copies of every status
@@ -46,9 +46,8 @@ function StatusCopies({
   hasIcon,
   size,
   wrap,
-  held,
   className,
-}: Omit<StatusPartProps, "status"> & { hasIcon: boolean; held: boolean; className: string }) {
+}: Omit<StatusPartProps, "status"> & { hasIcon: boolean; className: string }) {
   return (
     <>
       {buttonStatuses.map((each) => (
@@ -61,18 +60,14 @@ function StatusCopies({
             className,
             buttonStatusIconGapClasses[size],
             wrap && "max-w-full",
-            held
-              ? statusCopyYieldsClasses
-              : wrap
-                ? "h-0"
-                : "whitespace-nowrap",
+            wrap ? "h-0" : "whitespace-nowrap",
           )}
         >
           <span className={cn("shrink-0", buttonIconSizeClasses[size])} />
           {/* Generated text: sizes the cell without adding words to the button's text. */}
           <span
             data-label={labels[each]}
-            className={cn("before:content-[attr(data-label)]", wrap && !held && buttonWrapLabelClasses)}
+            className={cn("before:content-[attr(data-label)]", wrap && buttonWrapLabelClasses)}
           />
         </span>
       ))}
@@ -107,7 +102,24 @@ function StatusCopies({
 }
 
 /**
- * A status over the button's own resting label. The label is the same node at rest and in every status, only out of
+ * A status in a button that rests without one. The button is laid out as it rests, its label and icon only out of sight,
+ * and the status lies over it, between the same paddings: it can't change the button's size, whatever its words. They
+ * are on one line, and show where they fit beside the glyph; else the glyph is alone.
+ */
+export function ButtonStatusOver({ status, labels, size }: Pick<StatusPartProps, "status" | "labels" | "size">) {
+  if (status === "idle") return null;
+  return (
+    <span className="absolute inset-0 grid grid-cols-1 items-center [padding-inline:inherit]">
+      <span className={buttonStatusLineClasses}>
+        <ButtonStatusIcon status={status} size={size} className="align-middle" />
+        <ButtonStatusLabel label={labels[status]} className={lineLabelClasses(size, false)} />
+      </span>
+    </span>
+  );
+}
+
+/**
+ * A status over the button's own resting label, in a button that always has a status. The label is the same node at rest and in every status, only out of
  * sight, so whatever it is made of holds the button's place. It is never replaced by a copy: Safari lays out new content
  * inside a size container (**Dialog.Footer**) as if it were empty at first, and the row would close up for a moment and
  * scroll the form.
@@ -119,8 +131,7 @@ export function ButtonStatusLayer({
   hasIcon,
   size,
   wrap,
-  held,
-}: StatusPartProps & { hasIcon: boolean; held: boolean }) {
+}: StatusPartProps & { hasIcon: boolean }) {
   return (
     <>
       <StatusCopies
@@ -129,7 +140,6 @@ export function ButtonStatusLayer({
         hasIcon={hasIcon}
         size={size}
         wrap={wrap}
-        held={held}
         className="col-span-full row-start-1"
       />
       {status !== "idle" ? (
@@ -173,7 +183,6 @@ export function ButtonStatusFace({
         hasIcon={icon != null}
         size={size}
         wrap={wrap}
-        held={false}
         className="col-start-1 row-start-1"
       />
       <span

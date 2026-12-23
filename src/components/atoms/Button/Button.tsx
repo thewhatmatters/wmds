@@ -11,7 +11,7 @@ import {
 import { cn } from "../../../lib/cn";
 import { ButtonBadge } from "./ButtonBadge";
 import { ButtonIcon } from "./ButtonIcon";
-import { ButtonStatusAnnouncer, ButtonStatusFace, ButtonStatusLayer } from "./ButtonStatusFace";
+import { ButtonStatusAnnouncer, ButtonStatusFace, ButtonStatusLayer, ButtonStatusOver } from "./ButtonStatusFace";
 import { getStatusPaint, getStatusShellClass } from "./buttonStatusMotion";
 import {
   buttonStatusIconGapClasses,
@@ -444,7 +444,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   // The resting label stays in the button under the status, unless text and status morph into each other.
   const layered = status != null && restingText == null;
   const covered = layered && status !== "idle";
-  // Such a changed label is not drawn (the status is); like a status label it may widen the button where there is room.
+  // Such a changed label is not drawn (the status is); it never changes the button's size.
   const changed = atRest || restingLabelText(label) === restingLabelText(resting) ? null : restingLabelText(label);
   if (status === "loading" && statusLabels?.loading == null) {
     console.warn('[WMDS Button] `status="loading"` without `statusLabels.loading`: say what is happening ("Saving…").');
@@ -477,15 +477,12 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         className={
           status != null
             ? cn(
-                layered
-                  ? cn(
-                      buttonLayeredClasses,
-                      icon != null && buttonLayeredIconColumnClasses[scale],
-                      held ? "gap-x-2" : buttonStatusIconGapClasses[scale],
-                    )
-                  : cn(buttonBaseClasses, "justify-center"),
                 held
                   ? cn(
+                      // As it rests: the status lies over it. Zero specificity, so a `className` still places the button.
+                      buttonBaseClasses,
+                      buttonAlignClasses[align ?? "center"],
+                      "gap-2 [:where(&)]:relative",
                       wrap ? buttonWrapSizeClasses[scale] : buttonSizeClasses[scale],
                       // The edge's width stays; its colour is not drawn on a status.
                       (role === "outline" || role === "inverse-outline") && "border border-transparent",
@@ -494,6 +491,13 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
                       small && "pointer-coarse:overflow-y-visible",
                     )
                   : cn(
+                      layered
+                        ? cn(
+                            buttonLayeredClasses,
+                            icon != null && buttonLayeredIconColumnClasses[scale],
+                            buttonStatusIconGapClasses[scale],
+                          )
+                        : cn(buttonBaseClasses, "justify-center"),
                       wrap ? buttonStatusWrapSizeClasses[scale] : buttonStatusSizeClasses[scale],
                       "overflow-hidden",
                       small && buttonStatusTapOverflowClasses,
@@ -533,7 +537,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         ) : (
           <>
             {icon ? (
-              <ButtonIcon size={scale} className={cn(layered && "col-start-1 row-start-1", covered && "invisible") || undefined}>
+              <ButtonIcon size={scale} className={cn(layered && !held && "col-start-1 row-start-1", covered && "invisible") || undefined}>
                 {icon}
               </ButtonIcon>
             ) : null}
@@ -544,7 +548,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
                 cn(
                   mono && buttonMonoLabelClasses,
                   wrap && buttonWrapLabelClasses,
-                  layered && (icon != null ? "col-start-2 row-start-1" : "col-start-1 row-start-1"),
+                  layered && !held && (icon != null ? "col-start-2 row-start-1" : "col-start-1 row-start-1"),
                   layered && !held && !wrap && "whitespace-nowrap",
                   covered && "invisible",
                 ) || undefined
@@ -553,7 +557,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
               {resting}
               {opensNewTab ? <span className="sr-only"> (opens in a new tab)</span> : null}
             </span>
-            {status != null && labels != null ? (
+            {status != null && labels != null && held ? <ButtonStatusOver status={status} labels={labels} size={scale} /> : null}
+            {status != null && labels != null && !held ? (
               <ButtonStatusLayer
                 status={status}
                 labels={labels}
@@ -561,22 +566,26 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
                 hasIcon={icon != null}
                 size={scale}
                 wrap={wrap}
-                held={held}
               />
             ) : null}
             {isExternal && externalIcon ? (
               <SquareArrowOutUpRight className={buttonExternalIconClasses} strokeWidth={2} aria-hidden />
             ) : null}
-            {endIcon && status == null ? (
-              endIconAppearance === "plain" ? (
-                <ButtonIcon size={scale}>{endIcon}</ButtonIcon>
-              ) : (
-                <span className={buttonEndIconSquareClasses}>
-                  <ButtonIcon size="xs">{endIcon}</ButtonIcon>
-                </span>
-              )
+            {/* Out of sight under a status, in their place. */}
+            {(endIcon != null || count != null) && (status == null || held) ? (
+              <span className={cn("contents", covered && "invisible")}>
+                {endIcon ? (
+                  endIconAppearance === "plain" ? (
+                    <ButtonIcon size={scale}>{endIcon}</ButtonIcon>
+                  ) : (
+                    <span className={buttonEndIconSquareClasses}>
+                      <ButtonIcon size="xs">{endIcon}</ButtonIcon>
+                    </span>
+                  )
+                ) : null}
+                {count != null ? <ButtonBadge value={count} /> : null}
+              </span>
             ) : null}
-            {count != null && status == null ? <ButtonBadge value={count} /> : null}
           </>
         )}
         {tapSpan ? <span aria-hidden className={tapAreaSpanClasses} /> : null}

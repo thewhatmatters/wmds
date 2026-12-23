@@ -63,7 +63,8 @@ Pill-shaped by default (\`layout="pill"\`). **Row layout** is flat full-width �
 ## Best practices
 
 - **Do** copy a named story below — don't mix \`status\` with \`count\`, \`endIcon\`, or \`mono\`.
-- **Do** use \`status\` for every send, with real words (\`statusLabels={{ loading: "Sending…" }}\`). The pill keeps one width through every state, stays focusable, and ignores repeat presses while loading (Loading states Y8). In a form, success hands over to the confirmation screen and doesn't return to idle; errors go to the **ErrorSummary**.
+- **Do** use \`status\` for every send, with real words (\`statusLabels={{ loading: "Sending…" }}\`). The pill keeps one size through every state, stays focusable, and ignores repeat presses while loading (Loading states Y8). In a form, success hands over to the confirmation screen and doesn't return to idle; errors go to the **ErrorSummary**.
+- **Do** choose what sets that size. With a status at rest (\`status="idle"\` and \`statusLabels\`) the pill is as wide as its longest status, so the words always show. With a \`status\` only while it waits, it keeps the size it rests in: the words show where they fit beside the spinner, and a short button ("Save") shows the spinner alone. Screen readers hear the words either way.
 - **Do** use \`status\` for form submit and async feedback; with \`icon\`, the status glyph morphs out of the icon. A polite status beside the pill announces every label but idle, so a status button says nothing when it mounts or swaps in.
 - **Do** set \`external\` on a link to another site, and \`newTab\` only when leaving would lose the reader's work — never hand-write \`target\`, \`rel\`, or "(opens in a new tab)".
 - **Do** set \`phone="md"\` on a small button inside a card: below 640px it takes the whole 44px size. Not in a card's header.
