@@ -7,6 +7,10 @@ import { CodeInput } from "../components/molecules/CodeInput/CodeInput";
 import { CopyField, copyFieldFallbackHint } from "../components/molecules/CopyField/CopyField";
 import { Field } from "../components/molecules/Field/Field";
 import {
+  SelectableCard,
+  type SelectableCardAppearance,
+} from "../components/molecules/SelectableCard/SelectableCard";
+import {
   SegmentedControl,
   type SegmentedControlLayout,
   type SegmentedControlSize,
@@ -430,4 +434,90 @@ export const CopyFieldFollowsItsPlace: Story = {
     place.style.width = "288px";
     await waitFor(() => expect(shellOf("Copy link").dataset.fit).toBeUndefined());
   },
+};
+
+const posts = [
+  { value: "a", title: "8.4K reached", description: "612 likes, 41 comments", meta: "Reel · Dec\u00a016" },
+  { value: "b", title: "115.4K reached", description: "1.2K likes, 86 comments", meta: "Feed post · Dec\u00a09" },
+];
+
+function PostPicker({ appearance }: { appearance: SelectableCardAppearance }) {
+  const [picks, setPicks] = useState(["a"]);
+  return (
+    <SelectableCard.Group
+      label={`Your posts, ${appearance}`}
+      layout="responsive"
+      appearance={appearance}
+      mediaSize="lg"
+      markSize="lg"
+      numbered
+      values={picks}
+      onValuesChange={setPicks}
+    >
+      {posts.map((post) => (
+        <SelectableCard key={post.value} {...post} media={<img src="/sample/media-dish.svg" alt="" />} />
+      ))}
+    </SelectableCard.Group>
+  );
+}
+
+function PostPickers() {
+  return (
+    <LargeText>
+      <div className="-mx-2 flex flex-col gap-8">
+        <PostPicker appearance="flush" />
+        <PostPicker appearance="cards" />
+      </div>
+    </LargeText>
+  );
+}
+
+const postRowsWhole: Story["play"] = async ({ canvas, canvasElement }) => {
+  const rows = [...canvasElement.querySelectorAll<HTMLElement>("label")];
+  expect(rows).toHaveLength(4);
+  await waitFor(() => {
+    for (const row of rows) {
+      const box = (slot: string) => row.querySelector(slot)!.getBoundingClientRect();
+      const picture = box("[data-slot='selectable-card-media']");
+      const mark = box("[data-mark-size] > *");
+      const text = row.querySelector("[data-slot='selectable-card-text']")!;
+      const style = getComputedStyle(row);
+      const start = row.getBoundingClientRect().left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+      const end = row.getBoundingClientRect().right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+      // Picture at the start, circle at the end, on one centre line, at their own sizes.
+      expect(picture.left).toBeCloseTo(start, 0);
+      expect(mark.right).toBeCloseTo(end, 0);
+      expect(mark.top + mark.height / 2).toBeCloseTo(picture.top + picture.height / 2, 0);
+      expect([picture.width, picture.height, mark.width, mark.height]).toEqual([120, 120, 56, 56]);
+      // The text under them, 0.75rem down, at the full width; every line inside the row.
+      const words = text.getBoundingClientRect();
+      expect(words.top - picture.bottom).toBeCloseTo(24, 0);
+      expect(words.left).toBeCloseTo(start, 0);
+      expect(words.right).toBeCloseTo(end, 0);
+      for (const line of textRects(text)) expectInside(row, line, "text");
+    }
+  });
+  // The text, the circle and the room between are one target.
+  const second = canvas.getAllByRole("checkbox", { name: "115.4K reached" })[0];
+  const row = second.closest("label")!;
+  await userEvent.click(row.querySelector("[data-slot='selectable-card-meta']")!);
+  expect(second).toBeChecked();
+  const { left, width } = row.getBoundingClientRect();
+  const picture = row.querySelector("[data-slot='selectable-card-media']")!.getBoundingClientRect();
+  row.scrollIntoView({ block: "center" });
+  const y = row.querySelector("[data-slot='selectable-card-media']")!.getBoundingClientRect().top + picture.height / 2;
+  expect(document.elementFromPoint(left + width * 0.6, y)?.closest("label")).toBe(row);
+};
+
+export const PostRows320: Story = {
+  name: "SelectableCard rows at 320: picture and circle on the first line, the text under them",
+  render: () => <PostPickers />,
+  play: postRowsWhole,
+};
+
+export const PostRows390: Story = {
+  name: "SelectableCard rows at 390: picture and circle on the first line, the text under them",
+  globals: at390,
+  render: () => <PostPickers />,
+  play: postRowsWhole,
 };

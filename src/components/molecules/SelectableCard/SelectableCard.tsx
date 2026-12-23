@@ -2,12 +2,14 @@ import {
   createContext,
   useContext,
   useId,
+  useRef,
   type CSSProperties,
   type ReactNode,
 } from "react";
 import { Check } from "lucide-react";
 import { Badge } from "../../atoms/Badge/Badge";
 import { cn } from "../../../lib/cn";
+import { useFit } from "../../../lib/useFit";
 import { typographyClass } from "../../../lib/typography";
 import {
   selectableCardAvailableClasses,
@@ -26,7 +28,10 @@ import {
   selectableCardFlushPickedMarkClasses,
   selectableCardFlushPictureRingClasses,
   selectableCardStateBorderClasses,
+  selectableCardStackedRowClasses,
+  selectableCardStackedTextClasses,
   selectableCardTextClasses,
+  selectableCardTextMinRem,
   selectableCardToggleClasses,
   selectableCardUnavailableClasses,
   selectableCardDefaultColumns,
@@ -184,6 +189,18 @@ export interface SelectableCardProps {
   className?: SelectableCardLayoutClassName;
 }
 
+/**
+ * `stacked` when the text of a list's picture rows has less than {@link selectableCardTextMinRem}. Every row is as wide
+ * as the list, so the first one answers for all of them and the list keeps one shape.
+ */
+function chooseRowFit(list: HTMLElement): "stacked" | null {
+  if (getComputedStyle(list).display !== "flex") return null;
+  const text = list.querySelector("[data-slot='selectable-card-media'] + [data-slot='selectable-card-text']");
+  if (text == null) return null;
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  return text.getBoundingClientRect().width < selectableCardTextMinRem * rem ? "stacked" : null;
+}
+
 function SelectableCardGroup({
   label,
   values,
@@ -203,6 +220,8 @@ function SelectableCardGroup({
   className,
 }: SelectableCardGroupProps) {
   const limitId = useId();
+  const cardsRef = useRef<HTMLDivElement>(null);
+  useFit(cardsRef, chooseRowFit);
   const limitReached = max != null && values.length >= max;
 
   function onToggle(value: string) {
@@ -254,7 +273,12 @@ function SelectableCardGroup({
           >
             {showLimit ? limitReason : null}
           </p>
-          <div className={selectableCardContainerClassesFor(layout, appearance)} style={columnStyle} data-columns={`${resolved.base} ${resolved.md} ${resolved.lg}`}>
+          <div
+            ref={cardsRef}
+            className={cn("group/selectable", selectableCardContainerClassesFor(layout, appearance))}
+            style={columnStyle}
+            data-columns={`${resolved.base} ${resolved.md} ${resolved.lg}`}
+          >
             {children}
           </div>
         </div>
@@ -327,6 +351,7 @@ function SelectableCardItem({
     <label
       className={cn(
         selectableCardItemClasses({ layout, hasMedia, markPosition, appearance }),
+        hasMedia && selectableCardStackedRowClasses[layout],
         selectableCardStateBorderClasses(checked, appearance),
         unavailable ? selectableCardUnavailableClasses : selectableCardAvailableClasses,
         className,
@@ -354,7 +379,14 @@ function SelectableCardItem({
           {media}
         </span>
       ) : null}
-      <span className={cn(selectableCardTextClasses[layout], hasMedia && !flush && selectableCardMediaTextInsetClasses[layout])}>
+      <span
+        className={cn(
+          selectableCardTextClasses[layout],
+          hasMedia && selectableCardStackedTextClasses[layout],
+          hasMedia && !flush && selectableCardMediaTextInsetClasses[layout],
+        )}
+        data-slot="selectable-card-text"
+      >
         <span id={titleId} className={typographyClass("subheading")}>
           {title}
         </span>

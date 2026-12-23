@@ -61,6 +61,7 @@ Multi-select card grid. Each card is a checkbox. Two columns on mobile, three fr
 |---------|--------|
 | **Cards with a line of detail** | \`title\`, \`description\` |
 | **Pick from pictures** | \`media\` — an \`<img>\` or **Media**; square on top in a grid, a 40px thumbnail in a list row (group \`mediaSize="lg"\`: 60px) |
+| **List row at larger text** | With a picture, when the words would get less than 8rem beside it and the mark (a phone at 200% text): the picture and the mark share the first line and the words go under them at the full width. Automatic, one target as before |
 | **Pick order** | Group \`numbered\` — a picked card shows its place in \`values\` (1, 2, 3…) in its mark, in a grid card and a list row; screen readers hear "Pick 2" (\`labels.order\`) |
 | **A limit** | Group \`max\` + \`limitReason\` — at the limit, unpicked cards are unavailable (dimmed, still focusable) and the reason shows over the cards and is read on each |
 | **One option off** | \`disabled\` + \`disabledReason\` |

@@ -184,6 +184,25 @@ export const selectableCardTextClasses: Record<SelectableCardLayout, string> = {
   responsive: "flex min-w-0 flex-1 flex-col gap-0.5 md:flex-none md:gap-1",
 };
 
+/** The least room the text of a list row with a picture keeps beside the picture and the mark, in rem. */
+export const selectableCardTextMinRem = 8;
+
+/**
+ * `data-fit="stacked"` on the list (see `useFit`), for a row with a picture: the picture and the mark share the first
+ * line, and the text goes under them at the full width. A `responsive` group is a list below `md` only.
+ */
+export const selectableCardStackedRowClasses: Record<SelectableCardLayout, string> = {
+  grid: "",
+  list: "group-data-[fit=stacked]/selectable:flex-wrap",
+  responsive: "max-md:group-data-[fit=stacked]/selectable:flex-wrap",
+};
+
+export const selectableCardStackedTextClasses: Record<SelectableCardLayout, string> = {
+  grid: "",
+  list: "group-data-[fit=stacked]/selectable:order-1 group-data-[fit=stacked]/selectable:basis-full",
+  responsive: "max-md:group-data-[fit=stacked]/selectable:order-1 max-md:group-data-[fit=stacked]/selectable:basis-full",
+};
+
 /** `meta` above the title in a grid card or tile, after the description in a list row. */
 export const selectableCardMetaOrderClasses: Record<SelectableCardLayout, string> = {
   grid: "order-first min-w-0",
