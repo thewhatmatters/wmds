@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../components/atoms/Button/Button";
 import type { ButtonStatus } from "../components/atoms/Button/buttonStatusStyles";
@@ -10,6 +10,9 @@ import { Input } from "../components/atoms/Input/Input";
 import { AlertDialog } from "../components/organisms/Dialog/AlertDialog";
 import { Dialog } from "../components/organisms/Dialog/Dialog";
 import { onTouch } from "../storybook/onTouch";
+import { phaseBus } from "./phaseBus";
+
+const { usePhase, send, reset } = phaseBus<ButtonStatus>("wmds-save-phase", "idle");
 
 /**
  * **Dialog.Footer** and **AlertDialog** on a small phone at 200% text: every label stays inside its button and every
@@ -18,6 +21,7 @@ import { onTouch } from "../storybook/onTouch";
 const meta = {
   title: "Internal/Interactions/Dialog footer",
   tags: ["test", "!dev", "!autodocs"],
+  beforeEach: reset,
   parameters: {
     docs: { disable: true },
     wmdsLayout: "padded",
@@ -61,12 +65,7 @@ type Story = StoryObj<FixtureProps>;
 
 function Fixture({ alert = false, start = false, disabled = false, label = "Save", full = false, fields = 0, cancel = true, pending, keep, sheet = false, extra, saves }: FixtureProps) {
   const [open, setOpen] = useState(true);
-  const [phase, setPhase] = useState<ButtonStatus>("idle");
-  useEffect(() => {
-    const onPhase = (event: Event) => setPhase((event as CustomEvent<ButtonStatus>).detail);
-    window.addEventListener("wmds-save-phase", onPhase);
-    return () => window.removeEventListener("wmds-save-phase", onPhase);
-  }, []);
+  const [phase, setPhase] = usePhase();
   const shownLabel = pending != null && phase === "loading" ? pending : label;
   if (alert) {
     return (
@@ -259,7 +258,7 @@ const savesInPlace = (expectAlone: boolean) => async () => {
     const rest = measure();
     expect(rest.buttons).toHaveLength(2);
     for (const phase of PHASES) {
-      window.dispatchEvent(new CustomEvent("wmds-save-phase", { detail: phase }));
+      send(phase);
       // On the way as well as at the end.
       const end = performance.now() + 600;
       while (performance.now() < end) {
@@ -268,7 +267,10 @@ const savesInPlace = (expectAlone: boolean) => async () => {
       }
       expect(measure(), phase).toEqual(rest);
       const save = footer().querySelector<HTMLElement>("button[data-status]");
-      if (save == null || save.dataset.status === "idle") continue;
+      // The status is there: standing still does not pass. A footer's primary has one only while it saves.
+      if (phase === "loading") expect(save).not.toBeNull();
+      if (save != null) expect(save.dataset.status).toBe(phase);
+      if (save == null || phase === "idle") continue;
       const words = { loading: alert ? "Sending…" : "Saving…", error: "Not saved", success: "Saved", idle: "" }[phase];
       // Named and announced by its words, drawn or not.
       expect(within(footer()).getByRole("button", { name: words })).toBe(save);
@@ -332,8 +334,9 @@ const savesWithEnter = (text: 100 | 200) => async () => {
       await userEvent.keyboard("{Enter}");
       await holds("saving");
       expect(save).toHaveAttribute("aria-busy", "true");
-      window.dispatchEvent(new CustomEvent("wmds-save-phase", { detail: end }));
+      send(end);
       await holds(end);
+      expect(save).not.toHaveAttribute("aria-busy", "true");
     }
   };
   await (text === 200 ? at200(run) : run());
@@ -390,7 +393,7 @@ export const StatusFull390 = story("full screen at 390, 200%: a Button with stat
 
 /** At 100% the words show beside the spinner, as before. */
 export const SavingNormal = story("320 at 100%: Saving… beside the spinner, as before", "small", { full: true, fields: 12, saves: "primary" }, async () => {
-  window.dispatchEvent(new CustomEvent("wmds-save-phase", { detail: "loading" }));
+  send("loading");
   await new Promise((resolve) => setTimeout(resolve, 600));
   const save = footer().querySelector<HTMLElement>("button[data-status=loading]")!;
   const label = [...save.querySelectorAll<HTMLElement>("span")].find((node) => node.childElementCount === 0 && node.textContent === "Saving…")!;
@@ -407,7 +410,7 @@ export const SavingNormal = story("320 at 100%: Saving… beside the spinner, as
 const showsWords = (text: 100 | 200, phases: ReadonlyArray<"loading" | "error" | "success">) => async () => {
   const run = async () => {
     for (const phase of phases) {
-      window.dispatchEvent(new CustomEvent("wmds-save-phase", { detail: phase }));
+      send(phase);
       await new Promise((resolve) => setTimeout(resolve, 600));
       const save = footer().querySelector<HTMLElement>(`button[data-status=${phase}]`)!;
       const words = { loading: "Saving…", error: "Not saved", success: "Saved" }[phase];

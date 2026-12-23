@@ -1,9 +1,17 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Save } from "lucide-react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Dialog } from "../components/organisms/Dialog/Dialog";
 import { Button, buttonRoles, type ButtonProps, type ButtonStatus } from "../components/atoms/Button/Button";
+import { phaseBus } from "./phaseBus";
+
+const bus = phaseBus<ButtonStatus | null>("wmds-button-phase", null);
+const { send } = bus;
+const usePhase = () => {
+  const [phase, setPhase] = bus.usePhase();
+  return [phase ?? undefined, setPhase] as const;
+};
 
 /**
  * A **Button** that rests without a `status` and takes one while it saves: the same element throughout, in the box it
@@ -12,6 +20,7 @@ import { Button, buttonRoles, type ButtonProps, type ButtonStatus } from "../com
 const meta = {
   title: "Internal/Interactions/Button status",
   tags: ["test", "!dev", "!autodocs"],
+  beforeEach: bus.reset,
   parameters: { docs: { disable: true }, wmdsLayout: "padded" },
 } satisfies Meta;
 
@@ -41,19 +50,41 @@ const labels: Record<string, ReactNode> = {
 /** Shorter than every label, so only the resting label sizes the button. */
 const short = { loading: "…", success: "·", error: "!" };
 
-function usePhase() {
-  const [phase, setPhase] = useState<ButtonStatus | undefined>();
-  useEffect(() => {
-    const onPhase = (event: Event) => setPhase((event as CustomEvent<ButtonStatus | null>).detail ?? undefined);
-    window.addEventListener("wmds-button-phase", onPhase);
-    return () => window.removeEventListener("wmds-button-phase", onPhase);
-  }, []);
-  return [phase, setPhase] as const;
-}
+/** The fill a role token gives, as the browser computes it. */
+const fillOf = (token: string) => {
+  const probe = document.createElement("span");
+  probe.style.cssText = `position:absolute;background-color:var(${token})`;
+  document.body.append(probe);
+  const fill = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  return fill;
+};
 
-const go = async (phase: ButtonStatus | null, wait = 350) => {
-  window.dispatchEvent(new CustomEvent("wmds-button-phase", { detail: phase }));
+/** Every button with a status is drawn in `shown`: filled green, filled red, or busy with a spinner. */
+const isPainted = async (shown: ButtonStatus | null) => {
+  const fill = shown === "success" ? fillOf("--color-success") : shown === "error" ? fillOf("--color-error") : null;
+  await waitFor(
+    () => {
+      const nodes = [...document.querySelectorAll<HTMLElement>("button[data-status]")];
+      if (shown != null) expect(nodes.length).toBeGreaterThan(0);
+      for (const node of nodes) {
+        expect(node.dataset.status).toBe(shown ?? "idle");
+        if (fill != null) expect(getComputedStyle(node).backgroundColor, shown!).toBe(fill);
+        if (shown === "loading") {
+          expect(node).toHaveAttribute("aria-busy", "true");
+          expect(node.querySelector("svg")).not.toBeNull();
+        }
+      }
+    },
+    { timeout: 5000 },
+  );
+};
+
+/** Sends a status and waits until it is painted, so no test passes on a button that stands still. */
+const go = async (phase: ButtonStatus | null, wait = 350, shown = phase) => {
+  send(phase);
   await new Promise((resolve) => setTimeout(resolve, wait));
+  await isPainted(shown);
 };
 
 const variants = [undefined, <Save key="icon" />].flatMap((icon) =>
@@ -240,7 +271,8 @@ export const FocusStays: Story = {
       await userEvent.keyboard("{Enter}");
       expect(button.dataset.presses).toBe(presses);
       expect(document.activeElement).toBe(button);
-      await go(end);
+      // On success the button takes its status away.
+      await go(end, 350, end === "success" ? null : end);
       expect(document.activeElement).toBe(button);
     }
     expect(button).toHaveAttribute("aria-disabled", "true");
@@ -352,6 +384,9 @@ export const Waits1440: Story = waits(1440);
 
 type Edge = "border" | "shadow" | "none";
 
+/** On success and error a border keeps its width and is not drawn: around a filled pill it would read as selected. */
+const undrawn = (border: string) => (border === "none" ? border : "1px solid rgba(0, 0, 0, 0)");
+
 /** Its border and shadow, as drawn. */
 const edgeOf = (node: Element) => {
   const { borderTopWidth, borderTopStyle, borderTopColor, boxShadow } = getComputedStyle(node);
@@ -367,7 +402,7 @@ const edgeAndBox = (node: Element) => {
 
 /** Has a status only while it waits, and always; hugging, filling its row, and beside another button. */
 const keepsItsEdge = (role: NonNullable<ButtonProps["role"]>, edge: Edge, emphasis?: ButtonProps["emphasis"]): Story => ({
-  name: `the edge stays in every status: ${role}${emphasis ? `, ${emphasis}` : ""}`,
+  name: `${edge === "border" ? "the border stays while it waits, and keeps its width alone on success and error" : "the edge is the same in every status"}: ${role}${emphasis ? `, ${emphasis}` : ""}`,
   render: function KeepsItsEdgeRender() {
     const [phase] = usePhase();
     const props = { role, emphasis, statusLabels: { loading: "Saving…", success: "Saved", error: "Not saved" } };
@@ -404,14 +439,15 @@ const keepsItsEdge = (role: NonNullable<ButtonProps["role"]>, edge: Edge, emphas
     if (edge === "shadow") expect(plain.boxShadow).toMatch(/0px 0px 0px 1px/);
     for (const phase of ["loading", "error", "success"] as const) {
       await go(phase);
-      await waitFor(() => expect(buttons.every((node) => node.getAttribute("data-status") === phase)).toBe(true), { timeout: 5000 });
-      // A role with no edge has a highlight inside its top on success, which is no edge.
-      const inside = edge === "none" && phase === "success";
+      const filled = phase !== "loading";
+      const expected = rest.map((at) => ({ ...at, border: filled ? undrawn(at.border) : at.border }));
+      // A role with no shadow edge has a highlight inside its top on success, which is no edge.
+      const inside = edge !== "shadow" && phase === "success";
       await waitFor(
-        () => expect(buttons.map((node, index) => ({ ...edgeAndBox(node), ...(inside ? { boxShadow: rest[index].boxShadow } : null) })), phase).toEqual(rest),
+        () => expect(buttons.map((node, index) => ({ ...edgeAndBox(node), ...(inside ? { boxShadow: rest[index].boxShadow } : null) })), phase).toEqual(expected),
         { timeout: 3000 },
       );
-      if (edge === "none") for (const node of buttons) expect(edgeOf(node).boxShadow).not.toMatch(/0px 0px 0px 1px/);
+      if (edge !== "shadow") for (const node of buttons) expect(edgeOf(node).boxShadow).not.toMatch(/0px 0px 0px 1px/);
     }
     // The accessibility check after the story reads colours: let the last fade end.
     await new Promise((resolve) => setTimeout(resolve, 800));
@@ -428,7 +464,7 @@ export const EdgeOutlineQuiet: Story = keepsItsEdge("outline", "border", "quiet"
 export const EdgeInverseOutline: Story = keepsItsEdge("inverse-outline", "border");
 
 export const EdgeInDialog: Story = {
-  name: "the edge stays in a dialog's footer: secondary and outline",
+  name: "in a dialog's footer: the shadow edge stays, the border is not drawn on success and error",
   render: function EdgeInDialogRender() {
     const [phase] = usePhase();
     return (
@@ -457,8 +493,8 @@ export const EdgeInDialog: Story = {
     expect(edgeOf(buttons[1]).boxShadow).toMatch(/0px 0px 0px 1px/);
     for (const phase of ["loading", "error", "success"] as const) {
       await go(phase);
-      await waitFor(() => expect(buttons.every((node) => node.getAttribute("data-status") === phase)).toBe(true), { timeout: 5000 });
-      await waitFor(() => expect(buttons.map(edgeAndBox), phase).toEqual(rest), { timeout: 3000 });
+      const expected = rest.map((at) => ({ ...at, border: phase === "loading" ? at.border : undrawn(at.border) }));
+      await waitFor(() => expect(buttons.map((node, index) => ({ ...edgeAndBox(node), ...(phase === "success" && index === 0 ? { boxShadow: rest[0].boxShadow } : null) })), phase).toEqual(expected), { timeout: 3000 });
     }
     await new Promise((resolve) => setTimeout(resolve, 800));
   },

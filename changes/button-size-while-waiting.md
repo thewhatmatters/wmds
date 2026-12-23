@@ -6,7 +6,7 @@ bump: minor
 
 It applies everywhere: **Dialog.Footer**, **AlertDialog**, and buttons outside dialogs. A button that has a status at rest (`status="idle"` with `statusLabels`) is still as wide as its longest status.
 
-**The edge stays too.** Through loading, success and error, `outline` and `inverse-outline` keep their border in the same colour, and `secondary` and `inverse` keep their faint shadow edge. Before, the edge went away while the button waited. `ghost` has no edge and gets none. An `outline` or `inverse-outline` button that always has a status drew no border at all, not even at rest: it now has the same border as one without a status, so it is 2px wider than before.
+**The edge stays while it waits.** `outline` and `inverse-outline` keep their border in the same colour, and `secondary` and `inverse` keep their faint shadow edge. Before, the edge went away while the button waited. On success and error `secondary` and `inverse` keep their edge too. The border of `outline` and `inverse-outline` keeps its width there, so the size stays, but it is not drawn around the green or red pill. `ghost` has no edge and gets none. An `outline` or `inverse-outline` button that always has a status drew no border at all, not even at rest: it now has the same border as one without a status, so it is 2px wider than before.
 
 **The waiting word is the button's own action** in every example: "Connecting…" on Connect, "Subscribing…" on Subscribe. "Saving…" is only for a save.
 

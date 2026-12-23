@@ -1,10 +1,15 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../components/atoms/Button/Button";
 import { Input } from "../components/atoms/Input/Input";
 import { AlertDialog } from "../components/organisms/Dialog/AlertDialog";
 import { Dialog } from "../components/organisms/Dialog/Dialog";
+import { phaseBus } from "./phaseBus";
+
+/** `null`: saved, failed or stopped. The footer's primary knows only `loading`. */
+type Phase = "loading" | null;
+const { usePhase, send, reset } = phaseBus<Phase>("wmds-saving-phase", null);
 
 /**
  * While the primary of **Dialog.Footer** (or an **AlertDialog**'s confirm) has `status="loading"`, nothing closes the
@@ -13,29 +18,18 @@ import { Dialog } from "../components/organisms/Dialog/Dialog";
 const meta = {
   title: "Internal/Interactions/Dialog saving",
   tags: ["test", "!dev", "!autodocs"],
+  beforeEach: reset,
   parameters: { docs: { disable: true }, wmdsLayout: "centered" },
 } satisfies Meta;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** `null`: saved, failed or stopped. The footer's primary knows only `loading`. */
-type Phase = "loading" | null;
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const go = async (phase: Phase) => {
-  window.dispatchEvent(new CustomEvent("wmds-saving-phase", { detail: phase }));
+  send(phase);
   await pause(350);
 };
-
-function usePhase() {
-  const [phase, setPhase] = useState<Phase>(null);
-  useEffect(() => {
-    const onPhase = (event: Event) => setPhase((event as CustomEvent<Phase>).detail);
-    window.addEventListener("wmds-saving-phase", onPhase);
-    return () => window.removeEventListener("wmds-saving-phase", onPhase);
-  }, []);
-  return [phase, setPhase] as const;
-}
 
 function Rename({ unsaved = false, disabled = false, nested = false }: { unsaved?: boolean; disabled?: boolean; nested?: boolean }) {
   const [phase, setPhase] = usePhase();
@@ -156,7 +150,7 @@ export const OpenQuestion: Story = {
     const question = await portal().findByRole("alertdialog", { name: "Discard changes?" });
     const discard = within(question).getByRole("button", { name: "Discard" });
     await pause(250);
-    window.dispatchEvent(new CustomEvent("wmds-saving-phase", { detail: "loading" }));
+    send("loading");
     // While it fades too.
     await waitFor(() => expect(part("Saving…")).toBeInTheDocument());
     discard.click();

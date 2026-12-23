@@ -61,7 +61,7 @@ export const statusShellClasses: Record<ButtonStatus, string> = {
   error: "",
 };
 
-/** The edge a role rests on. A status changes what is inside the button, so the edge stays through all of them. */
+/** The edge a role rests on. It stays while the button waits; a shadow edge stays through success and error too. */
 export const roleEdgeClasses: Record<ButtonRole, string> = {
   primary: "",
   secondary: "shadow-raised",
@@ -81,6 +81,10 @@ export function getStatusPaint(status: ButtonStatus, role: ButtonRole): StatusPa
 
 export function getStatusShellClass(status: ButtonStatus, role: ButtonRole, emphasis?: ButtonEmphasis): string {
   const edge = role === "outline" && emphasis === "quiet" ? "border border-border" : roleEdgeClasses[role];
+  // Around a filled green or red pill a drawn border reads as selected or focused: only its width stays, for the size.
+  if (edge.startsWith("border") && (status === "success" || status === "error")) {
+    return `border border-transparent ${statusShellClasses[status]}`.trimEnd();
+  }
   // One shadow at a time: the role's own edge, or the status's highlight where the role has no edge.
   return edge || statusShellClasses[status];
 }
