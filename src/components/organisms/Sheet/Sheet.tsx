@@ -24,7 +24,7 @@ import {
   overlayPanelSectionStackClasses,
   overlayPanelStackScrollClasses,
 } from "../Dialog/dialogStyles";
-import { useOverlayScroll } from "../Dialog/overlayScroll";
+import { overlayStart, useOverlayScroll } from "../Dialog/overlayScroll";
 import { OverlayPanelHeader } from "../Dialog/OverlayPanelHeader";
 import { SheetProvider, useSheetContext, useSheetLabelIds } from "./SheetContext";
 import {
@@ -137,6 +137,7 @@ function SheetPortal({
     open,
     onClose: close,
     closeOnEscape: dismissOnEscape,
+    startAt: overlayStart,
     returnFocusRef: triggerRef,
   });
 

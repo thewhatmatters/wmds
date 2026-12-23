@@ -63,15 +63,20 @@ export function trapFocus(container: HTMLElement): () => void {
     const last = focusable[focusable.length - 1];
     const active = document.activeElement;
 
+    // Focus can start on something that is not a stop (the title, the panel): with no stop before it, Shift+Tab
+    // goes to the last one; with none after it, Tab goes to the first. The browser would leave the overlay.
+    const beforeFirst = active != null && (first.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_PRECEDING) !== 0;
+    const afterLast = active != null && (last.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+
     if (event.shiftKey) {
-      if (active === first || !container.contains(active)) {
+      if (active === first || beforeFirst || !container.contains(active)) {
         event.preventDefault();
         last.focus();
       }
       return;
     }
 
-    if (active === last) {
+    if (active === last || afterLast) {
       event.preventDefault();
       first.focus();
     }
@@ -196,6 +201,79 @@ export function focusMainContent(): void {
   main.focus({ preventScroll: true });
 }
 
+/** What an overlay that scrolls as one opens on: its title, at the top of what scrolls. */
+export interface OverlayStart {
+  title: HTMLElement;
+  scroller: HTMLElement;
+}
+
+/** An app that places its own focus does so a frame or two after the open; past this it is not the open any more. */
+const openingMs = 500;
+
+/**
+ * Put focus on the title with the scroller at its top, and keep both while the overlay opens: a control that asks for
+ * focus then (`autoFocus`, an app's own `focus()`) would scroll the title out of sight. The first press, key or scroll
+ * ends it. The title is a place to start from, not a control: no ring, and its `tabindex` goes when focus leaves.
+ */
+function startOnTitle(panel: HTMLElement, find: () => OverlayStart | null): () => void {
+  const start = find();
+  if (start == null) return noop;
+  const { title } = start;
+  const hadTabIndex = title.hasAttribute("tabindex");
+  const outline = title.style.outline;
+
+  const rest = () => {
+    if (!hadTabIndex) title.removeAttribute("tabindex");
+    title.style.outline = outline;
+  };
+  const place = () => {
+    if (!hadTabIndex) title.setAttribute("tabindex", "-1");
+    title.style.outline = "none";
+    title.focus({ preventScroll: true });
+    start.scroller.scrollTop = 0;
+  };
+  const handleBlur = () => {
+    // Not when the window itself loses focus: the title gets it back.
+    if (document.activeElement !== title) rest();
+  };
+  const handleFocusIn = (event: FocusEvent) => {
+    if (event.target === title) return;
+    // Room again since the open: the header is fixed, so the control may have the focus.
+    if (find() == null) {
+      end();
+      return;
+    }
+    // Once the caller's focus() is over: it scrolls to its element after this event.
+    queueMicrotask(() => {
+      if (panel.isConnected && find() != null) place();
+    });
+  };
+  // WebKit scrolls to the control a frame after its focus() is over, when the title has the focus again.
+  const handleScroll = () => {
+    if (start.scroller.scrollTop !== 0 && document.activeElement === title && find() != null) start.scroller.scrollTop = 0;
+  };
+  const end = () => {
+    window.clearTimeout(timer);
+    start.scroller.removeEventListener("scroll", handleScroll);
+    panel.removeEventListener("focusin", handleFocusIn);
+    for (const type of userInputs) document.removeEventListener(type, end, true);
+  };
+  const timer = window.setTimeout(() => end(), openingMs);
+
+  title.addEventListener("blur", handleBlur);
+  place();
+  panel.addEventListener("focusin", handleFocusIn);
+  start.scroller.addEventListener("scroll", handleScroll);
+  for (const type of userInputs) document.addEventListener(type, end, true);
+  return () => {
+    end();
+    title.removeEventListener("blur", handleBlur);
+    rest();
+  };
+}
+
+const userInputs = ["keydown", "pointerdown", "touchstart", "wheel"] as const;
+
 export interface OverlayLifecycleOptions {
   /** The overlay is showing. The lifecycle runs while this is true and the panel is mounted. */
   open: boolean;
@@ -210,6 +288,11 @@ export interface OverlayLifecycleOptions {
   closeOnEscape?: boolean;
   /** CSS selector for the control that takes focus on open; else the first tabbable control. */
   initialFocus?: string;
+  /**
+   * Read once on open, when focus is placed: where to start when the whole panel scrolls (its title), whatever
+   * `initialFocus` says; `null` when the header is fixed. A stable function.
+   */
+  startAt?: (panel: HTMLElement) => OverlayStart | null;
   /** Where focus returns on close; else whatever had focus when the overlay opened. */
   returnFocusRef?: RefObject<HTMLElement | null>;
 }
@@ -227,7 +310,7 @@ const overlayStack: object[] = [];
  */
 export function useOverlayLifecycle(
   panelRef: RefObject<HTMLElement | null>,
-  { open, onClose, modal = true, closeOnEscape = true, initialFocus, returnFocusRef }: OverlayLifecycleOptions,
+  { open, onClose, modal = true, closeOnEscape = true, initialFocus, startAt, returnFocusRef }: OverlayLifecycleOptions,
 ): void {
   const onCloseRef = useRef(onClose);
   const closeOnEscapeRef = useRef(closeOnEscape);
@@ -249,9 +332,15 @@ export function useOverlayLifecycle(
     const releaseModal = modal ? chainCleanups(lockBodyScroll(), inertPageBehind(panel), trapFocus(panel)) : noop;
     // Move focus in on the next frame (the panel is mid-entrance), unless the user has already put it
     // somewhere: inside the panel, or elsewhere in the page beside a non-modal panel.
+    let releaseStart: () => void = noop;
     const initialFocusFrame = window.requestAnimationFrame(() => {
       const active = document.activeElement;
-      if (active == null || active === document.body || active === opener) {
+      const free = active == null || active === document.body || active === opener;
+      if (startAt?.(panel) != null && (free || panel.contains(active))) {
+        releaseStart = startOnTitle(panel, () => startAt(panel));
+        return;
+      }
+      if (free) {
         focusInitialElement(panel, initialFocus);
       }
     });
@@ -270,11 +359,12 @@ export function useOverlayLifecycle(
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
       window.cancelAnimationFrame(initialFocusFrame);
+      releaseStart();
       overlayStack.splice(overlayStack.indexOf(entry), 1);
       releaseModal();
       restoreFocus(panel, opener);
     };
-  }, [initialFocus, modal, open, panelRef, returnFocusRef]);
+  }, [initialFocus, modal, open, panelRef, returnFocusRef, startAt]);
 }
 
 function noop() {}

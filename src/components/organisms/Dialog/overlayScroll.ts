@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import type { OverlayStart } from "../../../lib/dialogOverlay";
 
 /**
  * What scrolls in an open overlay. `none`: everything fits. `body`: the body scrolls between the fixed header and
@@ -146,4 +147,16 @@ export function useOverlayScroll(bodySelector: string, { boundedByParent = false
   }, [bodiesOf, measure, mode, scroller]);
 
   return { mode, setScroller };
+}
+
+/**
+ * Where an overlay that opens in `panel` mode starts: at the top, with focus on its title. The first control can be a
+ * whole screen down there, and focus would scroll the title away. `null` in the other modes, or with no title.
+ * The mode is set in a layout effect of the opening render, so it is known when focus is placed a frame later.
+ */
+export function overlayStart(panel: HTMLElement): OverlayStart | null {
+  const scroller = panel.querySelector<HTMLElement>('[data-sheet-scroll="panel"], [data-dialog-scroll="panel"]');
+  const titleId = panel.getAttribute("aria-labelledby")?.split(/\s+/)[0];
+  const title = titleId ? document.getElementById(titleId) : null;
+  return scroller != null && title != null && scroller.contains(title) ? { title, scroller } : null;
 }

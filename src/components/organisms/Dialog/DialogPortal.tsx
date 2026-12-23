@@ -15,6 +15,7 @@ import { AnimatePresence, MotionConfigContext, motion, useReducedMotion } from "
 import { cn } from "../../../lib/cn";
 import { FloatingLayerProvider } from "../../../lib/floatingLayer";
 import { NestedMenuContext, useNestedMenuCount } from "../../../lib/nestedMenu";
+import { overlayStart } from "./overlayScroll";
 import { lastInputModality, trackInputModality, useOverlayLifecycle } from "../../../lib/dialogOverlay";
 import { readMotionDurationSeconds, motionTransitionProp } from "../../../lib/motion";
 import { requestFloatingReposition } from "../../../lib/floatingReposition";
@@ -169,6 +170,7 @@ export function DialogPortal({
     onClose: close,
     closeOnEscape: dismissOnEscape,
     initialFocus: initialFocusSelector,
+    startAt: overlayStart,
     returnFocusRef: triggerRef,
   });
 

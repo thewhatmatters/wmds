@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../components/atoms/Button/Button";
 import { AlertDialog } from "../components/organisms/Dialog/AlertDialog";
@@ -35,15 +35,35 @@ const DESCRIPTION =
 
 const lines = Array.from({ length: 6 }, (_, index) => `Line ${index + 1}: what the kit shows and where it comes from.`);
 
-function Content({ onLast }: { onLast: () => void }) {
+/**
+ * How the app places focus on open: not at all, on its last button with `autoFocus`, with its own `focus()` two frames
+ * after the open (after ours), or with **Dialog** `initialFocus`.
+ */
+type AppFocus = "none" | "auto" | "call" | "prop";
+
+function Content({ onLast, appFocus = "none" }: { onLast: () => void; appFocus?: AppFocus }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (appFocus !== "call") return undefined;
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => ref.current?.querySelector("button")?.focus());
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, [appFocus]);
   return (
-    <div className="flex flex-col items-start gap-4">
+    <div ref={ref} className="flex flex-col items-start gap-4">
       {lines.map((line) => (
         <p key={line} className="m-0">
           {line}
         </p>
       ))}
-      <Button onClick={onLast}>Connect</Button>
+      <Button id="connect" autoFocus={appFocus === "auto"} onClick={onLast}>
+        Connect
+      </Button>
     </div>
   );
 }
@@ -55,14 +75,18 @@ interface FixtureProps {
   footer?: boolean;
   showClose?: boolean;
   headerRule?: "always" | "scrolled";
+  appFocus?: AppFocus;
+  /** Starts closed, with a button that opens it. */
+  closed?: boolean;
 }
 
-function Fixture({ kind, title = TITLE, description = DESCRIPTION, footer = false, showClose = true, headerRule }: FixtureProps) {
-  const [open, setOpen] = useState(true);
+function Fixture({ kind, title = TITLE, description = DESCRIPTION, footer = false, showClose = true, headerRule, appFocus, closed = false }: FixtureProps) {
+  const [open, setOpen] = useState(!closed);
   const [pressed, setPressed] = useState(0);
-  const content = <Content onLast={() => setPressed((count) => count + 1)} />;
+  const content = <Content appFocus={appFocus} onLast={() => setPressed((count) => count + 1)} />;
   return (
     <>
+      <Button onClick={() => setOpen(true)}>Open</Button>
       <p data-testid="pressed">{pressed}</p>
       {kind === "alert" ? (
         <AlertDialog
@@ -92,7 +116,7 @@ function Fixture({ kind, title = TITLE, description = DESCRIPTION, footer = fals
         </Sheet>
       ) : (
         <Dialog open={open} onOpenChange={setOpen}>
-          <Dialog.Content title={title} description={description} showClose={showClose} phone={kind === "dialog-full" ? "full" : "card"}>
+          <Dialog.Content title={title} description={description} showClose={showClose} phone={kind === "dialog-full" ? "full" : "card"} initialFocus={appFocus === "prop" ? "#connect" : undefined}>
             <Dialog.Body>{content}</Dialog.Body>
             {footer ? <Dialog.Footer cancel primary={{ label: "Save" }} /> : null}
           </Dialog.Content>
@@ -164,9 +188,11 @@ export const Specimen: StoryObj<FixtureProps> = {
   argTypes: {
     kind: { control: "select", options: ["sheet", "sheet-end", "dialog", "dialog-full", "alert"] },
     title: { control: "text" },
+    appFocus: { control: "select", options: ["none", "auto", "call", "prop"] },
+    closed: { control: "boolean" },
   },
   render: (args) => <Fixture {...args} footer />,
-  play: async () => settled(),
+  play: async ({ args }) => (args.closed ? undefined : settled()),
 };
 
 const reach = (args: FixtureProps, text200: boolean): Story => ({
@@ -208,6 +234,74 @@ export const DialogFullAt200: Story = {
   ...reach({ kind: "dialog-full", footer: true }, true),
 };
 export const AlertDialogAt200: Story = { name: "alert dialog: 320 × 568 at 200% text", ...reach({ kind: "alert" }, true) };
+
+const opensOnTitle = (args: FixtureProps): Story => ({
+  render: () => <Fixture {...args} closed />,
+  play: async ({ canvasElement }) => {
+    await at200(async () => {
+      const opener = within(canvasElement).getByRole("button", { name: "Open" });
+      await userEvent.click(opener);
+      await settled();
+      // An app's own focus() has come and gone by now.
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      expect(mode()).toBe("panel");
+      const title = within(overlay()).getByRole("heading");
+      expect(title).toHaveFocus();
+      expect(scroller().scrollTop).toBe(0);
+      expect(title.getBoundingClientRect().top).toBeGreaterThanOrEqual(panelBox().top);
+      expect(getComputedStyle(title).outlineStyle).toBe("none");
+
+      // Backwards from the title: the last stop. Forwards from there: round to the first. Neither leaves.
+      await userEvent.tab({ shift: true });
+      expect(overlay()).toContainElement(document.activeElement as HTMLElement);
+      expect(title).not.toHaveFocus();
+      const last = document.activeElement;
+      await userEvent.tab();
+      expect(overlay()).toContainElement(document.activeElement as HTMLElement);
+      if (args.showClose !== false) expect(document.activeElement).not.toBe(last);
+      // The title was only a place to start from.
+      expect(title).not.toHaveAttribute("tabindex");
+
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(document.querySelector("[role=dialog], [role=alertdialog]")).toBeNull());
+      // `autoFocus` moves focus before an overlay without a trigger part can read where it was.
+      if (args.appFocus !== "auto") expect(opener).toHaveFocus();
+    });
+  },
+});
+
+export const SheetOpensOnTitle: Story = { name: "sheet opened at 200% text: at the top, on its title", ...opensOnTitle({ kind: "sheet" }) };
+export const SheetOpensOnTitleAppFocus: Story = {
+  name: "sheet opened at 200% text, the app focuses a button itself: at the top, on its title",
+  ...opensOnTitle({ kind: "sheet", showClose: false, appFocus: "call" }),
+};
+export const SheetOpensOnTitleAutoFocus: Story = {
+  name: "sheet opened at 200% text, a button with autoFocus: at the top, on its title",
+  ...opensOnTitle({ kind: "sheet", appFocus: "auto" }),
+};
+export const DialogOpensOnTitle: Story = {
+  name: "dialog opened at 200% text: at the top, on its title",
+  ...opensOnTitle({ kind: "dialog", footer: true }),
+};
+export const DialogOpensOnTitleInitialFocus: Story = {
+  name: "dialog opened at 200% text with initialFocus: at the top, on its title",
+  ...opensOnTitle({ kind: "dialog", footer: true, appFocus: "prop" }),
+};
+export const AlertDialogOpensOnTitle: Story = {
+  name: "alert dialog opened at 200% text: at the top, on its title, not on Cancel",
+  ...opensOnTitle({ kind: "alert" }),
+};
+
+export const FixedHeaderFocusAsBefore: Story = {
+  name: "with a fixed header the first focus is the app's or ours, as before",
+  render: () => <Fixture kind="sheet" title="Connect" description="Once." closed appFocus="call" />,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Open" }));
+    await settled();
+    await waitFor(() => expect(button("Connect")).toHaveFocus());
+    expect(mode()).not.toBe("panel");
+  },
+};
 
 const short = { globals: { viewport: { value: "short", isRotated: false } } };
 export const SheetShort: Story = { name: "sheet: 320 × 256 at 100% text", ...short, ...reach({ kind: "sheet" }, false) };
