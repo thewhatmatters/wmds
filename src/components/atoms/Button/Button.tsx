@@ -123,7 +123,9 @@ export interface ButtonProps
    * Async / submit morph — whole pill animates idle → loading → success → error.
    * [Motion multi-state badge](https://motion.dev/examples/react-multi-state-badge).
    * With `icon`, the status glyphs morph out of the icon (a copy button's Copy glyph turns into the
-   * check). Mutually exclusive with `count`, `endIcon`, `mono`, and `render`.
+   * check). Mutually exclusive with `count`, `endIcon`, `mono`, and `external`.
+   * With `render={<a href />}` it stays that link in every status: the same element, and a press while it waits does
+   * not leave the page.
    * Leave it out at rest and pass it while saving: the button is the same element throughout, keeps the focus, and is
    * never smaller than at rest.
    */
@@ -159,13 +161,14 @@ export interface ButtonProps
   selected?: boolean;
   /**
    * Compose Button chrome onto another element (Base UI `render`) — e.g.
-   * `render={<a href="/docs" />}` for navigation links. Pill layout only; not with `status`.
-   * `disabled` maps to `aria-disabled` on non-button elements.
+   * `render={<a href="/docs" />}` for navigation links. `pill` and `nav` layouts; with `status` on a pill only.
+   * `disabled` maps to `aria-disabled` on non-button elements. Put `onClick` on the Button, not on the element: one on
+   * the element also runs while the button is disabled or waits.
    */
   render?: ReactElement;
   /**
    * With `render={<a href />}` to another site: shows the trailing external icon **TextLink** uses and
-   * opens in the same tab (Links K9). Add `newTab` to open a new tab.
+   * opens in the same tab (Links K9). Add `newTab` to open a new tab. Not with `status`.
    */
   external?: boolean;
   /**
@@ -209,6 +212,9 @@ function assertActionPattern(
   if (props.external && props.endIcon != null) {
     console.warn("[WMDS Button] `external` is mutually exclusive with `endIcon`.");
   }
+  if (props.external && props.status != null) {
+    console.warn("[WMDS Button] `external` is mutually exclusive with `status`.");
+  }
   if (props.width != null && props.layout !== "row") {
     console.warn('[WMDS Button] `width` applies to `layout="row"` only.');
   }
@@ -238,8 +244,8 @@ function assertActionPattern(
     console.warn("[WMDS Button] `endIcon` is mutually exclusive with `count`.");
   }
 
-  if (props.render != null && (props.layout === "row" || props.status != null)) {
-    console.warn("[WMDS Button] `render` is supported on `layout=\"pill\"` and `layout=\"nav\"` without `status` only.");
+  if (props.render != null && props.layout === "row") {
+    console.warn("[WMDS Button] `render` is supported on `layout=\"pill\"` and `layout=\"nav\"` only.");
   }
 }
 
@@ -477,7 +483,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         {...buttonProps}
         {...(opensNewTab ? { target: "_blank", rel: "noopener noreferrer" } : null)}
         ref={ref}
-        render={status != null ? undefined : render}
+        // A `row` or `nav` with a `status` (not supported, it warns) is a plain button here, as it was.
+        render={layout === "pill" ? render : undefined}
         type={type}
         disabled={disabled}
         busy={busy}
