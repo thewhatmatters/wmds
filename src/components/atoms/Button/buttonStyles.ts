@@ -1,8 +1,5 @@
 import { motionTransition, pressScaleClass } from "../../../lib/motion";
-import {
-  clusterHeightClasses,
-  clusterSquareClasses,
-} from "../../../lib/clusterScale";
+import { clusterMinHeightClasses, clusterSquareClasses } from "../../../lib/clusterScale";
 
 /** Prescribed action roles — not a semantic color picker. ADR-0004. */
 export const buttonRoles = [
@@ -109,11 +106,14 @@ export const buttonHorizontalPadding: Record<ButtonSize, string> = {
   lg: "px-7",
 };
 
-/** Touch-friendly heights — xs/sm/md align to cluster sm/md/lg (ADR-0011); lg is extended. */
+/**
+ * Touch-friendly heights — xs/sm/md align to cluster sm/md/lg (ADR-0011); lg is extended. Every size is a least
+ * height: a label that wraps (a narrow notice at 200% text) makes the button taller instead of spilling out of it.
+ */
 export const buttonSizeClasses: Record<ButtonSize, string> = {
-  xs: `${clusterHeightClasses.sm} ${buttonHorizontalPadding.xs} py-1 text-sm leading-none`,
-  sm: `${clusterHeightClasses.md} ${buttonHorizontalPadding.sm} py-1.5 text-sm leading-none`,
-  md: `${clusterHeightClasses.lg} ${buttonHorizontalPadding.md} py-2.5 text-sm leading-none`,
+  xs: `${clusterMinHeightClasses.sm} ${buttonHorizontalPadding.xs} py-1 text-sm leading-none`,
+  sm: `${clusterMinHeightClasses.md} ${buttonHorizontalPadding.sm} py-1.5 text-sm leading-none`,
+  md: `${clusterMinHeightClasses.lg} ${buttonHorizontalPadding.md} py-2.5 text-sm leading-none`,
   lg: `min-h-12 ${buttonHorizontalPadding.lg} py-3 text-base leading-none`,
 };
 

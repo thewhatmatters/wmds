@@ -73,3 +73,51 @@ export const CalendarHeatmapAt200: Story = {
     ).toBeLessThanOrEqual(1);
   },
 };
+
+const phone390 = { phone390: { name: "Phone 390", styles: { width: "390px", height: "760px" }, type: "mobile" as const } };
+
+export const CalendarHeatmapRingAtLargerText: Story = {
+  name: "CalendarHeatmap at 390px: the chosen week's ring stays on its column when the text grows to 130% and 200%",
+  globals: { viewport: { value: "phone390", isRotated: false } },
+  parameters: { viewport: { options: phone390 } },
+  render: () => (
+    <ChartCalendarHeatmap
+      aria-label="Posts per day"
+      days={days}
+      locale="en-US"
+      selectedWeek="2026-11-22"
+      weekStartsOn={0}
+      onWeekSelect={() => {}}
+      dayLabel={(day) => `${day.value} posts`}
+      levelLabels={["None", "1", "2", "3", "4 or more"]}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const ringOnColumn = () => {
+      const selected = [...canvasElement.querySelectorAll<HTMLElement>("[aria-selected='true']")];
+      expect(selected.length).toBeGreaterThan(0);
+      const week = selected[0].dataset.week;
+      const column = [...canvasElement.querySelectorAll<HTMLElement>(`[data-week="${week}"]`)].map((cell) =>
+        cell.getBoundingClientRect(),
+      );
+      const ring = canvasElement.querySelector<HTMLElement>("span[aria-hidden][style*='left']")!.getBoundingClientRect();
+      // The ring is 2px outside the column on every side.
+      expect(ring.left).toBeCloseTo(Math.min(...column.map((box) => box.left)) - 2, 0);
+      expect(ring.right).toBeCloseTo(Math.max(...column.map((box) => box.right)) + 2, 0);
+      expect(ring.top).toBeCloseTo(Math.min(...column.map((box) => box.top)) - 2, 0);
+      expect(ring.bottom).toBeCloseTo(Math.max(...column.map((box) => box.bottom)) + 2, 0);
+    };
+    await waitFor(ringOnColumn);
+    const root = document.documentElement;
+    const before = root.style.fontSize;
+    try {
+      for (const size of ["20.8px", "32px"]) {
+        root.style.fontSize = size;
+        await waitFor(ringOnColumn);
+      }
+    } finally {
+      root.style.fontSize = before;
+    }
+    await waitFor(ringOnColumn);
+  },
+};

@@ -28,8 +28,9 @@ import {
   switchStatusBannerClassesFor,
   switchTextColumnClasses,
   switchThumbClasses,
-  switchThumbOffsetPx,
+  switchThumbRest,
   switchThumbSizeClasses,
+  switchThumbTravel,
   switchTrackClassesFor,
   type SwitchLayout,
   type SwitchSize,
@@ -159,7 +160,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
   const hasDescription = description != null && !labelHidden;
 
   const thumbSlideTransition = motionTransitionProp("fast");
-  const thumbOffset = switchThumbOffsetPx[size];
+  const thumbOffset = switchThumbTravel[size];
 
   const renderControl = (hitTargetClassName?: string) => (
     <span
@@ -191,7 +192,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
         {spinnerShown ? (
           <motion.span
             className={cn(switchThumbSizeClasses[size], "flex items-center justify-center")}
-            animate={{ x: resolvedChecked ? thumbOffset : 0 }}
+            animate={{ x: resolvedChecked ? thumbOffset : switchThumbRest }}
             transition={thumbSlideTransition}
           >
             <Loader2 className="size-full animate-spin motion-reduce:animate-none text-fg" strokeWidth={2} />
@@ -199,7 +200,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
         ) : (
           <motion.span
             className={cn(switchThumbClasses, switchThumbSizeClasses[size])}
-            animate={{ x: resolvedChecked ? thumbOffset : 0 }}
+            animate={{ x: resolvedChecked ? thumbOffset : switchThumbRest }}
             transition={thumbSlideTransition}
           />
         )}

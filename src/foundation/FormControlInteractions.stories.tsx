@@ -501,3 +501,75 @@ export const CheckboxRadioBoxes: Story = {
     }
   },
 };
+
+/** The root text size, for the length of a check. */
+async function atRootFontSize(px: number, check: () => Promise<void>) {
+  const root = document.documentElement;
+  const before = root.style.fontSize;
+  root.style.fontSize = `${px}px`;
+  try {
+    await check();
+  } finally {
+    root.style.fontSize = before;
+  }
+}
+
+export const SwitchTextSize: Story = {
+  name: "Switch — at 100%, 130% and 200% text the on knob ends 1px from the track's end, left to right and right to left",
+  render: () => (
+    <div className="flex flex-col gap-4">
+      {(["ltr", "rtl"] as const).map((dir) => (
+        <div key={dir} dir={dir} className="flex gap-4" data-switch-dir={dir}>
+          {(["sm", "md"] as const).map((size) =>
+            [false, true].map((on) => (
+              <span key={`${size}-${on}`} data-switch-size={size}>
+                <Switch size={size} label={`${size} ${on ? "on" : "off"}`} defaultChecked={on} />
+              </span>
+            )),
+          )}
+          {/* PitchKit holds the small switch in a 2rem box: the track never gets wider than it. */}
+          <div className="w-8" data-switch-box data-switch-size="sm">
+            <Switch size="sm" label="In a 2rem box" labelHidden defaultChecked />
+          </div>
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const inputs = [...canvasElement.querySelectorAll<HTMLInputElement>('input[role="switch"]')];
+    const parts = (input: HTMLInputElement) => {
+      const track = input.parentElement!.querySelector<HTMLElement>("span.rounded-full.border")!;
+      return { track, knob: track.querySelector<HTMLElement>("span.rounded-full")! };
+    };
+    // At 100% every size is what it was in pixels.
+    const expected = { sm: { track: [32, 18], knob: 14 }, md: { track: [40, 22], knob: 18 } } as const;
+    for (const input of inputs) {
+      const size = input.closest<HTMLElement>("[data-switch-size]")!.dataset.switchSize as "sm" | "md";
+      const { track, knob } = parts(input);
+      const t = track.getBoundingClientRect();
+      await expect([t.width, t.height]).toEqual([...expected[size].track]);
+      await expect(knob.getBoundingClientRect().width).toBe(expected[size].knob);
+    }
+    for (const rootPx of [16, 20.8, 32]) {
+      await atRootFontSize(rootPx, async () => {
+        await waitFor(() => {
+          for (const input of inputs) {
+            const { track, knob } = parts(input);
+            const t = track.getBoundingClientRect();
+            const k = knob.getBoundingClientRect();
+            const rtl = input.closest<HTMLElement>("[data-switch-dir]")!.dataset.switchDir === "rtl";
+            const name = `${input.closest<HTMLElement>("[data-switch-size]")!.textContent || "boxed"} ${rtl ? "rtl" : "ltr"} at ${rootPx}px`;
+            // Off: the knob at the start, inside the padding. On: 1px from the end.
+            if (input.checked) expect(rtl ? k.left - t.left : t.right - k.right, name).toBeCloseTo(1, 0);
+            else expect(rtl ? t.right - k.right : k.left - t.left, name).toBeCloseTo(1 + rootPx / 8, 0);
+            // The knob grows with the track: centred top to bottom.
+            expect(Math.abs(k.top - t.top - (t.bottom - k.bottom)), name).toBeLessThanOrEqual(0.5);
+          }
+          const box = canvasElement.querySelector<HTMLElement>("[data-switch-box]")!;
+          const boxTrack = parts(box.querySelector("input")!).track;
+          expect(boxTrack.getBoundingClientRect().width).toBeLessThanOrEqual(box.getBoundingClientRect().width + 0.01);
+        });
+      });
+    }
+  },
+};

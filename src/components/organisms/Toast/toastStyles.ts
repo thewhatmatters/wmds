@@ -123,6 +123,14 @@ export const toastPillDescriptionClasses = `${typographyClass("caption")} text-m
 /** The buttons keep together when they go under the words. */
 export const toastPillButtonsClasses = "inline-flex min-w-0 flex-wrap items-center justify-end gap-1";
 
+/**
+ * Under the words (very large text, a narrow window), the buttons end as far in from the pill's edge as the words
+ * start from the other: 10px with a glyph, 14px without (`toastPillWordsClasses`), not the 5px of a one-line pill.
+ */
+export function toastPillButtonsUnderClasses(hasGlyph: boolean): string {
+  return hasGlyph ? "pe-2.5" : "pe-3.5";
+}
+
 /** 44px-tall tap area on a touch screen; the dismiss circle's own layer meets this one without overlap. */
 export const toastPillActionClasses =
   "relative shrink-0 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1 pointer-coarse:after:content-['']";
