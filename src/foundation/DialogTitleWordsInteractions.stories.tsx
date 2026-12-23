@@ -3,6 +3,7 @@ import { useState } from "react";
 import { expect, waitFor } from "storybook/test";
 import { AlertDialog } from "../components/organisms/Dialog/AlertDialog";
 import { Dialog } from "../components/organisms/Dialog/Dialog";
+import { phoneScrollbars } from "./phoneScrollbars";
 
 /**
  * A word of a **Dialog** or **AlertDialog** title that would break beside the close stays whole: the close takes the
@@ -11,6 +12,7 @@ import { Dialog } from "../components/organisms/Dialog/Dialog";
 const meta = {
   title: "Internal/Interactions/Dialog title words",
   tags: ["test", "!dev", "!autodocs"],
+  beforeEach: phoneScrollbars,
   parameters: {
     docs: { disable: true },
     wmdsLayout: "padded",
