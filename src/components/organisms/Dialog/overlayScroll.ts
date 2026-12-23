@@ -72,9 +72,10 @@ function inMeasuringLayout<T>(panel: HTMLElement, strip: boolean, scroller: HTML
   } finally {
     panel.toggleAttribute(closeStripAttribute, had);
     styled.forEach((element, index) => {
+      // Not `setAttribute("style")`: a content security policy without inline styles blocks it, and the reading's styles stay.
       const style = styles[index];
+      element.style.cssText = style ?? "";
       if (style == null) element.removeAttribute("style");
-      else element.setAttribute("style", style);
     });
     scrollers.forEach((element, index) => {
       const offset = offsets[index] ?? 0;
