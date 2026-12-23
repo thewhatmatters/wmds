@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -171,9 +172,12 @@ export interface DialogFooterAction {
   disabled?: boolean;
   /** Why it's disabled ("Nothing has changed yet") — a **Tooltip** on hover and focus, and its description. */
   disabledReason?: ReactNode;
-  /** `loading` while it saves — busy, the same button with the focus kept, its label `loadingLabel` ("Saving…"). */
+  /**
+   * `loading` while it saves — busy, the same button with the focus kept, its label `loadingLabel` ("Saving…"). Until it
+   * ends Cancel and the close are off, and Escape and the scrim do nothing: give the save a time limit.
+   */
   status?: "loading";
-  /** Default "Saving…". */
+  /** The waiting word is the button's own action. Default "Saving…", for a save: pass your own for anything else ("Connecting…"). */
   loadingLabel?: string;
 }
 
@@ -189,7 +193,7 @@ export interface DialogFooterProps {
    * ("Couldn't save your rates. Try again."), so it sits by the action it is about.
    */
   notice?: ReactNode;
-  /** One-off actions in place of `primary` / `cancel` — a single **Button** `size="sm"` such as Done. */
+  /** One-off actions in place of `primary` / `cancel` — a single **Button** such as Done, at its default size (44px). */
   children?: ReactNode;
 }
 
@@ -277,7 +281,18 @@ function DialogRoot({
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const words = { ...defaultLabels, ...labels };
 
+  // While the footer's primary saves nothing closes the dialog: the save would go on. A "Discard changes?" that was open
+  // goes away, and the ref stops a press on it while it fades.
+  const [held, setHeldState] = useState(false);
+  const heldNow = useRef(false);
+  const setHeld = useCallback((next: boolean) => {
+    heldNow.current = next;
+    setHeldState(next);
+    if (next) setConfirmingDiscard(false);
+  }, []);
+
   const requestClose = useCallback(() => {
+    if (heldNow.current) return;
     if (unsaved) setConfirmingDiscard(true);
     else onOpenChange(false);
   }, [onOpenChange, unsaved]);
@@ -296,6 +311,8 @@ function DialogRoot({
         setOutsideSlot,
         requestClose,
         unsaved,
+        held,
+        setHeld,
         layer,
         setLayer,
       }}
@@ -312,6 +329,7 @@ function DialogRoot({
         showClose
         closeLabel={words.close}
         onConfirm={() => {
+          if (heldNow.current) return;
           setConfirmingDiscard(false);
           onOpenChange(false);
         }}
@@ -508,12 +526,13 @@ function DialogContent({
 }
 
 function DialogClose({ className }: { className?: string }) {
-  const { requestClose, onOpenChange } = useDialogContext("Dialog.Content");
+  const { requestClose, onOpenChange, held } = useDialogContext("Dialog.Content");
   const label = useContext(DialogLabelsContext);
   return (
     <OverlayPanelCloseButton
       size="md"
       label={label}
+      disabled={held}
       className={className}
       onClose={() => (requestClose != null ? requestClose() : onOpenChange(false))}
     />
@@ -563,7 +582,14 @@ function DialogBody({ children, className }: DialogBodyProps) {
 /** Pinned under the body: Cancel, then the primary action; a hairline above it while the body scrolls under it. */
 function DialogFooter({ primary, cancel, start, notice, children }: DialogFooterProps) {
   const frame = useDialogFrame("Dialog.Footer");
-  const { requestClose, onOpenChange, layer } = useDialogContext("Dialog.Footer");
+  const { requestClose, onOpenChange, layer, setHeld } = useDialogContext("Dialog.Footer");
+  const saving = primary?.status === "loading";
+  // Before the paint, so no press falls between the save and the hold.
+  useLayoutEffect(() => {
+    if (!saving) return undefined;
+    setHeld?.(true);
+    return () => setHeld?.(false);
+  }, [saving, setHeld]);
   const reasonId = useId();
   const close = () => (requestClose != null ? requestClose() : onOpenChange(false));
   const cancelLabel = typeof cancel === "object" ? (cancel.label ?? "Cancel") : "Cancel";
@@ -572,7 +598,6 @@ function DialogFooter({ primary, cancel, start, notice, children }: DialogFooter
   const primaryButton =
     primary != null ? (
       <Button
-        size="sm"
         role={primary.role ?? "primary"}
         type={primary.type ?? "button"}
         form={primary.form}
@@ -608,8 +633,8 @@ function DialogFooter({ primary, cancel, start, notice, children }: DialogFooter
         {children}
         {cancel != null && cancel !== false ? (
           <Button
-            size="sm"
             role="secondary"
+            disabled={saving}
             onClick={() => {
               if (typeof cancel === "object") cancel.onClick?.();
               close();

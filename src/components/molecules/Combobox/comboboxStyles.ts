@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { InputSize } from "../../atoms/Input/inputShellStyles";
 
 
@@ -5,8 +6,8 @@ import type { InputSize } from "../../atoms/Input/inputShellStyles";
  * The clear control's touch layer (`pointer: coarse`): the small circle stays as drawn (20 / 24 / 28px)
  * and an invisible `::after` makes the tap area 44 × 44px. It runs to the field's end edge and stops
  * at the end of the text box (the field's trailing padding), so a tap on the text never clears it.
- * `md` fills the field's height exactly; `lg` sits inside its 48px; `sm` (a 32px field, a 36px end
- * padding) can only reach 44px by passing the field: 6px above and below, 8px past its end.
+ * `md` fills the field's height exactly; `lg` sits inside its 48px; `sm` (a 36px field, a 38px end
+ * padding) can only reach 44px by passing the field: 4px above and below, 6px past its end.
  */
 export const comboboxClearTapAreaClasses: Record<InputSize, string> = {
   sm: "relative pointer-coarse:after:absolute pointer-coarse:after:-inset-y-3 pointer-coarse:after:-left-1.5 pointer-coarse:after:-right-4.5 pointer-coarse:after:content-['']",
@@ -40,10 +41,18 @@ export const comboboxStartRowClasses = "pointer-fine:min-h-9 pointer-fine:py-1.5
 export const comboboxWrapTextClasses = "min-w-0 whitespace-normal [overflow-wrap:anywhere]";
 
 /**
- * A phone: a row brought into view by the arrow keys (or the picked row on open) keeps half of the next one showing
- * under it, so the list never rests on a whole row while it goes on.
+ * A row brought into view by the arrow keys (or the picked row on open) clears the "N more" line, which rests on the
+ * list's 2px inset. A phone: it also keeps half of the next one showing
+ * under it, so the list never rests on a whole row while it goes on. Not in a list too low for that (`--combobox-peek`).
  */
-export const comboboxPhoneRowScrollClasses = "max-sm:scroll-mb-5 max-sm:pointer-coarse:scroll-mb-6";
+export const comboboxRowScrollClasses =
+  "scroll-mb-0.5 max-sm:scroll-mb-[var(--combobox-peek,1.25rem)] max-sm:pointer-coarse:scroll-mb-[var(--combobox-peek,1.5rem)]";
+
+/** The "N more" line: over the list's end, or after the last row in a list too low for the line and one whole row. */
+export const comboboxMoreLineClasses = "[position:var(--combobox-more-position,sticky)] bottom-0 m-0 bg-surface px-3.5 py-2 text-muted";
+
+/** Set on the list when the line stands after the last row (`comboboxMoreLineSticks`). */
+export const comboboxMoreLineAfterRows = { "--combobox-more-position": "static", "--combobox-peek": "0px" } as CSSProperties;
 
 /**
  * A list under 12rem (a phone at 200% text): what sits at a row's end (a group name, a state) goes under the option's

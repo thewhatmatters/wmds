@@ -181,7 +181,7 @@ The row measures itself again when it resizes and when an image finishes loading
 \`controls="overlay"\` turns the row into one slide at a time inside a box the page sizes and crops (a post's picture frame).
 
 - **Fixed layout.** One slide fills the box: no gap, edge fade, scrubber or room for shadows. \`itemWidth\`, \`snap\`, \`bleed\`, \`fade\`, \`progress\`, \`counter\` and \`cursor\` can't be passed with it, and \`loop\` and \`autoplay\` can only be \`false\` (a type error otherwise).
-- **Arrows.** 32px circles on the surface colour, 10px in, with a 44px press area. At an end the glyph dims, the circle stays and focus stays (\`aria-disabled\`). On a touch screen under 640px they step aside for the swipe and show while focused.
+- **Arrows.** 36px circles on the surface colour, 10px in; on touch they take taps in 44 × 44px. At an end the glyph dims, the circle stays and focus stays (\`aria-disabled\`). On a touch screen under 640px they step aside for the swipe and show while focused.
 - **Count.** \`labels.counter\`, bottom right, in the surface **Badge** a rank over a photo uses. It changes as the next slide passes halfway, and a swipe goes through it.
 - **Keyboard.** The two arrows are the only tab stops; Left and Right work from either. The row is not a tab stop.
 - **Spoken text.** The root is a group with the name you give it. Once the row rests on a slide, \`labels.announcement(position, count)\` is said once, politely: "Slide 2 of 5". Return other words for a slide that needs them; if they change while it is showing, the new words are said.

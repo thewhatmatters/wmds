@@ -52,6 +52,8 @@ Circular icon-only hit target; \`md\` = cluster lg (44×44px, ADR-0003). \`xs\` 
 
 - **Do** make \`aria-label\` specific — "Delete conversation", not just "Delete".
 - **Do** set \`title\` when the icon alone is ambiguous for sighted users.
+- **Do** set \`phone="md"\` on a small one inside a card: below 640px it is 44px. Not in a card's header.
+- **Do** leave at least 8px between an \`xs\` or \`sm\` one and a control that is not its direct neighbour (inside a labelled field, or two or more wrappers deep). On touch its area is up to 8px larger than the button on each side. It stops at the button's edge only beside a control right next to it, or one in a single wrapper.
 - **Do** use \`ghost\` in dense toolbars.
 - **Do** use \`tone="muted"\` for an edit control that is always on screen beside the content it edits, so it doesn't outweigh it. Keep \`size="md"\` (44px) where it is the only way in.
 - **Do** keep a toggle's \`aria-label\` the same when it is pressed — \`aria-pressed\` carries the state.
@@ -332,7 +334,7 @@ export const Sizes: Story = {
   parameters: {
     docs: {
       description: {
-        story: "`xs` / `sm` / `md` align to cluster sm (28px) / md (36px) / lg (44px). `lg` is extended (FAB).",
+        story: "`xs` / `sm` / `md` align to cluster sm (28px) / md (36px) / lg (44px). `lg` is extended (FAB). On touch `xs` and `sm` take taps in 44 × 44px, less on a side with another control right beside it. `phone=\"md\"` draws the 44px size below 640px.",
       },
     },
   },
@@ -342,6 +344,33 @@ export const Sizes: Story = {
       <IconButton size="sm" icon={<Plus strokeWidth={2} />} aria-label="Small add" />
       <IconButton size="md" icon={<Plus strokeWidth={2} />} aria-label="Medium add" />
       <IconButton size="lg" icon={<Plus strokeWidth={2} />} aria-label="Large add" />
+    </div>
+  ),
+};
+
+export const TapArea: Story = {
+  name: "Reference — tap area on touch",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "On a touch screen `xs` (28px) and `sm` (36px) are drawn the same and take taps in an unseen 44 × 44px area. On a side with a button, link, field or **Chip** right beside it the area stops at the button's edge, so neither takes the other's taps. Leave 8px to a control that is deeper in the page than that. Keep rows of `xs` 16px apart and rows of `sm` 8px apart.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex flex-col items-start gap-4 p-4">
+      {([["xs", "extra small"], ["sm", "small"]] as const).map(([size, label]) => (
+        <div key={size} className="flex flex-col items-start gap-4">
+          <div className="flex">
+            <IconButton size={size} role="secondary" icon={<Plus strokeWidth={2} />} aria-label={`Add, ${label}`} />
+          </div>
+          <div className="flex gap-1">
+            <IconButton size={size} role="secondary" icon={<Pencil strokeWidth={2} />} aria-label={`Edit, ${label}`} />
+            <IconButton size={size} role="secondary" icon={<Trash2 strokeWidth={2} />} aria-label={`Delete, ${label}`} />
+          </div>
+        </div>
+      ))}
     </div>
   ),
 };

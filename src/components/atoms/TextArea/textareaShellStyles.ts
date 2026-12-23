@@ -49,7 +49,7 @@ export const textareaMinHeightClasses: Record<InputSize, string> = {
 };
 
 export const textareaFixedPaddingClasses: Record<InputSize, string> = {
-  sm: "px-2.5 py-2 text-xs pointer-coarse:text-base leading-normal",
+  sm: "px-3 py-2 text-sm pointer-coarse:text-base leading-normal",
   md: "px-3 py-2.5 text-sm pointer-coarse:text-base leading-normal",
   lg: "px-4 py-3 text-base leading-normal",
 };
@@ -129,7 +129,7 @@ export const textareaCompoundFieldOverlapTopClasses: Record<InputSize, string> =
 };
 
 export const textareaTrailingInsetPositionClasses: Record<InputSize, string> = {
-  sm: "right-2.5 top-2",
+  sm: "right-3 top-2",
   md: "right-3 top-2.5",
   lg: "right-3.5 top-3",
 };

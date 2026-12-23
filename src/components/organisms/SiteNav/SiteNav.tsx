@@ -894,7 +894,7 @@ function SiteNavMenuLink({ href, children, icon, external = false, newTab = fals
           role="ghost"
           size={size}
           render={<a />}
-          className={siteNavMenuLinkClasses}
+          className={siteNavMenuLinkClasses[size]}
           icon={icon}
         >
           {children}

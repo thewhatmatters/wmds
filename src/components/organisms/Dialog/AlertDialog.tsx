@@ -68,7 +68,7 @@ export interface AlertDialogProps {
   onConfirm: () => void;
   onCancel?: () => void;
   confirmStatus?: "loading";
-  /** The confirm button's words while `confirmStatus` is `loading` ("Deleting…"). Default: "Sending…". */
+  /** The confirm button's words while `confirmStatus` is `loading` ("Deleting…"): the button's own action. Default: "Sending…". */
   confirmLoadingLabel?: string;
   confirmDisabled?: boolean;
   cancelDisabled?: boolean;
@@ -138,6 +138,7 @@ export function AlertDialog({
     wholeWords: true,
   });
   const together = mode === "panel";
+  const held = confirmStatus === "loading";
 
   function handleCancel() {
     onCancel?.();
@@ -158,6 +159,7 @@ export function AlertDialog({
         dismissOnBackdrop,
         dismissOnEscape,
         triggerRef,
+        held,
       }}
     >
       <DialogPortal
@@ -194,7 +196,7 @@ export function AlertDialog({
                   <OverlayPanelCloseButton
                     size="md"
                     label={closeLabel}
-                    disabled={cancelDisabled || confirmStatus === "loading"}
+                    disabled={cancelDisabled || held}
                     onClose={handleCancel}
                     className={cn(alertDialogCloseClasses, alertDialogCloseInStripClasses)}
                   />
@@ -232,7 +234,7 @@ export function AlertDialog({
               <Button
                 size={buttonSize}
                 role="secondary"
-                disabled={cancelDisabled || confirmStatus === "loading"}
+                disabled={cancelDisabled || held}
                 data-alert-dialog-cancel="true"
                 onClick={handleCancel}
               >

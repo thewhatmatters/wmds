@@ -1238,3 +1238,145 @@ export const LargeTextGroupNames: Story = {
     }
   },
 };
+
+const manyCities: ComboboxOption[] = Array.from({ length: 24 }, (_, index) => ({
+  value: `city-${index}`,
+  label: `Springfield ${index + 1}`,
+  description: "Illinois",
+}));
+
+export const LargeTextMoreLine: Story = {
+  name: "320 at 200% text: the \"Showing 10 of 24\" line stands after the last row and covers none",
+  ...phone,
+  render: () => (
+    <div className="pb-96" style={{ width: 256 }}>
+      <Combobox
+        label="City"
+        options={manyCities}
+        maxResults={10}
+        moreText={(shown, total) => `Showing ${shown} of ${total}`}
+        value=""
+        onValueChange={() => {}}
+      />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const root = document.documentElement;
+    const before = root.style.fontSize;
+    const viewport = fakeViewportHeight();
+    const line = () => document.querySelector<HTMLElement>("[data-combobox-more]")!;
+    const place = () => getComputedStyle(line()).position;
+    /** The box people see rows in: the list, less a line drawn over its end. */
+    const seen = (row: Element) => {
+      const list = [...document.querySelectorAll<HTMLElement>("[data-dropdown-panel], [data-dropdown-panel] *")].find(
+        (node) => node.contains(line()) && /auto|scroll/.test(getComputedStyle(node).overflowY),
+      )!;
+      const box = list.getBoundingClientRect();
+      const bottom = place() === "sticky" ? line().getBoundingClientRect().top : box.bottom;
+      const rect = row.getBoundingClientRect();
+      return rect.top >= box.top - 1 && rect.bottom <= bottom + 1;
+    };
+    const rows = () => [...document.querySelectorAll("[data-dropdown-panel] [role=option]")];
+    try {
+      root.style.fontSize = "200%";
+      const field = canvas.getByRole("combobox", { name: "City" });
+      const roomBelow = (room: number) => viewport.set(Math.ceil(field.parentElement!.getBoundingClientRect().bottom) + room);
+      roomBelow(190);
+      await userEvent.click(field);
+      await waitFor(() => expect(rows()).toHaveLength(10));
+      await waitFor(() => expect(place()).toBe("static"));
+      expect(seen(rows()[0]!), "a whole city shows").toBe(true);
+      expect(line().getBoundingClientRect().top).toBeGreaterThanOrEqual(rows()[9]!.getBoundingClientRect().bottom - 1);
+
+      // The arrow keys bring each row fully into view, down and up, and the line stays where it is.
+      for (const key of [...Array<string>(9).fill("{ArrowDown}"), ...Array<string>(9).fill("{ArrowUp}")]) {
+        await userEvent.keyboard(key);
+        await waitFor(() => expect(seen(document.querySelector("[data-dropdown-panel] [data-active]")!), key).toBe(true));
+        expect(place()).toBe("static");
+      }
+
+      // One switch as the room grows, and one as it shrinks: never back and forth.
+      const places: string[] = [];
+      const sizes = [190, 230, 270, 310, 350, 390, 430];
+      for (const room of [...sizes, ...sizes.slice().reverse()]) {
+        roomBelow(room);
+        await new Promise((resolve) => setTimeout(resolve, 60));
+        places.push(place());
+      }
+      expect(places.filter((value, index) => index > 0 && value !== places[index - 1])).toEqual(["sticky", "static"]);
+      await userEvent.keyboard("{Escape}");
+
+      // At normal text the same list has room: the line stays over its end.
+      root.style.fontSize = "100%";
+      roomBelow(430);
+      await userEvent.click(field);
+      await waitFor(() => expect(place()).toBe("sticky"));
+      await userEvent.keyboard("{Escape}");
+    } finally {
+      root.style.fontSize = before;
+      viewport.restore();
+    }
+  },
+};
+
+/** Long enough for two lines or more at the field's width. */
+const wrappedCities: ComboboxOption[] = manyCities.map((option, index) =>
+  index % 3 === 2 ? { ...option, label: `${option.label} by the old river` } : option,
+);
+
+/** Every active row whole between the list's top and the line, down to the last row and back up. */
+const activeRowInView = (width: 1280 | 390 | 320): Story => ({
+  globals: { viewport: { value: "active", isRotated: false } },
+  parameters: { viewport: { options: { active: { name: String(width), styles: { width: `${width}px`, height: "844px" }, type: "mobile" as const } } } },
+  render: () => (
+    <div className="pb-96" style={{ width: 256 }}>
+      <Combobox label="City" options={wrappedCities} maxResults={12} value="city-10" onValueChange={() => {}} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const root = document.documentElement;
+    const before = root.style.fontSize;
+    const active = () => document.querySelector<HTMLElement>("[data-dropdown-panel] [role=option][data-active]")!;
+    const line = () => document.querySelector<HTMLElement>("[data-combobox-more]")!;
+    const whole = (step: string) => {
+      let list: HTMLElement = active();
+      while (!/auto|scroll/.test(getComputedStyle(list).overflowY)) list = list.parentElement!;
+      const [row, box] = [active().getBoundingClientRect(), list.getBoundingClientRect()];
+      const end = getComputedStyle(line()).position === "sticky" ? line().getBoundingClientRect().top : box.bottom;
+      expect(row.top, `${step}: top`).toBeGreaterThanOrEqual(box.top - 1);
+      expect(row.bottom, `${step}: bottom`).toBeLessThanOrEqual(end + 1);
+    };
+    try {
+      for (const size of ["100%", "200%"]) {
+        root.style.fontSize = size;
+        const field = canvas.getByRole("combobox", { name: "City" });
+        await userEvent.click(field);
+        await waitFor(() => expect(active()).not.toBeNull());
+        // Opened on the picked row, near the end.
+        await waitFor(() => whole(`${size}, opened`));
+        await userEvent.keyboard("{Escape}");
+        // Every city matches: the first row is active.
+        await userEvent.clear(field);
+        await userEvent.type(field, "s");
+        await waitFor(() => expect(active()).toHaveTextContent("Springfield 1"));
+        for (const key of ["ArrowDown", "ArrowUp"]) {
+          for (let step = 1; step < 12; step += 1) {
+            await userEvent.keyboard(`{${key}}`);
+            await waitFor(() => whole(`${size}, ${key} ${step}`));
+          }
+          expect(active().textContent).toContain(key === "ArrowDown" ? "Springfield 12" : "Springfield 1");
+        }
+        await userEvent.keyboard("{Escape}");
+        // Left without a pick, the field takes its city back.
+        await userEvent.click(document.body);
+        await waitFor(() => expect(field).toHaveValue("Springfield 11"));
+      }
+    } finally {
+      root.style.fontSize = before;
+    }
+  },
+});
+
+export const ActiveRowDesktop: Story = { name: "1280: the arrow keys keep the active row clear of the \"N more\" line, wrapped rows and 200% text too", ...activeRowInView(1280) };
+export const ActiveRowPhone: Story = { name: "390: the arrow keys keep the active row clear of the \"N more\" line, wrapped rows and 200% text too", ...activeRowInView(390) };
+export const ActiveRowSmall: Story = { name: "320: the arrow keys keep the active row clear of the \"N more\" line, wrapped rows and 200% text too", ...activeRowInView(320) };

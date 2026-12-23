@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.15 · Pattern — resource detail
+// @thewhatmatters/wmds@0.10.0 · Pattern — resource detail
 // Storybook: Guides/Resource detail → Pattern — resource detail (?path=/story/guides-resource-detail--detail)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
@@ -136,9 +136,9 @@ function ResourceInfo({
   );
 }
 
-function VisitButton({ item, size = "md" }: { item: ResourceDetailItem; size?: "sm" | "md" }) {
+function VisitButton({ item }: { item: ResourceDetailItem }) {
   return (
-    <Button role="primary" size={size} external render={<a href={item.visitHref} />}>
+    <Button role="primary" external render={<a href={item.visitHref} />}>
       Visit {item.meta ?? "resource"}
     </Button>
   );
@@ -226,7 +226,7 @@ export function ResourceDetailDialog({
             </>
           }
         >
-          <VisitButton item={item} size="sm" />
+          <VisitButton item={item} />
         </Dialog.Footer>
       </Dialog.Content>
     </Dialog>

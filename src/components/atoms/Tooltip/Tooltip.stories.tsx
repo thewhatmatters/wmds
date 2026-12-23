@@ -273,7 +273,7 @@ export function ControlledTooltip() {
 export const ReferencePlacements: Story = {
   name: "Reference — placements",
   render: () => (
-    <div className="flex flex-wrap gap-3">
+    <div className="flex flex-wrap gap-4">
       {tooltipSides.map((side) =>
         tooltipAlignments.map((align) => (
           <Tooltip key={`${side}-${align}`} defaultOpen={side === "top" && align === "center"}>

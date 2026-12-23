@@ -61,7 +61,7 @@ export const inputCompoundInnerFocusRingClasses = inputCompoundShellFocusRingCla
 export const inputCompoundFocusRingClasses = inputCompoundShellFocusRingClasses;
 
 export const inputSizeClasses: Record<InputSize, string> = {
-  sm: "h-8 px-2.5 text-xs pointer-coarse:text-base leading-none",
+  sm: "h-9 px-3 text-sm pointer-coarse:text-base leading-none",
   md: "h-11 px-3 text-sm pointer-coarse:text-base leading-none",
   lg: "min-h-12 px-4 text-base leading-none",
 };
@@ -91,26 +91,26 @@ export const inputStatusShellClasses: Record<InputStatus, string> = {
 
 /** Compound outer radius — capsule around the pill + message band. */
 export const inputCompoundOuterRadiusClasses: Record<InputSize, string> = {
-  sm: "rounded-[min(var(--radius-control),1rem)]",
+  sm: "rounded-[min(var(--radius-control),1.125rem)]",
   md: "rounded-[min(var(--radius-control),1.375rem)]",
   lg: "rounded-[min(var(--radius-control),1.5rem)]",
 };
 
 /** Banner tucks under the pill equator (~half field height). */
 export const inputCompoundBannerOverlapBottomClasses: Record<InputSize, string> = {
-  sm: "-mt-4 pt-6",
+  sm: "-mt-4.5 pt-6.5",
   md: "-mt-[1.375rem] pt-8",
   lg: "-mt-6 pt-8",
 };
 
 export const inputCompoundBannerOverlapTopPadClasses: Record<InputSize, string> = {
-  sm: "pb-6",
+  sm: "pb-6.5",
   md: "pb-8",
   lg: "pb-8",
 };
 
 export const inputCompoundFieldOverlapTopClasses: Record<InputSize, string> = {
-  sm: "-mt-4",
+  sm: "-mt-4.5",
   md: "-mt-[1.375rem]",
   lg: "-mt-6",
 };
@@ -218,7 +218,7 @@ export const inputCompoundFooterClasses: Record<InputStatus, string> = {
 
 /** @deprecated Flat compound — use {@link inputCompoundOuterClassesFor}. */
 export const inputCompoundWrapperRadiusClasses: Record<InputSize, string> = {
-  sm: "rounded-t-[1rem] rounded-b-lg",
+  sm: "rounded-t-[1.125rem] rounded-b-lg",
   md: "rounded-t-[1.375rem] rounded-b-2xl",
   lg: "rounded-t-[1.5rem] rounded-b-2xl",
 };
@@ -229,41 +229,41 @@ export function inputCompoundWrapperClassesFor(size: InputSize): string {
 }
 
 export const inputIconGapClasses: Record<InputSize, string> = {
-  sm: "pl-8",
+  sm: "pl-8.5",
   md: "pl-10",
   lg: "pl-11",
 };
 
 export const inputStatusGapClasses: Record<InputSize, string> = {
-  sm: "pr-8",
+  sm: "pr-8.5",
   md: "pr-10",
   lg: "pr-11",
 };
 
 /** Right inset when trailing {@link Badge} sits inside the shell (e.g. Required). */
 export const inputEndBadgeGapClasses: Record<InputSize, string> = {
-  sm: "pr-[4.5rem]",
+  sm: "pr-[4.625rem]",
   md: "pr-20",
   lg: "pr-24",
 };
 
 /** Right inset when both end badge and status/loading show. */
 export const inputEndBadgeAndStatusGapClasses: Record<InputSize, string> = {
-  sm: "pr-[6.5rem]",
+  sm: "pr-[6.625rem]",
   md: "pr-28",
   lg: "pr-32",
 };
 
 /** Right inset when a trailing control (an **IconButton** `inset`: Combobox's clear) sits inside the shell. */
 export const inputEndActionGapClasses: Record<InputSize, string> = {
-  sm: "pr-9",
+  sm: "pr-9.5",
   md: "pr-11",
   lg: "pr-12",
 };
 
 /** Right inset when the trailing control and the status / loading icon both show. */
 export const inputEndActionAndStatusGapClasses: Record<InputSize, string> = {
-  sm: "pr-[3.75rem]",
+  sm: "pr-[3.875rem]",
   md: "pr-[4.5rem]",
   lg: "pr-20",
 };
@@ -272,7 +272,7 @@ export const inputEndActionAndStatusGapClasses: Record<InputSize, string> = {
 export const inputEndActionWrapperClasses = "pointer-events-auto inline-flex shrink-0";
 
 export const inputTrailingInsetPositionClasses: Record<InputSize, string> = {
-  sm: "right-2.5",
+  sm: "right-3",
   md: "right-3",
   lg: "right-3.5",
 };
@@ -283,7 +283,7 @@ export const inputTrailingInsetClasses =
 export const inputEndBadgeWrapperClasses = "pointer-events-none shrink-0";
 
 export const inputIconPositionClasses: Record<InputSize, string> = {
-  sm: "left-2.5",
+  sm: "left-3",
   md: "left-3",
   lg: "left-3.5",
 };
@@ -351,14 +351,14 @@ export const inputDisabledLabelClasses = "opacity-50";
  * text affix has a width of its own. Height and side padding per size, matching {@link inputSizeClasses}.
  */
 export const inputAffixShellSizeClasses: Record<InputSize, string> = {
-  sm: "h-8 gap-1 px-2.5",
+  sm: "h-9 gap-1 px-3",
   md: "h-11 gap-1 px-3",
   lg: "min-h-12 gap-1 px-4",
 };
 
 /** Text size of the value and the affix in an affix shell — {@link inputSizeClasses} without the box. */
 export const inputAffixTextClasses: Record<InputSize, string> = {
-  sm: "text-xs pointer-coarse:text-base leading-none",
+  sm: "text-sm pointer-coarse:text-base leading-none",
   md: "text-sm pointer-coarse:text-base leading-none",
   lg: "text-base leading-none",
 };

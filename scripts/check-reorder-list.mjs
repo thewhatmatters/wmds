@@ -37,7 +37,7 @@ const scenarios = {
     const page = await open(harness + "harness-story");
     const up = page.getByRole("button", { name: "Move Featured posts up" });
     const size = await up.boundingBox();
-    check("a button is 32px with a mouse", Math.round(size.width) === 32 && Math.round(size.height) === 32);
+    check("a button is 36px with a mouse", Math.round(size.width) === 36 && Math.round(size.height) === 36);
     await up.click();
     check("one press is one place, across the fixed row", (await rows(page)) === "map featured fixed activity brands", await rows(page));
     check("focus stays on the pressed button", (await focused(page)) === "Move Featured posts up", await focused(page));

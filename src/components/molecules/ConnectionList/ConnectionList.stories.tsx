@@ -85,7 +85,7 @@ export function ConnectInstagram({
             <Button
               type="submit"
               status={pending ? "loading" : "idle"}
-              statusLabels={{ idle: "Connect", loading: "Opening Instagram…" }}
+              statusLabels={{ idle: "Connect", loading: "Connecting…" }}
               aria-label={pending ? undefined : "Connect Instagram"}
               aria-describedby={describedBy}
             >
@@ -113,7 +113,7 @@ function ConnectInstagram({ pending, error }: { pending: boolean; error: string 
             <Button
               type="submit"
               status={pending ? "loading" : "idle"}
-              statusLabels={{ idle: "Connect", loading: "Opening Instagram…" }}
+              statusLabels={{ idle: "Connect", loading: "Connecting…" }}
               aria-label={pending ? undefined : "Connect Instagram"}
               aria-describedby={describedBy}
             >

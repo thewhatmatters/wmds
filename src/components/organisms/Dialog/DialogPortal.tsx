@@ -70,6 +70,7 @@ export function DialogPortal({
     setOutsideSlot,
     requestClose,
     unsaved,
+    held = false,
     setLayer,
   } = useDialogContext("DialogPortal");
 
@@ -159,11 +160,13 @@ export function DialogPortal({
     trackInputModality();
   }, []);
 
-  // Escape and the scrim go through the Dialog's close request, so unsaved changes ask first.
+  // Escape and the scrim go through the Dialog's close request, so unsaved changes ask first. While the action runs
+  // they do nothing.
   const close = useCallback(() => {
+    if (held) return;
     if (requestClose != null) requestClose();
     else onOpenChange(false);
-  }, [onOpenChange, requestClose]);
+  }, [held, onOpenChange, requestClose]);
 
   useOverlayLifecycle(panelRef, {
     open,

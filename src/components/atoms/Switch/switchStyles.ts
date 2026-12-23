@@ -131,7 +131,7 @@ export const switchHiddenInputClasses =
  * own size when that is larger — 200% text), so a tap beside the track toggles it, with or without a visible label.
  * An explicit size, not insets: WebKit does not stretch a checkbox between its insets (it stays 12 × 12px). The
  * track, the box and the row keep their size; nothing changes with a mouse. The same 44px rule as IconButton's
- * `iconButtonCoarseTapAreaClasses` (atoms don't import each other).
+ * `tapAreaIconClasses` (atoms don't import each other).
  */
 const switchCoarseTapArea =
   "pointer-coarse:inset-auto pointer-coarse:left-1/2 pointer-coarse:top-1/2 pointer-coarse:h-[max(44px,100%)] pointer-coarse:w-[max(44px,100%)] pointer-coarse:-translate-1/2";

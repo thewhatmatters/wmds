@@ -126,10 +126,8 @@ export const toastActionsClasses =
  * The card's 28px dismiss button takes taps on 44 by 44px. Beside an action the layer stops where the action
  * ends (4px) and reaches the card's edge on the other sides (12px), so nothing moves and nothing overlaps.
  */
-const toastCardTapLayerClasses =
-  "relative pointer-coarse:after:absolute pointer-coarse:after:content-['']";
 export const toastCardDismissClasses =
-  `${toastCardTapLayerClasses} pointer-coarse:after:-start-1 pointer-coarse:after:-end-3 pointer-coarse:after:-top-1 pointer-coarse:after:-bottom-3`;
+  `pointer-coarse:after:-start-1 pointer-coarse:after:-end-3 pointer-coarse:after:-top-1 pointer-coarse:after:-bottom-3`;
 
 /** `actionPlacement="below"`: the row is measured, not the window, as very large text narrows it too. */
 export const toastBelowRowClasses = "@container";
@@ -154,12 +152,12 @@ export function toastBelowWordsClasses(hasStatus: boolean): string {
 
 /** Centred on the title's first line (20px), with 8px around it: 44 by 44px, clear of the action. */
 export const toastBelowDismissClasses =
-  `${toastCardTapLayerClasses} -my-1 col-start-[-2] row-start-1 pointer-coarse:after:-inset-2`;
+  "-my-1 col-start-[-2] row-start-1";
 
-/** 36px high, 44px on a touch screen. */
+/** 36px high; the whole 44px button on a touch screen. */
 export function toastBelowActionClasses(hasStatus: boolean): string {
   return cn(
-    "mt-3 max-w-full justify-self-start pointer-coarse:min-h-11 pointer-coarse:px-5",
+    "mt-3 max-w-full justify-self-start pointer-coarse:min-h-11 pointer-coarse:px-4.5",
     hasStatus ? "col-start-2 -col-end-1 @max-[9rem]:col-start-1" : "col-span-full",
   );
 }
@@ -207,10 +205,6 @@ export const toastPillButtonsClasses = "inline-flex min-w-0 flex-wrap items-cent
 export function toastPillButtonsUnderClasses(hasGlyph: boolean): string {
   return hasGlyph ? "pe-2.5" : "pe-3.5";
 }
-
-/** 44px-tall tap area on a touch screen; the dismiss circle's own layer meets this one without overlap. */
-export const toastPillActionClasses =
-  "relative shrink-0 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1 pointer-coarse:after:content-['']";
 
 export const toastPillGlyphClasses: Record<"success" | "info" | "warning" | "error" | "loading", string> = {
   success: "inline-flex text-success",

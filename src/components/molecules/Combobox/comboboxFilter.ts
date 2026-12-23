@@ -113,3 +113,13 @@ export function comboboxPhoneHeightFor(
   if (contentHeight > room && (second == null || second.top + second.height / 2 + chrome > room)) return room;
   return comboboxPeekHeightFor(rows, Math.min(room, aim), contentHeight, chrome);
 }
+
+/**
+ * Whether the "N more" line can stay over the list's end: at `height` (borders included) the tallest row still shows
+ * whole above it. When it can't (320px at 200% text) the line stands after the last row. It reads only heights that are
+ * the same with the line in either place, so the answer never changes itself back.
+ */
+export function comboboxMoreLineSticks(rows: readonly { top: number; height: number }[], height: number, line: number): boolean {
+  const tallest = Math.max(0, ...rows.map((row) => row.height));
+  return height - 2 - (rows[0]?.top ?? 0) - line >= tallest;
+}

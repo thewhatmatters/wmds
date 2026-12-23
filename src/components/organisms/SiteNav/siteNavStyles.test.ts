@@ -15,12 +15,9 @@ import {
 } from "./siteNavStyles";
 
 describe("desktop links on touch screens", () => {
-  it("gives links and menu triggers a 44px tap layer on coarse pointers, without growing the 36px pill", () => {
+  it("leaves the 44px tap layer to Button, so a link carries one layer, and keeps the 36px pill", () => {
     for (const classes of [siteNavLinkClasses, siteNavTriggerClasses]) {
-      expect(classes).toContain("relative");
-      expect(classes).toContain("pointer-coarse:after:-inset-y-1");
-      expect(classes).toContain("pointer-coarse:after:inset-x-0");
-      expect(classes).toContain("pointer-coarse:after:content-['']");
+      expect(classes).not.toContain("after:");
       expect(classes).not.toMatch(/(^|\s)min-h-11(\s|$)/);
     }
   });

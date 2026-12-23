@@ -126,14 +126,14 @@ function assertSelectA11y(
 
 /** Shell around the characters, per size: side padding, the caret and its gap, and the border. */
 const selectWidthChrome: Record<SelectSize, string> = {
-  sm: "2.75rem + 2px",
+  sm: "3rem + 2px",
   md: "3rem + 2px",
   lg: "3.5rem + 2px",
 };
 
 /** `soft`: side padding only — no chevron, no border. */
 const selectSoftWidthChrome: Record<SelectSize, string> = {
-  sm: "1.25rem",
+  sm: "1.5rem",
   md: "1.5rem",
   lg: "1.875rem",
 };

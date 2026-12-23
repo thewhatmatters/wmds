@@ -1,8 +1,8 @@
 import { cn } from "../../../lib/cn";
-import { buttonIconSizeClasses, type ButtonSize } from "./buttonStyles";
+import { buttonIconSizeClasses, type ButtonScale } from "./buttonStyles";
 
 /** Loading spinner sized to match {@link ButtonIcon} for the same button size. */
-export function ButtonSpinner({ size }: { size: ButtonSize }) {
+export function ButtonSpinner({ size }: { size: ButtonScale }) {
   return (
     <span
       className={cn(

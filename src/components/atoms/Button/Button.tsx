@@ -11,11 +11,12 @@ import {
 import { cn } from "../../../lib/cn";
 import { ButtonBadge } from "./ButtonBadge";
 import { ButtonIcon } from "./ButtonIcon";
-import { ButtonStatusAnnouncer, ButtonStatusFace, ButtonStatusLayer } from "./ButtonStatusFace";
+import { ButtonStatusAnnouncer, ButtonStatusFace, ButtonStatusLayer, ButtonStatusOver } from "./ButtonStatusFace";
 import { getStatusPaint, getStatusShellClass } from "./buttonStatusMotion";
 import {
   buttonStatusIconGapClasses,
   buttonStatusSizeClasses,
+  buttonStatusTapOverflowClasses,
   buttonStatusWrapSizeClasses,
   resolveStatusLabels,
   restingLabelText,
@@ -34,6 +35,7 @@ import {
   buttonMonoLabelClasses,
   buttonPillClass,
   buttonRoleClasses,
+  buttonScale,
   buttonNavLayoutClasses,
   buttonNavStateClasses,
   buttonRowBaseClasses,
@@ -44,12 +46,14 @@ import {
   type ButtonAlign,
   type ButtonEmphasis,
   type ButtonLayout,
+  type ButtonPhoneSize,
   type ButtonRole,
   type ButtonSize,
   type ButtonWidth,
 } from "./buttonStyles";
+import { tapAreaHeightClasses, tapAreaSpanClasses } from "../../../lib/tapArea";
 
-export type { ButtonAlign, ButtonEmphasis, ButtonLayout, ButtonRole, ButtonSize, ButtonWidth } from "./buttonStyles";
+export type { ButtonAlign, ButtonEmphasis, ButtonLayout, ButtonPhoneSize, ButtonRole, ButtonSize, ButtonWidth } from "./buttonStyles";
 export { buttonAligns, buttonEmphases, buttonLayouts, buttonRoles, buttonWidths } from "./buttonStyles";
 export type { ButtonStatus } from "./buttonStatusStyles";
 export { buttonStatusHoldMs, defaultStatusLabels, getNextButtonStatus } from "./buttonStatusStyles";
@@ -90,7 +94,13 @@ export interface ButtonProps
    * `border-border` hairline for secondary choices such as follow-up suggestions.
    */
   emphasis?: ButtonEmphasis;
+  /** Height: `xs` 28px, `sm` 36px, `md` 44px (default), `lg` 48px. On touch `xs` and `sm` take taps 44px high. */
   size?: ButtonSize;
+  /**
+   * The size below 640px, in place of `size`: `md` draws the whole 44px button there (its height, padding, text and
+   * icon). For a small button inside a card, which should be a full touch height on a phone. Pill buttons only.
+   */
+  phone?: ButtonPhoneSize;
   /**
    * A button that may be narrow (a phone at 200% text): the side padding gives way and the label wraps between
    * words, centred, instead of breaking inside a word or being cut. The pill keeps its height as a least height.
@@ -302,6 +312,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     align,
     emphasis,
     size = "md",
+    phone,
     wrap = false,
     disabled,
     disabledReason,
@@ -421,6 +432,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     );
   }
 
+  const scale = buttonScale(size, phone);
+  const small = size === "xs" || size === "sm";
+  // Always with a status, `wrap` uses both pseudo-elements for its padding: the touch layer is an element there.
+  const tapSpan = small && status != null && wrap && !held;
   const isExternal = external && render != null;
   const opensNewTab = isExternal && newTab;
   const labels = status != null ? resolveStatusLabels(statusLabels) : null;
@@ -429,7 +444,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   // The resting label stays in the button under the status, unless text and status morph into each other.
   const layered = status != null && restingText == null;
   const covered = layered && status !== "idle";
-  // Such a changed label is not drawn (the status is); like a status label it may widen the button where there is room.
+  // Such a changed label is not drawn (the status is); it never changes the button's size.
   const changed = atRest || restingLabelText(label) === restingLabelText(resting) ? null : restingLabelText(label);
   if (status === "loading" && statusLabels?.loading == null) {
     console.warn('[WMDS Button] `status="loading"` without `statusLabels.loading`: say what is happening ("Saving…").');
@@ -437,6 +452,22 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   // Busy states keep the button focusable: `aria-disabled` plus the click guard, never native `disabled`, which would
   // drop keyboard focus to <body> mid-submit.
   const busy = status === "loading" || (status === "error" && Boolean(disableOnError));
+
+  // What stands after the label. Under a status it is out of sight and holds its place.
+  const trailing = (
+    <>
+      {endIcon ? (
+        endIconAppearance === "plain" ? (
+          <ButtonIcon size={scale}>{endIcon}</ButtonIcon>
+        ) : (
+          <span className={buttonEndIconSquareClasses}>
+            <ButtonIcon size="xs">{endIcon}</ButtonIcon>
+          </span>
+        )
+      ) : null}
+      {count != null ? <ButtonBadge value={count} /> : null}
+    </>
+  );
 
   // The same component in the same place with and without `status`: one element from rest to saving, failed and saved,
   // so the focus stays on it and nothing around it is laid out without it.
@@ -462,24 +493,32 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         className={
           status != null
             ? cn(
-                layered
-                  ? cn(
-                      buttonLayeredClasses,
-                      icon != null && buttonLayeredIconColumnClasses[size],
-                      held ? "gap-x-2" : buttonStatusIconGapClasses[size],
-                    )
-                  : cn(buttonBaseClasses, "justify-center"),
                 held
                   ? cn(
-                      wrap ? buttonWrapSizeClasses[size] : buttonSizeClasses[size],
-                      // The edge's width stays; its colour is not drawn on a status.
-                      (role === "outline" || role === "inverse-outline") && "border border-transparent",
+                      // As it rests: the status lies over it. Zero specificity, so a `className` still places the button.
+                      buttonBaseClasses,
+                      buttonAlignClasses[align ?? "center"],
+                      "gap-2 [:where(&)]:relative",
+                      wrap ? buttonWrapSizeClasses[scale] : buttonSizeClasses[scale],
                       // Cuts like `hidden`, but the button still never narrows past its resting label.
                       "overflow-clip",
+                      small && "pointer-coarse:overflow-y-visible",
                     )
-                  : cn(wrap ? buttonStatusWrapSizeClasses[size] : buttonStatusSizeClasses[size], "overflow-hidden"),
+                  : cn(
+                      layered
+                        ? cn(
+                            buttonLayeredClasses,
+                            icon != null && buttonLayeredIconColumnClasses[scale],
+                            buttonStatusIconGapClasses[scale],
+                          )
+                        : cn(buttonBaseClasses, "justify-center"),
+                      wrap ? buttonStatusWrapSizeClasses[scale] : buttonStatusSizeClasses[scale],
+                      "overflow-hidden",
+                      small && buttonStatusTapOverflowClasses,
+                    ),
+                tapSpan ? "pointer-coarse:[:where(&)]:relative" : small && tapAreaHeightClasses,
                 buttonPillClass,
-                getStatusShellClass(status, role),
+                getStatusShellClass(status, role, emphasis),
                 // Busy, not disabled: keep the full fill (Y8). aria-disabled would otherwise dim it to 70%, which reads
                 // as "can't press this" and drops the label under 4.5:1.
                 busy && !disabled && "aria-disabled:!opacity-100",
@@ -489,7 +528,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
                 buttonBaseClasses,
                 buttonAlignClasses[align ?? "center"],
                 role === "outline" && emphasis === "quiet" ? buttonOutlineQuietClasses : buttonRoleClasses[role],
-                wrap ? buttonWrapSizeClasses[size] : buttonSizeClasses[size],
+                wrap ? buttonWrapSizeClasses[scale] : buttonSizeClasses[scale],
+                small && tapAreaHeightClasses,
                 buttonPillClass,
                 "gap-2",
                 className,
@@ -497,6 +537,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         }
         data-role={role}
         data-size={size}
+        data-phone={phone}
         data-wrap={wrap ? "" : undefined}
         data-status={status}
         data-align={align}
@@ -506,11 +547,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         data-external={isExternal ? "" : undefined}
       >
         {status != null && labels != null && restingText != null ? (
-          <ButtonStatusFace status={status} labels={labels} text={restingText} changed={changed} size={size} icon={icon} wrap={wrap} />
+          <ButtonStatusFace status={status} labels={labels} text={restingText} changed={changed} size={scale} icon={icon} wrap={wrap} />
         ) : (
           <>
             {icon ? (
-              <ButtonIcon size={size} className={cn(layered && "col-start-1 row-start-1", covered && "invisible") || undefined}>
+              <ButtonIcon size={scale} className={cn(layered && !held && "col-start-1 row-start-1", covered && "invisible") || undefined}>
                 {icon}
               </ButtonIcon>
             ) : null}
@@ -521,7 +562,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
                 cn(
                   mono && buttonMonoLabelClasses,
                   wrap && buttonWrapLabelClasses,
-                  layered && (icon != null ? "col-start-2 row-start-1" : "col-start-1 row-start-1"),
+                  layered && !held && (icon != null ? "col-start-2 row-start-1" : "col-start-1 row-start-1"),
                   layered && !held && !wrap && "whitespace-nowrap",
                   covered && "invisible",
                 ) || undefined
@@ -530,32 +571,26 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
               {resting}
               {opensNewTab ? <span className="sr-only"> (opens in a new tab)</span> : null}
             </span>
-            {status != null && labels != null ? (
+            {status != null && labels != null && held ? <ButtonStatusOver status={status} labels={labels} size={scale} /> : null}
+            {status != null && labels != null && !held ? (
               <ButtonStatusLayer
                 status={status}
                 labels={labels}
                 changed={changed}
                 hasIcon={icon != null}
-                size={size}
+                size={scale}
                 wrap={wrap}
-                held={held}
               />
             ) : null}
             {isExternal && externalIcon ? (
               <SquareArrowOutUpRight className={buttonExternalIconClasses} strokeWidth={2} aria-hidden />
             ) : null}
-            {endIcon && status == null ? (
-              endIconAppearance === "plain" ? (
-                <ButtonIcon size={size}>{endIcon}</ButtonIcon>
-              ) : (
-                <span className={buttonEndIconSquareClasses}>
-                  <ButtonIcon size="xs">{endIcon}</ButtonIcon>
-                </span>
-              )
-            ) : null}
-            {count != null && status == null ? <ButtonBadge value={count} /> : null}
+            {/* Out of sight under a status, in their place. */}
+            {status == null ? trailing : null}
+            {status != null && held ? <span className={cn("contents", covered && "invisible")}>{trailing}</span> : null}
           </>
         )}
+        {tapSpan ? <span aria-hidden className={tapAreaSpanClasses} /> : null}
       </ButtonPill>
       {status != null && labels != null ? (
         <ButtonStatusAnnouncer status={status} statusKey={statusKey} label={status === "idle" ? "" : labels[status]} />

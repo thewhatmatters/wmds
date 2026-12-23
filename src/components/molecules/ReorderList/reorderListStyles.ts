@@ -45,13 +45,14 @@ export const reorderListControlsClasses = "ms-auto flex max-w-full flex-wrap ite
 /** As wide as the app's controls: a **Switch** on its own fills whatever it is given. */
 export const reorderListEndClasses = "flex shrink-0 items-center gap-x-3";
 
-export const reorderListStepsClasses = "flex shrink-0 items-center";
+/** With a mouse the 36px arrows reach 2px into the row's padding, so a row is 52px and never lower than its content needs. */
+export const reorderListStepsClasses = "-my-0.5 flex shrink-0 items-center pointer-coarse:my-0";
 
 /**
- * 32px with a mouse, 44px on touch; the arrow at 40% at the ends, and the focus ring at full strength. `!` because
- * these sit between IconButton's own steps.
+ * 36px with a mouse, 44px on touch; the arrow at 40% at the ends, and the focus ring at full strength. They sit
+ * side by side with no gap, so an unseen touch area could only grow in height. `!` over IconButton's own size.
  */
-export const reorderListStepClasses = "size-8! pointer-coarse:size-11! aria-disabled:opacity-100! aria-disabled:[&>span]:opacity-40";
+export const reorderListStepClasses = "pointer-coarse:size-11! aria-disabled:opacity-100! aria-disabled:[&>span]:opacity-40";
 
 /** The row that stays: text on the muted fill, in line with the rows' content. */
 export const reorderListFixedClasses =

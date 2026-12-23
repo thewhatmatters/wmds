@@ -43,7 +43,7 @@ Hero location search — one **pill shell** with inset action button.
 
 | Prop | Values | Use |
 |------|--------|-----|
-| \`size\` | \`sm\` 40px, \`md\` 44px (default), \`lg\` 56px | \`lg\` for a signup that closes a page, or beside a **PromptBar** (the same height) |
+| \`size\` | \`sm\` 36px, \`md\` 44px (default), \`lg\` 48px, the same as **Input** | \`sm\` in a sidebar, \`lg\` for a page's main field |
 | \`variant\` | \`surface\` (default), \`glass\` | \`glass\` over a picture or a scene: **Card**'s frosted fill under a hairline edge |
 | \`actionStatus\` | \`idle\`, \`loading\`, \`success\`, \`error\` | The action's send state, with \`actionStatusLabels\` for its words. While \`loading\` a second press or Enter does nothing; the button keeps its width, height and focus |
 
@@ -52,7 +52,7 @@ Hero location search — one **pill shell** with inset action button.
 - **Do** use for ZIP/city + "Use my location" / "GO" search rows.
 - **Do** pair with Example-level expand/collapse from a "Find" trigger.
 - **Do** use it for a one-field signup (newsletter, waitlist): \`type="email"\`, \`actionType="submit"\` inside a \`form\`, a visible label from **Field**, and \`status\` + \`message\` for what to fix.
-- **Do** show a send that takes time on the action itself: \`actionStatus="loading"\` with a short \`actionStatusLabels.loading\` ("Sending…"). Pass \`"idle"\` at rest, so the button is the same element before and during the send.
+- **Do** show a send that takes time on the action itself: \`actionStatus="loading"\` with a short \`actionStatusLabels.loading\` that names the action ("Subscribing…"). Pass \`"idle"\` at rest, so the button is the same element before and during the send.
 - **Don't** use solo bordered \`Input\` beside \`Button\` for this pattern — use \`Search\`.
         `.trim(),
       },
@@ -145,7 +145,7 @@ function NewsletterSignup() {
           actionLabel="Subscribe"
           actionType="submit"
           actionStatus={send}
-          actionStatusLabels={{ loading: "Sending…", success: "Subscribed", error: "Try again" }}
+          actionStatusLabels={{ loading: "Subscribing…", success: "Subscribed", error: "Try again" }}
           status={error ? "error" : undefined}
           message={error}
           onChange={() => setError(undefined)}
@@ -160,7 +160,7 @@ export const NewsletterSignupPattern: Story = {
   parameters: {
     docs: {
       description: {
-        story: "One email field with **Subscribe** inside it at the right end (`actionType=\"submit\"`). A wrong address opens the band under the pill and keeps what was typed. A good one shows the send on the button (`actionStatus`): **Sending…** with a spinner, then **Subscribed**. While it sends, a second press or Enter does nothing, and the button keeps its width and the keyboard focus.",
+        story: "One email field with **Subscribe** inside it at the right end (`actionType=\"submit\"`). A wrong address opens the band under the pill and keeps what was typed. A good one shows the send on the button (`actionStatus`): **Subscribing…** with a spinner, then **Subscribed**. While it sends, a second press or Enter does nothing, and the button keeps its width and the keyboard focus.",
       },
     },
   },
@@ -182,7 +182,7 @@ export const Glass: Story = {
     docs: {
       description: {
         story:
-          "`variant=\"glass\"` frosts the pill: the surface colour at part strength over a blur of what's behind (**Card**'s glass and its knobs, `--card-glass-tint` and `--card-glass-blur`), under the hairline edge **PromptBar**'s glass bar has. The field is told apart by its fill, its label and the button inside it, not by a ring; a validation status still colours the border. Solid where the browser has no backdrop filter, and when the visitor asks for less transparency. `size=\"lg\"` is 56px, the height of a **PromptBar**, with a 40px action.",
+          "`variant=\"glass\"` frosts the pill: the surface colour at part strength over a blur of what's behind (**Card**'s glass and its knobs, `--card-glass-tint` and `--card-glass-blur`), under the hairline edge **PromptBar**'s glass bar has. The field is told apart by its fill, its label and the button inside it, not by a ring; a validation status still colours the border. Solid where the browser has no backdrop filter, and when the visitor asks for less transparency. `size=\"lg\"` is 48px, with a 36px action.",
       },
     },
   },
@@ -201,9 +201,9 @@ export const Glass: Story = {
     await expect([0.7, 0.88]).toContain(tint);
     await expect(style.backgroundColor).toMatch(new RegExp(`[/,] ?${tint}\\)$`));
     await expect(style.backdropFilter).toContain("blur(12px)");
-    // A hairline edge, and the lg pill: 56px tall around a 40px action.
+    // A hairline edge, and the lg pill: 48px tall around a 36px action.
     await expect(style.borderTopWidth).toBe("1px");
-    await expect(shell.offsetHeight).toBe(56);
-    await expect(canvasElement.querySelector<HTMLElement>("button")!.offsetHeight).toBe(40);
+    await expect(shell.offsetHeight).toBe(48);
+    await expect(canvasElement.querySelector<HTMLElement>("button")!.offsetHeight).toBe(36);
   },
 };

@@ -286,8 +286,8 @@ import {
 
 | Component | Key props | Storybook |
 |-----------|-----------|-----------|
-| `Button` | `role` (`primary` \| `secondary` \| `ghost` \| `destructive` \| `inverse` \| `outline`), `layout` (`pill` \| `row` \| `nav`), `size`, `status` (with `icon` — **Pattern — copy button**), `icon`, `endIcon`, `mono`, `count`, `render`, `external` (with `render={<a href />}`) | Components/Button/Button — copy a **Pattern** story (`row` for flat detail lines; **Pattern — secondary action** for the gallery intro — `role="secondary"`, label Start a project, no className) |
-| `IconButton` | `icon`, `aria-label`, `role`, `size`, `fab`, `loading`, `title` | Components/Button/IconButton — copy a **Pattern** story |
+| `Button` | `role` (`primary` \| `secondary` \| `ghost` \| `destructive` \| `inverse` \| `outline`), `layout` (`pill` \| `row` \| `nav`), `size`, `phone` (`md`: the 44px size below 640px), `status` (with `icon` — **Pattern — copy button**), `icon`, `endIcon`, `mono`, `count`, `render`, `external` (with `render={<a href />}`) | Components/Button/Button — copy a **Pattern** story (`row` for flat detail lines; **Pattern — secondary action** for the gallery intro — `role="secondary"`, label Start a project, no className) |
+| `IconButton` | `icon`, `aria-label`, `role`, `size`, `phone`, `fab`, `loading`, `title` | Components/Button/IconButton — copy a **Pattern** story |
 | `Chip` | `size`, `value`, `selected`, `onRemove`, `icon`, `count`, `readOnly` | Components/Chip — use `ChipFilterGroup` for multi-select filters |
 | `Input` | `label`, `description`, `status`, `message`, `loading`, `endBadge`, `icon`, `size` | Components/Input — pill shell; Required via `endBadge={<Badge>…</Badge>}` |
 | `Search` | `size`, `placeholder`, `onSubmit` | Components/Search — inline input + button row |
@@ -317,6 +317,21 @@ import {
 
 See **`src/package.manifest.ts`** for the export contract.
 
+### Control heights
+
+Controls are 28, 36, 44 or 48px high. Choose by where they sit, then take the `size` that gives that height:
+
+| Height | Where | `Button`, `IconButton` | `Input`, `Select`, `Combobox` | `SegmentedControl`, `Chip`, `Tab` |
+|--------|-------|------------------------|-------------------------------|-----------------------------------|
+| 28px | A card's header | `xs` | none | `sm` |
+| 36px | Inside a card | `sm` | `sm` | `md` |
+| 44px | A dialog, a phone | `md` | `md` | `lg` |
+| 48px | The one main action | `lg` | `lg` | none |
+
+- **Touch:** `Button` and `IconButton` at 28 and 36px take taps in an unseen area 44px high. Don't add your own. Keep rows of 28px buttons 16px apart and rows of 36px buttons 8px apart, so the areas don't overlap. Leave 8px between a small `IconButton` and a control that is not right beside it in the markup (in a labelled field, or two or more wrappers deep).
+- **Search:** `sm` 36, `md` 44, `lg` 48px, the same as `Input`. `MoreMenu` with an `avatar` is 44px.
+- **Phone:** `phone="md"` on a small `Button` or `IconButton` inside a card draws it at 44px below 640px. Not in a card's header.
+
 ### Cluster scale in detail rails
 
 Inside expanded **TaskRows** (and other dense rows), use the **sm / xs** cluster tier so controls sit below row titles — not beside them at default sizes:
@@ -327,7 +342,7 @@ Inside expanded **TaskRows** (and other dense rows), use the **sm / xs** cluster
 | Tags / attributes | `Chip readOnly size="sm"` in `detailsLayout="chips"` |
 | Label / meta line with tap action | `TaskRows.Detail` + `onPress` → **Button** `layout="row"` `role="ghost"` |
 
-Card headers and filter rails use **sm / md / lg** cluster pairing — see **Foundations → Cluster** and **ADR-0011**.
+Card headers and filter rails use **sm / md / lg** cluster pairing — see **Control heights** above, **Foundations → Cluster** and **ADR-0011**.
 
 ## Icons
 

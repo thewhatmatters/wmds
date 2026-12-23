@@ -513,8 +513,8 @@ export const dialogFrameBodyStackClasses = "flex flex-col gap-5";
 export const dialogFrameBodyLastFullOnMobileClasses = "max-sm:pb-[calc(1rem+env(safe-area-inset-bottom))]";
 
 /**
- * Footer — pinned under the body. From 640px: actions at the end, 8px apart, 24px at the sides and bottom,
- * 8px on top, **Button** `sm` (36px). Below 640px: the actions share the width equally and grow to 44px,
+ * Footer — pinned under the body, its buttons **Button** `md` (44px) at every width. From 640px: actions at the
+ * end, 8px apart, 24px at the sides and bottom, 8px on top. Below 640px: the actions share the width equally,
  * 16px at the sides and bottom, 8px on top. The top hairline is transparent until the body has content
  * below its fold. A container: at large text on a phone the actions stack when a label does not fit (see {@link dialogFrameFooterActionsClasses}).
  */
@@ -540,22 +540,14 @@ export const dialogFrameFooterUnruledClasses = "border-transparent";
 export const dialogFrameFooterCardOnMobileClasses = "max-sm:pb-4";
 export const dialogFrameFooterFullOnMobileClasses = "max-sm:pt-3 max-sm:pb-[calc(1rem+env(safe-area-inset-bottom))]";
 
-/**
- * On touch a 36px button takes taps 4px past its box: 44px, drawn the same. The buttons are 8px apart, so two layers
- * meet and never overlap.
- */
-const dialogFrameFooterTapAreaClasses =
-  "[&_:is(a,button)]:relative pointer-coarse:[&_:is(a,button)]:after:absolute pointer-coarse:[&_:is(a,button)]:after:-inset-1 pointer-coarse:[&_:is(a,button)]:after:content-['']";
-
 /** `start` — content at the start of the footer (a position, previous / next), before the actions. */
-export const dialogFrameFooterStartClasses = cn("flex min-w-0 items-center gap-2 max-sm:shrink-0", dialogFrameFooterTapAreaClasses);
+export const dialogFrameFooterStartClasses = "flex min-w-0 items-center gap-2 max-sm:shrink-0";
 /** With a `start`: at large text the actions take a row of their own under it. */
 export const dialogFrameFooterWithStartClasses = "max-sm:flex-wrap";
 
 /**
- * The actions: Cancel, then the primary. Below 640px each takes an equal share of the row and is 44px
- * tall (the **Button** `sm` grows to the touch height); from 640px they sit at the end at 36px. The phone
- * row is a grid of equal `minmax(0, 1fr)` columns, not `flex-1`: a flex item never shrinks below its own
+ * The actions: Cancel, then the primary. Below 640px each takes an equal share of the row; from 640px they
+ * sit at the end. On a phone 6px over and under the words keeps a two-line label at 44px. The phone row is a grid of equal `minmax(0, 1fr)` columns, not `flex-1`: a flex item never shrinks below its own
  * padding, so a padded Button beside the primary's tooltip wrapper (a `span` with none) took 32px more.
  *
  * When the row is under 14rem (a phone at 200% text) the words decide. It is a wrapping flex row there: each action
@@ -566,15 +558,16 @@ export const dialogFrameFooterWithStartClasses = "max-sm:flex-wrap";
  *
  * Only the resting labels decide: the hidden copies that size a status button to its longest status ("Saving…") count
  * for no width there, so the row and the button are the same from rest to saving to saved. Its resting label wraps as
- * a plain button's does, so the height is the same too.
+ * a plain button's does, so the height is the same too. A status may run 3px into the side padding, so "Not saved" shows
+ * in half the row of a card at 320px; the padding and the width stay those of the size.
  */
 export const dialogFrameFooterActionsClasses = cn(
   "flex min-w-0 flex-1 items-center justify-end gap-2",
-  "max-sm:grid max-sm:grid-flow-col max-sm:auto-cols-[minmax(0,1fr)] max-sm:[&_:is(a,button)]:min-h-11 max-sm:[&_:is(a,button)]:w-full",
+  "max-sm:grid max-sm:grid-flow-col max-sm:auto-cols-[minmax(0,1fr)] max-sm:[&_:is(a,button)]:w-full max-sm:[&_:is(a,button)]:py-1.5",
+  "max-sm:[--button-status-overhang:calc(0.1875rem+0.5px)]",
   "max-sm:@max-[14rem]:flex max-sm:@max-[14rem]:basis-full max-sm:@max-[14rem]:flex-wrap max-sm:@max-[14rem]:text-center",
   "max-sm:@max-[14rem]:[&>:not(.sr-only)]:min-w-fit max-sm:@max-[14rem]:[&>:not(.sr-only)]:flex-[1_1_calc(50%-0.25rem-1px)] max-sm:@max-[14rem]:[&_:is(a,button)]:px-1.5",
   dialogStatusNoWidthClasses,
-  dialogFrameFooterTapAreaClasses,
 );
 
 /**

@@ -68,6 +68,6 @@ export const noticeActionClasses =
 /** With a close, the action row moves under the copy at the same 9rem as the copy. */
 export const noticeActionDismissClasses = "@max-[9rem]/notice:row-start-3";
 
-/** The close button: 44 × 44px to a tap on a touch screen (an invisible layer round the 28px circle). */
+/** The close button: a 28px circle; **IconButton** makes it 44 × 44px to a tap. */
 export const noticeDismissClasses =
-  "col-start-3 row-start-1 -my-1 -me-1 shrink-0 relative pointer-coarse:after:absolute pointer-coarse:after:-inset-2 pointer-coarse:after:content-['']";
+  "col-start-3 row-start-1 -my-1 -me-1 shrink-0";

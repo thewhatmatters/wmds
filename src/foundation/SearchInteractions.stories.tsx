@@ -90,7 +90,7 @@ function SlowSignup() {
           actionLabel="Subscribe"
           actionType="submit"
           actionStatus={send}
-          actionStatusLabels={{ loading: "Sending…", success: "Subscribed", error: "Try again" }}
+          actionStatusLabels={{ loading: "Subscribing…", success: "Subscribed", error: "Try again" }}
         />
       </Field>
       <p>Sends: {sends}</p>
@@ -105,9 +105,8 @@ export const ActionShowsTheSend: Story = {
     const field = canvas.getByLabelText("Email address");
     const button = canvas.getByRole("button", { name: "Subscribe" });
     const atRest = { width: button.offsetWidth, height: button.offsetHeight };
-    // The plain action's height (36px in md), with the box left open so the touch layer isn't cut off.
+    // A Button sm in md.
     expect(atRest.height).toBe(36);
-    expect(getComputedStyle(button).overflow).toBe("visible");
     expect(button.getAttribute("aria-busy")).toBeNull();
 
     await userEvent.type(field, "randy@example.com");
@@ -119,7 +118,7 @@ export const ActionShowsTheSend: Story = {
     expect(button.getAttribute("aria-disabled")).toBe("true");
     expect(button.hasAttribute("disabled")).toBe(false);
     // The old label leaves as the new one arrives, so wait for the swap to finish.
-    await waitFor(() => expect(button.textContent).toBe("Sending…"));
+    await waitFor(() => expect(button.textContent).toBe("Subscribing…"));
     expect(button.offsetWidth).toBe(atRest.width);
     expect(button.offsetHeight).toBe(atRest.height);
 
@@ -158,7 +157,7 @@ export const ActionSendSizes: Story = {
             label={`Email ${size} ${state}`}
             actionLabel="Subscribe"
             actionStatus={state}
-            actionStatusLabels={{ loading: "Sending…", success: "Subscribed", error: "Try again" }}
+            actionStatusLabels={{ loading: "Subscribing…", success: "Subscribed", error: "Try again" }}
           />
         )),
       )}
@@ -171,8 +170,9 @@ export const ActionSendSizes: Story = {
     expect(plain).toHaveLength(3);
     expect(buttons).toHaveLength(12);
     // What the plain action measures in sm, md and lg: turning `actionStatus` on must not change it.
-    const want = { xs: plain[0]!.offsetHeight, sm: plain[1]!.offsetHeight, md: plain[2]!.offsetHeight };
-    expect(want).toEqual({ xs: 32, sm: 36, md: 40 });
+    const want = { xs: plain[0]!.offsetHeight, sm: plain[1]!.offsetHeight };
+    expect(want).toEqual({ xs: 28, sm: 36 });
+    expect(plain[2]!.offsetHeight).toBe(36);
     for (const button of buttons) {
       expect(button.offsetHeight).toBe(want[button.dataset.size as keyof typeof want]);
       // Inside the pill, top and bottom: the action never grows past the shell.
@@ -181,7 +181,7 @@ export const ActionSendSizes: Story = {
       expect(button.getBoundingClientRect().bottom).toBeLessThan(shell.getBoundingClientRect().bottom);
     }
     // One width per size, whatever the state.
-    for (const size of ["xs", "sm", "md"]) {
+    for (const size of ["xs", "sm"]) {
       const widths = new Set(buttons.filter((button) => button.dataset.size === size).map((button) => button.offsetWidth));
       expect(widths.size).toBe(1);
     }

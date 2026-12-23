@@ -8,6 +8,7 @@ import { iconButtonExpandedStyle } from "../../atoms/IconButton/iconButtonStyles
 import { Dropdown } from "../../molecules/Dropdown/Dropdown";
 import {
   dropdownMenuPlacement,
+  dropdownMenuViewportMarginPx,
   measureDropdownMenuContentWidth,
   measureDropdownMenuStyle,
   readDropdownViewport,
@@ -17,6 +18,7 @@ import { useDropdownMenu } from "../../molecules/Dropdown/useDropdownMenu";
 import { cn } from "../../../lib/cn";
 import { useFloatingLayer } from "../../../lib/floatingLayer";
 import {
+  moreMenuAvatarFillClasses,
   moreMenuAvatarTriggerClasses,
   moreMenuHeaderClasses,
   moreMenuHeaderDescriptionClasses,
@@ -58,7 +60,7 @@ export type MoreMenuItem = {
   selected?: boolean;
 };
 
-/** `avatar` — the trigger is the person's **Avatar** (photo or initials) in a 40px circle. */
+/** `avatar` — the trigger is the person's **Avatar** (photo or initials) filling a 44px circle. */
 export interface MoreMenuAvatar {
   name: string;
   src?: string;
@@ -87,7 +89,7 @@ export interface MoreMenuProps {
   size?: IconButtonSize;
   disabled?: boolean;
   /**
-   * The trigger is this person's **Avatar** in a 40px circle (a 44px tap area on touch screens) in place
+   * The trigger is this person's **Avatar**, filling a 44px circle, in place
    * of the kebab — an account menu in a top bar. `size` is ignored.
    */
   avatar?: MoreMenuAvatar;
@@ -120,14 +122,19 @@ function assertMoreMenuA11y(props: Pick<MoreMenuProps, "aria-label" | "items" | 
   }
 }
 
-function toMeasureRows(items: MoreMenuItem[]): DropdownMenuMeasureRow[] {
+/** `list` is the menu once it is drawn: its slots are then measured (an **Avatar** is wider than an icon). */
+function toMeasureRows(items: MoreMenuItem[], list: HTMLElement | null): DropdownMenuMeasureRow[] {
   // A single-choice menu reserves the check's end slot on every row, so the menu does not change width.
   const choice = items.some((item) => item.selected !== undefined);
-  return items.map((item) => ({
+  const drawn = list?.querySelectorAll<HTMLElement>(":scope > [role=presentation] > *");
+  return items.map((item, index) => ({
     label: item.label,
     start: item.start,
     end: item.end,
-    selectionCheck: choice && item.end == null,
+    selectionCheck: choice,
+    startWidth: drawn?.[index]?.firstElementChild?.getBoundingClientRect().width,
+    // The chosen row draws its tick in place of `end`.
+    endWidth: item.selected ? undefined : drawn?.[index]?.lastElementChild?.getBoundingClientRect().width,
   }));
 }
 
@@ -135,16 +142,17 @@ function toMeasureRows(items: MoreMenuItem[]): DropdownMenuMeasureRow[] {
 const headerWeightSlackPx = 12;
 
 /**
- * The menu fits its rows and its header, up to {@link moreMenuMaxWidthPx} (a longer name truncates). Its
- * end edge stays on the trigger's while the window allows, and it never leaves the window.
+ * The menu fits its rows, up to the window's edges, and its header up to {@link moreMenuMaxWidthPx} (a longer
+ * name truncates). Its end edge stays on the trigger's while the window allows, and it never leaves the window.
  */
 function fitMenuWidth(style: CSSProperties, header: MoreMenuHeader | undefined): CSSProperties {
   if (typeof style.width !== "number" || typeof style.left !== "number") return style;
   const headerRows = header == null ? [] : [header.title, header.description ?? ""].map((label) => ({ label }));
   const headerWidth = header == null ? 0 : measureDropdownMenuContentWidth(headerRows) + headerWeightSlackPx;
-  const width = Math.min(Math.max(style.width, headerWidth), moreMenuMaxWidthPx);
+  const margin = dropdownMenuViewportMarginPx;
+  const room = document.documentElement.clientWidth - 2 * margin;
+  const width = Math.max(style.width, Math.min(headerWidth, moreMenuMaxWidthPx, room));
   const right = style.left + style.width;
-  const margin = 8;
   const left = Math.min(Math.max(right - width, margin), Math.max(window.innerWidth - margin - width, margin));
   return { ...style, left, width, minWidth: width };
 }
@@ -191,7 +199,7 @@ export function MoreMenu({
       const content = listNode.current != null ? listNode.current.scrollHeight + 2 : null;
       return {
         ...fitMenuWidth(
-          measureDropdownMenuStyle(triggerRef.current, toMeasureRows(items), {
+          measureDropdownMenuStyle(triggerRef.current, toMeasureRows(items, listNode.current), {
             align: "end",
             widthMode: "content",
           }),
@@ -239,13 +247,12 @@ export function MoreMenu({
           {...triggerAria}
           aria-disabled={disabled || undefined}
           className={moreMenuAvatarTriggerClasses}
-          style={menu.open ? iconButtonExpandedStyle : undefined}
           onClick={() => {
             if (!disabled) menu.toggle();
           }}
         >
           {/* The button's name is `aria-label`; the picture would only repeat the person's name. */}
-          <span aria-hidden className="contents">
+          <span aria-hidden className={moreMenuAvatarFillClasses}>
             <Avatar name={avatar.name} src={avatar.src} size="md" />
           </span>
         </button>

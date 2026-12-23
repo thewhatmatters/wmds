@@ -33,7 +33,7 @@ Modal overlay system — **Dialog** for general modals, **AlertDialog** for bloc
 |---------|-----------|--------|
 | **Dialog that saves** | \`Dialog.Content\` + \`Dialog.Body\` + \`Dialog.Footer primary cancel\` | The action says what it does — "Save", "Create pitch", "Add brand", never "OK" |
 | **Save until something changes** | \`Dialog.Footer primary={{ disabled, disabledReason }}\` + \`Dialog unsaved\` | Save stays focusable with the reason in a **Tooltip**; with \`unsaved\`, Escape, the close and Cancel ask "Discard changes?" and the scrim does nothing |
-| **Saving** | \`primary={{ status: "loading" }}\` | Busy, focus kept, "Saving…" |
+| **Saving** | \`primary={{ status: "loading" }}\` | Busy, focus kept, "Saving…"; for anything but a save pass \`loadingLabel\` ("Connecting…") |
 | **Information only** | \`Dialog.Content\` + \`Dialog.Body\`, no footer | The close is the way out |
 | **Sizes** | \`size\` \`sm\` · \`md\` (default) · \`lg\` · \`xl\` (1040px) · \`full\` | A centred card from 640px |
 | **On phones (below 640px)** | \`phone\` \`card\` (default for \`sm\` / \`md\`) · \`full\` (default for \`lg\` / \`xl\` / \`full\`) | \`card\`: the screen less 16px each side. \`full\`: the whole window, header and footer pinned and clear of the notch and home indicator. Set \`phone="full"\` on a short size whose body is taller than a phone |
@@ -60,7 +60,7 @@ Dialog (open / onOpenChange / unsaved)
 │   │            64px from 640px (24px / 12px in), 56px below (16px / 6px)
 │   ├── Dialog.Body — scrolls between them (with less than 6rem left for it, the whole panel scrolls); 24px padding (16px on phones), fields 20px apart
 │   └── Dialog.Footer — start · Cancel · primary
-│                       from 640px: at the end, Button sm (36px), 8px apart; below: equal shares, 44px
+│                       Button md (44px); from 640px: at the end, 8px apart; below: equal shares
 │                       border-emphasized hairline above it only while the body has more below the fold
 └── Dialog.Outside — optional pill after the panel
 
@@ -75,6 +75,7 @@ AlertDialog — same overlay, sm panel
 - **Do** put Save in **Dialog.Footer** on phones too; it never moves to the header.
 - **Do** leave the footer out when the dialog only shows information or saves each change as it's made.
 - **Do** keep Save disabled until something changes, with \`disabledReason\`, and set \`unsaved\` once it has.
+- **Do** give a save a time limit. While \`primary.status\` is \`"loading"\` nothing closes the dialog: Cancel and the close are off, and Escape and the scrim do nothing, since the save would go on. A request that never ends keeps people in the dialog. **AlertDialog** \`confirmStatus="loading"\` does the same.
 - **Do** use **AlertDialog** for irreversible or high-stakes confirms — not a generic **Dialog** with two buttons.
 - **Don't** pass \`headerStart\`, \`headerEnd\`, \`headerLayout\`, \`footer\` or \`fullOnMobile\` — they're deprecated (wmds#225).
 - **Don't** hand-roll portal/scrim/focus — use **Dialog** / **AlertDialog**.

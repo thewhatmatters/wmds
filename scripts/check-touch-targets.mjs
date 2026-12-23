@@ -1,6 +1,6 @@
 // Touch-target check in Chromium and WebKit with a coarse pointer: Popover's Close (anchored, and the
 // bottom Sheet below sm), md Tab rows, InlineEdit text blocks, a standalone Stat's info button, Dialog buttons,
-// Switch (sm and md) and its settings row. Each control must answer elementFromPoint across a 44px box
+// Switch (sm and md) and its settings row, Button and IconButton xs and sm. Each control must answer elementFromPoint across a 44px box
 // centred on it. Usage: start Storybook, then `node scripts/check-touch-targets.mjs http://localhost:6006`.
 import { chromium, webkit } from "playwright";
 
@@ -77,7 +77,6 @@ for (const [engine, type] of [["chromium", chromium], ["webkit", webkit]]) {
     }
 
     await page.goto(story("components-moremenu--account-menu"), { waitUntil: "networkidle" });
-    // A 40px avatar: the invisible layer brings it to 44px on a touch screen.
     report(`${engine} ${width} MoreMenu avatar "Account menu"`, await hitBox(page, page.getByRole("button", { name: "Account menu" })));
     await page.getByRole("button", { name: "Account menu" }).click();
     await page.getByRole("menu").waitFor();
@@ -114,6 +113,20 @@ for (const [engine, type] of [["chromium", chromium], ["webkit", webkit]]) {
     await page.waitForTimeout(600);
     for (const name of ["Close", "Cancel", "Save"]) {
       report(`${engine} ${width} Dialog "${name}"`, await hitBox(page, settings.getByRole("button", { name, exact: true })));
+    }
+
+    // Drawn at 28 and 36px: the unseen layer makes both 44px, a text button in height only.
+    await page.goto(story("components-button-button--sizes"), { waitUntil: "networkidle" });
+    for (const name of ["Extra small", "Small", "Medium"]) {
+      report(`${engine} ${width} Button "${name}"`, await hitBox(page, page.getByRole("button", { name, exact: true })), 0, 44);
+    }
+    await page.goto(story("components-button-iconbutton--tap-area"), { waitUntil: "networkidle" });
+    for (const name of ["Add, extra small", "Add, small"]) {
+      report(`${engine} ${width} IconButton "${name}"`, await hitBox(page, page.getByRole("button", { name })));
+    }
+    for (const name of ["Edit, extra small", "Delete, extra small", "Edit, small", "Delete, small"]) {
+      // Side by side: in height only, so neither takes the other's taps.
+      report(`${engine} ${width} IconButton pair "${name}"`, await hitBox(page, page.getByRole("button", { name })), 0, 44);
     }
 
     await page.goto(story("components-switch--sizes"), { waitUntil: "networkidle" });

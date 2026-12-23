@@ -39,7 +39,7 @@ export const selectShellClasses: Record<SelectSize, string> = {
   sm: cn(
     "relative flex w-full min-w-0 items-center rounded-[var(--radius-control)] border border-border-control bg-surface shadow-raised",
     inputSoloRadiusClasses.sm,
-    "h-8",
+    "h-9",
     selectShellFocusClasses,
   ),
   md: cn(
@@ -73,7 +73,7 @@ export const selectShellSoftClasses: Record<SelectSize, string> = {
   sm: cn(
     "relative flex w-full min-w-0 items-center rounded-[var(--radius-control)] border-0 bg-muted-surface",
     inputSoloRadiusClasses.sm,
-    "h-8",
+    "h-9",
     selectSoftShellFocusClasses,
   ),
   md: cn(
@@ -114,8 +114,8 @@ export const selectShellDisabledClasses = "pointer-events-none opacity-50";
 /** Inner trigger — transparent; shell owns chrome and focus ring. */
 export const selectTriggerInnerClasses: Record<SelectSize, string> = {
   sm: cn(
-    "flex h-full w-full min-w-0 cursor-pointer items-center justify-between gap-2 border-0 bg-transparent px-2.5 text-left text-xs leading-none font-sans font-normal tracking-normal text-fg",
-    "pr-2.5 shadow-none outline-none focus:outline-none focus-visible:outline-none",
+    "flex h-full w-full min-w-0 cursor-pointer items-center justify-between gap-2 border-0 bg-transparent px-3 text-left text-sm leading-none font-sans font-normal tracking-normal text-fg",
+    "pr-3 shadow-none outline-none focus:outline-none focus-visible:outline-none",
     inputDisabledClasses,
   ),
   md: cn(
@@ -180,21 +180,21 @@ export const selectDescriptionClasses = typographyClass("caption");
  * picker, typing jumps to an option, and autofill works. 16px text on touch so iOS doesn't zoom.
  */
 export const selectNativeClasses: Record<SelectSize, string> = {
-  sm: "h-full w-full min-w-0 cursor-pointer appearance-none border-0 bg-transparent pl-2.5 pr-8 text-xs pointer-coarse:text-base leading-none font-sans text-fg outline-none focus:outline-none [&>option]:bg-surface [&>option]:text-fg",
+  sm: "h-full w-full min-w-0 cursor-pointer appearance-none border-0 bg-transparent pl-3 pr-8.5 text-sm pointer-coarse:text-base leading-none font-sans text-fg outline-none focus:outline-none [&>option]:bg-surface [&>option]:text-fg",
   md: "h-full w-full min-w-0 cursor-pointer appearance-none border-0 bg-transparent pl-3 pr-9 text-sm pointer-coarse:text-base leading-none font-sans text-fg outline-none focus:outline-none [&>option]:bg-surface [&>option]:text-fg",
   lg: "h-full min-h-12 w-full min-w-0 cursor-pointer appearance-none border-0 bg-transparent pl-4 pr-10 text-base leading-none font-sans text-fg outline-none focus:outline-none [&>option]:bg-surface [&>option]:text-fg",
 };
 
 /** Native mode with `appearance="soft"`: no chevron, so the end padding matches the start. */
 export const selectNativeSoftClasses: Record<SelectSize, string> = {
-  sm: "h-full w-full min-w-0 cursor-pointer appearance-none border-0 bg-transparent px-2.5 text-xs pointer-coarse:text-base leading-none font-sans text-fg outline-none focus:outline-none [&>option]:bg-surface [&>option]:text-fg",
+  sm: "h-full w-full min-w-0 cursor-pointer appearance-none border-0 bg-transparent px-3 text-sm pointer-coarse:text-base leading-none font-sans text-fg outline-none focus:outline-none [&>option]:bg-surface [&>option]:text-fg",
   md: "h-full w-full min-w-0 cursor-pointer appearance-none border-0 bg-transparent px-3 text-sm pointer-coarse:text-base leading-none font-sans text-fg outline-none focus:outline-none [&>option]:bg-surface [&>option]:text-fg",
   lg: "h-full min-h-12 w-full min-w-0 cursor-pointer appearance-none border-0 bg-transparent px-4 text-base leading-none font-sans text-fg outline-none focus:outline-none [&>option]:bg-surface [&>option]:text-fg",
 };
 
 /** The chevron over the native select's right edge; clicks pass through to the select. */
 export const selectNativeCaretClasses: Record<SelectSize, string> = {
-  sm: "pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 [&>svg]:size-full [&>svg]:stroke-current",
+  sm: "pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 [&>svg]:size-full [&>svg]:stroke-current",
   md: "pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 [&>svg]:size-full [&>svg]:stroke-current",
   lg: "pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 [&>svg]:size-full [&>svg]:stroke-current",
 };

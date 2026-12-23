@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../components/atoms/Button/Button";
 import type { ButtonStatus } from "../components/atoms/Button/buttonStatusStyles";
@@ -9,15 +9,19 @@ import { IconButton } from "../components/atoms/IconButton/IconButton";
 import { Input } from "../components/atoms/Input/Input";
 import { AlertDialog } from "../components/organisms/Dialog/AlertDialog";
 import { Dialog } from "../components/organisms/Dialog/Dialog";
+import { onTouch } from "../storybook/onTouch";
+import { phaseBus } from "./phaseBus";
+
+const { usePhase, send, reset } = phaseBus<ButtonStatus>("wmds-save-phase", "idle");
 
 /**
  * **Dialog.Footer** and **AlertDialog** on a small phone at 200% text: every label stays inside its button and every
- * word on its line. At 100% the row is as before. On touch the 36px buttons take taps 44px tall (real taps in both
- * browsers: `npm run check:touch-targets`).
+ * word on its line. At 100% the row is as before. The buttons are 44px high at every width.
  */
 const meta = {
   title: "Internal/Interactions/Dialog footer",
   tags: ["test", "!dev", "!autodocs"],
+  beforeEach: reset,
   parameters: {
     docs: { disable: true },
     wmdsLayout: "padded",
@@ -61,12 +65,7 @@ type Story = StoryObj<FixtureProps>;
 
 function Fixture({ alert = false, start = false, disabled = false, label = "Save", full = false, fields = 0, cancel = true, pending, keep, sheet = false, extra, saves }: FixtureProps) {
   const [open, setOpen] = useState(true);
-  const [phase, setPhase] = useState<ButtonStatus>("idle");
-  useEffect(() => {
-    const onPhase = (event: Event) => setPhase((event as CustomEvent<ButtonStatus>).detail);
-    window.addEventListener("wmds-save-phase", onPhase);
-    return () => window.removeEventListener("wmds-save-phase", onPhase);
-  }, []);
+  const [phase, setPhase] = usePhase();
   const shownLabel = pending != null && phase === "loading" ? pending : label;
   if (alert) {
     return (
@@ -99,8 +98,8 @@ function Fixture({ alert = false, start = false, disabled = false, label = "Save
           start={
             start ? (
               <>
-                <IconButton size="sm" role="ghost" aria-label="Previous" icon={<ChevronLeft />} />
-                <IconButton size="sm" role="ghost" aria-label="Next" icon={<ChevronRight />} />
+                <IconButton role="ghost" aria-label="Previous" icon={<ChevronLeft />} />
+                <IconButton role="ghost" aria-label="Next" icon={<ChevronRight />} />
               </>
             ) : undefined
           }
@@ -119,12 +118,12 @@ function Fixture({ alert = false, start = false, disabled = false, label = "Save
           }
         >
           {saves === "status" ? (
-            <Button size="sm" status={phase} onClick={() => setPhase("loading")} statusLabels={{ loading: "Saving…", error: "Not saved", success: "Saved" }}>
+            <Button status={phase} onClick={() => setPhase("loading")} statusLabels={{ loading: "Saving…", error: "Not saved", success: "Saved" }}>
               {shownLabel}
             </Button>
           ) : null}
           {extra != null ? (
-            <Button size="sm" role="ghost">
+            <Button role="ghost">
               {extra}
             </Button>
           ) : null}
@@ -259,7 +258,7 @@ const savesInPlace = (expectAlone: boolean) => async () => {
     const rest = measure();
     expect(rest.buttons).toHaveLength(2);
     for (const phase of PHASES) {
-      window.dispatchEvent(new CustomEvent("wmds-save-phase", { detail: phase }));
+      send(phase);
       // On the way as well as at the end.
       const end = performance.now() + 600;
       while (performance.now() < end) {
@@ -268,7 +267,10 @@ const savesInPlace = (expectAlone: boolean) => async () => {
       }
       expect(measure(), phase).toEqual(rest);
       const save = footer().querySelector<HTMLElement>("button[data-status]");
-      if (save == null || save.dataset.status === "idle") continue;
+      // The status is there: standing still does not pass. A footer's primary has one only while it saves.
+      if (phase === "loading") expect(save).not.toBeNull();
+      if (save != null) expect(save.dataset.status).toBe(phase);
+      if (save == null || phase === "idle") continue;
       const words = { loading: alert ? "Sending…" : "Saving…", error: "Not saved", success: "Saved", idle: "" }[phase];
       // Named and announced by its words, drawn or not.
       expect(within(footer()).getByRole("button", { name: words })).toBe(save);
@@ -293,10 +295,9 @@ const twoSpans = (
 
 /**
  * Saves with Enter from the end of the form, is refused, saves again and is done: the same element keeps the focus,
- * nothing scrolls, and both buttons keep place and size. From 640px the button may grow for a longer status (`grows`),
- * never shrink.
+ * nothing scrolls, and both buttons keep place and size, at every width.
  */
-const savesWithEnter = (text: 100 | 200, grows = false) => async () => {
+const savesWithEnter = (text: 100 | 200) => async () => {
   const run = async () => {
     const scrollers = [...overlay().querySelectorAll<HTMLElement>("*")].filter((node) => /auto|scroll/.test(getComputedStyle(node).overflowY));
     const buttons = () => [...footer().querySelectorAll("button")];
@@ -324,8 +325,7 @@ const savesWithEnter = (text: 100 | 200, grows = false) => async () => {
         await new Promise((resolve) => requestAnimationFrame(resolve));
         const now = measure();
         expect(now.scroll, step).toEqual(rest.scroll);
-        if (grows) expect(save.getBoundingClientRect().width, step).toBeGreaterThanOrEqual(rest.boxes.at(-1)![2] - 0.1);
-        else expect(now.boxes, step).toEqual(rest.boxes);
+        expect(now.boxes, step).toEqual(rest.boxes);
         expect(document.activeElement, step).toBe(save);
         expect(save.isConnected, step).toBe(true);
       }
@@ -334,8 +334,9 @@ const savesWithEnter = (text: 100 | 200, grows = false) => async () => {
       await userEvent.keyboard("{Enter}");
       await holds("saving");
       expect(save).toHaveAttribute("aria-busy", "true");
-      window.dispatchEvent(new CustomEvent("wmds-save-phase", { detail: end }));
+      send(end);
       await holds(end);
+      expect(save).not.toHaveAttribute("aria-busy", "true");
     }
   };
   await (text === 200 ? at200(run) : run());
@@ -344,21 +345,21 @@ const savesWithEnter = (text: 100 | 200, grows = false) => async () => {
 const longForm = { full: true, fields: 12, saves: "primary" } as const;
 export const EnterFull320 = story("Enter, 320 at 200%, form at its end: focus, scroll and buttons stay", "small", longForm, savesWithEnter(200));
 export const EnterFull390 = story("Enter, 390 at 200%, form at its end: focus, scroll and buttons stay", "phone", longForm, savesWithEnter(200));
-export const EnterFull1440 = story("Enter, 1440: focus and scroll stay", "desk", longForm, savesWithEnter(100, true));
+export const EnterFull1440 = story("Enter, 1440: focus, scroll and buttons stay", "desk", longForm, savesWithEnter(100));
 export const EnterCard320 = story("Enter, card at 320, 200%, the panel at its end", "small", { fields: 12, saves: "primary" }, savesWithEnter(200));
 export const EnterElements320 = story("Enter, 320 at 200%, a label made of elements", "small", { ...longForm, label: twoSpans }, savesWithEnter(200));
 export const EnterElements390 = story("Enter, 390 at 200%, a label made of elements", "phone", { ...longForm, label: twoSpans }, savesWithEnter(200));
 export const EnterElements1440 = story("Enter, 1440, a label made of elements: longer than Saving…, so nothing changes size", "desk", { ...longForm, label: twoSpans }, savesWithEnter(100));
 export const EnterAlert320 = story("Enter, alert dialog at 320, 200%", "small", { alert: true, saves: "primary" }, savesWithEnter(200));
 export const EnterAlert390 = story("Enter, alert dialog at 390, 200%", "phone", { alert: true, saves: "primary" }, savesWithEnter(200));
-export const EnterAlert1440 = story("Enter, alert dialog at 1440", "desk", { alert: true, saves: "primary" }, savesWithEnter(100, true));
+export const EnterAlert1440 = story("Enter, alert dialog at 1440", "desk", { alert: true, saves: "primary" }, savesWithEnter(100));
 export const EnterAlertLong320 = story("Enter, alert dialog at 320, 200%, a label on two lines", "small", { alert: true, saves: "primary", label: "Disconnect Instagram" }, savesWithEnter(200));
-/** No room to grow, and an app that changes the label itself while it saves: the longer text must not widen the button. */
+/** An app that changes the label itself while it saves: the longer text must not widen the button. */
 const word = { saves: "primary", label: "Disconnect", pending: "Disconnecting…" } as const;
 const sheet = { ...word, alert: true, sheet: true, keep: "Keep connected" } as const;
 export const EnterSheetWord320 = story("Enter, alert sheet at 320, Disconnect turns into Disconnecting…", "small", sheet, savesWithEnter(100));
 export const EnterSheetWordLarge320 = story("Enter, alert sheet at 320, 200%, Disconnect turns into Disconnecting…", "small", sheet, savesWithEnter(200));
-export const EnterSheetWord1440 = story("Enter, alert sheet at 1440, Disconnect turns into Disconnecting…: it may grow", "desk", sheet, savesWithEnter(100, true));
+export const EnterSheetWord1440 = story("Enter, alert sheet at 1440, Disconnect turns into Disconnecting…", "desk", sheet, savesWithEnter(100));
 export const EnterAlertWord320 = story("Enter, alert dialog at 320, Disconnect turns into Disconnecting…", "small", { ...word, alert: true }, savesWithEnter(100));
 export const EnterAlertWordLarge320 = story("Enter, alert dialog at 320, 200%, Disconnect turns into Disconnecting…", "small", { ...word, alert: true }, savesWithEnter(200));
 export const EnterAlertPlain320 = story("Enter, alert dialog at 320, 200%, Disconnect stays the label", "small", { alert: true, saves: "primary", label: "Disconnect" }, savesWithEnter(200));
@@ -369,7 +370,7 @@ export const EnterStatusWordLarge320 = story("Enter, 320 at 200%, a Button with 
 export const EnterStatus320 = story("Enter, 320 at 200%, a Button with status", "small", { ...longForm, saves: "status" }, savesWithEnter(200));
 export const EnterStatusElements320 = story("Enter, 320 at 200%, a Button with status and a label made of elements", "small", { ...longForm, saves: "status", label: twoSpans }, savesWithEnter(200));
 export const EnterStatusLong320 = story("Enter, 320 at 200%, a Button with status and a label on two lines", "small", { ...longForm, saves: "status", label: "Disconnect Instagram" }, savesWithEnter(200));
-export const EnterStatus1440 = story("Enter, 1440, a Button with status", "desk", { ...longForm, saves: "status" }, savesWithEnter(100, true));
+export const EnterStatus1440 = story("Enter, 1440, a Button with status", "desk", { ...longForm, saves: "status" }, savesWithEnter(100));
 
 function labelWhole(save: HTMLElement, words: string) {
   const label = [...save.querySelectorAll<HTMLElement>("span")].find((node) => node.childElementCount === 0 && node.textContent === words)!;
@@ -392,15 +393,40 @@ export const StatusFull390 = story("full screen at 390, 200%: a Button with stat
 
 /** At 100% the words show beside the spinner, as before. */
 export const SavingNormal = story("320 at 100%: Saving… beside the spinner, as before", "small", { full: true, fields: 12, saves: "primary" }, async () => {
-  window.dispatchEvent(new CustomEvent("wmds-save-phase", { detail: "loading" }));
+  send("loading");
   await new Promise((resolve) => setTimeout(resolve, 600));
   const save = footer().querySelector<HTMLElement>("button[data-status=loading]")!;
   const label = [...save.querySelectorAll<HTMLElement>("span")].find((node) => node.childElementCount === 0 && node.textContent === "Saving…")!;
   const [glyph, text] = [save.querySelector("svg")!.getBoundingClientRect(), label.getBoundingClientRect()];
-  // From the middle of the spinner: it turns, so its box grows and shrinks. 8px of glyph, 6px of gap.
-  expect(text.left - glyph.left - glyph.width / 2).toBeCloseTo(14, 0);
+  // From the middle of the spinner: it turns, so its box grows and shrinks. 8px of glyph, 8px of gap.
+  expect(text.left - glyph.left - glyph.width / 2).toBeCloseTo(16, 0);
   expect(Math.abs(text.top + text.height / 2 - glyph.top - glyph.height / 2)).toBeLessThan(1);
 });
+
+/**
+ * The words show wherever they fitted before the buttons got the 18px sides and 8px gap of the 44px size. In a card at
+ * 320 "Not saved" has 2px to spare; the button's padding and width are those of the size.
+ */
+const showsWords = (text: 100 | 200, phases: ReadonlyArray<"loading" | "error" | "success">) => async () => {
+  const run = async () => {
+    for (const phase of phases) {
+      send(phase);
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      const save = footer().querySelector<HTMLElement>(`button[data-status=${phase}]`)!;
+      const words = { loading: "Saving…", error: "Not saved", success: "Saved" }[phase];
+      const label = [...save.querySelectorAll<HTMLElement>("span")].find((node) => node.childElementCount === 0 && node.textContent === words)!;
+      const [glyph, drawn, box] = [save.querySelector("svg")!, label, save].map((node) => node.getBoundingClientRect());
+      // On the glyph's line: a label that does not fit falls to the next one, out of sight.
+      expect(Math.abs(drawn.top + drawn.height / 2 - glyph.top - glyph.height / 2), words).toBeLessThan(2);
+      // Clear of the edge, and glyph and words centred together.
+      expect(box.right - drawn.right, words).toBeGreaterThanOrEqual(text === 200 ? 8 : 14);
+      expect(glyph.left + glyph.width / 2 - box.left - 8 * (text / 100) - (box.right - drawn.right), words).toBeCloseTo(0, -1);
+      if (text === 100) expect(parseFloat(getComputedStyle(save).paddingLeft)).toBe(18);
+    }
+  };
+  await (text === 200 ? at200(run) : run());
+};
+export const WordsCard320 = story("card at 320, 100%: Saving…, Not saved and Saved show beside their glyphs", "small", { ...word, fields: 12, saves: "status" }, showsWords(100, ["loading", "error", "success"]));
 
 export const LargeOne = story("full screen at 320, 200%: one action takes the row", "small", { full: true, cancel: false }, () =>
   at200(() => {
@@ -454,45 +480,13 @@ export const AlertNormal = story("alert dialog, 320 at 100%: 24px sides, as befo
   expect(button("Cancel").getBoundingClientRect().left - panel.left).toBeCloseTo(24, 0);
 });
 
-/** Runs with every `(pointer: coarse)` rule on: the test browser has a mouse. */
-async function onTouch(run: () => void) {
-  const changed: Array<[MediaList, string]> = [];
-  const visit = (rules: CSSRuleList) => {
-    for (const rule of Array.from(rules)) {
-      if (rule instanceof CSSMediaRule && rule.media.mediaText.includes("pointer: coarse")) {
-        changed.push([rule.media, rule.media.mediaText]);
-        rule.media.mediaText = rule.media.mediaText.replace("(pointer: coarse)", "(min-width: 0px)");
-      }
-      if ("cssRules" in rule) visit((rule as CSSGroupingRule).cssRules);
-    }
-  };
-  for (const sheet of Array.from(document.styleSheets)) visit(sheet.cssRules);
-  try {
-    expect(changed.length).toBeGreaterThan(0);
-    run();
-  } finally {
-    for (const [media, text] of changed) media.mediaText = text;
-  }
-}
-
-export const Touch = story("1024 on touch: the 36px buttons take taps 44px tall, drawn the same", "wide", { start: true }, async () => {
+export const Touch = story("1024 on touch: the row is 44px high, as with a mouse, and no button carries a layer", "wide", { start: true }, async () => {
   const buttons = [...footer().querySelectorAll("button")];
   expect(buttons).toHaveLength(4);
-  const boxes = buttons.map((node) => node.getBoundingClientRect());
-  const above = (index: number, by: number) => {
-    const box = boxes[index];
-    return document.elementFromPoint(box.left + box.width / 2, by < 0 ? box.top + by : box.bottom + by);
-  };
-  buttons.forEach((node, index) => {
-    expect(boxes[index].height).toBe(36);
-    // With a mouse: only its own box.
-    expect(node.contains(above(index, -3))).toBe(false);
-  });
+  const heights = () => buttons.map((node) => node.getBoundingClientRect().height);
+  expect(heights()).toEqual([44, 44, 44, 44]);
   await onTouch(() => {
-    buttons.forEach((node, index) => {
-      expect(node.contains(above(index, -3))).toBe(true);
-      expect(node.contains(above(index, 3))).toBe(true);
-      expect(node.getBoundingClientRect().height).toBe(36);
-    });
+    expect(heights()).toEqual([44, 44, 44, 44]);
+    for (const node of buttons) expect(["none", "normal"]).toContain(getComputedStyle(node, "::after").content);
   });
 });

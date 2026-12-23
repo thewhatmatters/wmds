@@ -6,17 +6,20 @@ import { typographyClass } from "../../../lib/typography";
 export const moreMenuRootClasses = "relative inline-flex shrink-0";
 
 /**
- * `avatar` trigger — a 40px circle around a 36px **Avatar**: the 2px halo takes the ghost hover and
- * the open state; on a touch screen an invisible layer brings the tap area to 44px.
+ * `avatar` trigger — a 44px circle the **Avatar** fills. The hover and the open state are a layer over the picture:
+ * `overlay-hover` while pointed at, `overlay-pressed` while pressed and while the menu is open.
  */
 export const moreMenuAvatarTriggerClasses = cn(
-  "relative inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full",
-  "transition-colors hover:bg-ghost-hover",
+  "relative inline-flex size-11 shrink-0 cursor-pointer rounded-full",
+  "after:pointer-events-none after:absolute after:inset-0 after:rounded-full after:transition-colors after:content-['']",
+  "not-aria-disabled:hover:after:bg-overlay-hover not-aria-disabled:active:after:bg-overlay-pressed aria-expanded:after:bg-overlay-pressed!",
   motionTransition("fast"),
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-body",
-  "pointer-coarse:after:absolute pointer-coarse:after:-inset-0.5 pointer-coarse:after:content-['']",
   "aria-disabled:cursor-default aria-disabled:opacity-70",
 );
+
+/** The **Avatar** at the button's size (it has 36 and 48px, no 44): `!` over its own size; 14px semibold initials. */
+export const moreMenuAvatarFillClasses = "block size-full [&>[data-size]]:size-full! [&_span]:font-semibold!";
 
 /** Widest the menu grows for a header — a longer name or handle truncates. */
 export const moreMenuMaxWidthPx = 288;
