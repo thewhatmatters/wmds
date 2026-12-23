@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.15 · Pattern — photo with a source tag
+// @thewhatmatters/wmds@0.10.0 · Pattern — photo with a source tag
 // Storybook: Components/Media → Pattern — photo with a source tag (?path=/story/components-media--photo)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
