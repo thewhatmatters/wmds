@@ -7,6 +7,7 @@ import type { ButtonStatus } from "../components/atoms/Button/buttonStatusStyles
 import { Field } from "../components/molecules/Field/Field";
 import { IconButton } from "../components/atoms/IconButton/IconButton";
 import { Input } from "../components/atoms/Input/Input";
+import { Notice } from "../components/molecules/Notice/Notice";
 import { AlertDialog } from "../components/organisms/Dialog/AlertDialog";
 import { Dialog } from "../components/organisms/Dialog/Dialog";
 import { onTouch } from "../storybook/onTouch";
@@ -490,3 +491,62 @@ export const Touch = story("1024 on touch: the row is 44px high, as with a mouse
     for (const node of buttons) expect(["none", "normal"]).toContain(getComputedStyle(node, "::after").content);
   });
 });
+
+/** A save fails: the app puts the message at the top of the form and scrolls it into view, focus on the button. */
+function FailedSave() {
+  const [failed, setFailed] = useState(false);
+  return (
+    <Dialog open onOpenChange={() => {}}>
+      <Dialog.Content title="New pitch" phone="full">
+        <Dialog.Body>
+          {/* An app's wrapper with no box of its own, as PitchKit has: the dialog must still see the message come. */}
+          <div className="contents">
+            <form className="flex flex-col gap-4">
+          {failed ? (
+            <div ref={(node) => node?.scrollIntoView({ block: "nearest" })}>
+              <Notice tone="error" live="alert">
+                That didn’t save. Check your connection and try again.
+              </Notice>
+            </div>
+          ) : null}
+          {Array.from({ length: 4 }, (_, index) => (
+            <Field key={index} label={`Field ${index + 1}`} htmlFor={`field-${index}`}>
+              <Input id={`field-${index}`} aria-label={`Field ${index + 1}`} />
+            </Field>
+          ))}
+            </form>
+          </div>
+        </Dialog.Body>
+        <Dialog.Footer cancel primary={{ label: "Create link", onClick: () => setFailed(true) }} />
+      </Dialog.Content>
+    </Dialog>
+  );
+}
+
+export const ErrorMessageWhole: StoryObj = {
+  name: "full screen at 320 × 568, 200%: a failed save's whole message shows, over nothing and under nothing",
+  globals: { viewport: { value: "small", isRotated: false } },
+  render: () => <FailedSave />,
+  play: async () => {
+    await shown();
+    await at200(async () => {
+      const save = button("Create link");
+      save.focus();
+      await userEvent.keyboard("{Enter}");
+      const alert = await within(overlay()).findByRole("alert");
+      await waitFor(() => {
+        const box = alert.getBoundingClientRect();
+        for (const x of [0.02, 0.5, 0.98]) {
+          for (const y of [0.04, 0.5, 0.96]) {
+            const top = document.elementFromPoint(box.left + box.width * x, box.top + box.height * y);
+            expect(top != null && (alert.contains(top) || top.contains(alert)), `${x} ${y}`).toBe(true);
+          }
+        }
+      });
+      expect(document.activeElement).toBe(save);
+      // The buttons are under the form, a scroll away.
+      save.scrollIntoView({ block: "nearest" });
+      expect(save.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+    });
+  },
+};

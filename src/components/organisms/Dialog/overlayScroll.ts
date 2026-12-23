@@ -12,10 +12,13 @@ export type OverlayScrollMode = "none" | "body" | "panel";
 /** The least room a scrolling body keeps, in rem: about four lines of text at any text size. */
 export const overlayBodyMinRem = 6;
 
-/** `bodyRoom`: the panel's inner height less the header, the footer and the gaps between them (px). */
-export function overlayScrollMode(fits: boolean, bodyRoom: number, rem: number): OverlayScrollMode {
+/**
+ * `bodyRoom`: the panel's inner height less the header, the footer and the gaps between them (px). `alert`: the tallest
+ * error message in the body (px): when it can't show whole between the header and the footer, the panel scrolls, so it can.
+ */
+export function overlayScrollMode(fits: boolean, bodyRoom: number, rem: number, alert = 0): OverlayScrollMode {
   if (fits) return "none";
-  return bodyRoom < overlayBodyMinRem * rem ? "panel" : "body";
+  return bodyRoom < Math.max(overlayBodyMinRem * rem, alert) ? "panel" : "body";
 }
 
 /** A length of the layout in px with its fraction (`offsetHeight` rounds; a rect is scaled while the panel scales in). */
@@ -25,6 +28,14 @@ const outerHeight = (element: HTMLElement) => {
   const style = getComputedStyle(element);
   return (parseFloat(style.height) || element.offsetHeight) + px(style.marginTop, style.marginBottom);
 };
+
+/** The children that have a box: an app's wrapper with `display: contents` has no size to observe, what is in it has. */
+const laidOutChildren = (element: Element): Element[] =>
+  [...element.children].flatMap((child) => (getComputedStyle(child).display === "contents" ? laidOutChildren(child) : [child]));
+
+/** Such wrappers themselves, for what is added to them. */
+const boxlessChildren = (element: Element): Element[] =>
+  [...element.children].flatMap((child) => (getComputedStyle(child).display === "contents" ? [child, ...boxlessChildren(child)] : []));
 
 /** Read in the layout {@link inMeasuringLayout} sets: every part at its own height, whatever the overlay shows. */
 function readMode(scroller: HTMLElement, frame: HTMLElement, bodies: HTMLElement[]): { mode: OverlayScrollMode; reading: string } | null {
@@ -36,7 +47,9 @@ function readMode(scroller: HTMLElement, frame: HTMLElement, bodies: HTMLElement
   const total = parts.reduce((sum, part) => sum + outerHeight(part), gaps);
   const content = bodies.reduce((sum, body) => sum + outerHeight(body), 0);
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  return { mode: overlayScrollMode(total <= room + 1, room - (total - content), rem), reading: `${room} ${total} ${content}` };
+  const alerts = bodies.flatMap((body) => [...body.querySelectorAll<HTMLElement>('[role="alert"]')]);
+  const alert = Math.max(0, ...alerts.map((element) => element.offsetHeight));
+  return { mode: overlayScrollMode(total <= room + 1, room - (total - content), rem, alert), reading: `${room} ${total} ${content} ${alert}` };
 }
 
 /** On the panel while the close has its strip (see `overlayCloseStripClasses`). The layout hangs on it, so a reading can lay the panel out without. */
@@ -267,15 +280,20 @@ export function useOverlayScroll(
       sizes.observe(scroller);
       for (const part of scroller.children) sizes.observe(part);
       // A body at its full height keeps its size when what is in it grows.
-      for (const body of bodiesOf(scroller)) for (const child of body.children) sizes.observe(child);
+      for (const body of bodiesOf(scroller)) for (const child of laidOutChildren(body)) sizes.observe(child);
     };
     watch();
     const parts = new MutationObserver(() => {
       hold.contentChanged();
       watch();
+      watchContent();
     });
+    // Again after each change: a wrapper can come later. Observing one twice does nothing.
+    const watchContent = () => {
+      for (const body of bodiesOf(scroller)) for (const element of [body, ...boxlessChildren(body)]) parts.observe(element, { childList: true });
+    };
     parts.observe(scroller, { childList: true });
-    for (const body of bodiesOf(scroller)) parts.observe(body, { childList: true });
+    watchContent();
     // Another title can break without a change of any size.
     const title = titleId != null ? document.getElementById(titleId) : null;
     if (title != null) parts.observe(title, { childList: true, characterData: true, subtree: true });
