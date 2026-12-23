@@ -439,6 +439,63 @@ export const CopyFieldFollowsItsPlace: Story = {
   },
 };
 
+const ranges = [
+  { value: "7d", full: "7 days", short: "7d" },
+  { value: "30d", full: "30 days", short: "30d" },
+  { value: "90d", full: "90 days", short: "90d" },
+  { value: "year", full: "Year", short: "1y" },
+];
+
+/** A dashboard's range switch: the page's 16px margins, short labels drawn in a narrow column, full ones as the names. */
+function RangePage() {
+  const [range, setRange] = useState("30d");
+  return (
+    <LargeText>
+      <main className="absolute inset-x-0 top-0 px-[16px] py-4">
+        <div className="@container w-full min-w-0" data-testid="range">
+          <SegmentedControl aria-label="Date range" size="sm" value={range} onValueChange={setRange}>
+            {ranges.map(({ value, full, short }) => (
+              <SegmentedControl.Item key={value} value={value}>
+                <span className="sr-only">{full}</span>
+                <span aria-hidden>{short}</span>
+              </SegmentedControl.Item>
+            ))}
+          </SegmentedControl>
+        </div>
+      </main>
+    </LargeText>
+  );
+}
+
+const rangeInsideMargins: Story["play"] = async ({ canvas }) => {
+  const place = canvas.getByTestId("range");
+  const track = canvas.getByRole("radiogroup", { name: "Date range" });
+  await waitFor(() => {
+    expect(place.getBoundingClientRect().left).toBe(16);
+    expect(place.getBoundingClientRect().right).toBe(window.innerWidth - 16);
+    expectInside(place, track.getBoundingClientRect(), "switch");
+    for (const segment of canvas.getAllByRole("radio")) {
+      expectInside(track, segment.getBoundingClientRect(), segment.textContent ?? "");
+      expect(segment.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    }
+    expect(document.documentElement.scrollWidth).toBe(window.innerWidth);
+  });
+  expect(rowsOf(canvas.getAllByRole("radio"))).toBe(1);
+};
+
+export const RangeSwitch320: Story = {
+  name: "SegmentedControl at 320: 7d to 1y inside 16px page margins, the page doesn't scroll sideways",
+  render: () => <RangePage />,
+  play: rangeInsideMargins,
+};
+
+export const RangeSwitch390: Story = {
+  name: "SegmentedControl at 390: 7d to 1y inside 16px page margins",
+  globals: at390,
+  render: () => <RangePage />,
+  play: rangeInsideMargins,
+};
+
 const posts = [
   { value: "a", title: "8.4K reached", description: "612 likes, 41 comments", meta: "Reel · Dec\u00a016" },
   { value: "b", title: "115.4K reached", description: "1.2K likes, 86 comments", meta: "Feed post · Dec\u00a09" },
