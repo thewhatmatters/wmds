@@ -273,6 +273,13 @@ export const PressInsideDialog: Story = {
   render: () => <DialogWithActions />,
   play: async () => {
     const dialog = await waitFor(() => body().getByRole("dialog", { name: "Brands" }));
+    // The colour check runs after the play: wait until the dialog's fade-in is over.
+    await waitFor(
+      () => {
+        for (let node: Element | null = dialog; node != null; node = node.parentElement) expect(getComputedStyle(node).opacity).toBe("1");
+      },
+      { timeout: 3000 },
+    );
     for (const [row, id] of [["Edit", "edit"], ["Remove", "remove"]] as const) {
       await userEvent.click(within(dialog).getByRole("button", { name: "Manage Nike" }));
       await waitFor(() => expect(within(dialog).getByRole("menu")).toBeVisible());
