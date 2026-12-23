@@ -22,19 +22,22 @@ export const noticeToneClasses: Record<NoticeTone, string> = {
 
 /**
  * A grid: icon, copy, close on the first row; the action row under the copy. A size container, so a narrow
- * notice (under 24rem — a phone, or 200% text, where rem grows) gives the action row the full width.
+ * notice (under 24rem — a phone, or 200% text, where rem grows) gives the action row the full width, and a very
+ * narrow one (under 5rem — an AlertDialog at 320px with 200% text) puts the copy under the icon and the close.
+ * The padding is in px, so large text gets the room it needs.
  */
 export const noticeClasses =
-  "@container/notice grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 rounded-[var(--radius-card-shell)] border p-4 text-fg";
+  "@container/notice grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 rounded-[var(--radius-card-shell)] border p-[16px] text-fg";
 
 export const noticeIconClasses = "col-start-1 row-start-1 mt-0.5 shrink-0";
 
 /**
  * An empty track still keeps its column gap, so the copy spans the icon's column when there is no icon and
- * the close's column when there is no close: the line is as long as it was in a flex row.
+ * the close's column when there is no close: the line is as long as it was in a flex row. A word longer than the
+ * line breaks inside the box instead of running past it.
  */
-/** A word longer than the line (200% text in a 320px dialog) breaks inside the box instead of running past it. */
-export const noticeContentClasses = "row-start-1 flex min-w-0 flex-col gap-1 [overflow-wrap:break-word]";
+export const noticeContentClasses =
+  "row-start-1 flex min-w-0 flex-col gap-1 [overflow-wrap:break-word] @max-[5rem]/notice:row-start-2 @max-[5rem]/notice:[grid-column:1/-1]";
 
 /** Where the copy and the action row start: after the icon, or at the edge with none. */
 export const noticeStartClasses = { icon: "col-start-2", none: "col-start-1" } as const;
@@ -52,7 +55,7 @@ export const noticeBodyClasses = `${typographyClass("caption")} text-muted`;
  * grows past the row.
  */
 export const noticeActionClasses =
-  "col-end-4 row-start-2 mt-3 flex min-w-0 flex-wrap items-center gap-2 *:max-w-full @max-[24rem]/notice:col-start-1";
+  "col-end-4 row-start-2 mt-3 flex min-w-0 flex-wrap items-center gap-2 *:max-w-full @max-[24rem]/notice:col-start-1 @max-[5rem]/notice:row-start-3";
 
 /** The close button: 44 × 44px to a tap on a touch screen (an invisible layer round the 28px circle). */
 export const noticeDismissClasses =

@@ -117,6 +117,17 @@ export const AlertDialogNoticeAt200: Story = {
     const notice = dialog.querySelector("[data-alert-dialog-notice] > *") as HTMLElement;
     await waitFor(() => expect(notice).not.toBeNull());
     for (const text of notice.querySelectorAll("p, span, div")) await expectTextInside(notice, text);
+    // Readable: every ordinary word stays on one line (it broke into one or two letters a line).
+    const copy = [...notice.querySelectorAll("*")].flatMap((element) => [...element.childNodes]).filter((node) => node.nodeType === Node.TEXT_NODE);
+    for (const node of copy) {
+      for (const word of (node.textContent ?? "").matchAll(/\S+/g)) {
+        const range = document.createRange();
+        range.setStart(node, word.index);
+        range.setEnd(node, word.index + word[0].length);
+        const lines = new Set([...range.getClientRects()].filter((box) => box.width > 1).map((box) => Math.round(box.top)));
+        expect(lines.size, word[0]).toBeLessThanOrEqual(1);
+      }
+    }
   },
 };
 
