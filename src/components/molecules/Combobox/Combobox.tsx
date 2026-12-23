@@ -24,6 +24,7 @@ import {
   readDropdownViewport,
 } from "../Dropdown/dropdownMenuPosition";
 import {
+  dropdownItemEndClasses,
   dropdownMenuClasses,
   dropdownMenuFloatingClasses,
   dropdownMenuListClasses,
@@ -42,6 +43,7 @@ import {
   comboboxClearTapAreaClasses,
   comboboxListMaxHeightPx,
   comboboxListOffsetPx,
+  comboboxNarrowWrapClasses,
   comboboxPhoneRowScrollClasses,
   comboboxStartRowClasses,
   comboboxUnavailableRowClasses,
@@ -237,6 +239,17 @@ function comboboxPeekHeight(scroller: HTMLElement, maxHeight: number, contentHei
 }
 
 const isPhone = () => window.matchMedia?.("(max-width: 639.98px)").matches === true;
+
+/** A row's words with its `end` beside them; in a narrow list the `end` goes under them when both don't fit. */
+function ComboboxRowEnd({ end, children }: { end?: ReactNode; children: ReactNode }) {
+  if (end == null) return children;
+  return (
+    <span className={cn("flex items-center gap-x-2", comboboxNarrowWrapClasses)}>
+      <span className="min-w-0 flex-1 @max-[12rem]:flex-auto">{children}</span>
+      <span className={cn(dropdownItemEndClasses, "@max-[12rem]:shrink")}>{end}</span>
+    </span>
+  );
+}
 
 /**
  * Searchable select — the **Input** pill with a search icon over a **Dropdown** listbox that narrows as
@@ -732,7 +745,7 @@ export function Combobox({
                 aria-label={label ?? ariaLabel}
                 // Results are on the way: the rows shown are from the text before.
                 aria-busy={loading || undefined}
-                className={dropdownMenuListClasses}
+                className={cn("@container", dropdownMenuListClasses)}
               >
                 {shown.map((option, index) => {
                   const isSelected = option.value === value;
@@ -753,7 +766,6 @@ export function Combobox({
                         disabled={option.disabled}
                         truncate={false}
                         start={option.start}
-                        end={option.end}
                         className={cn(
                           "pointer-coarse:min-h-11",
                           comboboxPhoneRowScrollClasses,
@@ -764,27 +776,31 @@ export function Combobox({
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={() => pick(option)}
                       >
-                        {option.description != null ? (
-                          <span
-                            className={cn(
-                              "flex min-w-0 whitespace-normal [overflow-wrap:anywhere]",
-                              descriptionPlacement === "end" ? "items-baseline justify-between gap-3" : "flex-col",
-                            )}
-                          >
-                            <span className="min-w-0">{option.label}</span>
+                        <ComboboxRowEnd end={isSelected ? undefined : option.end}>
+                          {option.description != null ? (
                             <span
                               className={cn(
-                                typographyClass("caption"),
-                                "text-muted",
-                                descriptionPlacement === "end" && "min-w-0 shrink text-end",
+                                "flex min-w-0 whitespace-normal [overflow-wrap:anywhere]",
+                                descriptionPlacement === "end"
+                                  ? cn("items-baseline justify-between gap-x-3", comboboxNarrowWrapClasses)
+                                  : "flex-col",
                               )}
                             >
-                              {option.description}
+                              <span className="min-w-0">{option.label}</span>
+                              <span
+                                className={cn(
+                                  typographyClass("caption"),
+                                  "text-muted",
+                                  descriptionPlacement === "end" && "min-w-0 shrink text-end @max-[12rem]:text-start",
+                                )}
+                              >
+                                {option.description}
+                              </span>
                             </span>
-                          </span>
-                        ) : (
-                          <span className={comboboxWrapTextClasses}>{option.label}</span>
-                        )}
+                          ) : (
+                            <span className={comboboxWrapTextClasses}>{option.label}</span>
+                          )}
+                        </ComboboxRowEnd>
                       </Dropdown.Item>
                     </li>
                   );

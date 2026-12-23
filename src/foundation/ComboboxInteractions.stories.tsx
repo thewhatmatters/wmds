@@ -1077,3 +1077,68 @@ export const PhoneAllFit: Story = {
     await userEvent.keyboard("{Escape}");
   },
 };
+
+const grouped: ComboboxOption[] = [
+  { value: "baking", label: "Baking", end: "Food & drink" },
+  { value: "restaurants", label: "Restaurants", end: "Food & drink" },
+  { value: "san-francisco", label: "San Francisco", end: "Travel" },
+];
+
+/** Every word of every option's name is drawn on one line, and the end text is under the name or clear of it. */
+function expectNamesWhole() {
+  for (const row of document.querySelectorAll<HTMLElement>("[data-dropdown-panel] [role=option]")) {
+    const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+    const name = walker.nextNode() as Text;
+    const range = document.createRange();
+    for (const match of name.data.matchAll(/\S+/g)) {
+      range.setStart(name, match.index);
+      range.setEnd(name, match.index + match[0].length);
+      expect(range.getClientRects(), `${match[0]} is on one line`).toHaveLength(1);
+    }
+    range.selectNodeContents(name);
+    const label = range.getBoundingClientRect();
+    range.selectNodeContents(walker.nextNode()!);
+    const end = range.getBoundingClientRect();
+    expect(end.top >= label.bottom - 1 || end.left >= label.right, `${name.data}: the end text is clear of the name`).toBe(true);
+    expect(end.right).toBeLessThanOrEqual(row.getBoundingClientRect().right);
+  }
+}
+
+export const LargeTextGroupNames: Story = {
+  name: "320 at 200% text: a group name goes under the option's name; at 100% it stays beside it",
+  ...phone,
+  render: () => (
+    <div className="flex flex-col gap-4 pb-96" style={{ width: 224 }}>
+      <Combobox label="Tags" options={grouped} value="" onValueChange={() => {}} />
+      <Combobox
+        label="City"
+        descriptionPlacement="end"
+        options={grouped.map(({ value, label, end }) => ({ value, label, description: String(end) }))}
+        value=""
+        onValueChange={() => {}}
+      />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const root = document.documentElement;
+    const before = root.style.fontSize;
+    try {
+      for (const size of ["200%", "100%"]) {
+        root.style.fontSize = size;
+        for (const name of ["Tags", "City"]) {
+          const box = canvas.getByRole("combobox", { name });
+          await userEvent.click(box);
+          await waitFor(() => expect(document.querySelectorAll("[data-dropdown-panel] [role=option]")).toHaveLength(3));
+          expectNamesWhole();
+          if (size === "100%") {
+            const row = document.querySelector<HTMLElement>("[data-dropdown-panel] [role=option]")!;
+            expect(row.getBoundingClientRect().height).toBeLessThan(48);
+          }
+          await userEvent.keyboard("{Escape}");
+        }
+      }
+    } finally {
+      root.style.fontSize = before;
+    }
+  },
+};
