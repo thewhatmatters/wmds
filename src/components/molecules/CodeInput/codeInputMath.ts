@@ -45,6 +45,12 @@ export function resolveCodeInputGroups(length: number, groups: readonly number[]
   return valid ? [...groups] : [length];
 }
 
+/** The two rows a lone group folds into when its cells don't fit one: 6 → 3 and 3, 7 → 4 and 3. */
+export function splitCodeInputGroup(size: number): [number, number] {
+  const first = Math.ceil(size / 2);
+  return [first, size - first];
+}
+
 /**
  * The cells a selection covers. A collapsed caret marks one cell (the next digit's, or the last cell
  * once the code is full); a range marks every cell it spans.

@@ -6,6 +6,7 @@ import {
   normalizeCodeDigits,
   resolveCodeInputGroups,
   resolveCodeInputLengths,
+  splitCodeInputGroup,
 } from "./codeInputMath";
 
 describe("normalizeCodeDigits", () => {
@@ -88,5 +89,11 @@ describe("completesCode", () => {
   it("is false for a 7th digit or a code still short", () => {
     expect(completesCode("123456", "1234567", 6)).toBe(false);
     expect(completesCode("1234", "12345", 6)).toBe(false);
+  });
+});
+
+describe("splitCodeInputGroup", () => {
+  it("folds a lone group into two rows, the longer one first", () => {
+    expect([4, 5, 6, 7, 8].map((size) => splitCodeInputGroup(size))).toEqual([[2, 2], [3, 2], [3, 3], [4, 3], [4, 4]]);
   });
 });
