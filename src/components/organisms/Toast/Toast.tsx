@@ -61,11 +61,19 @@ import {
   toastActionsClasses,
   toastAnchoredItemClasses,
   toastAnchoredViewportClasses,
+  toastBelowActionClasses,
+  toastBelowDismissClasses,
+  toastBelowGridClasses,
+  toastBelowRowClasses,
+  toastBelowWordsClasses,
+  toastCardDismissClasses,
   toastContentClasses,
+  toastContentTitleOnlyClasses,
   toastCornerCardClasses,
   toastDescriptionClasses,
   toastEnterSeconds,
   toastFadeSeconds,
+  toastFlowListClasses,
   toastItemClasses,
   toastItemContentRowClasses,
   toastModalLayerClasses,
@@ -81,13 +89,18 @@ import {
   toastPillLongTextClasses,
   toastPillTextClasses,
   toastPillWordsClasses,
-  toastStatusClasses,
+  toastSpinnerTitleOnlyClasses,
+  toastStatusPlaceClasses,
   toastListClasses,
+  toastListItemClasses,
+  toastListWaitingClasses,
   toastTitleClasses,
   toastViewportPositionClasses,
+  type ToastLayout,
   type ToastPosition,
   type ToastShape,
 } from "./toastStyles";
+import { useToastListFit } from "./useToastListFit";
 import { toastSurface, useToastPlace, type ToastPlaceStatus } from "./useToastPlace";
 
 export interface ToasterProps
@@ -105,7 +118,15 @@ export interface ToasterProps
   above?: HTMLElement | null;
   /** `card` (default), or `pill`: as wide as its words, 48px high, fully round. A toast's own `shape` wins. */
   shape?: ToastShape;
-  /** Maximum simultaneously rendered notifications. Default `5`. */
+  /**
+   * At an edge of the window. `stack` (default): the newest lies over the older ones, whose words are hidden
+   * until it goes. `list`: every message in full, one above the other. The newest is furthest from the edge
+   * (on top at the bottom of the window, under the others at the top), so one that is there never moves for
+   * it. A message with no room, or over `maxVisible`, is read out at once and waits; its
+   * time runs on, so a timed one may close unseen, and one with `duration: null` keeps waiting.
+   */
+  layout?: ToastLayout;
+  /** Maximum simultaneously rendered notifications. Default `5`, or `3` in a list. */
   maxVisible?: number;
   /** Layout-only: z-index or page inset adjustments. */
   className?: string;
@@ -174,6 +195,17 @@ function deckMotion(position: ToastPosition, index: number, reduce: boolean): HT
   return {
     initial: toastInitialState(position, reduce),
     animate: { opacity: 1, x: 0, y: stackY, scale: stackScale },
+    exit: toastExitState(position, reduce),
+    transition: motionTransitionProp("medium"),
+  };
+}
+
+/** In a list: in from the side and out like the deck, at full size. Reduced motion only fades. */
+function listMotion(position: ToastPosition, ready: boolean, reduce: boolean): HTMLMotionProps<"li"> {
+  const hidden = reduce ? { opacity: 0 } : toastInitialState(position, false);
+  return {
+    initial: hidden,
+    animate: ready ? (reduce ? { opacity: 1 } : { opacity: 1, x: 0, y: 0, scale: 1 }) : hidden,
     exit: toastExitState(position, reduce),
     transition: motionTransitionProp("medium"),
   };
@@ -306,25 +338,71 @@ function PillContent({ record, onAction, onDismiss }: ToastPartsProps) {
   );
 }
 
+/** A card with its action under the words. Without an action there is nothing to put there. */
+function actionBelow(record: ToastRecord): boolean {
+  return record.actionPlacement === "below" && record.action != null;
+}
+
 function CardContent({ record, onAction, onDismiss }: ToastPartsProps) {
   const presentation =
     record.tone === "neutral" || record.tone === "loading" ? null : toastTonePresentation[record.tone];
+  const titleOnly = record.description == null;
+  const statusClasses = toastStatusPlaceClasses(
+    titleOnly,
+    actionBelow(record) ? "below" : record.action != null || record.dismissible ? "buttons" : "plain",
+  );
+  const status =
+    presentation != null ? (
+      <Badge
+        iconOnly
+        icon={presentation.icon}
+        variant={presentation.badge}
+        className={statusClasses}
+      />
+    ) : record.tone === "loading" ? (
+      <span className={cn(statusClasses, toastPillGlyphClasses.loading, titleOnly && toastSpinnerTitleOnlyClasses)}>
+        <ButtonSpinner size="sm" />
+      </span>
+    ) : null;
+
+  if (actionBelow(record)) {
+    const hasStatus = status != null;
+    return (
+      <div className={toastBelowGridClasses(hasStatus)}>
+        {status}
+        <div className={toastBelowWordsClasses(hasStatus)}>
+          <p className={toastTitleClasses}>{record.title}</p>
+          {record.description != null ? (
+            <p className={toastDescriptionClasses}>{record.description}</p>
+          ) : null}
+        </div>
+        {record.dismissible ? (
+          <IconButton
+            size="xs"
+            role="ghost"
+            icon={<X />}
+            aria-label="Dismiss notification"
+            className={toastBelowDismissClasses}
+            onClick={onDismiss}
+          />
+        ) : null}
+        <Button
+          size="sm"
+          role="secondary"
+          className={toastBelowActionClasses(hasStatus)}
+          data-toast-action=""
+          onClick={onAction}
+        >
+          {record.action?.label}
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <>
-      {presentation != null ? (
-        <Badge
-          iconOnly
-          icon={presentation.icon}
-          variant={presentation.badge}
-          className={toastStatusClasses}
-        />
-      ) : null}
-      {record.tone === "loading" ? (
-        <span className={cn(toastStatusClasses, toastPillGlyphClasses.loading)}>
-          <ButtonSpinner size="sm" />
-        </span>
-      ) : null}
-      <div className={toastContentClasses}>
+      {status}
+      <div className={cn(toastContentClasses, titleOnly && toastContentTitleOnlyClasses)}>
         <p className={toastTitleClasses}>{record.title}</p>
         {record.description != null ? (
           <p className={toastDescriptionClasses}>{record.description}</p>
@@ -342,6 +420,7 @@ function CardContent({ record, onAction, onDismiss }: ToastPartsProps) {
             role="ghost"
             icon={<X />}
             aria-label="Dismiss notification"
+            className={toastCardDismissClasses}
             onClick={onDismiss}
           />
         ) : null}
@@ -357,6 +436,8 @@ function ToastItem({
   index,
   maxVisible,
   ready,
+  list = false,
+  maxHeight,
   separateAnnouncer,
   onRestoreFocus,
 }: {
@@ -366,8 +447,12 @@ function ToastItem({
   shape: ToastShape;
   index: number;
   maxVisible: number;
-  /** Above an element: it has its place and shows. Always `true` at an edge of the window. */
+  /** It has its place and shows: above an element, or in a list with room. Always `true` in the deck. */
   ready: boolean;
+  /** One of a list, where every toast that shows is in front. */
+  list?: boolean;
+  /** In a list: the height of the window less its margins. */
+  maxHeight?: number;
   /** The message is read out by **ToastAnnouncer**, so the item is no live region itself. */
   separateAnnouncer: boolean;
   onRestoreFocus: (record: ToastRecord) => void;
@@ -378,7 +463,8 @@ function ToastItem({
   const itemRef = useRef<HTMLLIElement>(null);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const front = index === 0 && ready && isPresent;
+  const inFront = list || index === 0;
+  const front = inFront && ready && isPresent;
   const focusRequest = useSyncExternalStore(subscribeToToasts, getToastFocusRequest, () => null);
 
   // The time stops under the pointer and while focus is inside, and starts again in full after.
@@ -406,8 +492,11 @@ function ToastItem({
   useEffect(() => {
     if (!front || focusRequest !== record.id) return;
     clearToastFocusRequest();
-    // The action comes first in the toast, then the dismiss button.
-    itemRef.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+    // The action, else the dismiss button. An action under the words comes after the dismiss button.
+    const item = itemRef.current;
+    (item?.querySelector<HTMLElement>("[data-toast-action]") ?? item?.querySelector("button"))?.focus({
+      preventScroll: true,
+    });
   }, [focusRequest, front, record.id, record.revision]);
 
   const close = () => {
@@ -444,21 +533,33 @@ function ToastItem({
     <motion.li
       ref={itemRef}
       // Above an element the toast goes where its element is, without a slide.
-      layout={position == null ? undefined : shape === "pill" ? "position" : true}
+      // In a list it slides only to close a gap, and not with reduced motion.
+      layout={
+        list ? (ready && !reduce ? "position" : undefined) : position == null ? undefined : shape === "pill" ? "position" : true
+      }
       // Older toasts sit behind the newest one: hidden from screen readers and out of the tab order.
-      aria-hidden={index > 0 || undefined}
+      aria-hidden={!inFront || undefined}
       inert={front ? undefined : true}
+      data-toast-id={record.id}
+      data-waiting={list && !ready ? "" : undefined}
       data-leaving={isPresent ? undefined : ""}
       className={cn(
         shape === "pill" ? cn(toastPillItemClasses, toastPillJustifyClasses(position)) : toastItemClasses,
         position == null ? toastAnchoredItemClasses[shape] : shape === "card" && toastCornerCardClasses,
+        list && toastListItemClasses,
+        list && !ready && toastListWaitingClasses,
       )}
-      {...(position == null ? anchoredMotion(ready, reduce) : deckMotion(position, index, reduce))}
+      {...(position == null
+        ? anchoredMotion(ready, reduce)
+        : list
+          ? listMotion(position, ready, reduce)
+          : deckMotion(position, index, reduce))}
       style={
         {
           transformOrigin,
           zIndex: maxVisible - index,
           pointerEvents: front ? "auto" : "none",
+          maxHeight,
         } as CSSProperties
       }
       onPointerEnter={() => setHovered(true)}
@@ -479,8 +580,14 @@ function ToastItem({
             : undefined
         }
         aria-atomic={index === 0 && !separateAnnouncer ? true : undefined}
-        className={shape === "pill" ? toastPillRowClasses : toastItemContentRowClasses}
-        animate={{ opacity: index === 0 ? 1 : 0 }}
+        className={
+          shape === "pill"
+            ? toastPillRowClasses
+            : actionBelow(record)
+              ? toastBelowRowClasses
+              : toastItemContentRowClasses
+        }
+        animate={{ opacity: inFront ? 1 : 0 }}
         transition={motionTransitionProp("fast")}
       >
         {shape === "pill" ? <PillContent {...content} /> : <CardContent {...content} />}
@@ -587,7 +694,9 @@ function useToastFocusReturn(records: ToastRecord[], above: HTMLElement | null |
       origin.current = from;
     },
     onFocusCapture: (event: FocusEvent<HTMLElement>) => {
-      inside.current = records.at(-1) ?? null;
+      // In a list it may be an older one.
+      const id = event.target.closest<HTMLElement>("[data-toast-id]")?.dataset.toastId;
+      inside.current = records.find((record) => record.id === id) ?? records.at(-1) ?? null;
       const from = event.relatedTarget;
       if (from instanceof HTMLElement && !event.currentTarget.contains(from)) origin.current = from;
     },
@@ -624,19 +733,21 @@ interface ToastListProps {
   className?: string;
 }
 
-/** At an edge of the window: a layered deck in `document.body`. */
+/** At an edge of the window, in `document.body`: a layered deck, or a list. */
 function CornerDeck({
   records,
   position,
   shape,
-  maxVisible,
+  layout,
+  maxVisible: maxVisibleProp,
   ariaLabel,
   className,
   overModal = false,
   onEmpty,
 }: ToastListProps & {
   position: ToastPosition;
-  maxVisible: number;
+  layout: ToastLayout;
+  maxVisible?: number;
   /**
    * The deck of a Toaster with `above`: over an open dialog, and read out by that Toaster's own
    * **ToastAnnouncer**. It comes and goes, so its first toast comes in with the usual motion too.
@@ -646,13 +757,25 @@ function CornerDeck({
   onEmpty?: () => void;
 }) {
   const { regionRef, regionProps, restore } = useToastFocusReturn(records, undefined);
-  const visible = records.slice(-Math.max(1, maxVisible));
-  const ordered = [...visible].reverse();
+  const list = layout === "list";
+  const maxVisible = Math.max(1, maxVisibleProp ?? (list ? 3 : 5));
+  // In a list the ones that are there keep their place and a new one waits; the deck covers the oldest.
+  const visible = list ? records.slice(0, maxVisible) : records.slice(-maxVisible);
+  // From the top of the window down, which is also the Tab order.
+  const ordered = list && position.startsWith("top") ? visible : [...visible].reverse();
+  const { regionRef: fitRef, shown, maxHeight } = useToastListFit({ enabled: list, records, candidates: visible });
+  const setRegion = useCallback(
+    (element: HTMLElement | null) => {
+      regionRef(element);
+      fitRef(element);
+    },
+    [fitRef, regionRef],
+  );
 
   // A labelled `section` is a region landmark, so the portal's content sits inside one (axe "region").
   return createPortal(
     <section
-      ref={regionRef}
+      ref={setRegion}
       aria-label={ariaLabel}
       className={cn(
         toastViewportPositionClasses[position],
@@ -663,7 +786,7 @@ function CornerDeck({
       {...{ [toastLayerAttribute]: "" }}
       {...regionProps}
     >
-      <ol className={toastListClasses}>
+      <ol className={list ? toastFlowListClasses : toastListClasses}>
         <AnimatePresence initial={overModal} onExitComplete={onEmpty}>
           {ordered.map((record, index) => (
             <ToastItem
@@ -673,8 +796,10 @@ function CornerDeck({
               shape={shape}
               index={index}
               maxVisible={maxVisible}
-              ready
-              separateAnnouncer={overModal || record.announcement != null}
+              ready={!list || shown.includes(record.id)}
+              list={list}
+              maxHeight={list ? maxHeight : undefined}
+              separateAnnouncer={list || overModal || record.announcement != null}
               onRestoreFocus={restore}
             />
           ))}
@@ -685,12 +810,16 @@ function CornerDeck({
   );
 }
 
-function CornerToaster(props: ToastListProps & { position: ToastPosition; maxVisible: number }) {
-  const announced = props.records.filter((record) => record.announcement != null);
+function CornerToaster(
+  props: ToastListProps & { position: ToastPosition; layout: ToastLayout; maxVisible?: number },
+) {
+  // A list reads every message out apart from the toast: once, also one that waits for room.
+  const list = props.layout === "list";
+  const announced = list ? props.records : props.records.filter((record) => record.announcement != null);
   return (
     <>
       <CornerDeck {...props} />
-      {announced.length > 0 ? <ToastAnnouncer records={announced} /> : null}
+      {list || announced.length > 0 ? <ToastAnnouncer records={announced} /> : null}
     </>
   );
 }
@@ -706,8 +835,14 @@ function AnchoredToaster({
   ariaLabel,
   className,
   position,
+  layout,
   maxVisible,
-}: ToastListProps & { above: HTMLElement | null; position: ToastPosition; maxVisible: number }) {
+}: ToastListProps & {
+  above: HTMLElement | null;
+  position: ToastPosition;
+  layout: ToastLayout;
+  maxVisible?: number;
+}) {
   const [cornerIds, setCornerIds] = useState<ToastId[]>([]);
   const inCorner = (record: ToastRecord) => record.wait === false && cornerIds.includes(record.id);
   const cornerRecords = allRecords.filter(inCorner);
@@ -802,6 +937,7 @@ function AnchoredToaster({
           records={cornerRecords}
           position={position}
           shape={shape}
+          layout={layout}
           maxVisible={maxVisible}
           ariaLabel={ariaLabel}
           className={className}
@@ -820,7 +956,8 @@ export function Toaster({
   position = "bottom-right",
   above,
   shape = "card",
-  maxVisible = 5,
+  layout = "stack",
+  maxVisible,
   "aria-label": ariaLabel = "Notifications",
   className,
 }: ToasterProps) {
@@ -834,7 +971,7 @@ export function Toaster({
   // The server renders nothing; so does the hydration render. The portal mounts right after.
   if (!hydrated) return null;
 
-  const shared = { records, shape, ariaLabel, className, position, maxVisible };
+  const shared = { records, shape, ariaLabel, className, position, layout, maxVisible };
   return above === undefined ? (
     <CornerToaster {...shared} />
   ) : (
@@ -855,4 +992,10 @@ export type {
   ToastRecord,
   ToastTone,
 } from "./toastStore";
-export { toastPositions, type ToastPosition, type ToastShape } from "./toastStyles";
+export {
+  toastPositions,
+  type ToastActionPlacement,
+  type ToastLayout,
+  type ToastPosition,
+  type ToastShape,
+} from "./toastStyles";

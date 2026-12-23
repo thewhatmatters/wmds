@@ -1323,6 +1323,7 @@
       },
       "patterns": [
         "components-toast--editing-bar-pattern",
+        "components-toast--save-failed-pattern",
         "components-toast--stacked-notifications"
       ]
     },

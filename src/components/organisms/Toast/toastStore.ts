@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { ToastShape } from "./toastStyles";
+import type { ToastActionPlacement, ToastShape } from "./toastStyles";
 
 export const toastTones = [
   "neutral",
@@ -27,6 +27,12 @@ export interface ToastOptions {
   description?: ReactNode;
   tone?: ToastTone;
   action?: ToastAction;
+  /**
+   * Where a card puts its action. `beside` (default): at the end of the row, a quiet button. `below`: under
+   * the words and in line with them, a filled button, with the dismiss button on the title's line. For a
+   * message that stays until someone acts on it. A pill keeps its action beside the words.
+   */
+  actionPlacement?: ToastActionPlacement;
   /** Auto-dismiss delay in milliseconds. `null` keeps the toast open. Default `5000`. */
   duration?: number | null;
   /** Show the dismiss IconButton. Default `true`. */
@@ -137,6 +143,7 @@ function add(options: ToastOptions): ToastId {
     description: options.description,
     tone: options.tone ?? "neutral",
     action: options.action,
+    actionPlacement: options.actionPlacement,
     duration: options.duration === undefined ? 5000 : options.duration,
     dismissible: options.dismissible ?? true,
     shape: options.shape,
