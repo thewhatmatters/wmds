@@ -288,8 +288,8 @@ export const overlayPanelClosePinnedRoomAfterActionsClasses = "min-h-9 pe-10";
  */
 const dialogClosePinnedRowClasses = "@max-[7rem]:float-none @max-[7rem]:block @max-[7rem]:h-10";
 
-/** **AlertDialog** `showClose`: 24px − 10px down, 24px − 12px in. */
-export const alertDialogClosePinnedClasses = cn(overlayClosePinnedClasses, "top-3.5 end-3");
+/** **AlertDialog** `showClose`: 24px − 10px down, 12px less than the side in (see {@link alertDialogPanelInsetXClasses}). */
+export const alertDialogClosePinnedClasses = cn(overlayClosePinnedClasses, "top-3.5 end-[calc(0.25rem+clamp(0px,100vw-14rem,0.5rem))]");
 export const alertDialogClosePinnedFloatClasses = cn("float-end h-8 w-10", dialogClosePinnedRowClasses);
 
 /** **Dialog**: 10px down and 12px in; 6px and 6px below 640px (under the notch when it fills the screen). */
@@ -323,6 +323,12 @@ export const overlayPanelDialogBodyFlowClasses = cn(overlayPanelBodyFlowClasses,
  * add the remaining 8px, so a pill action clears the 16px shell radius. **Sheet** / **Panel** keep 16px.
  */
 export const dialogPanelInsetXClasses = "px-2";
+
+/**
+ * **AlertDialog**: that 8px goes when the window is under 14rem wide in the reader's text size (a phone at 150% text and
+ * up), so the sides are the 16px **Dialog** has on a phone and a long word ("Instagram") keeps its line.
+ */
+export const alertDialogPanelInsetXClasses = "px-[clamp(0px,100vw-14rem,0.5rem)]";
 
 /** Header top — 16px shell pad + 8px = 24px. */
 export const dialogHeaderInsetTopClasses = "pt-2";

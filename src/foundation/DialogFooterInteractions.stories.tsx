@@ -100,6 +100,17 @@ function labelInside(node: HTMLElement) {
   expect(box.width).toBeGreaterThan(box.height * 1.2);
 }
 
+/** Every word of the element is drawn on one line. */
+function wordsWhole(element: HTMLElement) {
+  const text = element.firstChild as Text;
+  for (const match of text.data.matchAll(/\S+/g)) {
+    const range = document.createRange();
+    range.setStart(text, match.index);
+    range.setEnd(text, match.index + match[0].length);
+    expect(new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size, match[0]).toBe(1);
+  }
+}
+
 async function shown() {
   await waitFor(() => expect(overlay()).not.toBeNull());
   await waitFor(() => {
@@ -168,3 +179,18 @@ const oneRow = async () => {
 };
 export const Normal320 = story("320 at 100%: one row, as before", "small", {}, oneRow);
 export const Normal320Start = story("320 at 100% with previous and next: one row, as before", "small", { start: true }, oneRow);
+
+export const AlertLarge = story("alert dialog, 320 at 200%: Dialog's 16px sides, words and labels whole", "small", { alert: true }, () =>
+  at200(() => {
+    const title = overlay().querySelector("h2")!;
+    wordsWhole(title);
+    labelInside(button("Cancel"));
+    labelInside(button("Disconnect"));
+    const panel = title.closest("[data-dialog-scroll]")!.parentElement!.getBoundingClientRect();
+    expect(button("Cancel").getBoundingClientRect().left - panel.left).toBeCloseTo(32, 0);
+  }),
+);
+export const AlertNormal = story("alert dialog, 320 at 100%: 24px sides, as before", "small", { alert: true }, async () => {
+  const panel = overlay().querySelector("[data-dialog-scroll]")!.parentElement!.getBoundingClientRect();
+  expect(button("Cancel").getBoundingClientRect().left - panel.left).toBeCloseTo(24, 0);
+});
