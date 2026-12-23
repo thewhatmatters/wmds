@@ -167,6 +167,24 @@ export const NewsletterSignupPattern: Story = {
   render: () => <NewsletterSignup />,
 };
 
+export const ButtonUnderField: Story = {
+  name: "Reference — the button under the field",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Where the field would have under 6.5rem beside the button, the button goes under it: as wide and as high as the field, 8px apart, with its whole label. That is a phone at 200% text or a narrow column, by the component's own width. A message stays with the field.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex w-44 flex-col gap-8">
+      <Search label="City" actionLabel="Subscribe" />
+      <Search label="Email address" type="email" defaultValue="randy@" actionLabel="Subscribe" status="error" message="Enter a whole email address." />
+    </div>
+  ),
+};
+
 // A stand-in picture with light and dark areas (the same one Card's and PromptBar's glass stories use).
 const glassBackdropStyle = {
   backgroundImage: [

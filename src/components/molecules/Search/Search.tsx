@@ -1,5 +1,6 @@
-import { forwardRef, useId, type InputHTMLAttributes, type ReactElement } from "react";
+import { forwardRef, useId, useRef, useState, type InputHTMLAttributes, type ReactElement } from "react";
 import { cn } from "../../../lib/cn";
+import { useFit } from "../../../lib/useFit";
 import { Button, type ButtonRole } from "../../atoms/Button/Button";
 import { type ButtonStatus } from "../../atoms/Button/buttonStatusStyles";
 import { Input } from "../../atoms/Input/Input";
@@ -8,12 +9,17 @@ import { InputStatusBanner, warnStatusWithoutMessage } from "../../atoms/inputSh
 import {
   searchBannerSizes,
   searchButtonSizeClasses,
+  searchButtonStackedClasses,
+  searchFieldMinRem,
+  searchFieldPillClasses,
   searchInlineInputClasses,
   searchInlineInputVariantClasses,
+  searchInputStackedClasses,
   searchInsetButtonClasses,
   searchShellClasses,
   searchShellFillClasses,
   searchShellRestBorderClasses,
+  searchShellStackedClasses,
   searchShellStatusBorderClasses,
   type SearchSize,
   type SearchVariant,
@@ -66,9 +72,18 @@ export interface SearchProps
   className?: SearchLayoutClassName;
 }
 
+/** `stacked` when the field, without the button, has less than {@link searchFieldMinRem} beside it. */
+function chooseSearchFit(root: HTMLElement): "stacked" | null {
+  const field = root.querySelector("input");
+  if (field == null) return null;
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  return field.offsetWidth < searchFieldMinRem * rem ? "stacked" : null;
+}
+
 /**
  * Inline search pill — bare {@link Input} + inset {@link Button} in one shell.
  * Expanded search row — input + inset action button. Parent owns collapse/expand when morphing.
+ * Where the field would have under 6.5rem beside the button, the button goes under it at the field's width and height.
  */
 export const Search = forwardRef<HTMLInputElement, SearchProps>(function Search(
   {
@@ -93,6 +108,10 @@ export const Search = forwardRef<HTMLInputElement, SearchProps>(function Search(
 ) {
   const buttonSize = searchButtonSizeClasses[size];
   const messageId = `${useId()}-message`;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [stacked, setStacked] = useState(false);
+  const [restsWithStatus] = useState(actionStatus != null);
+  useFit(rootRef, chooseSearchFit, (shape) => setStacked(shape === "stacked"));
   warnStatusWithoutMessage("Search", status, message);
   const hasMessage = status != null && message != null && message.length > 0;
   const describedBy = [inputProps["aria-describedby"], hasMessage ? messageId : undefined].filter(Boolean).join(" ") || undefined;
@@ -102,36 +121,39 @@ export const Search = forwardRef<HTMLInputElement, SearchProps>(function Search(
 
   // One tree whether or not a message shows, so React keeps the same <input>: what people typed and the focus
   // survive the band opening (Errors and validation V4).
+  const pillClasses = cn(
+    searchShellClasses[size],
+    searchShellFillClasses[variant],
+    status != null ? searchShellStatusBorderClasses[status] : searchShellRestBorderClasses[variant],
+  );
   return (
-    <div className={cn("relative flex w-full flex-col", className)}>
-      <div
-        data-variant={variant}
-        className={cn(
-          searchShellClasses[size],
-          searchShellFillClasses[variant],
-          status != null ? searchShellStatusBorderClasses[status] : searchShellRestBorderClasses[variant],
-        )}
-      >
-        <Input
-          {...inputProps}
-          aria-label={inputProps["aria-label"] ?? label}
-          aria-describedby={describedBy}
-          aria-invalid={status === "error" || inputProps["aria-invalid"] || undefined}
-          ref={ref}
-          inline
-          size={size}
-          disabled={disabled}
-          icon={icon}
-          className={cn(searchInlineInputClasses[size], searchInlineInputVariantClasses[variant])}
-        />
+    <div ref={rootRef} className={cn("group/search relative flex w-full flex-col", className)}>
+      <div data-variant={variant} className={cn(pillClasses, searchShellStackedClasses)}>
+        <div className={cn(pillClasses, searchFieldPillClasses)}>
+          <Input
+            {...inputProps}
+            aria-label={inputProps["aria-label"] ?? label}
+            aria-describedby={describedBy}
+            aria-invalid={status === "error" || inputProps["aria-invalid"] || undefined}
+            ref={ref}
+            inline
+            size={size}
+            disabled={disabled}
+            icon={icon}
+            className={cn(searchInlineInputClasses[size], searchInlineInputVariantClasses[variant], searchInputStackedClasses[size])}
+          />
+        </div>
         <Button
           type={actionType}
           role={actionRole}
           size={buttonSize}
+          // Under the field, a label wider than the field wraps instead of being cut. A plain button's does already, and
+          // `wrap` would make it narrower beside the field too, where the choice is measured.
+          wrap={stacked && restsWithStatus}
           disabled={disabled || actionDisabled}
           status={actionStatus}
           statusLabels={actionStatus != null ? actionStatusLabels : undefined}
-          className={searchInsetButtonClasses}
+          className={cn(searchInsetButtonClasses, searchButtonStackedClasses[size])}
           onClick={onAction}
         >
           {actionLabel}

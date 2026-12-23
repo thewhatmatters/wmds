@@ -5,6 +5,7 @@ import { expect } from "storybook/test";
 import { Button } from "../components/atoms/Button/Button";
 import { CopyField } from "../components/molecules/CopyField/CopyField";
 import { copyFieldButtonClasses } from "../components/molecules/CopyField/copyFieldStyles";
+import { Search } from "../components/molecules/Search/Search";
 import { SelectableCard } from "../components/molecules/SelectableCard/SelectableCard";
 import { SegmentedControl } from "../components/molecules/SegmentedControl/SegmentedControl";
 
@@ -214,3 +215,17 @@ const rows = (rootSize: number): Story => ({
 
 export const Rows: Story = rows(16);
 export const RowsLargeText: Story = rows(32);
+
+const searches = (rootSize: number, actionLabel: string, actionStatus?: "idle"): Story => ({
+  name: `Search with ${actionLabel}${actionStatus ? " and a status" : ""}, ${rootSize / 0.16}% text: one choice at every width`,
+  render: () => (
+    <Sweep rootSize={rootSize}>
+      <Search size="sm" label="Email address" actionLabel={actionLabel} actionStatus={actionStatus} actionStatusLabels={{ loading: "Go", success: "OK", error: "No" }} />
+    </Sweep>
+  ),
+  play: settles("[class~='group/search']", rootSize),
+});
+export const SearchGo: Story = searches(16, "GO");
+export const SearchSubscribe: Story = searches(16, "Join", "idle");
+export const SearchGoLargeText: Story = searches(32, "GO");
+export const SearchSubscribeLargeText: Story = searches(32, "Join", "idle");

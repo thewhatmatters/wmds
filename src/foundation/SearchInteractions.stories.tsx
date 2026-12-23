@@ -4,6 +4,7 @@ import { type ButtonStatus } from "../components/atoms/Button/buttonStatusStyles
 import { expect, userEvent, waitFor } from "storybook/test";
 import { Field } from "../components/molecules/Field/Field";
 import { Search } from "../components/molecules/Search/Search";
+import { searchFieldMinRem } from "../components/molecules/Search/searchStyles";
 
 /**
  * Browser interaction tests for **Search** as a one-field signup — run via `npm run test:interactions`.
@@ -187,3 +188,147 @@ export const ActionSendSizes: Story = {
     }
   },
 };
+
+/** At this place's width and text size: is the button under the field, and are both whole? */
+const inPlace = (width: string, text: string, size: "sm" | "md" | "lg", below: boolean, message?: string, props?: { actionStatus: ButtonStatus; actionStatusLabels: Partial<Record<ButtonStatus, string>> }, action = "Subscribe"): Story => ({
+  render: () => (
+    <form style={{ width }} onSubmit={(event) => event.preventDefault()} noValidate>
+      <Search size={size} label="Email address" type="email" defaultValue="randy@" actionLabel={action} actionType="submit" status={message ? "error" : undefined} message={message} {...props} />
+    </form>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const root = document.documentElement;
+    root.style.fontSize = text;
+    const rem = parseFloat(getComputedStyle(root).fontSize);
+    try {
+      const field = canvas.getByLabelText("Email address");
+      const button = canvas.getByRole("button", { name: action });
+      const place = canvasElement.querySelector("form")!.getBoundingClientRect();
+      await waitFor(() => expect(button.getBoundingClientRect().top > field.getBoundingClientRect().bottom).toBe(below));
+      const box = button.getBoundingClientRect();
+      const pill = [...canvasElement.querySelectorAll<HTMLElement>("[data-variant], [data-variant] > div")].find((node) => node.getClientRects().length > 0)!.getBoundingClientRect();
+      const height = { sm: 2.25, md: 2.75, lg: 3 }[size] * rem;
+      expect(pill.height).toBeCloseTo(height, 0);
+      expect(pill.width).toBeCloseTo(place.width, 0);
+      if (!below) {
+        // As it was: the button inside the pill, and a field with its least room.
+        expect(field.getBoundingClientRect().width).toBeGreaterThanOrEqual(searchFieldMinRem * rem);
+        expect(box.right).toBeLessThan(pill.right);
+        expect(box.height).toBeLessThan(pill.height);
+        return;
+      }
+      expect(box.width).toBeCloseTo(pill.width, 0);
+      expect(box.height).toBeCloseTo(pill.height, 0);
+      const above = message ? canvas.getByRole("alert").getBoundingClientRect() : pill;
+      expect(box.top - above.bottom).toBeCloseTo(0.5 * rem, 0);
+      // The word is whole, on the button's middle.
+      const range = document.createRange();
+      range.selectNodeContents(button);
+      const word = range.getBoundingClientRect();
+      expect(word.left).toBeGreaterThan(box.left);
+      expect(word.right).toBeLessThan(box.right);
+      expect(Math.abs(word.left + word.width / 2 - (box.left + box.width / 2))).toBeLessThan(1);
+      // The same tab order.
+      field.focus();
+      await userEvent.tab();
+      expect(document.activeElement).toBe(button);
+    } finally {
+      root.style.fontSize = "";
+    }
+  },
+});
+export const Phone320: Story = { name: "a 320px phone at 100% text: beside the field, as before", ...inPlace("288px", "100%", "md", false) };
+export const Phone320Status: Story = {
+  name: "a 320px phone at 100% text, with room kept for Subscribing…: beside the field, as before",
+  ...inPlace("272px", "100%", "md", false, undefined, { actionStatus: "idle", actionStatusLabels: { loading: "Subscribing…", success: "Subscribed", error: "Try again" } }),
+};
+export const Phone320Large: Story = { name: "a 320px phone at 200% text: the button under the field", ...inPlace("256px", "200%", "md", true) };
+export const Phone390Large: Story = { name: "a 390px phone at 200% text: the button under the field", ...inPlace("326px", "200%", "lg", true) };
+export const NarrowColumn: Story = { name: "a narrow column at 100% text: the button under the field", ...inPlace("180px", "100%", "sm", true) };
+export const Go320Large: Story = { name: "GO on a 320px phone at 200% text: the button under the field", ...inPlace("256px", "200%", "md", true, undefined, undefined, "GO") };
+export const Go390Large: Story = { name: "GO on a 390px phone at 200% text: the button under the field", ...inPlace("326px", "200%", "md", true, undefined, undefined, "GO") };
+export const Sidebar: Story = { name: "an app sidebar at 100% text: beside the field, as before", ...inPlace("184px", "100%", "sm", false, undefined, undefined, "Search") };
+export const StackedMessage: Story = {
+  name: "under the field, a message stays with the field and the button comes after it",
+  ...inPlace("256px", "200%", "md", true, "Enter an email address, like name@example.com."),
+};
+
+type Send = { send: ButtonStatus; message?: string };
+const sendSteps: Send[] = [
+  { send: "idle" },
+  { send: "loading" },
+  { send: "error", message: "Enter an email address, like name@example.com." },
+  { send: "loading" },
+  { send: "success" },
+  { send: "idle" },
+];
+
+function SendSteps() {
+  const [step, setStep] = useState(0);
+  const { send, message } = sendSteps[step]!;
+  return (
+    <>
+      <Search
+        label="Email address"
+        type="email"
+        defaultValue="randy@"
+        actionLabel="Subscribe"
+        actionStatus={send}
+        actionStatusLabels={{ loading: "Subscribing…", success: "Subscribed", error: "Try again" }}
+        status={message ? "error" : undefined}
+        message={message}
+      />
+      <button type="button" onClick={() => setStep((now) => now + 1)}>
+        Next step
+      </button>
+    </>
+  );
+}
+
+/** A signup from rest to sent, in a phone's column: where the button is never changes on the way, in any frame. */
+const keepsItsPlace = (phone: number, text: number): Story => ({
+  name: `a ${phone}px phone at ${text}% text: sending, error and sent never move the button`,
+  render: () => (
+    <div style={{ width: phone - 48 }}>
+      <SendSteps />
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const root = document.documentElement;
+    root.style.fontSize = `${text}%`;
+    const search = canvasElement.querySelector<HTMLElement>("[class~='group/search']")!;
+    const field = canvas.getByLabelText("Email address");
+    const button = search.querySelector<HTMLElement>("button")!;
+    const below = () => button.getBoundingClientRect().top >= field.getBoundingClientRect().bottom;
+    try {
+      await waitFor(() => expect(below()).toBe(text > 100));
+      const seen = new Set<string>();
+      const fits = new Set<string>();
+      const watcher = new MutationObserver(() => fits.add(search.dataset.fit ?? ""));
+      watcher.observe(search, { attributes: true, attributeFilter: ["data-fit"] });
+      fits.add(search.dataset.fit ?? "");
+      for (let step = 1; step <= sendSteps.length; step++) {
+        const until = performance.now() + 450;
+        while (performance.now() < until) {
+          seen.add(`${below() ? "under" : "beside"} ${Math.round(button.getBoundingClientRect().width)} ${Math.round(field.getBoundingClientRect().width)}`);
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+        }
+        if (step < sendSteps.length) {
+          expect(button.dataset.status).toBe(sendSteps[step - 1]!.send);
+          canvas.getByRole("button", { name: "Next step" }).click();
+        }
+      }
+      watcher.disconnect();
+      expect([...seen]).toHaveLength(1);
+      expect([...fits]).toHaveLength(1);
+    } finally {
+      root.style.fontSize = "";
+    }
+  },
+});
+export const Send320: Story = keepsItsPlace(320, 100);
+export const Send375: Story = keepsItsPlace(375, 100);
+export const Send390: Story = keepsItsPlace(390, 100);
+export const Send320Large: Story = keepsItsPlace(320, 200);
+export const Send375Large: Story = keepsItsPlace(375, 200);
+export const Send390Large: Story = keepsItsPlace(390, 200);
