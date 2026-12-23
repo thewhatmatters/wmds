@@ -290,7 +290,7 @@
   /*
    * #011272 on #1b1b1b is 1.09:1, so the dark brand is the same navy hue lifted to #5566e0:
    * 3.58:1 on the body and 3.14:1 on the surface (marks, borders, fills), and white on it is 4.81:1
-   * (send button, selected pill). Inverse bands keep the deep navy (`--color-brand-surface` is #011272 on :root).
+   * (send button). Inverse bands keep the deep navy (`--color-brand-surface` is #011272 on :root).
    */
   --color-brand: #5566e0;
   --color-on-brand: #ffffff;

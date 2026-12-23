@@ -17,7 +17,7 @@ const meta = {
 
 Single-select pills that wrap. Each item is a radio. **Not sure yet** uses \`emphasis="muted"\`.
 
-Idle pills use the existing **Badge** neutral surfaces. \`solid\` is the raised neutral pill. \`muted\` is **Badge** \`emphasis="muted"\` — the same fill without the raised shadow. Selected pills use brand navy (\`--color-brand\`). That selected fill belongs to **PillGroup**. It is not a Badge variant.
+Idle pills use the existing **Badge** neutral surfaces. \`solid\` is the raised neutral pill. \`muted\` is **Badge** \`emphasis="muted"\` — the same fill without the raised shadow. The selected pill takes the primary fill (\`--color-primary\`), like a primary **Button**. That selected fill belongs to **PillGroup**. It is not a Badge variant.
 
 ## Anatomy
 

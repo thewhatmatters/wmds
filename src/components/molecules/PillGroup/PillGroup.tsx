@@ -55,7 +55,7 @@ export interface PillGroupItemProps {
   children: ReactNode;
   /**
    * `muted` uses the existing Badge neutral muted surface for a softer idle pill.
-   * Selected pills share the brand fill.
+   * Selected pills share the primary fill.
    */
   emphasis?: PillGroupEmphasis;
   className?: PillGroupLayoutClassName;
