@@ -7,7 +7,7 @@ export const pillGroupClasses = "flex flex-wrap gap-2";
 
 export const pillGroupShapeClasses = cn(
   badgeBaseClasses,
-  "min-h-11 cursor-pointer rounded-[var(--radius-control)] px-4",
+  "min-h-11 cursor-pointer rounded-[var(--radius-control)] px-4 text-sm",
   "peer-focus-visible:ring-2 peer-focus-visible:ring-focus-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-body",
 );
 
@@ -20,10 +20,10 @@ export const pillGroupIdleClasses = cn(pillGroupShapeClasses, badgeSolidClasses.
  */
 export const pillGroupMutedClasses = cn(pillGroupShapeClasses, badgeMutedClasses.neutral);
 
-/** Selected pill — brand navy fill. Owned by PillGroup, not a Badge variant. */
+/** Selected pill — the app's main colour, as a primary **Button**. Owned by PillGroup, not a Badge variant. */
 export const pillGroupSelectedClasses = cn(
   pillGroupShapeClasses,
-  "border border-transparent bg-brand text-on-brand",
+  "border border-transparent bg-primary text-primary-foreground",
 );
 
 /** Question above the pills (Dropdowns C2, C9). */
