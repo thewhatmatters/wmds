@@ -558,11 +558,13 @@ export const dialogFrameFooterWithStartClasses = "max-sm:flex-wrap";
  *
  * Only the resting labels decide: the hidden copies that size a status button to its longest status ("Saving…") count
  * for no width there, so the row and the button are the same from rest to saving to saved. Its resting label wraps as
- * a plain button's does, so the height is the same too.
+ * a plain button's does, so the height is the same too. A status may run 3px into the side padding, so "Not saved" shows
+ * in half the row of a card at 320px; the padding and the width stay those of the size.
  */
 export const dialogFrameFooterActionsClasses = cn(
   "flex min-w-0 flex-1 items-center justify-end gap-2",
   "max-sm:grid max-sm:grid-flow-col max-sm:auto-cols-[minmax(0,1fr)] max-sm:[&_:is(a,button)]:w-full max-sm:[&_:is(a,button)]:py-1.5",
+  "max-sm:[--button-status-overhang:calc(0.1875rem+0.5px)]",
   "max-sm:@max-[14rem]:flex max-sm:@max-[14rem]:basis-full max-sm:@max-[14rem]:flex-wrap max-sm:@max-[14rem]:text-center",
   "max-sm:@max-[14rem]:[&>:not(.sr-only)]:min-w-fit max-sm:@max-[14rem]:[&>:not(.sr-only)]:flex-[1_1_calc(50%-0.25rem-1px)] max-sm:@max-[14rem]:[&_:is(a,button)]:px-1.5",
   dialogStatusNoWidthClasses,

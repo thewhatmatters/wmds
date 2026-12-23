@@ -402,6 +402,31 @@ export const SavingNormal = story("320 at 100%: Saving… beside the spinner, as
   expect(Math.abs(text.top + text.height / 2 - glyph.top - glyph.height / 2)).toBeLessThan(1);
 });
 
+/**
+ * The words show wherever they fitted before the buttons got the 18px sides and 8px gap of the 44px size. In a card at
+ * 320 "Not saved" has 2px to spare; the button's padding and width are those of the size.
+ */
+const showsWords = (text: 100 | 200, phases: ReadonlyArray<"loading" | "error" | "success">) => async () => {
+  const run = async () => {
+    for (const phase of phases) {
+      window.dispatchEvent(new CustomEvent("wmds-save-phase", { detail: phase }));
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      const save = footer().querySelector<HTMLElement>(`button[data-status=${phase}]`)!;
+      const words = { loading: "Saving…", error: "Not saved", success: "Saved" }[phase];
+      const label = [...save.querySelectorAll<HTMLElement>("span")].find((node) => node.childElementCount === 0 && node.textContent === words)!;
+      const [glyph, drawn, box] = [save.querySelector("svg")!, label, save].map((node) => node.getBoundingClientRect());
+      // On the glyph's line: a label that does not fit falls to the next one, out of sight.
+      expect(Math.abs(drawn.top + drawn.height / 2 - glyph.top - glyph.height / 2), words).toBeLessThan(2);
+      // Clear of the edge, and glyph and words centred together.
+      expect(box.right - drawn.right, words).toBeGreaterThanOrEqual(text === 200 ? 8 : 14);
+      expect(glyph.left + glyph.width / 2 - box.left - 8 * (text / 100) - (box.right - drawn.right), words).toBeCloseTo(0, -1);
+      if (text === 100) expect(parseFloat(getComputedStyle(save).paddingLeft)).toBe(18);
+    }
+  };
+  await (text === 200 ? at200(run) : run());
+};
+export const WordsCard320 = story("card at 320, 100%: Saving…, Not saved and Saved show beside their glyphs", "small", { ...word, fields: 12, saves: "status" }, showsWords(100, ["loading", "error", "success"]));
+
 export const LargeOne = story("full screen at 320, 200%: one action takes the row", "small", { full: true, cancel: false }, () =>
   at200(() => {
     labelInside(button("Save"));

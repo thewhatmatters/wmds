@@ -92,9 +92,11 @@ export const buttonStatusWrapSizeClasses = withPhoneSize({
  * the glyph, the label falls to the second line, out of sight, and the glyph is alone and centred. The words stay in
  * the button's name. Zero type size on the line, so nothing but the two boxes gives it height.
  * It never gives the button its width (`w-0`, and size containment for Safari); it is 1px wider than its cell, so rounding never drops a label that fits.
+ * A row that cannot grow (**Dialog.Footer** on a phone) sets `--button-status-overhang`: how far the line may run into the
+ * side padding on each side before the words go.
  */
 export const buttonStatusLineClasses =
-  "-mx-[0.5px] w-0 [contain:inline-size] min-w-[calc(100%+1px)] justify-self-start text-center text-[0px] leading-[0] whitespace-normal line-clamp-1";
+  "-mx-[var(--button-status-overhang,0.5px)] w-0 [contain:inline-size] min-w-[calc(100%+2*var(--button-status-overhang,0.5px))] justify-self-start text-center text-[0px] leading-[0] whitespace-normal line-clamp-1";
 
 export const buttonStatusLineIconClasses = "inline-flex align-middle";
 
