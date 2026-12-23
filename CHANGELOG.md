@@ -7,6 +7,20 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.10.1
+
+**Button: a link that gets a `status` stays that link.** With `render={<a href />}` the `render` was dropped as soon as the button had a `status`, so a link was swapped for a button when its spinner started, and Safari lost the keyboard focus. It is now the same element at rest, while it waits, on success, on error and at rest again, and the focus stays on it. A link and a button with a `status` look the same.
+
+- The first press follows the link. While it waits a click, a tap and Enter do nothing. It is still a link to screen readers, with `aria-busy` and `aria-disabled` while it waits, and Tab still reaches it.
+- `render` with a `status` no longer warns on a pill. `external` with a `status` still does, and `layout="row"` and `layout="nav"` still take no `status`.
+- See **Components/Button/Button → Reference — a link with a status**.
+
+### Consumer actions
+
+- **Remove workarounds** that kept a link from being swapped while it waits: a second element, or moving the focus back.
+- **Tests** that look for a `button` while such a link waits: look for a `link`.
+- **Put `onClick` on the Button**, not on the element in `render`: one on the element also runs while the link waits.
+
 ## 0.10.0
 
 **Button: a button that gets a `status` only while it waits keeps its exact size.** It stays as large as it rests through loading, success and error, and nothing beside it moves, at every width and text size. The words ("Saving…") show where they fit beside the spinner. A short button ("Save") shows the spinner alone. Its name and the announcement still say the words. This replaces the rule from 0.9.14, where the button widened when its row had room. A label your app changes while it waits ("Disconnect" to "Disconnecting…") no longer widens it either.

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, waitFor } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { useEffect, useState } from "react";
 import { ArrowRight, ChevronDown, Copy, Pencil, Plus, Trash2 } from "lucide-react";
 import {
@@ -55,7 +55,7 @@ const meta = {
 | **With count** | \`count\` + \`role\` (inbox / notifications) |
 | **Form send / async** | \`status\` + optional \`statusLabels\` |
 | **Copy** | \`icon\` + \`status\` — the icon morphs into the check; hold with \`buttonStatusHoldMs\` |
-| **Link** | \`render={<a href />}\` — Button chrome on a real anchor (nav links, header CTAs) |
+| **Link** | \`render={<a href />}\` — Button chrome on a real anchor (nav links, header CTAs). With \`status\` it stays that link while it waits |
 | **External link** | \`render={<a href />}\` + \`external\` — the trailing external icon, same tab (Links K9). Add \`newTab\` for a new tab, a safe \`rel\` and a spoken "opens in a new tab" |
 | **On navy** | \`role="inverse"\` filled, \`role="inverse-outline"\` hairline — paste **Components/CopyField → Pattern — on a navy field** |
 
@@ -710,6 +710,100 @@ export const WaitingWords: Story = {
     await new Promise((resolve) => setTimeout(resolve, 800));
   },
 };
+
+const statusLinks = [
+  { label: "Connect account", end: "success", words: "Connected" },
+  { label: "Connect calendar", end: "error", words: "Not connected" },
+] as const;
+
+export const LinkWithStatus: Story = {
+  name: "Reference — a link with a status",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`render={<a href />}` with a `status` that starts on the press. The first press follows the link. The link then waits, succeeds or fails and rests again as the same element, so the focus stays on it. While it waits a press does nothing. The first one ends in success, the second in an error.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex flex-wrap items-center gap-4">
+      {statusLinks.map(({ label, end, words }) => (
+        <StatusLink key={label} end={end} words={words}>
+          {label}
+        </StatusLink>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    // Every press that gets through and would follow the link. The page stays where it is.
+    let followed = 0;
+    const count = (event: MouseEvent) => {
+      if (event.defaultPrevented) return;
+      followed += 1;
+      event.preventDefault();
+    };
+    window.addEventListener("click", count);
+    try {
+      for (const { label, end, words } of statusLinks) {
+        const link = within(canvasElement).getByRole("link", { name: label });
+        const width = link.offsetWidth;
+        const same = () => {
+          expect(link.isConnected).toBe(true);
+          expect(link).toHaveFocus();
+          expect(link.offsetWidth).toBe(width);
+          expect(link.tabIndex).toBe(0);
+        };
+        followed = 0;
+        link.focus();
+        await userEvent.keyboard("{Enter}");
+        expect(followed).toBe(1);
+        await waitFor(() => expect(link).toHaveAttribute("data-status", "loading"));
+        expect(await within(canvasElement).findByRole("link", { name: "Connecting…" })).toBe(link);
+        expect(link).toHaveAttribute("aria-busy", "true");
+        expect(link).toHaveAttribute("aria-disabled", "true");
+        same();
+        await userEvent.keyboard("{Enter}");
+        await userEvent.click(link);
+        expect(followed).toBe(1);
+        await waitFor(() => expect(link).toHaveAttribute("data-status", end), { timeout: 5000 });
+        // One label fades into the next, and both are there for a moment.
+        await waitFor(() => expect(link).toHaveAccessibleName(words), { timeout: 5000 });
+        expect(link).not.toHaveAttribute("aria-busy");
+        expect(link).not.toHaveAttribute("aria-disabled");
+        same();
+        await waitFor(() => expect(link).not.toHaveAttribute("data-status"), { timeout: 5000 });
+        await waitFor(() => expect(link).toHaveAccessibleName(label), { timeout: 5000 });
+        same();
+      }
+    } finally {
+      window.removeEventListener("click", count);
+    }
+    // The accessibility check after the story reads colours: let the last fade end.
+    await new Promise((resolve) => setTimeout(resolve, 800));
+  },
+};
+
+/** Takes its status on the press, as a link to a slow page does, then ends and rests again. */
+function StatusLink({ end, words, children }: { end: "success" | "error"; words: string; children: string }) {
+  const [status, setStatus] = useState<ButtonStatus>();
+  useEffect(() => {
+    if (status == null) return;
+    const timer = window.setTimeout(() => setStatus(status === "loading" ? end : undefined), buttonStatusHoldMs);
+    return () => window.clearTimeout(timer);
+  }, [status, end]);
+  return (
+    <Button
+      render={<a href="#connect" />}
+      status={status}
+      statusLabels={{ loading: "Connecting…", [end]: words }}
+      onClick={() => setStatus("loading")}
+    >
+      {children}
+    </Button>
+  );
+}
 
 /** Rests first, then waits, as in an app: the button keeps the size it rests in. */
 function WaitingButton({ role, loading, children }: { role: ButtonRole; loading: string; children: string }) {
