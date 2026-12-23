@@ -7,6 +7,91 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.9.10
+
+**Card: an outlined card can draw a real 1px hairline.**
+
+- **Card** `edge` (new, `variant="outlined"` only): `shadow` (default, unchanged) draws the edge with the theme's soft card shadow; `hairline` draws a real 1px `border-border` edge, the one **Popover** has, with the theme's soft lift under it. It prints, holds on a white card, and reads the same in every theme. In `report` and `pitchkit`, whose soft shadow is already a 1px edge, the lift is `none`, so the edge is never doubled. `cardEdges` and the `CardEdge` type are exported.
+- New token `--shadow-soft-card-lift` (set to `none` in `report` and `pitchkit`; elsewhere it falls back to `--shadow-soft-card`).
+- No look changes unless an app passes `edge="hairline"`.
+- See **Components/Card/Card → Reference — outlined edge: shadow or hairline**.
+
+**Carousel: arrows and count on the picture.**
+
+- **Carousel** `controls="overlay"` (new value beside `true` and `false`): one slide at a time inside a box the app sizes and crops, with the arrows and the count ("2 of 5") on the picture. A swipe moves one slide at most; it never loops or plays on its own. The two arrows are the only tab stops, and Left and Right work from either. On a touch screen under 640px the arrows hide until one has focus.
+- **Carousel** `labels.announcement(position, count)`: what screen readers hear when a slide comes to rest with `controls="overlay"`. Default "Slide 2 of 5"; return your own words for a slide whose picture is missing.
+- New pattern: **Components/Carousel → Pattern — slides on a picture**.
+- Every other Carousel is unchanged.
+
+**Combobox: 36px rows with a start item under a mouse.**
+
+- **Combobox**: with a mouse, a row with a `start` item (a 24px **Avatar**) is 36px, as a text row is — 38px row to row, so six rows fit in the 240px list (it was 40px). A touch screen keeps 44px rows. A `listHeight="lg"` list still ends halfway through a row, with or without start items.
+
+**Dialog: the "Discard changes?" question has a close. Stat: tiles side by side keep their figures level.**
+
+- **Dialog** `unsaved`: the "Discard changes?" **AlertDialog** now has the close (X) at the end of its title line, named by the dialog's `labels.close` ("Close"); it does what Keep editing does. Keep editing keeps the first focus.
+- **Stat**: plain tiles side by side (siblings in one grid or flex row) stretched to one height keep their figures level when one label wraps and the next doesn't ("Typical reach" on one line beside "Engagement rate" on two, at 390px in paper, studio and report): the shorter label row takes the difference under it. It is right in the server render and the first paint (CSS) when the lines under the figures match; when they differ it is measured after mount. Tiles alone, not stretched, or with matching labels are unchanged.
+- **Stat**: a plain tile's info button stays on its label's first line when the label wraps (it sat between the lines, about 10px lower than its neighbour's).
+
+**Long words wrap inside their box: Combobox, Notice, Popover; a tall AlertDialog body scrolls from the keyboard.**
+
+- **Combobox**: a row's label and the line in an empty list ("No tag matches …", "Suggest …") wrap, and a word longer than the list (about 30 letters at 390px) breaks instead of being cut at the list's edge.
+- **Notice** (an **AlertDialog** `notice` at 320px with 200% text): a word longer than the line breaks inside the box instead of running past it. In a very narrow box the copy goes under the icon and the close, so ordinary words stay whole; the padding is 16px at every text size.
+- **AlertDialog**: when its body is taller than the window (320px with 200% text) it scrolls and takes the focus in the tab order, so a keyboard can scroll it, as **Dialog.Body** does. Cancel keeps the first focus.
+- **Popover**: a word longer than the title's line (200% text in a small popover) breaks before the close instead of running 14px under it.
+
+**Select: Escape after a mouse press in Safari closes the list, not the dialog.**
+
+- **Select** (and every list that keeps focus on its trigger): Safari doesn't focus a button on a mouse press, so a list opened with the mouse never got Escape or the arrows — Escape closed a **Dialog** or **Sheet** around it and lost the form. The trigger now takes focus as the list opens, so Escape closes the list only and focus stays on the trigger. **MoreMenu**, **Breadcrumb**, **Tab** More and **SiteNav** More already move focus onto their rows; **Combobox** is a text field; **Popover** moves focus into its panel. All are checked in WebKit by the new `npm run check:menus-webkit`.
+
+**ReorderList: a list people put in their own order.**
+
+- **ReorderList** (new), with **ReorderList.Item** and **ReorderList.Fixed**: rows of the app's own content with up and down buttons on each, and a six-dot drag handle for a mouse or trackpad (never on touch). Controlled: `order` in, `onOrderChange(order, move)` out, once per press or drop. A fixed row stays after the number of rows you give it while others move past it. Escape during a drag puts the row back and leaves the **Popover** or **Sheet** around it open. Moves are announced politely; `labels.moved` changes the words and `announce={false}` turns it off.
+
+**Select: a round icon button that opens the list.**
+
+- **Select** `appearance="icon"` (new) with `icon`: a 44px round button with the fill, hover and press of a secondary button, the glyph at its centre and no chevron (a theme button on a phone). It is still a listbox trigger, named by `aria-label`; keyboard focus draws the inset ring. Always the custom list, never `native`.
+- New **Pattern — round theme button in a bottom bar** (`KitThemeButtonBar`).
+- Nothing changes for selects that don't pass `appearance="icon"`.
+
+**Sheet and the phone Popover: the line under the header can wait for scrolling.**
+
+- **Sheet.Content** `headerRule`: `always` (default, as before) or `scrolled` — no line under the header at rest; it comes back, full width and in `border-emphasized`, while content is scrolled under the header. Nothing moves when it shows. The content starts 12px under the header's text, or under the close button's 44px tap area when that ends lower. Use it when the content starts with a line of its own, so the two don't stack.
+- **Popover.Content** `headerRule`: the same option for the bottom sheet `phone="sheet"` opens. The anchored panel has no header line and is unchanged.
+
+**Switch: the off track is filled grey.**
+
+- **Switch** off: the track is filled with `border-control` (about 3.4:1 on white, 4.5:1 for the knob in dark) instead of the page colour, so an off switch reads as a control at a glance. The knob stays the surface colour.
+- Not ready (`aria-disabled`): the same grey track at 50%, still focusable with its reason.
+- On, sizes, the focus ring, and the error and warning outlines are unchanged.
+- The switch's box is now exactly its track's width (32 × 28px `sm`, 40 × 36px `md`), so a settings row's switch ends on the row's edge instead of 2px past it. The touch tap area stays 44px tall and at least 44px wide.
+- Right to left, the knob rests on the right when off and slides left when on, inside the track (it used to slide out of it).
+- No WMDS component composes **Switch**; every Switch in an app changes look.
+
+**Toast: above an element, a pill shape, and a time that stops.**
+
+- **Toaster** `above`: show the toast above an element (a bar, or an open **Popover**, **Sheet** or **Dialog** through an element inside it) — centred, 12px over it, 16px or more from each side, next in the Tab order. Change the element and the toast fades out and in at the new place. `null`, no room above it, or a modal over it: the message is read out at once and the toast waits with its full time.
+- **Toaster** `shape="pill"`: as wide as its words, 48px high, fully round, with 36px buttons. `card` stays the default and looks the same.
+- A toast's own `shape` wins over the **Toaster**'s: `toast.add({ shape: "card", title, description })` shows a card in the place the pills use.
+- `toast.add({ wait: false })`: when there is no place above the element (a dialog that stays open after the press), this toast shows at once at the Toaster's `position`, over the dimmed page. When the dialog closes, it fades out and comes back above the element for the time it has left. The others wait.
+- Every toast stops its time while the pointer is on it or focus is inside, and starts the full time again after.
+- `toast.focus(id)` moves focus to the toast's action. Focus goes back when the toast closes: to `returnFocus()`, or where it was. The same after a mouse press in Safari.
+- New toast options: `announcement` (what screen readers hear in place of the words), `returnFocus`, `onClose`, and `tone: "loading"` (a spinner).
+- A toast that loses its place while focus is in it gives focus back the same way, or takes it again when it shows. A long word in a card wraps instead of running over the buttons, and with very large text the buttons go under the words.
+- Escape in a toast closes that toast only. A press on a toast no longer closes an open **Popover**.
+- New pattern: **Components/Toast → Pattern — editing bar**. New type: `ToastShape`.
+
+### Consumer actions
+
+- None. To use the hairline, add `edge="hairline"` to a `Card variant="outlined"`.
+- None. Code that reads the type `CarouselProps["controls"]` now also gets `"overlay"`; a wrapper that passes it on may need to narrow it to `boolean`.
+- When you adopt `controls="overlay"` and run axe, exclude the rule `scrollable-region-focusable` for `[data-carousel-overlay] [data-carousel-viewport]` only. The row is left out of the tab order on purpose: the arrows beside it reach every slide.
+None.
+- None. To use it, paste **Components/ReorderList → Pattern — reorder list** or **Pattern — order in a popover**. In a panel whose side padding isn't 16px, set `--reorder-list-inset` to that padding.
+- None. An app that clips a normal Select to its icon can switch to `appearance="icon"` and an `icon`.
+- None. Every off **Switch** draws the grey track; check any screenshot tests that include one.
+- None. Code that lists every `ToastTone` (a `Record<ToastTone, …>`) adds `loading`.
+
 ## 0.9.9
 
 **Visible changes: look at these in your app before you ship it.** They need no code, but they change how existing screens look.

@@ -6,6 +6,7 @@ import { MotionConfig } from "motion/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { Button } from "./atoms/Button/Button";
 import { Skeleton } from "./atoms/Skeleton/Skeleton";
+import { ReorderList } from "./molecules/ReorderList/ReorderList";
 import { StickyHeader } from "./molecules/StickyHeader/StickyHeader";
 import { TileGrid } from "./molecules/TileGrid/TileGrid";
 import { Chart } from "./organisms/Chart/Chart";
@@ -45,6 +46,17 @@ const cases: Record<string, () => ReactElement> = {
       tiles: [
         { src: "/a.png", alt: "A" },
         { src: "/b.png", alt: "B" },
+      ],
+    }),
+  ReorderList: () =>
+    createElement(ReorderList, {
+      order: ["b", "a"],
+      onOrderChange: () => {},
+      "aria-label": "Sections",
+      children: [
+        createElement(ReorderList.Item, { key: "a", value: "a", name: "A", children: "A" }),
+        createElement(ReorderList.Item, { key: "b", value: "b", name: "B", children: "B" }),
+        createElement(ReorderList.Fixed, { key: "f", after: 1, children: "Stays" }),
       ],
     }),
   TileGrid: () =>

@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.9 · Pattern — controlled state
+// @thewhatmatters/wmds@0.9.10 · Pattern — controlled state
 // Storybook: Components/Tooltip → Pattern — controlled state (?path=/story/components-tooltip--controlled)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

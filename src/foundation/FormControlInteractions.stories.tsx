@@ -400,6 +400,84 @@ const ratio = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
+export const SwitchOffTrack: Story = {
+  name: "Switch — the off track is filled at 3:1, and the knob clears 3:1 on it",
+  render: () => (
+    <div className="flex flex-col gap-4">
+      {(["", "dark", "soft", "studio", "report", "pitchkit"] as const).map((theme) => (
+        <div key={theme || "light"} data-theme={theme || undefined} className="flex gap-4 bg-body p-4">
+          <Switch label="Off" defaultChecked={false} />
+          <Switch label="Not ready" aria-disabled description="Connect an account first" />
+          <div className="bg-surface p-2">
+            <Switch label="Off on a card" defaultChecked={false} />
+          </div>
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    for (const input of canvasElement.querySelectorAll<HTMLInputElement>('input[role="switch"], input[type="checkbox"]')) {
+      const track = input.parentElement?.querySelector<HTMLElement>("span.rounded-full.border") as HTMLElement;
+      const knob = track.querySelector<HTMLElement>("span.rounded-full") as HTMLElement;
+      const ground = getComputedStyle(input.closest(".bg-surface, .bg-body") as HTMLElement).backgroundColor;
+      const fill = getComputedStyle(track).backgroundColor;
+      await expect(fill).toBe(getComputedStyle(track).borderTopColor);
+      await expect(ratio(fill, ground)).toBeGreaterThanOrEqual(3);
+      await expect(ratio(getComputedStyle(knob).backgroundColor, fill)).toBeGreaterThanOrEqual(3);
+      // Not ready keeps the same track at half strength.
+      const unavailable = input.getAttribute("aria-disabled") === "true";
+      await expect(getComputedStyle(track).opacity).toBe(unavailable ? "0.5" : "1");
+    }
+  },
+};
+
+export const SwitchFitsRow: Story = {
+  name: "Switch — ends on the row's edge, and the knob stays in the track right to left",
+  render: () => (
+    <div className="flex w-80 flex-col gap-4">
+      {(["ltr", "rtl"] as const).map((dir) => (
+        <div key={dir} dir={dir} className="flex flex-col gap-2" data-switch-dir={dir}>
+          {(["sm", "md"] as const).map((size) =>
+            [false, true].map((on) => (
+              <Switch
+                key={`${size}-${on}`}
+                layout="settings"
+                size={size}
+                label={`${size} ${on ? "on" : "off"}`}
+                defaultChecked={on}
+              />
+            )),
+          )}
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    for (const input of canvasElement.querySelectorAll<HTMLInputElement>('input[role="switch"]')) {
+      const row = input.closest("label") as HTMLElement;
+      const box = input.parentElement as HTMLElement;
+      const track = box.querySelector<HTMLElement>("span.rounded-full.border") as HTMLElement;
+      const rtl = input.closest<HTMLElement>("[data-switch-dir]")?.dataset.switchDir === "rtl";
+      // The box is exactly the track's width, so the track ends on the row's edge.
+      await expect(box.getBoundingClientRect().width).toBe(track.getBoundingClientRect().width);
+      const rowRect = row.getBoundingClientRect();
+      const trackRect = track.getBoundingClientRect();
+      if (rtl) await expect(trackRect.left).toBe(rowRect.left);
+      else await expect(trackRect.right).toBe(rowRect.right);
+      // The knob, once it has slid, sits inside the track: at the start off, at the end on.
+      const knob = track.querySelector<HTMLElement>("span.rounded-full") as HTMLElement;
+      await waitFor(() => {
+        const k = knob.getBoundingClientRect();
+        const t = track.getBoundingClientRect();
+        expect(k.left).toBeGreaterThanOrEqual(t.left);
+        expect(k.right).toBeLessThanOrEqual(t.right);
+        const atRight = t.right - k.right < k.left - t.left;
+        expect(atRight).toBe(input.checked !== rtl);
+      });
+    }
+  },
+};
+
 export const CheckboxRadioBoxes: Story = {
   name: "Checkbox and Radio — 24px boxes whose border clears 3:1 (Dropdowns C3, C4)",
   render: () => (

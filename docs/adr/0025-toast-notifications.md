@@ -1,7 +1,7 @@
 # ADR-0025 — Toast notifications
 
 **Status:** Accepted  
-**Date:** 2026-09-08
+**Date:** 2026-09-08 (amended 2026-12-22)
 
 ## Context
 
@@ -31,12 +31,26 @@ Top positions render the newest notification nearest the top edge. Bottom positi
 - Blocking confirmation — use **AlertDialog**.
 - Notification inbox/history.
 - Promise helpers.
-- Swipe-to-dismiss and hover-paused timers.
+- Swipe-to-dismiss. (Hover-paused timers were here too until the amendment below.)
 - Multiple independent Toasters in one application shell.
 
 ## Consequences
 
 Apps mount one **`Toaster`** near the root and trigger notifications from event handlers without threading local display state through page components. Placement is an application-level choice; callers do not position individual items.
+
+## Amendment (2026-12-22): above an element, and the pill
+
+PitchKit's editing bar (thewhatmatters/pitchkit#170) needs its messages as a small pill over the bar, over the panel the bar opens, and over that panel's phone sheet. **Toast** is extended; there is no second toast.
+
+- **Time.** Every toast stops its time while the pointer is on it or focus is inside, and starts it again in full (WCAG 2.2.1).
+- **Place.** `Toaster` `above` takes an element. The toast is put in the page right after it, or last inside a modal, so the Tab order, the sheet's focus loop, its inert page and `aria-modal` need no special cases. An element inside an open Popover, Sheet or Dialog stands for the panel. A new element means a fade out and in, not a slide. With no place (`null`, no room, a modal in front) the toast waits with its full time.
+- **Announcements** above an element come from a live region apart from the toast, in the open modal when there is one, so a waiting toast is read out at once and a move is not read twice. At an edge of the window the toast itself stays the live region.
+- **Shape per toast.** A toast's `shape` wins over the Toaster's, so a message with a second line is a card in the pills' place. Each toast has its own width there; the place follows the one that shows.
+- **Not waiting.** `wait: false` on a toast: with no place above the element, it shows at the Toaster's `position` in a deck over the dialog (`z-[110]`). When the place is free again it fades out there and in above the element, for the time it has left, so it never lies over the bar; a time stopped by the pointer or focus starts again in full. The deck is mounted only while it has toasts, so an open dialog has not made it inert. A second Toaster was the alternative; it would split one queue in two.
+- **Focus.** `toast.focus(id)`, and `returnFocus` for where it goes after.
+- **Replacing messages** stays the app's rule. WMDS gives one `id` per place and `onClose`; **Pattern — editing bar** shows a rule.
+
+Not chosen: a `position: fixed` region in `document.body` with focus guards. It would need its own exceptions to the modal's inert page and focus trap.
 
 ## References
 

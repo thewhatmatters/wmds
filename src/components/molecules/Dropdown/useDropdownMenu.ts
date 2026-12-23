@@ -123,8 +123,15 @@ export function useDropdownMenu({
       setMenuStyle(measureRef.current());
       setActiveIndex(resolveIndex(at));
       setOpen(true);
+      // Safari doesn't focus a button on a press: a menu opened by the mouse would leave focus on the page, so
+      // Escape and the arrows would never reach the trigger (and Escape would close a Dialog or Sheet around it).
+      // The trigger takes focus here; a menu with focus on its rows moves it there anyway.
+      if (focus === "trigger") {
+        const trigger = triggerRef.current;
+        if (trigger != null && !trigger.contains(document.activeElement)) trigger.focus({ preventScroll: true });
+      }
     },
-    [resolveIndex],
+    [focus, resolveIndex, triggerRef],
   );
 
   const close = useCallback(

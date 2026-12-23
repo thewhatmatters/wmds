@@ -50,6 +50,7 @@ import {
   statTabUnselectedClasses,
   statLabelEndClasses,
   statLabelRowClasses,
+  statLevelFirstPaintClasses,
   statLabelStartClasses,
   statLabelTrailClasses,
   statStandaloneTrailClasses,
@@ -573,6 +574,66 @@ function useDividedLabelLayout(enabled: boolean) {
   return { rowRef, labelRef, anchorRef, mode };
 }
 
+/**
+ * Plain **Stat** tiles side by side (siblings in one grid or flex row) stretched to one height: each label row takes
+ * a bottom margin up to the tallest label row of its row, so the figures are level when one label wraps and the next
+ * doesn't. Tiles alone, tiles of different heights (not stretched) and rows whose label rows match are untouched.
+ */
+function levelStandaloneRows(parent: Element) {
+  const tiles = [...parent.children].filter((child): child is HTMLElement =>
+    child instanceof HTMLElement && child.hasAttribute("data-stat-level"),
+  );
+  // The first-paint CSS (`statLevelFirstPaintClasses`) steps aside: the margin below is measured from natural rows.
+  for (const tile of tiles) tile.setAttribute("data-stat-measured", "");
+  const rows = tiles.map((tile) => tile.querySelector<HTMLElement>(":scope > div > [data-stat-level-row]"));
+  for (const row of rows) if (row != null) row.style.marginBottom = "";
+  const lines = new Map<number, number[]>();
+  tiles.forEach((tile, index) => {
+    if (rows[index] == null) return;
+    const top = Math.round(tile.getBoundingClientRect().top);
+    lines.set(top, [...(lines.get(top) ?? []), index]);
+  });
+  for (const members of lines.values()) {
+    if (members.length < 2) continue;
+    const heights = members.map((index) => tiles[index]!.getBoundingClientRect().height);
+    if (Math.max(...heights) - Math.min(...heights) > 0.5) continue;
+    const rowHeights = members.map((index) => rows[index]!.getBoundingClientRect().height);
+    const tallest = Math.max(...rowHeights);
+    members.forEach((index, at) => {
+      const spare = tallest - rowHeights[at]!;
+      if (spare > 0.5) rows[index]!.style.marginBottom = `${spare}px`;
+    });
+  }
+}
+
+function useLevelStandaloneRow(enabled: boolean) {
+  const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const tile = ref.current;
+    const parent = tile?.parentElement;
+    if (!enabled || tile == null || parent == null || typeof ResizeObserver === "undefined") return undefined;
+    let frame = 0;
+    const level = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => levelStandaloneRows(parent));
+    };
+    levelStandaloneRows(parent);
+    // The parent's width (a new column count) and this tile's height (its text, the font) both move the rows.
+    const observer = new ResizeObserver(level);
+    observer.observe(parent);
+    observer.observe(tile);
+    void document.fonts?.ready.then(level);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      const row = tile.querySelector<HTMLElement>("[data-stat-level-row]");
+      if (row != null) row.style.marginBottom = "";
+      tile.removeAttribute("data-stat-measured");
+    };
+  }, [enabled]);
+  return ref;
+}
+
 function StatBody({
   label,
   value,
@@ -634,6 +695,7 @@ function StatBody({
               !inline && cell && (tab?.reserveAction ? statDividedTabReserveClasses : statDividedLabelRowGapClasses),
             )}
             data-stat-label-row={grouped || undefined}
+            data-stat-level-row={!grouped && !cell ? "" : undefined}
             data-stat-label-inline={inline || undefined}
           >
             {icon != null ? (
@@ -684,6 +746,8 @@ function StatBody({
                   // The 44px touch layer: a divided cell, and a standalone Stat (its label row is the button's height, so
                   // the layer stays clear of the label and the value). A grid cell's trail overhangs its label, so not there.
                   (cell || !grouped) && action != null && statDividedActionTapAreaClasses,
+                  // A plain tile's info button stays on the label's first line when the label wraps.
+                  !grouped && !cell && action != null && icon == null && start == null && "self-start",
                 )}
               >
                 {end}
@@ -760,15 +824,24 @@ function StatRoot({
   const aligned = useContext(StatGroupAlignedContext);
   const cell = useContext(StatCellContext);
   const grouped = inTabRow || aligned || cell != null;
+  const levelRef = useLevelStandaloneRow(!grouped && !loading);
 
   return (
     <article
       {...props}
+      ref={levelRef}
+      data-stat-level={!grouped && !loading ? "" : undefined}
       style={cell != null ? { ...cell.style, ...(loadingLines != null && statLoadingLineVars(loadingLines)), ...style } : style}
       className={
         cell != null
           ? cn(statShellClasses, statShellSizeClasses.plain[size], statDividedCellClasses, cell.className, className)
-          : cn(statShellClasses, statShellVariantClasses[variant], statShellSizeClasses[variant][size], className)
+          : cn(
+              statShellClasses,
+              statShellVariantClasses[variant],
+              statShellSizeClasses[variant][size],
+              !grouped && !loading && statLevelFirstPaintClasses,
+              className,
+            )
       }
       data-variant={variant}
       aria-busy={loading || undefined}

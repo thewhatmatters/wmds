@@ -91,7 +91,7 @@ export interface DialogProps {
   dismissOnEscape?: boolean;
   /**
    * Something has changed and isn't saved. Escape, the close and Cancel ask "Discard changes?" first
-   * (an **AlertDialog**: Keep editing · Discard), and a press on the scrim does nothing.
+   * (an **AlertDialog**: Keep editing · Discard, and the close, named by `labels.close`, which keeps editing), and a press on the scrim does nothing.
    */
   unsaved?: boolean;
   /** Words for the close and the discard question. */
@@ -285,6 +285,9 @@ function DialogRoot({
         cancelLabel={words.discardCancel}
         confirmLabel={words.discardConfirm}
         confirmRole="destructive"
+        // Every modal has a close: the X does what "Keep editing" does.
+        showClose
+        closeLabel={words.close}
         onConfirm={() => {
           setConfirmingDiscard(false);
           onOpenChange(false);

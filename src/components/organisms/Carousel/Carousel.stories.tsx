@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { Copy, Image as ImageIcon } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { storyMetaDocsDefaults, withStoryCopySource } from "../../../lib/storyCopySource";
 import { storybookViewports } from "../../../lib/viewports";
+import { Badge } from "../../atoms/Badge/Badge";
 import { TextLink } from "../../atoms/TextLink/TextLink";
 import { Card } from "../../molecules/Card/Card";
 import { cardLayoutBodyOccupantRadiusClasses } from "../../molecules/Card/cardStyles";
@@ -113,7 +115,7 @@ const meta = {
     bleed: { control: "boolean" },
     fade: { control: "boolean" },
     counter: { control: "boolean" },
-    controls: { control: "boolean" },
+    controls: { control: "inline-radio", options: [false, true, "overlay"] },
     onIndexChange: { control: false },
     activeIndex: { control: "number" },
     itemWidth: { control: "object" },
@@ -149,6 +151,7 @@ A horizontal row of items with a progress scrubber under it — a strip of work 
 | **Scrubber** | \`progress\` — \`center\` (default) or \`start\`: a shorter track, full width on phones; \`full\`: the row's width; \`none\`: no scrubber |
 | **Counter** | \`counter\` (default off) — a visible "1 of 6" under the row, announced politely; hidden while every item fits. \`labels.counter\` words it |
 | **Previous / Next** | \`controls\` (default off) — two **IconButton**s (44px) at the end of the row under the items, beside the counter and scrubber. One item a press; Previous is \`aria-disabled\` at the start and Next at the end. \`labels.previous\` / \`labels.next\` word them |
+| **Controls on the picture** | \`controls="overlay"\` — one slide at a time at full width, with the arrows and "2 of 5" on it. See **Slides on a picture** below |
 | **Follow the row** | \`onIndexChange(index, count)\` — 0-based, fires when the item the row rests on changes |
 | **Move the row** | \`activeIndex\` — 0-based; the row moves to that item when it changes |
 | **Item names** | \`labels={{ item: (position, count) => … }}\` — default "2 of 4" |
@@ -172,6 +175,19 @@ Carousel
 **Reduced motion.** No glide and no animated settle — a drag, a key, or a press on the track moves the row at once.
 
 The row measures itself again when it resizes and when an image finishes loading. On the server and on the first paint it is at its start with the scrubber at zero.
+
+## Slides on a picture
+
+\`controls="overlay"\` turns the row into one slide at a time inside a box the page sizes and crops (a post's picture frame).
+
+- **Fixed layout.** One slide fills the box: no gap, edge fade, scrubber or room for shadows. \`itemWidth\`, \`snap\`, \`bleed\`, \`fade\`, \`progress\`, \`counter\` and \`cursor\` can't be passed with it, and \`loop\` and \`autoplay\` can only be \`false\` (a type error otherwise).
+- **Arrows.** 32px circles on the surface colour, 10px in, with a 44px press area. At an end the glyph dims, the circle stays and focus stays (\`aria-disabled\`). On a touch screen under 640px they step aside for the swipe and show while focused.
+- **Count.** \`labels.counter\`, bottom right, in the surface **Badge** a rank over a photo uses. It changes as the next slide passes halfway, and a swipe goes through it.
+- **Keyboard.** The two arrows are the only tab stops; Left and Right work from either. The row is not a tab stop.
+- **Spoken text.** The root is a group with the name you give it. Once the row rests on a slide, \`labels.announcement(position, count)\` is said once, politely: "Slide 2 of 5". Return other words for a slide that needs them; if they change while it is showing, the new words are said.
+- **One slide.** No arrows and no count.
+- **Loading ahead.** \`onIndexChange\` reports the slide the row rests on. For the reader's first move, put \`onPointerEnter\` and \`onFocus\` on your own box around the carousel: a mouse, a finger and the keyboard all reach it (**Pattern — slides on a picture**).
+- **axe.** Its \`scrollable-region-focusable\` rule reports the row, because the arrows that scroll it sit beside it and not inside. Everything it holds can be reached from them. Exclude \`[data-carousel-overlay] [data-carousel-viewport]\` from that one rule; leave the rule on for the rest of the page.
 
 ## Best practices
 
@@ -314,6 +330,318 @@ export const SlidesWithControls: Story = {
       },
     },
     slideSource,
+  ),
+};
+
+interface PostSlide {
+  id: string;
+  /** `null` when the post came without a picture for this slide. */
+  src: string | null;
+}
+
+/** The live twin of **Pattern — slides on a picture**; `children` is the page's own marks over the picture. */
+function PostSlides({
+  caption,
+  slides,
+  startAt,
+  children,
+}: {
+  caption: string;
+  slides: PostSlide[];
+  startAt?: number;
+  children?: ReactNode;
+}) {
+  const [loadedTo, setLoadedTo] = useState(startAt ?? 0);
+  const [failed, setFailed] = useState<readonly string[]>([]);
+  const loadThrough = (index: number) => setLoadedTo((current) => Math.max(current, index));
+  const markFailed = (id: string) => setFailed((current) => (current.includes(id) ? current : [...current, id]));
+  const isMissing = (slide: PostSlide) => slide.src == null || failed.includes(slide.id);
+
+  return (
+    <div
+      className="relative aspect-[4/5] w-full overflow-hidden rounded-[var(--radius-card-body)] bg-neutral md:aspect-[7/5]"
+      onPointerEnter={() => loadThrough(1)}
+      onFocus={() => loadThrough(1)}
+    >
+      <Carousel
+        controls="overlay"
+        aria-label={`${caption}, carousel`}
+        activeIndex={startAt}
+        onIndexChange={(index) => loadThrough(index + 1)}
+        labels={{
+          announcement: (position, count) =>
+            isMissing(slides[position - 1])
+              ? `Slide ${position} of ${count}, picture not available`
+              : `Slide ${position} of ${count}`,
+        }}
+      >
+        {slides.map((slide, index) => (
+          <Carousel.Item key={slide.id}>
+            {isMissing(slide) ? (
+              <div
+                role="img"
+                aria-label={`Slide ${index + 1} of ${slides.length}, picture not available`}
+                className="flex size-full items-center justify-center text-muted"
+              >
+                <ImageIcon className="size-6" aria-hidden="true" />
+              </div>
+            ) : index <= loadedTo ? (
+              <img
+                className="size-full object-cover"
+                src={slide.src ?? undefined}
+                alt={`${caption}, slide ${index + 1} of ${slides.length}`}
+                ref={(image) => {
+                  // It can fail before the page hydrates, when no error event reaches React.
+                  if (image?.complete && image.naturalWidth === 0) markFailed(slide.id);
+                }}
+                onError={() => markFailed(slide.id)}
+              />
+            ) : null}
+          </Carousel.Item>
+        ))}
+      </Carousel>
+      {children}
+    </div>
+  );
+}
+
+const postPictures = [
+  "/sample/media-dish.svg",
+  "/sample/media-light.svg",
+  "/sample/media-patio.svg",
+  "/sample/media-room.svg",
+  "/hero-tiles/week.svg",
+];
+
+const postSlides = (count: number, missing?: number): PostSlide[] =>
+  Array.from({ length: count }, (_, index) => ({
+    id: `slide-${index + 1}`,
+    src: index === missing ? null : postPictures[index % postPictures.length],
+  }));
+
+/** The one axe rule the overlay can't satisfy, off for its own row only (Usage → Slides on a picture). */
+const overlayA11y = {
+  a11y: {
+    config: {
+      rules: [
+        {
+          id: "scrollable-region-focusable",
+          selector: "*:not(select, textarea, [data-carousel-overlay] [data-carousel-viewport])",
+        },
+      ],
+    },
+  },
+};
+
+export const SlidesOnAPicture: Story = {
+  name: "Pattern — slides on a picture",
+  render: () => (
+    <div className="mx-auto w-full max-w-sm">
+      <PostSlides caption="Five salads that count as dinner" slides={postSlides(5)} />
+    </div>
+  ),
+  parameters: withStoryCopySource(
+    {
+      ...overlayA11y,
+      docs: {
+        description: {
+          story:
+            "A post's slides in its picture frame: the arrows and \"2 of 5\" sit on the picture, the box sets the shape and the corner. The first picture loads with the page, the next when the reader points at, touches or focuses the box, then one ahead. A slide without a picture keeps its place, shows a quiet glyph and says so.",
+        },
+      },
+    },
+    `
+import { useState } from "react";
+import { Carousel } from "@thewhatmatters/wmds";
+import { Image as ImageIcon } from "lucide-react";
+
+export interface PostSlide {
+  id: string;
+  /** \`null\` when the post came without a picture for this slide. */
+  src: string | null;
+}
+
+export function PostSlides({ caption, slides }: { caption: string; slides: PostSlide[] }) {
+  const [loadedTo, setLoadedTo] = useState(0);
+  const [failed, setFailed] = useState<readonly string[]>([]);
+  const loadThrough = (index: number) => setLoadedTo((current) => Math.max(current, index));
+  const markFailed = (id: string) => setFailed((current) => (current.includes(id) ? current : [...current, id]));
+  const isMissing = (slide: PostSlide) => slide.src == null || failed.includes(slide.id);
+
+  return (
+    <div
+      className="relative aspect-[4/5] w-full overflow-hidden rounded-[var(--radius-card-body)] bg-neutral md:aspect-[7/5]"
+      onPointerEnter={() => loadThrough(1)}
+      onFocus={() => loadThrough(1)}
+    >
+      <Carousel
+        controls="overlay"
+        aria-label={\`\${caption}, carousel\`}
+        onIndexChange={(index) => loadThrough(index + 1)}
+        labels={{
+          announcement: (position, count) =>
+            isMissing(slides[position - 1])
+              ? \`Slide \${position} of \${count}, picture not available\`
+              : \`Slide \${position} of \${count}\`,
+        }}
+      >
+        {slides.map((slide, index) => (
+          <Carousel.Item key={slide.id}>
+            {isMissing(slide) ? (
+              <div
+                role="img"
+                aria-label={\`Slide \${index + 1} of \${slides.length}, picture not available\`}
+                className="flex size-full items-center justify-center text-muted"
+              >
+                <ImageIcon className="size-6" aria-hidden="true" />
+              </div>
+            ) : index <= loadedTo ? (
+              <img
+                className="size-full object-cover"
+                src={slide.src ?? undefined}
+                alt={\`\${caption}, slide \${index + 1} of \${slides.length}\`}
+                ref={(image) => {
+                  // It can fail before the page hydrates, when no error event reaches React.
+                  if (image?.complete && image.naturalWidth === 0) markFailed(slide.id);
+                }}
+                onError={() => markFailed(slide.id)}
+              />
+            ) : null}
+          </Carousel.Item>
+        ))}
+      </Carousel>
+    </div>
+  );
+}
+`,
+  ),
+};
+
+/** A page's posts, two across from `md`: the first is a carousel, with the page's own rank and type marks over it. */
+function PostBoard({ slides = postSlides(5), startAt }: { slides?: PostSlide[]; startAt?: number }) {
+  return (
+    <main className="grid-page py-6">
+      <div className="band">
+        <Card padding="md" className="col-span-full lg:col-span-8 lg:col-start-3">
+          <h2 className="type-heading-4">Featured posts</h2>
+          <ol className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+            <li>
+              <PostSlides caption="Five salads that count as dinner" slides={slides} startAt={startAt}>
+                <Badge size="md" emphasis="surface" textSize="sm" className="pointer-events-none absolute start-2.5 top-2.5 z-10">
+                  #1
+                </Badge>
+                <Badge
+                  iconOnly
+                  size="md"
+                  emphasis="surface"
+                  icon={<Copy />}
+                  label="Carousel"
+                  className="pointer-events-none absolute end-2.5 top-2.5 z-10"
+                />
+              </PostSlides>
+              <p className="type-label mt-2">Five salads that count as dinner</p>
+              <p className="type-supporting text-muted">Aug 26</p>
+            </li>
+            <li>
+              <img
+                className="aspect-[4/5] w-full rounded-[var(--radius-card-body)] object-cover md:aspect-[7/5]"
+                src="/sample/media-patio.svg"
+                alt="One pan of rice, three lemons, no leftovers"
+              />
+              <p className="type-label mt-2">One pan of rice, three lemons, no leftovers</p>
+              <p className="type-supporting text-muted">Aug 28</p>
+            </li>
+          </ol>
+        </Card>
+      </div>
+    </main>
+  );
+}
+
+const overlayViewports = {
+  options: {
+    ...reviewViewports,
+    review1440: { name: "Review 1440", styles: { width: "1440px", height: "900px" }, type: "desktop" as const },
+    review320: { name: "Review 320", styles: { width: "320px", height: "700px" }, type: "mobile" as const },
+  },
+};
+const overlayReview = { wmdsLayout: "fullscreen", viewport: overlayViewports, ...overlayA11y } as const;
+
+export const OverlayPosts1440: Story = {
+  name: "Reference — slides on a picture, 1440",
+  render: () => <PostBoard />,
+  parameters: overlayReview,
+  globals: { viewport: { value: "review1440", isRotated: false } },
+};
+
+export const OverlayPosts390: Story = {
+  name: "Reference — slides on a picture, 390",
+  render: () => <PostBoard />,
+  parameters: overlayReview,
+  globals: { viewport: { value: "review390", isRotated: false } },
+};
+
+export const OverlayPostsDark: Story = {
+  name: "Reference — slides on a picture, dark",
+  render: () => <PostBoard startAt={1} />,
+  parameters: overlayReview,
+  globals: { viewport: { value: "review1440", isRotated: false }, theme: "dark" },
+};
+
+export const OverlayFailedSlide: Story = {
+  name: "Reference — a slide with no picture",
+  render: () => <PostBoard slides={postSlides(5, 3)} startAt={3} />,
+  parameters: {
+    ...overlayReview,
+    docs: {
+      description: {
+        story:
+          "Slide 4 came without a picture: it keeps its place in the count, the arrows still work, and it is said as \"Slide 4 of 5, picture not available\".",
+      },
+    },
+  },
+  globals: { viewport: { value: "review1440", isRotated: false } },
+};
+
+export const OverlayTwentySlides: Story = {
+  name: "Reference — twenty slides at 320",
+  render: () => <PostBoard slides={postSlides(20)} startAt={9} />,
+  parameters: overlayReview,
+  globals: { viewport: { value: "review320", isRotated: false } },
+};
+
+export const OverlayLargeText: Story = {
+  name: "Reference — slides on a picture, 200% text",
+  render: function OverlayLargeTextRender() {
+    useEffect(() => {
+      const root = document.documentElement;
+      root.style.fontSize = "200%";
+      return () => {
+        root.style.fontSize = "";
+      };
+    }, []);
+    return <PostBoard slides={postSlides(20)} startAt={9} />;
+  },
+  parameters: overlayReview,
+  globals: { viewport: { value: "review390", isRotated: false } },
+};
+
+export const OverlayRightToLeft: Story = {
+  name: "Reference — slides on a picture, right to left",
+  render: () => (
+    <div dir="rtl" className="mx-auto w-full max-w-sm">
+      <PostSlides caption="Five salads that count as dinner" slides={postSlides(5)} />
+    </div>
+  ),
+  parameters: overlayA11y,
+};
+
+export const OverlayOneSlide: Story = {
+  name: "Reference — one slide, no controls",
+  render: () => (
+    <div className="mx-auto w-full max-w-sm">
+      <PostSlides caption="One salad" slides={postSlides(1)} />
+    </div>
   ),
 };
 

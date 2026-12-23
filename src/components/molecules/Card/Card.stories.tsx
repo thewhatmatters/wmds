@@ -130,7 +130,7 @@ const meta = {
 | **Body slot** | TaskRows, form, **Chart** (SegmentedBar KPI or **Cartesian** history), or custom UI — occupant owns fill, radius, and padding |
 | **Inset well** | \`cardLayoutBodyOccupantWellClasses\` on the occupant — \`bg-body\` + concentric **14px** radius (\`--radius-card-body\`); radius-only occupants → \`cardLayoutBodyOccupantRadiusClasses\`; dot-grid → \`cardLayoutBodyOccupantDotGridWellClasses\` |
 | **Pinned height** | Layout \`className\` height on the root with **Header** + **Body** + **Footer** — Header/Footer stay put; **Card.Body** scrolls (2px gutter unchanged). No new variant. Copy **Pattern — pinned height** |
-| **Outlined layout** | \`Card variant="outlined"\` — \`shadow-soft-card\`, no stroke. Radius stays \`--radius-card-shell\` |
+| **Outlined layout** | \`Card variant="outlined"\` — \`shadow-soft-card\`, no stroke. Radius stays \`--radius-card-shell\`. \`edge="hairline"\` draws a real 1px \`border-border\` edge with the theme's lift under it (the **Popover** edge). See **Reference — outlined edge: shadow or hairline** |
 | **Bare** | \`Card padding="bare"\` — the layout card's surface, shape and shadow with no section room; content lays itself out. Copy **Pattern — bare (a bento cell)** |
 | **Media** | \`Card.Media\` — a picture, a video or a product screen cut at the card's edges (top as the first child, bottom as the last); \`bleed="end"\` starts at the text inset and runs off the end edge; \`fade\` fades its bottom. Copy **Pattern — media to the edges** |
 | **Inset knobs** | Layout cards: \`--card-inset\` (default 16px) on the root sets the side inset of **Card.Header**, **Card.Footer**, a **Card.Body** occupant on \`cardLayoutBodyOccupantInsetXClasses\`, and **Card.Media**'s text inset (a \`divided\` **Stat.Group** follows it); \`--card-media-gap\` (default 12px) is the space under a **Card.Media** with a part after it. Set them in \`className\` (\`xl:[--card-inset:1.5rem]\`). See **Reference — inset knobs** |
@@ -168,7 +168,7 @@ Card (bg-surface shell, gap-3)
 - **Do** let a headerless layout **Card.Body** densify the shell top automatically — when there is no **Header**, Card applies the matching 2px top inset so media occupants sit flush to the shell. Use \`headerless\` only to override slot detection in a wrapper.
 - **Do** let a direct terminal **Card.Body** fill stretched cards automatically — when there is no **Footer**, Card applies the matching 2px bottom shell inset and expands the occupant through the remaining Body region. Use \`bodyTerminal\` only to override slot detection in a wrapper.
 - **Do** keep title, address, and meta in **Header**; primary actions in **Footer**.
-- **Do** use \`variant="outlined"\` for the same soft card elevation as layout \`surface\`, with no stroke.
+- **Do** use \`variant="outlined"\` for the same soft card elevation as layout \`surface\`, with no stroke; add \`edge="hairline"\` for a real 1px edge (a card that prints, or sits beside a **Popover**).
 - **Do** use default \`shape="rounded"\` — detail overlays, dashboard widgets, map overlays.
 - **Do** use \`shape="flush"\` only when nested inside a parent that already owns radius and shadow.
 - **Do** use \`variant="glass"\` only where something sits behind the card (media, a canvas, a gradient). On a flat page it reads as a grey card; use \`surface\`.
@@ -420,6 +420,75 @@ import { Card, cardTitleClasses } from "@thewhatmatters/wmds";
       </Card.Body>
     </Card>
   ),
+};
+
+export const OutlinedEdges: Story = {
+  name: "Reference — outlined edge: shadow or hairline",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '`variant="outlined"` draws its edge with the theme\'s soft shadow by default (`edge="shadow"`). `edge="hairline"` draws a real 1px `border-border` edge, the one **Popover** has, with the theme\'s lift under it — it prints, holds on a white card, and reads the same in every theme. In `report` and `pitchkit`, whose soft shadow already is a 1px edge, the hairline replaces it, so the edge is never doubled. Opt-in: the default look is unchanged.',
+      },
+    },
+  },
+  render: () => (
+    <div className="flex w-full max-w-2xl flex-col gap-6">
+      {(["", "dark", "pitchkit", "studio", "report", "soft"] as const).map((theme) => (
+        <div
+          key={theme || "default"}
+          data-theme={theme || undefined}
+          className="grid grid-cols-1 gap-4 bg-body p-4 md:grid-cols-2"
+        >
+          {(["shadow", "hairline"] as const).map((edge) => (
+            <Card
+              key={edge}
+              variant="outlined"
+              edge={edge}
+              as="section"
+              aria-label={`${edge} edge, ${theme || "default"} theme`}
+              data-outlined-edge={edge}
+            >
+              <Card.Header
+                start={
+                  <>
+                    <h2 className={cardTitleClasses}>{edge === "shadow" ? "Shadow edge" : "Hairline edge"}</h2>
+                    <p className={cardSubtitleClasses}>{theme === "" ? "Default theme" : `${theme} theme`}</p>
+                  </>
+                }
+              />
+              <Card.Body>
+                <div
+                  className={`${cardLayoutBodyOccupantWellClasses} ${cardLayoutBodyOccupantInsetXClasses} ${cardLayoutBodyOccupantPadYClasses} ${cardBodyTextClasses}`}
+                >
+                  Body well
+                </div>
+              </Card.Body>
+            </Card>
+          ))}
+          <Card padding="md" variant="outlined" edge="hairline" data-outlined-edge="hairline-simple">
+            <p className={cardBodyTextClasses}>Simple card, hairline edge</p>
+          </Card>
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    for (const card of canvasElement.querySelectorAll<HTMLElement>("[data-outlined-edge]")) {
+      const style = getComputedStyle(card);
+      const hairline = card.dataset.outlinedEdge !== "shadow";
+      await expect(style.borderTopWidth).toBe(hairline ? "1px" : "0px");
+      await expect(card.dataset.edge).toBe(hairline ? "hairline" : undefined);
+      const theme = card.parentElement?.dataset.theme;
+      // A kit whose soft shadow is the 1px edge has no lift under the hairline, so the edge is never doubled.
+      if (hairline && (theme === "report" || theme === "pitchkit")) {
+        await expect(style.boxShadow).toBe("none");
+      }
+      if (hairline && theme !== "report" && theme !== "pitchkit") {
+        await expect(style.boxShadow).not.toBe("none");
+      }
+    }
+  },
 };
 
 export const BodyGutter: Story = {

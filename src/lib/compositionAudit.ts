@@ -53,7 +53,12 @@ export const compositionShellExceptions: CompositionShellException[] = [
   {
     file: "components/organisms/Carousel/Carousel.tsx",
     ruleId: "lucide-import",
-    reason: "Carousel owns the Pause / Play glyphs on its autoplay control (IconButton): moving content must be stoppable (WCAG 2.2.2); and the ChevronLeft / ChevronRight glyphs on its `controls` (IconButton).",
+    reason: "Carousel owns the Pause / Play glyphs on its autoplay control (IconButton): moving content must be stoppable (WCAG 2.2.2); and the ChevronLeft / ChevronRight glyphs on its `controls` (IconButton), under the row or on the picture.",
+  },
+  {
+    file: "components/molecules/ReorderList/ReorderList.tsx",
+    ruleId: "lucide-import",
+    reason: "ReorderList owns its six-dot drag handle (decorative, pointer only) and the ArrowUp / ArrowDown glyphs it passes to its IconButtons.",
   },
   {
     file: "components/molecules/Accordion/Accordion.tsx",
