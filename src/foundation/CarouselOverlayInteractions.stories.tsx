@@ -124,7 +124,7 @@ export const LayoutAndNames: Story = {
     expect([a.width, a.height, b.width, b.height]).toEqual([36, 36, 36, 36]);
     expect(a.left - box.left).toBeCloseTo(10, 0);
     expect(box.right - b.right).toBeCloseTo(10, 0);
-    expect(a.top + 16).toBeCloseTo(box.top + box.height / 2, 0);
+    expect(a.top + a.height / 2).toBeCloseTo(box.top + box.height / 2, 0);
     expect(c.height).toBe(24);
     expect(box.right - c.right).toBeCloseTo(10, 0);
     expect(box.bottom - c.bottom).toBeCloseTo(10, 0);
