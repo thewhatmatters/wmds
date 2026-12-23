@@ -7,6 +7,27 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.9.13
+
+**Dialog**, **AlertDialog** and **Sheet**: a tall header no longer takes all the room.
+
+- When the header and the footer leave the body less than 6rem and the content doesn't fit (a long title on a phone at 200% text, a very short window), the title, the description, the body and the footer scroll together. The close stays in its corner, over what scrolls; nothing else in the panel can scroll, by `scrollIntoView` either. Before, the body could shrink to nothing and its buttons could not be reached.
+- With enough room nothing changes: the header and the footer stay, the body scrolls between them. The panel changes over by itself when the text size or the window changes while it is open; the scroll position and the focus stay.
+- A panel that opens that way opens at the top with its title in view. The title takes the focus (no ring; it is not a Tab stop), and Tab goes on from there. This holds whatever control asks for focus while the panel opens: `initialFocus`, `autoFocus` or the app's own `focus()`. A notice the app focuses (`tabindex="-1"`, not a Tab stop) keeps the focus and is scrolled into view, so the title may be out of view then. After the first key, press or scroll, or half a second, the app may move the focus as before. With a fixed header the first focus is the same as before.
+- **Dialog**: a long title wraps, with the close on its first line. Before, it was cut to one line with an ellipsis.
+- **Dialog** and **AlertDialog** have one more element between the panel and its header, body and footer (`data-dialog-scroll`, no box of its own while the body scrolls).
+
+**Switch** `layout="settings"`: on a touch screen the row is at least 44px high, and a tap anywhere on it, label included, toggles the switch. It was 36px. Nothing changes with a mouse.
+
+A word in the label that is wider than its room (200% text on a small phone) now breaks; before, it ran under the switch.
+
+### Consumer actions
+
+None, unless an app styles these parts itself:
+
+- An app that styles a **Dialog**'s parts as direct children of the panel (`[&>header]`) selects them by attribute instead: `[&_[data-dialog-header]]`, `[&_[data-dialog-body]]`, `[&_[data-dialog-footer]]`.
+- A list of settings rows is up to 8px taller per row on touch.
+
 ## 0.9.12
 
 **Larger text: Switch, Notice, Button, the Toast pill and the calendar heatmap ring.**

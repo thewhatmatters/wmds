@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.12 · Pattern — kit rail
+// @thewhatmatters/wmds@0.9.13 · Pattern — kit rail
 // Storybook: Components/AppShell → Pattern — kit rail (?path=/story/components-appshell--kit-rail-pattern)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
