@@ -1,14 +1,15 @@
 import { typographyClass } from "../../../lib/typography";
 
 export const logViewRootClasses =
-  "flex min-h-0 flex-col overflow-hidden rounded-[var(--radius-surface-md)] border border-border bg-surface";
+  "flex min-h-0 flex-col pointer-coarse:isolate overflow-hidden rounded-[var(--radius-surface-md)] border border-border bg-surface";
 
 export const logViewToolbarClasses =
   "flex h-9 shrink-0 items-center gap-2 border-b border-border px-3";
 
 export const logViewCountClasses = `${typographyClass("caption")} tabular-nums text-muted`;
 
-export const logViewActionsClasses = "ml-auto flex items-center gap-2";
+/** On touch the buttons' tap layers lie over the log (its fade makes it a layer of its own, painted after them). */
+export const logViewActionsClasses = "ml-auto flex items-center gap-2 pointer-coarse:relative pointer-coarse:z-1";
 
 /**
  * On touch the 28px buttons' 44px tap layer: 4px up, to the frame's edge, and 12px down over the first line, so the

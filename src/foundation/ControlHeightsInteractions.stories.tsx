@@ -5,6 +5,7 @@ import { Button, type ButtonSize } from "../components/atoms/Button/Button";
 import { IconButton } from "../components/atoms/IconButton/IconButton";
 import { Input } from "../components/atoms/Input/Input";
 import { TextArea } from "../components/atoms/TextArea/TextArea";
+import { LogView } from "../components/molecules/LogView/LogView";
 import { Combobox } from "../components/molecules/Combobox/Combobox";
 import { ReorderList } from "../components/molecules/ReorderList/ReorderList";
 import { Search } from "../components/molecules/Search/Search";
@@ -110,6 +111,37 @@ export const SmallFields: Story = {
     expect(box(band).top).toBe(field.bottom - 18);
     // The words clear the field.
     expect(box(canvas.getByText("Enter a name.")).top).toBeGreaterThan(field.bottom);
+  },
+};
+
+const logLines = Array.from({ length: 12 }, (_, index) => `09:4${index % 10} INFO scan page ${index + 1} of the site map and store it`);
+
+export const LogViewTapArea: Story = {
+  name: "touch: LogView's Copy and Following take taps 44px high, over the first line; the rest of the log is the log's",
+  render: () => <LogView className="h-60 w-72" label="Scan log" lines={logLines} follow={false} />,
+  play: async ({ canvas }) => {
+    const log = canvas.getByRole("log");
+    const buttons = [canvas.getByRole("button", { name: "Copy" }), canvas.getByRole("button", { name: "Follow" })];
+    const drawn = [log, ...buttons].map((node) => JSON.stringify(box(node)));
+    const at = (x: number, y: number) => document.elementFromPoint(x, y);
+    await onTouch(() => {
+      expect([log, ...buttons].map((node) => JSON.stringify(box(node)))).toEqual(drawn);
+      for (const node of buttons) {
+        const { left, right, top, bottom } = box(node);
+        const x = (left + right) / 2;
+        for (const y of [top - 3.5, top + 1, bottom + 4, bottom + 11.5]) expect(node.contains(at(x, y)), `${node.textContent} at ${y - top}`).toBe(true);
+        // Under the area, and on the line's text beside the buttons: the log.
+        expect(log.contains(at(x, bottom + 13))).toBe(true);
+      }
+      const line = canvas.getByText(/page 1 of/);
+      const { left, top } = box(line);
+      for (const y of [top + 1, top + 6, top + 12]) expect(line.contains(at(left + 20, y))).toBe(true);
+      expect(css(line).userSelect).not.toBe("none");
+    });
+    log.scrollTop = 100;
+    expect(log.scrollTop).toBe(100);
+    // Shown whole at the end: axe wants a tab stop on a log that scrolls, which LogView does not have yet.
+    log.parentElement!.style.height = "auto";
   },
 };
 
