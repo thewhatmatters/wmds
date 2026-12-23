@@ -543,12 +543,14 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         muted && inputMutedClasses,
       )}
       data-muted={muted ? "" : undefined}
+      data-field-shell={withMessage ? "" : undefined}
     >
       {withMessage && messagePosition === "top" ? statusBanner : null}
       <div
         style={withMessage ? widthStyle : undefined}
         onMouseDown={hasAffix ? focusFromShell : undefined}
         data-input-shell={hasAffix ? "" : undefined}
+        data-field-shell={hasAffix ? "" : undefined}
         className={cn(
           withMessage
             ? inputCompoundInnerFieldClassesFor(size, status, messagePosition)

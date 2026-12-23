@@ -571,7 +571,8 @@ const longNoticeInBody = (kind: FixtureProps["kind"]): Story => ({
         const notice = overlay().querySelector<HTMLElement>("[data-notice]")!;
         expect(notice, when).toHaveFocus();
         expect(notice.offsetHeight).toBeGreaterThan(bodyPart().clientHeight);
-        expect(Math.abs(notice.getBoundingClientRect().top - bodyPart().getBoundingClientRect().top), when).toBeLessThan(2);
+        // 4px under the header: the room a focus ring has.
+        expect(Math.abs(notice.getBoundingClientRect().top - bodyPart().getBoundingClientRect().top - 4), when).toBeLessThan(2);
         await userEvent.keyboard("{Escape}");
         await waitFor(() => expect(document.querySelector("[role=dialog], [role=alertdialog]")).toBeNull());
       }

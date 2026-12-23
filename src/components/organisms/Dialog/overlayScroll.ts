@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { OverlayStart } from "../../../lib/dialogOverlay";
+import { revealFocusedFields } from "./revealField";
 import { titleWordNeedsRoom } from "./titleWords";
 
 /**
@@ -304,6 +305,8 @@ export function useOverlayScroll(
       parts.disconnect();
     };
   }, [bodiesOf, measure, scroller, titleId]);
+
+  useLayoutEffect(() => (scroller == null ? undefined : revealFocusedFields(scroller)), [scroller]);
 
   // Keep scrolled content where it was, on the element that scrolls now, before the paint.
   useLayoutEffect(() => {

@@ -128,8 +128,8 @@ export const Search = forwardRef<HTMLInputElement, SearchProps>(function Search(
   );
   return (
     <div ref={rootRef} className={cn("group/search relative flex w-full flex-col", className)}>
-      <div data-variant={variant} className={cn(pillClasses, searchShellStackedClasses)}>
-        <div className={cn(pillClasses, searchFieldPillClasses)}>
+      <div data-variant={variant} data-field-shell="" className={cn(pillClasses, searchShellStackedClasses)}>
+        <div data-field-shell="" className={cn(pillClasses, searchFieldPillClasses)}>
           <Input
             {...inputProps}
             aria-label={inputProps["aria-label"] ?? label}

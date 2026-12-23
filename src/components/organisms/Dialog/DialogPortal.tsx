@@ -22,6 +22,7 @@ import { requestFloatingReposition } from "../../../lib/floatingReposition";
 import { resolveReducedMotion } from "../../../lib/reducedMotion";
 import { useDialogKeyboardArea } from "./dialogKeyboard";
 import { useDialogContext } from "./DialogContext";
+import { revealField } from "./revealField";
 import {
   dialogBackdropClasses,
   dialogOutsideSlotClasses,
@@ -98,7 +99,10 @@ export function DialogPortal({
     if (box == null || from == null) return undefined;
     // The card may now be shorter than before (it fits above the keyboard): keep the field being typed in on screen.
     const active = document.activeElement;
-    if (keyboardOpen && active instanceof HTMLElement && box.contains(active)) active.scrollIntoView?.({ block: "nearest" });
+    if (keyboardOpen && active instanceof HTMLElement && box.contains(active)) {
+      active.scrollIntoView?.({ block: "nearest" });
+      revealField(active);
+    }
     const shift = from - box.getBoundingClientRect().top;
     // The system setting as it is now, too: it may have changed since Motion read it, and the page's CSS for it
     // already squeezes every transition (a slide included) to 0.01ms.

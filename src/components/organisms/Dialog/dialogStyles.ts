@@ -226,10 +226,14 @@ export const overlayPanelStackClasses = "flex min-h-0 flex-col gap-3";
 
 export const overlayPanelSectionStackClasses = cn(overlayPanelStackClasses, "h-full");
 
+/** On what scrolls: a control that takes focus rests 4px in from the edge, so its ring is whole. Nothing moves at rest. */
+const overlayFocusRoomClasses = "scroll-py-[4px]";
+
 export const overlayPanelBodyScrollClasses = cn(
   dialogBodyCopyClasses,
   cardLayoutSectionInsetXClasses,
   "min-h-0 flex-1 overflow-y-auto overscroll-contain transition-none",
+  overlayFocusRoomClasses,
   // An inset ring, so the panel's edge doesn't clip it.
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring",
 );
@@ -255,8 +259,8 @@ export const overlayPanelBodyFlowClasses = cn(
 export const overlayPartsHoldClasses =
   "[&>:is([data-dialog-body],[data-alert-dialog-body],[data-sheet-body],footer)]:relative";
 
-/** Header, body and footer scroll as one. A field that takes focus rests 4px in from the edge, so its ring is whole. */
-const overlayScrollsAsOneClasses = cn("overflow-y-auto overscroll-contain scroll-py-[4px]", overlayPartsHoldClasses);
+/** Header, body and footer scroll as one. */
+const overlayScrollsAsOneClasses = cn("overflow-y-auto overscroll-contain", overlayFocusRoomClasses, overlayPartsHoldClasses);
 
 /** **Sheet**'s column when it scrolls as one. */
 export const overlayPanelStackScrollClasses = overlayScrollsAsOneClasses;
@@ -508,7 +512,7 @@ export const dialogFrameBodyClasses = cn(
 );
 
 /** The body scrolls between the header and the footer, or is as tall as its content while the whole panel scrolls. */
-export const dialogBodyScrollsClasses = "min-h-0 flex-1 overflow-y-auto overscroll-contain";
+export const dialogBodyScrollsClasses = cn("min-h-0 flex-1 overflow-y-auto overscroll-contain", overlayFocusRoomClasses);
 export const dialogBodyFlowsClasses = "shrink-0";
 
 /**

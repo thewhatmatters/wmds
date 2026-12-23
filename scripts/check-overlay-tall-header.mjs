@@ -187,11 +187,12 @@ const longNoticeInBody = async (page, engine, { name, text }) => {
         return {
           mode: scroller.dataset.sheetScroll ?? scroller.dataset.dialogScroll,
           tall: notice.offsetHeight > body.clientHeight,
+          // 4px under the header: the room a focus ring has.
           top: Math.round(notice.getBoundingClientRect().top - body.getBoundingClientRect().top),
           focused: document.activeElement === notice,
         };
       });
-      check(`${engine} ${name} ${kind} fixed header, notice focused at ${when}: starts at its first line`, at.mode === "body" && at.tall && Math.abs(at.top) <= 2 && at.focused, JSON.stringify(at));
+      check(`${engine} ${name} ${kind} fixed header, notice focused at ${when}: starts at its first line`, at.mode === "body" && at.tall && Math.abs(at.top - 4) <= 2 && at.focused, JSON.stringify(at));
     }
   }
 };

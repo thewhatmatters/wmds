@@ -222,7 +222,7 @@ export const CopyField = forwardRef<HTMLInputElement, CopyFieldProps>(function C
           {label}
         </label>
       ) : null}
-      <div ref={shellRef} className={cn(copyFieldShellClasses, copyFieldShellStackedClasses)}>
+      <div ref={shellRef} data-field-shell="" className={cn(copyFieldShellClasses, copyFieldShellStackedClasses)}>
         <span className={copyFieldValueBoxClasses}>
           <span aria-hidden className={copyFieldDrawnValueClasses} data-slot="copy-field-lines">
             <span className={copyFieldDrawnSelectionClasses}>{value}</span>
