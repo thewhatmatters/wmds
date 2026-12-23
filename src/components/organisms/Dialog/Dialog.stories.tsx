@@ -75,6 +75,7 @@ AlertDialog — same overlay, sm panel
 - **Do** put Save in **Dialog.Footer** on phones too; it never moves to the header.
 - **Do** leave the footer out when the dialog only shows information or saves each change as it's made.
 - **Do** keep Save disabled until something changes, with \`disabledReason\`, and set \`unsaved\` once it has.
+- **Do** give a save a time limit. While \`primary.status\` is \`"loading"\` nothing closes the dialog: Cancel and the close are off, and Escape and the scrim do nothing, since the save would go on. A request that never ends keeps people in the dialog. **AlertDialog** \`confirmStatus="loading"\` does the same.
 - **Do** use **AlertDialog** for irreversible or high-stakes confirms — not a generic **Dialog** with two buttons.
 - **Don't** pass \`headerStart\`, \`headerEnd\`, \`headerLayout\`, \`footer\` or \`fullOnMobile\` — they're deprecated (wmds#225).
 - **Don't** hand-roll portal/scrim/focus — use **Dialog** / **AlertDialog**.

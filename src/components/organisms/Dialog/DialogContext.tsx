@@ -15,6 +15,13 @@ export interface DialogContextValue {
   requestClose?: () => void;
   /** **Dialog** `unsaved` — the scrim no longer closes it. */
   unsaved?: boolean;
+  /**
+   * The action is running (**Dialog.Footer** `primary.status="loading"`, **AlertDialog** `confirmStatus="loading"`):
+   * Escape, the scrim, the close and Cancel do nothing until it ends, since closing would not stop it.
+   */
+  held?: boolean;
+  /** **Dialog.Footer** reports its primary here. */
+  setHeld?: (held: boolean) => void;
   /** The dialog element — where the footer's Tooltip renders, so it sits above the panel. */
   layer?: HTMLElement | null;
   setLayer?: (element: HTMLElement | null) => void;
