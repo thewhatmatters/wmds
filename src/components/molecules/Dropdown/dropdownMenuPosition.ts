@@ -15,8 +15,11 @@ export type DropdownMenuMeasureRow = {
   label: string;
   start?: ReactNode;
   end?: ReactNode;
-  /** Reserve end slot for listbox check — **Select** options without custom `end`. */
+  /** Reserve the tick's 16px at the end, also where a narrower `end` stands now (the tick takes its place). */
   selectionCheck?: boolean;
+  /** Width (px) of the slot as drawn, once it is: a leading picture wider than an icon, an `end` that is not text. */
+  startWidth?: number;
+  endWidth?: number;
 };
 
 export type DropdownMenuAlign = "start" | "end";
@@ -65,14 +68,15 @@ function clampMenuLeft(left: number, menuWidth: number, boundary: DOMRect): numb
   return Math.min(Math.max(left, minLeft), maxLeft);
 }
 
-function appendMeasureStartSlot(button: HTMLButtonElement) {
-  const start = document.createElement("span");
-  start.className = dropdownItemStartClasses;
+/** An icon's or the tick's slot: 16px (1rem), or `width` as drawn. A "✓" character is narrower than the tick. */
+function appendMeasureIconSlot(button: HTMLButtonElement, className: string, width?: number) {
+  const slot = document.createElement("span");
+  slot.className = className;
   const icon = document.createElement("span");
   icon.className = "size-4 shrink-0";
-  icon.setAttribute("aria-hidden", "true");
-  start.appendChild(icon);
-  button.appendChild(start);
+  if (width != null) icon.style.width = `${width}px`;
+  slot.appendChild(icon);
+  button.appendChild(slot);
 }
 
 function measureDropdownMenuRowWidth(row: DropdownMenuMeasureRow): number {
@@ -82,7 +86,7 @@ function measureDropdownMenuRowWidth(row: DropdownMenuMeasureRow): number {
   button.className = dropdownItemMeasureButtonClasses;
 
   if (row.start != null) {
-    appendMeasureStartSlot(button);
+    appendMeasureIconSlot(button, dropdownItemStartClasses, row.startWidth);
   }
 
   const label = document.createElement("span");
@@ -94,20 +98,18 @@ function measureDropdownMenuRowWidth(row: DropdownMenuMeasureRow): number {
     const end = document.createElement("span");
     end.className = dropdownItemEndClasses;
     end.textContent = typeof row.end === "string" ? row.end : "⌘K";
+    if (row.selectionCheck) end.style.minWidth = "1rem";
+    if (row.endWidth != null) end.style.width = `${row.endWidth}px`;
     button.appendChild(end);
   } else if (row.selectionCheck) {
-    const check = document.createElement("span");
-    check.className = dropdownItemSelectedCheckClasses;
-    check.setAttribute("aria-hidden", "true");
-    check.textContent = "✓";
-    button.appendChild(check);
+    appendMeasureIconSlot(button, dropdownItemSelectedCheckClasses);
   }
 
   host.replaceChildren(button);
   return Math.ceil(button.getBoundingClientRect().width);
 }
 
-/** Widest row — labels, optional start, check or end meta. Includes menu shell inset (p-0.5 × 2). */
+/** Widest row — labels, optional start, check or end meta. Includes the menu's inset and its border. */
 export function measureDropdownMenuContentWidth(rows: DropdownMenuMeasureRow[]): number {
   if (rows.length === 0) {
     return 0;
@@ -118,8 +120,9 @@ export function measureDropdownMenuContentWidth(rows: DropdownMenuMeasureRow[]):
     widestRow = Math.max(widestRow, measureDropdownMenuRowWidth(row));
   }
 
-  // Menu shell horizontal inset — p-0.5 (2px) each side.
-  return widestRow + 4;
+  // Each side: the list's p-0.5 (0.125rem, so it grows with the text) and the panel's 1px border.
+  const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  return Math.ceil(widestRow + 0.25 * rem + 2);
 }
 
 export function measureDropdownMenuStyle(
