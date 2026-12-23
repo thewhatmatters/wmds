@@ -23,5 +23,5 @@ export const progressIndeterminateClasses =
 
 export const progressFooterClasses = "flex min-w-0 flex-wrap items-center justify-between gap-3";
 export const progressMetaClasses = "min-w-0 type-supporting text-muted";
-export const progressMessageClasses = "type-supporting text-error";
+export const progressMessageClasses = "min-w-0 wrap-break-word type-supporting text-error";
 export const progressActionsClasses = "ms-auto flex shrink-0 items-center gap-2";

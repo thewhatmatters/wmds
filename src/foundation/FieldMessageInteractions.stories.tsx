@@ -9,9 +9,13 @@ import { CheckboxGroup } from "../components/molecules/CheckboxGroup/CheckboxGro
 import { Combobox } from "../components/molecules/Combobox/Combobox";
 import { RadioGroup } from "../components/molecules/RadioGroup/RadioGroup";
 import { Search } from "../components/molecules/Search/Search";
+import { InlineEdit } from "../components/atoms/InlineEdit/InlineEdit";
+import { CodeInput } from "../components/molecules/CodeInput/CodeInput";
+import { ErrorSummary } from "../components/molecules/ErrorSummary/ErrorSummary";
+import { Progress } from "../components/molecules/Progress/Progress";
 
 /**
- * The message box under a field (`InputStatusBanner`), in every component that draws it.
+ * The message under a field, in every component that draws one (`InputStatusBanner` or its own).
  * Run via `npm run test:interactions`.
  */
 const meta = {
@@ -56,6 +60,18 @@ export const LongWordBreaks: Story = {
       </div>
       <div data-case="Combobox">
         <Combobox label="i" options={[]} {...bad} />
+      </div>
+      <div data-case="CodeInput">
+        <CodeInput aria-label="j" value="" onChange={() => {}} {...bad} />
+      </div>
+      <div data-case="InlineEdit">
+        <InlineEdit label="k" value="Text" onSave={() => {}} {...bad} />
+      </div>
+      <div data-case="Progress">
+        <Progress label="l" value={40} {...bad} onRetry={() => {}} />
+      </div>
+      <div data-case="ErrorSummary">
+        <ErrorSummary errors={[{ field: "m", message }]} focusOnShow={false} />
       </div>
     </div>
   ),

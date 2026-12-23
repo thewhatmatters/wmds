@@ -418,7 +418,8 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(function C
               </ButtonIcon>
             </span>
           ) : null}
-          <span>
+          {/* A long word (an email address) breaks at the box's edge instead of running out of it. */}
+          <span className="min-w-0 wrap-break-word">
             {invalid ? <span className="sr-only">Error: </span> : null}
             {message}
           </span>

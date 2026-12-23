@@ -17,6 +17,7 @@ import {
   inlineEditFieldClasses,
   inlineEditFootClasses,
   inlineEditFootSpaceClasses,
+  inlineEditMessageClasses,
   inlineEditMessageTones,
   inlineEditPlaceholderClasses,
   inlineEditReadClasses,
@@ -302,7 +303,7 @@ export function InlineEdit({
           {(
             <span className={cn(inlineEditFootClasses, (count.shown || shownMessage != null) && inlineEditFootSpaceClasses)}>
               {/* Live, so a failed save or a status the app sets while the field is open is heard. */}
-              <span id={messageId} aria-live="polite" className={inlineEditMessageTones[messageTone]}>
+              <span id={messageId} aria-live="polite" className={cn(inlineEditMessageClasses, inlineEditMessageTones[messageTone])}>
                 {shownMessage}
               </span>
               {count.shown && count.limit != null ? (
@@ -330,7 +331,7 @@ export function InlineEdit({
           </span>
           {message != null ? (
             <span className={cn(inlineEditFootClasses, inlineEditFootSpaceClasses)}>
-              <span id={messageId} className={inlineEditMessageTones[status === "error" ? "error" : "muted"]}>
+              <span id={messageId} className={cn(inlineEditMessageClasses, inlineEditMessageTones[status === "error" ? "error" : "muted"])}>
                 {message}
               </span>
             </span>

@@ -4,7 +4,7 @@
  * 12:1 dark on the page).
  */
 export const errorSummaryClasses =
-  "flex flex-col gap-3 rounded-[var(--radius-surface-md)] border-2 border-error bg-surface p-4 outline-none focus-visible:ring-2 focus-visible:ring-error-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-body md:p-5";
+  "flex flex-col gap-3 wrap-break-word rounded-[var(--radius-surface-md)] border-2 border-error bg-surface p-4 outline-none focus-visible:ring-2 focus-visible:ring-error-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-body md:p-5";
 
 export const errorSummaryTitleClasses = "type-heading-3 text-fg";
 

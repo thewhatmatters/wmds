@@ -68,6 +68,9 @@ export type InlineEditCounterTone = keyof typeof inlineEditCounterTones;
 
 export const inlineEditCounterClasses = "ms-auto shrink-0 tabular-nums";
 
+/** A long word (an email address) breaks at the text's edge instead of running past it. */
+export const inlineEditMessageClasses = "min-w-0 wrap-break-word";
+
 export const inlineEditMessageTones = {
   muted: "text-muted",
   warning: "text-warning",
