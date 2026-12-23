@@ -72,6 +72,7 @@ import {
   toastPageLayerClasses,
   toastPillActionClasses,
   toastPillButtonsClasses,
+  toastPillButtonsUnderClasses,
   toastPillDescriptionClasses,
   toastPillGlyphClasses,
   toastPillItemClasses,
@@ -216,6 +217,39 @@ function PillContent({ record, onAction, onDismiss }: ToastPartsProps) {
       <ButtonIcon size="sm">{tone === "error" ? <CircleAlert /> : toastTonePresentation[tone].icon}</ButtonIcon>
     );
 
+  // Under the words (very large text), the buttons keep the room the words keep at the start, not the 5px edge.
+  const buttonsRef = useRef<HTMLSpanElement>(null);
+  const [buttonsUnder, setButtonsUnder] = useState(false);
+  const hasButtons = action != null || dismissible;
+  useLayoutEffect(() => {
+    const buttons = buttonsRef.current;
+    const row = buttons?.parentElement;
+    if (buttons == null || row == null || typeof ResizeObserver === "undefined") return undefined;
+    const measure = () => {
+      const words = buttons.previousElementSibling;
+      if (words == null) return;
+      // Measured without the room, so the pill goes back to one line as soon as it fits again.
+      buttons.style.paddingInlineEnd = "0px";
+      const under = buttons.getBoundingClientRect().top >= words.getBoundingClientRect().bottom - 0.5;
+      buttons.style.paddingInlineEnd = "";
+      setButtonsUnder(under);
+    };
+    measure();
+    // Next frame: the room changes the buttons' width, so measuring inside the observer could loop.
+    let frame = 0;
+    const later = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    };
+    const observer = new ResizeObserver(later);
+    observer.observe(row);
+    void document.fonts?.ready.then(later);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [hasButtons]);
+
   return (
     <>
       <FadeIn
@@ -240,7 +274,12 @@ function PillContent({ record, onAction, onDismiss }: ToastPartsProps) {
       </FadeIn>
       {/* The buttons stay the same elements while the words change, so focus stays on them. */}
       {action != null || dismissible ? (
-        <span key="buttons" className={toastPillButtonsClasses}>
+        <span
+          key="buttons"
+          ref={buttonsRef}
+          className={cn(toastPillButtonsClasses, buttonsUnder && toastPillButtonsUnderClasses(glyph != null))}
+          data-under={buttonsUnder || undefined}
+        >
           {action != null ? (
             <FadeIn first={first} className="inline-flex shrink-0">
               <Button size="sm" role="secondary" className={toastPillActionClasses} onClick={onAction}>

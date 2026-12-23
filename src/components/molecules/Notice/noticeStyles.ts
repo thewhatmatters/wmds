@@ -23,7 +23,8 @@ export const noticeToneClasses: Record<NoticeTone, string> = {
 /**
  * A grid: icon, copy, close on the first row; the action row under the copy. A size container, so a narrow
  * notice (under 24rem — a phone, or 200% text, where rem grows) gives the action row the full width, and a very
- * narrow one (under 5rem — an AlertDialog at 320px with 200% text) puts the copy under the icon and the close.
+ * narrow one (under 5rem — an AlertDialog at 320px with 200% text; under 9rem with a close) puts the copy under the
+ * icon and the close.
  * The padding is in px, so large text gets the room it needs.
  */
 export const noticeClasses =
@@ -42,8 +43,15 @@ export const noticeContentClasses =
 /** Where the copy and the action row start: after the icon, or at the edge with none. */
 export const noticeStartClasses = { icon: "col-start-2", none: "col-start-1" } as const;
 
-/** Where the copy ends: before the close, or at the edge with none. */
-export const noticeContentEndClasses = { dismiss: "col-end-3", none: "col-end-4" } as const;
+/**
+ * Where the copy ends: before the close, or at the edge with none. With a close the copy goes under the icon and
+ * the close a little earlier, under 9rem (a 288px space at 200% text), since both take room from the line: a word
+ * such as "Beekeeping" then stays whole.
+ */
+export const noticeContentEndClasses = {
+  dismiss: "col-end-3 @max-[9rem]/notice:row-start-2 @max-[9rem]/notice:[grid-column:1/-1]",
+  none: "col-end-4",
+} as const;
 
 export const noticeTitleClasses = `${typographyClass("ui-label")} text-fg`;
 
@@ -56,6 +64,9 @@ export const noticeBodyClasses = `${typographyClass("caption")} text-muted`;
  */
 export const noticeActionClasses =
   "col-end-4 row-start-2 mt-3 flex min-w-0 flex-wrap items-center gap-2 *:max-w-full @max-[24rem]/notice:col-start-1 @max-[5rem]/notice:row-start-3";
+
+/** With a close, the action row moves under the copy at the same 9rem as the copy. */
+export const noticeActionDismissClasses = "@max-[9rem]/notice:row-start-3";
 
 /** The close button: 44 × 44px to a tap on a touch screen (an invisible layer round the 28px circle). */
 export const noticeDismissClasses =

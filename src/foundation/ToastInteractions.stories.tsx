@@ -779,3 +779,55 @@ export const PlacedBrowserFixture: Story = {
   name: "Toast — fixture for the browser check",
   render: () => <PlacedFixture />,
 };
+
+function FailedPillFixture() {
+  useEffect(() => {
+    toast.dismiss();
+    toast.add({ title: "Couldn’t save", tone: "error", duration: null, dismissible: true, action: { label: "Try again", onClick: () => {} } });
+    return () => toast.dismiss();
+  }, []);
+  return <Toaster shape="pill" />;
+}
+
+export const PillButtonsUnderTheWords: Story = {
+  name: "pill at 320px: on one line the buttons sit 6px from the edge; at 200% text, under the words, as far in as the glyph",
+  parameters: {
+    viewport: { options: { phone320: { name: "320", styles: { width: "320px", height: "640px" }, type: "mobile" as const } } },
+  },
+  globals: { viewport: { value: "phone320", isRotated: false } },
+  render: () => <FailedPillFixture />,
+  play: async () => {
+    const button = await within(document.body).findByRole("button", { name: "Try again" });
+    const pill = button.closest("li")!.querySelector<HTMLElement>("[class*='rounded-[24px]']") ?? button.closest("li")!;
+    const gaps = () => {
+      const box = pill.getBoundingClientRect();
+      const glyph = pill.querySelector("svg")!.getBoundingClientRect();
+      const close = within(pill).getByRole("button", { name: "Dismiss notification" }).getBoundingClientRect();
+      return { start: glyph.left - box.left, end: box.right - Math.max(button.getBoundingClientRect().right, close.right) };
+    };
+    // After the pill has come in (it grows from its centre).
+    await waitFor(() => expect(gaps().end).toBeCloseTo(6, 0), { timeout: 3000 });
+    const root = document.documentElement;
+    const before = root.style.fontSize;
+    root.style.fontSize = "200%";
+    try {
+      await waitFor(() => {
+        const { start, end } = gaps();
+        expect(Math.abs(end - start)).toBeLessThanOrEqual(1);
+      }, { timeout: 3000 });
+    } finally {
+      root.style.fontSize = before;
+    }
+    // Back on one line, back to the edge.
+    await waitFor(() => expect(gaps().end).toBeCloseTo(6, 0), { timeout: 3000 });
+    // The accessibility check runs after this: let the words finish fading in.
+    await waitFor(
+      () => {
+        for (let node: Element | null = button; node != null; node = node.parentElement)
+          expect(getComputedStyle(node).opacity).toBe("1");
+        for (const node of pill.querySelectorAll("*")) expect(getComputedStyle(node).opacity).toBe("1");
+      },
+      { timeout: 3000 },
+    );
+  },
+};

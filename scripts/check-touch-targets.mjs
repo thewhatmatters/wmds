@@ -1,5 +1,6 @@
 // Touch-target check in Chromium and WebKit with a coarse pointer: Popover's Close (anchored, and the
-// bottom Sheet below sm), md Tab rows, InlineEdit text blocks, and a standalone Stat's info button. Each control must answer elementFromPoint across a 44px box
+// bottom Sheet below sm), md Tab rows, InlineEdit text blocks, a standalone Stat's info button, Dialog buttons and
+// Switch (sm and md). Each control must answer elementFromPoint across a 44px box
 // centred on it. Usage: start Storybook, then `node scripts/check-touch-targets.mjs http://localhost:6006`.
 import { chromium, webkit } from "playwright";
 
@@ -107,13 +108,17 @@ for (const [engine, type] of [["chromium", chromium], ["webkit", webkit]]) {
     }
 
     await page.goto(story("components-dialog--full-on-mobile"), { waitUntil: "networkidle" });
-    const editProfile = page.getByRole("dialog", { name: "Edit profile" });
-    await editProfile.waitFor();
+    // The story opens the dialog; Save is on from the start.
+    const settings = page.getByRole("dialog", { name: "Notification settings" });
+    await settings.waitFor();
     await page.waitForTimeout(600);
-    // Save is off until something changed; an off button takes no presses, so change the name first.
-    await editProfile.getByRole("textbox", { name: "Name" }).fill("Noor H.");
-    for (const name of ["Close", "Save"]) {
-      report(`${engine} ${width} Dialog bar "${name}"`, await hitBox(page, editProfile.getByRole("button", { name })));
+    for (const name of ["Close", "Cancel", "Save"]) {
+      report(`${engine} ${width} Dialog "${name}"`, await hitBox(page, settings.getByRole("button", { name, exact: true })));
+    }
+
+    await page.goto(story("components-switch--sizes"), { waitUntil: "networkidle" });
+    for (const name of ["Compact switch", "Default switch"]) {
+      report(`${engine} ${width} Switch "${name}"`, await hitBox(page, page.getByRole("switch", { name })));
     }
 
     await page.goto(story("components-inlineedit--kit-text"), { waitUntil: "networkidle" });

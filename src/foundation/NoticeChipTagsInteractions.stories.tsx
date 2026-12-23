@@ -123,6 +123,112 @@ export const NoticeActionsWide: Story = {
   },
 };
 
+/** The rects of each word of `host`'s text, in order. */
+function wordRects(host: Element) {
+  const words: DOMRect[][] = [];
+  const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node != null; node = walker.nextNode()) {
+    const text = node as Text;
+    for (const match of text.data.matchAll(/\S+/g)) {
+      const range = document.createRange();
+      range.setStart(text, match.index);
+      range.setEnd(text, match.index + match[0].length);
+      words.push([...range.getClientRects()].filter((rect) => rect.width > 0));
+    }
+  }
+  return words;
+}
+
+async function at200(play: () => Promise<void>) {
+  const root = document.documentElement;
+  const before = root.style.fontSize;
+  root.style.fontSize = "200%";
+  try {
+    await play();
+  } finally {
+    root.style.fontSize = before;
+  }
+}
+
+function BeekeepingNotice({ dismissible = false, actions = false }: { dismissible?: boolean; actions?: boolean }) {
+  return (
+    <Notice
+      tone="info"
+      title="We don't have “Beekeeping” yet"
+      dismissible={dismissible}
+      action={
+        actions ? (
+          <>
+            <Button role="outline" size="sm">
+              Add Gardening
+            </Button>
+            <Button role="outline" size="sm">
+              Add Food &amp; drink
+            </Button>
+          </>
+        ) : undefined
+      }
+    >
+      Pick one of the closest tags instead.
+    </Notice>
+  );
+}
+
+export const NoticeNarrowWithClose: Story = {
+  name: "notice: 288px at 200% text — with a close the words go under the icon, so no word breaks; without one nothing changes",
+  render: () => (
+    <div className="flex flex-col gap-3">
+      <div data-testid="closable" className="w-[288px]">
+        <BeekeepingNotice dismissible />
+      </div>
+      <div data-testid="plain" className="w-[288px]">
+        <BeekeepingNotice />
+      </div>
+    </div>
+  ),
+  play: async ({ canvas }) =>
+    at200(async () => {
+      const parts = (id: string) => {
+        const root = canvas.getByTestId(id).firstElementChild as HTMLElement;
+        return { root, icon: root.firstElementChild as HTMLElement, copy: root.querySelector<HTMLElement>(":scope > div:not(:first-child)")! };
+      };
+      await waitFor(() => {
+        const closable = parts("closable");
+        // Under the icon: the copy starts on the icon's line and below it.
+        expect(closable.copy.getBoundingClientRect().top).toBeGreaterThanOrEqual(closable.icon.getBoundingClientRect().bottom);
+        expect(Math.round(closable.copy.getBoundingClientRect().left)).toBe(Math.round(closable.icon.getBoundingClientRect().left));
+        // Every word whole, on one line.
+        for (const rects of wordRects(closable.copy)) expect(new Set(rects.map((rect) => Math.round(rect.top))).size).toBe(1);
+        // Without a close the copy stays beside the icon.
+        const plain = parts("plain");
+        expect(plain.copy.getBoundingClientRect().left).toBeGreaterThan(plain.icon.getBoundingClientRect().right);
+      });
+    }),
+};
+
+export const NoticeButtonGrows: Story = {
+  name: "notice: 166px at 200% text — a button whose label wraps grows with it",
+  render: () => (
+    <div data-testid="column" className="w-[166px]">
+      <BeekeepingNotice actions />
+    </div>
+  ),
+  play: async ({ canvas }) =>
+    at200(async () => {
+      await waitFor(() => {
+        for (const button of canvas.getAllByRole("button", { name: /^Add/ })) {
+          const box = button.getBoundingClientRect();
+          const label = button.querySelector("span")!.getBoundingClientRect();
+          expect(label.top, button.textContent ?? "").toBeGreaterThanOrEqual(box.top);
+          expect(label.bottom, button.textContent ?? "").toBeLessThanOrEqual(box.bottom);
+        }
+        // One of them really wraps, so the check means something.
+        const heights = canvas.getAllByRole("button", { name: /^Add/ }).map((b) => b.getBoundingClientRect().height);
+        expect(Math.max(...heights)).toBeGreaterThan(72 + 0.5);
+      });
+    }),
+};
+
 export const FilledTags: Story = {
   name: "chip: filled tags have the grey fill and no hairline; removeLabel names the ×; a wrapped label starts at the start",
   render: function FilledTagsRender() {

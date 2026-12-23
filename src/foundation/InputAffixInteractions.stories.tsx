@@ -263,25 +263,25 @@ export const SwitchTouchTapArea: Story = {
   render: () => <SwitchFixture />,
   play: async ({ canvas }) => {
     // The box is the track (32 × 28 small, 40 × 36 medium), so the row ends on the track.
-    for (const [name, tokens, w, h] of [
-      ["Small with a label", ["-inset-y-2", "-inset-x-1.5"], 32, 28],
-      ["Small, label hidden", ["-inset-y-2", "-inset-x-1.5"], 32, 28],
-      ["Medium, label hidden", ["-inset-y-1", "-inset-x-0.5"], 40, 36],
+    for (const [name, w, h] of [
+      ["Small with a label", 32, 28],
+      ["Small, label hidden", 32, 28],
+      ["Medium, label hidden", 40, 36],
     ] as const) {
       const input = canvas.getByRole("switch", { name });
       const hit = input.parentElement!;
       // Mouse: the input fills the hit box, as before.
       expect(Math.round(input.getBoundingClientRect().width)).toBe(w);
       expect(Math.round(hit.getBoundingClientRect().height)).toBe(h);
-      // Touch: the stylesheet's coarse rules, applied by hand.
+      // Touch: every coarse rule the input carries, from the stylesheet, applied by hand. Its size is explicit, so
+      // nothing is set by hand that WebKit would not do itself (it never stretches a checkbox between insets).
+      const tokens = input.className.split(/\s+/).filter((name) => name.startsWith("pointer-coarse:"));
+      expect(tokens.length).toBeGreaterThan(0);
       for (const token of tokens) {
-        expect(input.className).toContain(`pointer-coarse:${token}`);
-        const declarations = coarseDeclarations(token);
-        expect(declarations).not.toBeNull();
+        const declarations = coarseDeclarations(token.slice("pointer-coarse:".length));
+        expect(declarations, token).not.toBeNull();
         input.style.cssText += declarations!;
       }
-      input.style.width = "auto";
-      input.style.height = "auto";
       const area = input.getBoundingClientRect();
       const track = hit.getBoundingClientRect();
       expect(Math.round(area.width)).toBe(44);

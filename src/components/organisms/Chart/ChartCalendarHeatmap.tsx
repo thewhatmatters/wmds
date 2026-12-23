@@ -237,25 +237,45 @@ export function ChartCalendarHeatmap({
   useLayoutEffect(() => {
     const frame = frameRef.current;
     const grid = gridRef.current;
-    if (!frame || !grid) return;
-    const frameBox = frame.getBoundingClientRect();
-    if (shown != null) {
-      const cell = grid.querySelector<HTMLElement>(`[data-date="${shown}"]`);
-      if (cell) {
-        setTip(placeTip(cell, frame, grid, tooltipRef.current));
-      }
-    } else setTip(null);
-    if (selectedIndex >= 0) {
-      const column = [...grid.querySelectorAll<HTMLElement>(`[data-week="${selectedIndex}"]`)];
-      if (column.length) {
-        const boxes = column.map((cell) => cell.getBoundingClientRect());
-        const left = Math.min(...boxes.map((box) => box.left)) - frameBox.left - 2;
-        const top = Math.min(...boxes.map((box) => box.top)) - frameBox.top - 2;
-        const right = Math.max(...boxes.map((box) => box.right)) - frameBox.left + 2;
-        const bottom = Math.max(...boxes.map((box) => box.bottom)) - frameBox.top + 2;
-        setRing({ left, top, width: right - left, height: bottom - top });
-      }
-    } else setRing(null);
+    if (!frame || !grid) return undefined;
+    const place = () => {
+      const frameBox = frame.getBoundingClientRect();
+      if (shown != null) {
+        const cell = grid.querySelector<HTMLElement>(`[data-date="${shown}"]`);
+        if (cell) {
+          setTip(placeTip(cell, frame, grid, tooltipRef.current));
+        }
+      } else setTip(null);
+      if (selectedIndex >= 0) {
+        const column = [...grid.querySelectorAll<HTMLElement>(`[data-week="${selectedIndex}"]`)];
+        if (column.length) {
+          const boxes = column.map((cell) => cell.getBoundingClientRect());
+          const left = Math.min(...boxes.map((box) => box.left)) - frameBox.left - 2;
+          const top = Math.min(...boxes.map((box) => box.top)) - frameBox.top - 2;
+          const right = Math.max(...boxes.map((box) => box.right)) - frameBox.left + 2;
+          const bottom = Math.max(...boxes.map((box) => box.bottom)) - frameBox.top + 2;
+          const next = { left, top, width: right - left, height: bottom - top };
+          setRing((current) =>
+            current != null &&
+            current.left === next.left &&
+            current.top === next.top &&
+            current.width === next.width &&
+            current.height === next.height
+              ? current
+              : next,
+          );
+        }
+      } else setRing(null);
+    };
+    place();
+    // Again when the grid changes size without a new week or day: the text size changes or the face loads late.
+    // The ring and the label sit over the grid, outside its layout, so placing them never resizes it.
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(place);
+    observer.observe(grid);
+    observer.observe(frame);
+    void document.fonts?.ready.then(place);
+    return () => observer.disconnect();
   }, [shown, selectedIndex, model]);
 
   if (model.cells.length === 0) {
