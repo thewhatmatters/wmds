@@ -640,6 +640,10 @@ function useLevelStandaloneRow(enabled: boolean) {
     const observer = new ResizeObserver(level);
     observer.observe(parent);
     observer.observe(tile);
+    // Its label row too: when the info button moves into the label the row can get shorter while the room under it
+    // still holds the tiles' height, so nothing else would report it. The room is a margin, not part of this size.
+    const labelRow = tile.querySelector("[data-stat-level-row]");
+    if (labelRow != null) observer.observe(labelRow);
     void document.fonts?.ready.then(level);
     return () => {
       cancelAnimationFrame(frame);

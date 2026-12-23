@@ -164,3 +164,54 @@ export const LevelFirstPaint: Story = {
     expect(getComputedStyle(rowOf(staticLone.querySelector("article")!)).marginBottom).toBe("0px");
   },
 };
+
+/** Three plain tiles, two with an info button: at 200% text each button moves into its label, after the last word. */
+function Trio({ width }: { width: number }) {
+  return (
+    <div data-trio={width} style={{ width }} className="grid grid-cols-3 gap-4">
+      <Stat label="Followers" value="18.4K" context="+612" />
+      <Stat label="Typical reach" value="2.2K" context="6 posts" action={info(`typical reach ${width}`)} />
+      <Stat label="Engagement rate" value="9.5%" context="Of reach" action={info(`engagement rate ${width}`)} />
+    </div>
+  );
+}
+
+const trioWidths = [480, 540, 600, 660, 720, 780, 840];
+
+export const LevelAfterLargerText: Story = {
+  name: "Text to 200% after the load: the room under each label is measured again once the info buttons have moved",
+  render: () => (
+    <div data-theme="paper" className="flex flex-col gap-6 bg-body">
+      {trioWidths.map((width) => (
+        <Trio key={width} width={width} />
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    const root = document.documentElement;
+    const before = root.style.fontSize;
+    const frames = async (count: number) => {
+      for (let i = 0; i < count; i += 1) await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    };
+    /** Each label row's room, and the room it needs to be as tall as the tallest one. */
+    const room = (width: number) => {
+      const rows = [...canvasElement.querySelectorAll(`[data-trio="${width}"] article`)].map(rowOf);
+      const heights = rows.map((row) => row.getBoundingClientRect().height);
+      return {
+        has: rows.map((row) => Math.round(Number.parseFloat(getComputedStyle(row).marginBottom))),
+        needs: heights.map((height) => Math.round(Math.max(...heights) - height)),
+      };
+    };
+    try {
+      await frames(20);
+      root.style.fontSize = "32px";
+      await frames(30);
+      const all = trioWidths.map((width) => ({ width, ...room(width) }));
+      expect(all.map(({ width, has }) => `${width}: ${has}`)).toEqual(all.map(({ width, needs }) => `${width}: ${needs}`));
+      expect(canvasElement.querySelectorAll("[data-stat-label-inline]").length).toBeGreaterThan(0);
+    } finally {
+      root.style.fontSize = before;
+    }
+  },
+};
