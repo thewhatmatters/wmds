@@ -68,7 +68,7 @@ describe("createLayoutHold", () => {
   });
 
   it("ends right when the changes go on just after the pause", () => {
-    for (const more of [1, 2, 3, 5]) {
+    for (let more = 1; more <= 40; more += 1) {
       const it = overlay();
       pressed(it, 13, 2);
       it.rest(32, false);
@@ -82,6 +82,22 @@ describe("createLayoutHold", () => {
     }
   });
 
+  it("ends right when quick changes, a short stop and more quick changes take turns", () => {
+    for (let more = 1; more <= 40; more += 1) {
+      const it = overlay();
+      let isOpen = false;
+      for (const presses of [13, more, 13, more]) {
+        for (let index = 0; index < presses; index += 1) {
+          isOpen = !isOpen;
+          it.content(isOpen ? open : closed);
+          it.rest(2, it.measure());
+        }
+        it.rest(36, false);
+        expect(it.state.now, `13 and ${more} in turns`).toBe(isOpen ? "panel" : "none");
+      }
+    }
+  });
+
   /** Each layout asks for the other one. */
   const loop = (reading: (now: string) => string) => {
     const it = overlay();
@@ -92,15 +108,15 @@ describe("createLayoutHold", () => {
 
   it("brings a loop to rest", () => {
     const it = loop((now) => now);
-    expect(it.state.changes).toBe(24);
+    expect(it.state.changes).toBe(22);
     for (let index = 0; index < 5; index += 1) expect(it.measure()).toBe(false);
     it.rest(100, false);
-    expect(it.state.changes).toBe(24);
+    expect(it.state.changes).toBe(22);
   });
 
   it("brings a loop to rest whose readings never repeat", () => {
     let count = 0;
-    expect(loop(() => String((count += 1))).state.changes).toBe(24);
+    expect(loop(() => String((count += 1))).state.changes).toBe(22);
   });
 
   it("follows another reading, window or content after a loop", () => {

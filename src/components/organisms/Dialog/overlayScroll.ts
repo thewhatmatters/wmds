@@ -88,27 +88,30 @@ function inMeasuringLayout<T>(panel: HTMLElement, strip: boolean, scroller: HTML
 const settleMs = 500;
 /** The most changes of layout in a row. */
 const maxChanges = 12;
+/** After that, how often the overlay looks again after a pause, each time with room for a change and one back. */
+const maxTries = 5;
 
 /**
  * The emergency stop. {@link inMeasuringLayout} takes the layout out of the reading, but not what a part inside did
  * because of it (it had less width and fitted itself again), so that part could still send the layout back and forth.
  *
  * Every change is followed at once, up to {@link maxChanges} without a pause. Then the layout stays, and after the pause
- * there is one more row: a person who changed the content that often has stopped by then, and gets the right layout. A
- * loop uses that row up too, and rests until the reading, the window, the text size or the content is another one.
- * While the layout stays, a reading that agrees with it again is no loop's doing, so that starts the count afresh.
+ * the overlay looks again: a person who changed the content that often has stopped by then, and gets the right layout.
+ * A loop comes back every time. After {@link maxTries} it rests, until the reading, the window, the text size or the
+ * content is another one. More than one try, because a person can go on just after the pause. While the layout stays, a
+ * reading that agrees with it again is no loop's doing, so that starts the count afresh.
  */
 export function createLayoutHold() {
   let around = "";
   let changes = 0;
   /** The reading a change was refused on. */
   let refused: string | null = null;
-  let lastRow = false;
+  let tries = 0;
   let resting = false;
   const start = () => {
     changes = 0;
     refused = null;
-    lastRow = false;
+    tries = 0;
     resting = false;
   };
   return {
@@ -137,12 +140,13 @@ export function createLayoutHold() {
         start();
         return false;
       }
-      if (lastRow) {
+      if (tries === maxTries) {
         resting = true;
         return false;
       }
-      start();
-      lastRow = true;
+      tries += 1;
+      changes = maxChanges - 2;
+      refused = null;
       return true;
     },
   };

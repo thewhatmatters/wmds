@@ -147,8 +147,8 @@ const partFollowsLayout = (kind: Kind): Story => ({
   play: async () => {
     await opened();
     await height(340);
-    // The emergency stop: twelve changes, half a second, twelve more, and then none.
-    await wait(2500);
+    // The emergency stop: twelve changes, then one there and back after each of five half seconds, and then none.
+    await wait(4000);
     expect(await changes(40), "layout changes at rest").toBe(0);
     // Other heights: every one is noticed.
     for (const [px, expected] of [[540, "body"], [160, "panel"], [540, "body"], [160, "panel"]] as const) {
@@ -195,7 +195,7 @@ const quickPresses = (kind: Kind): Story => ({
       await press(times, 40);
       await wait(700);
       expect(section().getAttribute("aria-expanded"), `${times} presses`).toBe(String(expected === "panel"));
-      expect(mode(), `${times} presses, 40ms apart`).toBe(expected);
+      await waitFor(() => expect(mode(), `${times} presses, 40ms apart`).toBe(expected));
       expect(await changes(6), "layout changes at rest").toBe(0);
     }
   },
