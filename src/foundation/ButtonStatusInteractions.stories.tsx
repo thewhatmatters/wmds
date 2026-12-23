@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Save } from "lucide-react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button, buttonRoles, type ButtonProps, type ButtonStatus } from "../components/atoms/Button/Button";
 
 /**
@@ -178,6 +178,8 @@ export const ChangedLabel: Story = {
       expect(boxes("[data-roomy]"), String(phase)).toEqual(roomy);
     }
     expect(canvasElement.querySelector("[data-roomy] button")).toHaveTextContent(/^Disconnect$/);
+    // The accessibility check after the story reads colours: let the last fade end.
+    await new Promise((resolve) => setTimeout(resolve, 800));
   },
 };
 
@@ -300,6 +302,8 @@ const waits = (width: 320 | 390 | 640 | 1440): Story => ({
         const rest = boxes();
         for (const phase of ["loading", "error", "success"] as const) {
           await go(phase, 600);
+          // A busy machine draws the new status later than that.
+          await waitFor(() => expect(within(rows[0]).getByRole("button", { name: waiting[0][phase] })).toBeInTheDocument(), { timeout: 5000 });
           const moved = boxes().flatMap((box, index) => (String(box) === String(rest[index]) ? [] : [`#${index} ${rest[index]} → ${box}`]));
           expect(moved, `${text * 100}%, ${phase}`).toEqual([]);
           rows.forEach((row, index) => {

@@ -139,7 +139,7 @@ const ends = (unsaved: boolean): Story => ({
       await userEvent.click(within(question).getByRole("button", { name: "Discard" }));
     }
     await waitFor(() => expect(canvas.getByTestId("open")).toHaveTextContent("false"));
-    await pause(500);
+    await pause(800);
   },
 });
 
@@ -169,7 +169,7 @@ export const OpenQuestion: Story = {
     expect(portal().queryByRole("alertdialog")).not.toBeInTheDocument();
     await userEvent.click(part("Cancel"));
     await portal().findByRole("alertdialog", { name: "Discard changes?" });
-    await pause(500);
+    await pause(800);
   },
 };
 
@@ -191,7 +191,7 @@ export const NestedDialog: Story = {
     await go(null);
     await userEvent.click(part("Cancel"));
     await waitFor(() => expect(canvas.getByTestId("open")).toHaveTextContent("false"));
-    await pause(500);
+    await pause(800);
   },
 };
 
@@ -203,7 +203,7 @@ export const DisabledAlone: Story = {
     for (const name of ["Cancel", "Close"]) expect(part(name)).not.toHaveAttribute("aria-disabled", "true");
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(canvas.getByTestId("open")).toHaveTextContent("false"));
-    await pause(500);
+    await pause(800);
   },
 };
 
@@ -245,6 +245,6 @@ export const ConfirmDialog: Story = {
     await go(null);
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(canvas.getByTestId("open")).toHaveTextContent("false"));
-    await pause(500);
+    await pause(800);
   },
 };
