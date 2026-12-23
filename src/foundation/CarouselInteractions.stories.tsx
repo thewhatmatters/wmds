@@ -856,3 +856,38 @@ export const ControlsInScaledParent: Story = {
     await nextThenPrevious(parent);
   },
 };
+
+export const ControlsLargeText: Story = {
+  name: "Previous / Next — at 200% text on a phone the buttons go under the scrubber and the count",
+  render: () => (
+    <div style={{ width: 224 }}>
+      <Carousel aria-label="What you get" itemWidth={88} progress="start" counter controls>
+        {tiles.slice(0, 3).map((tile) => (
+          <Carousel.Item key={tile.id}>
+            <img className="aspect-[4/3] w-full object-cover" src={tile.src} alt={tile.alt} />
+          </Carousel.Item>
+        ))}
+      </Carousel>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const root = document.documentElement;
+    const before = root.style.fontSize;
+    const box = (part: string) => canvasElement.querySelector(`[data-carousel-${part}]`)!.getBoundingClientRect();
+    try {
+      // At normal text everything is on one line.
+      await waitFor(() => expect(box("counter").width).toBeGreaterThan(0));
+      expect(box("counter").right).toBeLessThanOrEqual(box("previous").left);
+      expect(Math.abs(box("progress").top - box("previous").top)).toBeLessThan(2);
+
+      root.style.fontSize = "200%";
+      await waitFor(() => expect(box("previous").height).toBe(88));
+      expect(box("progress").width, "the scrubber keeps room to drag").toBeGreaterThanOrEqual(96);
+      expect(box("counter").left).toBeGreaterThanOrEqual(box("progress").right);
+      expect(box("previous").top, "the buttons are under the count").toBeGreaterThanOrEqual(box("counter").bottom);
+      expect(box("next").right).toBeLessThanOrEqual(canvasElement.querySelector("[data-carousel-viewport]")!.getBoundingClientRect().right + 1);
+    } finally {
+      root.style.fontSize = before;
+    }
+  },
+};

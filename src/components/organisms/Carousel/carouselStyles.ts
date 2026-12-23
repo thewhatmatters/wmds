@@ -138,12 +138,16 @@ export const carouselCursorClasses =
 
 /**
  * `controls`: one row under the items — the scrubber and the counter in the main column, Previous and Next
- * at the end.
+ * at the end. In a row under 14rem (a phone at 200% text) the buttons go on a line of their own when the counter and
+ * at least 3rem of scrubber don't fit beside them.
  */
-export const carouselFooterClasses = "mt-1 flex w-full min-w-0 items-center gap-3";
+export const carouselFooterClasses = "mt-1 flex w-full min-w-0 items-center gap-3 @max-[14rem]/carousel:flex-wrap";
 
 /** The scrubber and the counter side by side, taking the room the buttons leave. */
-export const carouselFooterMainClasses = "flex min-w-0 flex-1 items-center gap-3";
+export const carouselFooterMainClasses = cn(
+  "flex min-w-0 flex-1 items-center gap-3",
+  "@max-[14rem]/carousel:flex-auto @max-[14rem]/carousel:**:data-carousel-progress:min-w-12",
+);
 
 /** Previous and Next. Hidden (keeping their space) while every item fits, like the scrubber. */
 export const carouselNavClasses = "ms-auto flex shrink-0 items-center gap-2 data-[overflowing=false]:invisible";
