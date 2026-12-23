@@ -4,9 +4,10 @@ export const progressSizes = ["sm", "md"] as const;
 export type ProgressSize = (typeof progressSizes)[number];
 
 export const progressClasses = "flex w-full min-w-0 flex-col gap-2";
-export const progressHeaderClasses = "flex min-w-0 items-baseline justify-between gap-3";
-export const progressLabelClasses = "min-w-0 truncate type-label text-fg";
-export const progressValueClasses = "shrink-0 type-supporting tabular-nums text-muted";
+/** The count is beside the label, or under it when both don't fit on one line. */
+export const progressHeaderClasses = "flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1";
+export const progressLabelClasses = "min-w-0 wrap-break-word type-label text-fg";
+export const progressValueClasses = "max-w-full shrink-0 type-supporting tabular-nums text-muted";
 
 /** Track: a soft mix of the text colour, so it reads on any surface. */
 export const progressTrackClasses: Record<ProgressSize, string> = {

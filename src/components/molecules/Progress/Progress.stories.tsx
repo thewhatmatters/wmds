@@ -31,6 +31,7 @@ Progress
 - **Do** give a total whenever you know one: "3 of 12 files" (\`unit\`) or a percentage. Indeterminate (no \`value\`) only when there's no total.
 - **Do** always give a way out (\`onCancel\`). \`cancellable={false}\` only for work that can't be stopped once begun.
 - **Do** say what failed in \`message\` and offer \`onRetry\`.
+- **Do** keep \`label\` short, so the count is beside it. A label that doesn't fit wraps, a long file name included, and the count goes under it.
 - **Don't** use it under 10 seconds, or for steps in a flow (that's **StepProgress**).
         `.trim(),
       },
