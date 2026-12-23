@@ -562,9 +562,15 @@ export const statDividedActionFocusClasses = cn(
   "[&>:is(a,button)]:focus-visible:[outline-offset:calc(8px_-_0.625rem)]",
 );
 
-/** A tab's info action in a `divided` cell: the cell inset less the overhang (8px up, 10px toward the end). */
+/**
+ * A tab's info action in a `divided` cell: the cell inset less the overhang (8px up, 10px toward the end).
+ * `transition-none`: **Stat** clears its `translate`, measures where it rests and moves it onto the label's anchor.
+ * With no transition of its own it would still get one under reduced motion, where the page's CSS gives every element
+ * a 0.01ms transition of every property, and be measured where it was, not where it rests.
+ */
 export const statDividedTabActionPadClasses = cn(
   statDividedPadVarClasses,
+  "transition-none",
   "pe-[calc(var(--stat-cell-pad)_-_10px)] pt-[calc(var(--stat-cell-pad-top)_-_8px)]",
 );
 

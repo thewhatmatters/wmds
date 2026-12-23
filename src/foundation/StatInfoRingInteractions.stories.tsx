@@ -7,7 +7,8 @@ import { Stat } from "../components/molecules/Stat/Stat";
 
 /**
  * **Stat.Group** `variant="divided"`: the focus ring of each info button is whole on all four sides, with a 12px
- * inset and the default one, at 320 and 390px, at normal and 200% text. Run via `npm run test:interactions`.
+ * inset and the default one, at 320 and 390px, at normal and 200% text. And a tab's button stays on the room after its
+ * label's last word each time it is placed again, with motion on and under reduced motion. Run via `npm run test:interactions`.
  */
 const phone = (width: number) => ({
   name: `Phone ${width}`,
@@ -183,5 +184,69 @@ export const Phone390LargeText: Story = {
   render: () => <Rows />,
   play: async ({ canvasElement }) => {
     await expectWholeRings(canvasElement);
+  },
+};
+
+/**
+ * The rule an app's reduced-motion CSS has (`global.css` here): no element names a property, so each one eases all of
+ * them for 0.01ms. Set by hand, so the test doesn't hang on the machine's own setting.
+ */
+function largeTextReducedMotion() {
+  const rule = document.createElement("style");
+  rule.textContent = "*, *::before, *::after { transition-duration: 0.01ms !important; }";
+  document.head.append(rule);
+  const restore = largeText();
+  return () => {
+    restore();
+    rule.remove();
+  };
+}
+
+/** "Followers" fills its line in the band card, so its button goes to the next one: on the anchor after the word. */
+async function expectButtonOnAnchor(canvasElement: HTMLElement) {
+  const card = canvasElement.querySelector<HTMLElement>("[data-ring-card='inset, 12px']")!;
+  const tab = within(card).getByRole("tab", { name: /^Followers/ });
+  const icon = within(card).getByRole("button", { name: "About followers" }).querySelector("svg")!;
+  const off = () => {
+    const anchor = tab.querySelector("[data-stat-label-row] [aria-hidden]")!.getBoundingClientRect();
+    const glyph = icon.getBoundingClientRect();
+    return [anchor.left - glyph.left, anchor.top + anchor.height / 2 - (glyph.top + glyph.height / 2)].map(Math.round);
+  };
+  const frames = async (count: number) => {
+    for (let i = 0; i < count; i += 1) await new Promise((resolve) => requestAnimationFrame(resolve));
+  };
+  await document.fonts.ready;
+  await frames(6);
+  // Each new width places the button again, from where the last one put it.
+  const places = [off()];
+  for (const width of [220, 219, 218, 217]) {
+    card.style.width = `${width}px`;
+    await frames(6);
+    places.push(off());
+  }
+  card.style.width = "";
+  for (const [x, y] of places) {
+    expect(Math.abs(x!), `across, in ${JSON.stringify(places)}`).toBeLessThanOrEqual(1);
+    expect(Math.abs(y!), `down, in ${JSON.stringify(places)}`).toBeLessThanOrEqual(1);
+  }
+}
+
+export const PlacedAgain: Story = {
+  name: "320px, 200% text: a tab's info button stays after its label's last word when it is placed again",
+  globals: { viewport: { value: "phone320", isRotated: false } },
+  beforeEach: largeText,
+  render: () => <Rows />,
+  play: async ({ canvasElement }) => {
+    await expectButtonOnAnchor(canvasElement);
+  },
+};
+
+export const PlacedAgainReducedMotion: Story = {
+  name: "320px, 200% text, reduced motion: a tab's info button stays after its label's last word when it is placed again",
+  globals: { viewport: { value: "phone320", isRotated: false } },
+  beforeEach: largeTextReducedMotion,
+  render: () => <Rows />,
+  play: async ({ canvasElement }) => {
+    await expectButtonOnAnchor(canvasElement);
   },
 };
