@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.13 · Pattern — top post preview
+// @thewhatmatters/wmds@0.9.14 · Pattern — top post preview
 // Storybook: Components/HoverCard → Pattern — top post preview (?path=/story/components-hovercard--top-post-preview)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
