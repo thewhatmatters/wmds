@@ -112,7 +112,7 @@ export const dialogBodyCopyClasses = cn(typographyClass("body"), "text-fg");
 export const dialogBodyMutedClasses = cn(dialogBodyCopyClasses, "text-muted");
 
 /** AlertDialog title — the Dialog title's size: `type-heading-3` (17px, semibold). */
-export const alertDialogTitleClasses = "type-heading-3 text-fg";
+export const alertDialogTitleClasses = "type-heading-3 text-fg [overflow-wrap:break-word]";
 
 /**
  * AlertDialog `showClose`: the 44px close on the title's line without growing it (10px over and under a 24px line),
@@ -239,9 +239,6 @@ export const overlayPanelFooterClasses = cn(dialogFooterClasses, "shrink-0");
 /* ── The whole panel scrolls: header and footer leave the body too little room (`useOverlayScroll`) ── */
 
 
-/** **Sheet**'s panel, the box the pinned close is placed in. */
-export const overlayPanelPinBoxClasses = "relative";
-
 /** **Sheet**'s body in that column: as tall as its content. */
 export const overlayPanelBodyFlowClasses = cn(
   dialogBodyCopyClasses,
@@ -251,63 +248,93 @@ export const overlayPanelBodyFlowClasses = cn(
 );
 
 /**
- * In that mode the panel is positioned (it places the pinned close), so absolute content low in what scrolls (visually
+ * With the strip the panel is positioned (it places the close), so absolute content low in what scrolls (visually
  * hidden text) would count for the panel: it hides its overflow but could still be scrolled, by `scrollIntoView`. Each
  * part holds its own. Not the scroller, which would take the close with it; in the header only the title's column.
  */
 export const overlayPartsHoldClasses =
   "[&>:is([data-dialog-body],[data-alert-dialog-body],[data-sheet-body],footer)]:relative";
 
-/** **Sheet**'s column of header, body and footer when it scrolls as one. */
-export const overlayPanelStackScrollClasses = cn("overflow-y-auto overscroll-contain", overlayPartsHoldClasses);
+/** Header, body and footer scroll as one. A field that takes focus rests 4px in from the edge, so its ring is whole. */
+const overlayScrollsAsOneClasses = cn("overflow-y-auto overscroll-contain scroll-py-[4px]", overlayPartsHoldClasses);
+
+/** **Sheet**'s column when it scrolls as one. */
+export const overlayPanelStackScrollClasses = overlayScrollsAsOneClasses;
 
 /**
- * **Dialog** / **AlertDialog** hold header, body and footer in one box inside the Card. It has no box of its own
- * (`contents`) until the panel scrolls as one; then it is the scroller. It is not positioned, so the pinned close is
+ * **Dialog** / **AlertDialog** hold header, body and footer in one box inside the Card, a column in every mode; it
+ * scrolls when the panel scrolls as one. Never `contents` in the other modes: a change of `display` makes everything
+ * inside anew, and WebKit then puts a list a person scrolled back to its top. It is not positioned, so the close is
  * placed in the Card and stays while the rest scrolls.
  */
-export const dialogScrollerClasses = "contents";
+export const dialogScrollerClasses = "flex min-h-0 flex-1 flex-col gap-[inherit]";
 export const dialogScrollerPanelClasses = cn(
-  "flex min-h-0 flex-1 flex-col gap-[inherit] overflow-y-auto overscroll-contain",
-  overlayPartsHoldClasses,
+  dialogScrollerClasses,
+  overlayScrollsAsOneClasses,
 );
 
-/**
- * The close while the panel scrolls: where it is in the fixed header, on the panel's own fill, because text passes
- * under it. The header keeps its room (the `*Pinned*Room` classes), so no line wraps differently.
- */
-const overlayClosePinnedClasses = "!absolute z-10 !bg-surface hover:bg-[image:linear-gradient(var(--color-overlay-hover),var(--color-overlay-hover))]";
-
-/** **Sheet**: 16px from the top and the end. */
-export const overlayPanelClosePinnedClasses = cn(overlayClosePinnedClasses, "top-[var(--card-inset-block,1rem)] end-4");
-/**
- * The pinned close's room at the start of the title's column: a float, so the lines beside the close are short and the
- * ones under it take the whole width (at 200% text a word of ten letters does not fit beside it).
- */
-export const overlayPanelClosePinnedFloatClasses = "float-end h-9 w-11";
-export const overlayPanelClosePinnedRoomAfterActionsClasses = "min-h-9 pe-10";
+/* ── The close's strip: while the whole panel scrolls, or when a word of the title would break beside the close ── */
 
 /**
- * A **Dialog** title (17px) in a column under 7rem (a 320px phone at 200% text): the close has the first line to itself and
- * the title starts under it, on the full width, so its words stay whole.
+ * The strip holds the close and nothing else. It is the panel's own top padding, so it is the panel's surface in every
+ * theme and what scrolls ends at its edge: text, a focused field or a notice never gets under the close. The close plus
+ * 8px over and under it, in px, so large text does not make it taller; that leaves the focus ring its room. The button
+ * is 44px (36px in a **Sheet**) there at any text size, and its glyph grows with the text, up to 32px.
+ *
+ * All of it hangs on `data-close-strip` on the panel (`group/overlay`), so `useOverlayScroll` can read the layout without
+ * it. No transition on what it moves (see {@link dialogOverlayRootClasses}): a reading must not find the layout half way.
+ * Only the close is placed in the panel, so its place in the page, its name and its focus stay the same.
  */
-const dialogClosePinnedRowClasses = "@max-[7rem]:float-none @max-[7rem]:block @max-[7rem]:h-10";
+export const overlayCloseStripClasses = "group/overlay transition-none data-[close-strip]:relative";
+/** **Dialog** / **AlertDialog**: the 44px close. */
+export const dialogCloseStripClasses = cn(overlayCloseStripClasses, "data-[close-strip]:!pt-[60px]");
+/** **Dialog** `phone="full"`: under the status bar / notch below 640px. */
+export const dialogCloseStripFullOnMobileClasses = "max-sm:data-[close-strip]:!pt-[calc(60px+env(safe-area-inset-top))]";
+/** **Sheet**: the 36px close, whose 44px tap area ends 4px inside the strip. */
+export const sheetCloseStripClasses = cn(overlayCloseStripClasses, "data-[close-strip]:!pt-[52px]");
 
-/** **AlertDialog** `showClose`: 24px − 10px down, 12px less than the side in (see {@link alertDialogPanelInsetXClasses}). */
-export const alertDialogClosePinnedClasses = cn(overlayClosePinnedClasses, "top-3.5 end-[calc(0.25rem+clamp(0px,100vw-14rem,0.5rem))]");
-export const alertDialogClosePinnedFloatClasses = cn("float-end h-8 w-10", dialogClosePinnedRowClasses);
-
-/** **Dialog**: 10px down and 12px in; 6px and 6px below 640px (under the notch when it fills the screen). */
-export const dialogFrameClosePinnedClasses = cn(
-  overlayClosePinnedClasses,
-  "right-3 rtl:left-6 rtl:right-auto max-sm:right-1.5 max-sm:rtl:left-4 max-sm:rtl:right-auto",
+/** The close in the strip: 8px from the panel's top; each overlay adds its own side. */
+const overlayCloseInStripClasses = cn(
+  "group-data-[close-strip]/overlay:!absolute group-data-[close-strip]/overlay:!m-0 group-data-[close-strip]/overlay:top-[8px]",
+  "group-data-[close-strip]/overlay:[&_svg]:max-h-[32px] group-data-[close-strip]/overlay:[&_svg]:max-w-[32px]",
 );
-export const dialogFrameClosePinnedTopClasses = "top-[calc(0.625rem-0.5px)] max-sm:top-[calc(0.375rem-0.5px)]";
-export const dialogFrameClosePinnedTopFullOnMobileClasses =
-  "top-[calc(0.625rem-0.5px)] max-sm:top-[calc(0.375rem+env(safe-area-inset-top))]";
-/** The title's room beside it: the close and the 8px before it. */
-export const dialogFrameClosePinnedFloatClasses = cn("float-end h-8 w-10", dialogClosePinnedRowClasses);
-export const dialogFrameClosePinnedRoomClasses = "pe-[3.25rem]";
+const dialogCloseInStripSizeClasses = "group-data-[close-strip]/overlay:!size-[44px]";
+
+/** **Sheet**: 16px from the end, clear of the round corner. */
+export const sheetCloseInStripClasses = cn(
+  overlayCloseInStripClasses,
+  "group-data-[close-strip]/overlay:end-4 group-data-[close-strip]/overlay:!size-[36px]",
+);
+
+/** **AlertDialog**: 12px less than the side in (see {@link alertDialogPanelInsetXClasses}), where it is beside the title. */
+export const alertDialogCloseInStripClasses = cn(
+  overlayCloseInStripClasses,
+  dialogCloseInStripSizeClasses,
+  "group-data-[close-strip]/overlay:end-[calc(0.25rem+clamp(0px,100vw-14rem,0.5rem))]",
+);
+
+/** **Dialog**: 12px from the end, 6px below 640px, where it is beside the title. */
+export const dialogFrameCloseInStripClasses = cn(
+  overlayCloseInStripClasses,
+  dialogCloseInStripSizeClasses,
+  "group-data-[close-strip]/overlay:right-3 rtl:group-data-[close-strip]/overlay:left-6 rtl:group-data-[close-strip]/overlay:right-auto",
+  "max-sm:group-data-[close-strip]/overlay:right-1.5 max-sm:rtl:group-data-[close-strip]/overlay:left-4 max-sm:rtl:group-data-[close-strip]/overlay:right-auto",
+);
+export const dialogFrameCloseInStripFullOnMobileClasses =
+  "max-sm:group-data-[close-strip]/overlay:top-[calc(8px+env(safe-area-inset-top))]";
+
+/** The header under the strip: the strip is the room over the title. */
+export const overlayHeaderUnderStripClasses = "transition-none group-data-[close-strip]/overlay:!pt-0";
+/** …and with nothing but the close at its end, no gap for it. */
+export const overlayHeaderUnderStripNoGapClasses = "group-data-[close-strip]/overlay:!gap-0";
+/** A title too long for the full width breaks. */
+export const overlayTitleUnderStripClasses = "transition-none group-data-[close-strip]/overlay:[overflow-wrap:break-word]";
+/** **Dialog**: the header's side is narrower at the end, for the close; the title keeps the same room on both sides. */
+export const dialogFrameHeaderUnderStripClasses = cn(overlayHeaderUnderStripClasses, "group-data-[close-strip]/overlay:!min-h-0");
+export const dialogFrameHeaderTextUnderStripClasses =
+  "transition-none group-data-[close-strip]/overlay:pe-3 max-sm:group-data-[close-strip]/overlay:pe-2.5";
+/** **Dialog** with no title: under the strip the header has nothing to hold. */
+export const dialogFrameHeaderEmptyUnderStripClasses = "group-data-[close-strip]/overlay:!border-0 group-data-[close-strip]/overlay:!pb-0";
 
 /** Borderless **Dialog** / **AlertDialog** shell — 16px section rhythm (roomier than **Sheet** chrome). */
 export const dialogPanelShellClasses = "gap-4";
@@ -445,8 +472,6 @@ export const dialogFrameHeaderPadYFullOnMobileClasses =
 
 /** The title's column. */
 export const dialogFrameHeaderTextClasses = "flex min-w-0 flex-1 flex-col";
-/** The same column when the close is pinned: a block, so the title's lines run round the close's room. */
-export const dialogFrameHeaderTextFloatClasses = "@container min-w-0 flex-1 pe-3 max-sm:pe-2.5";
 
 /** Title — `type-heading-3` (17px, semibold); it wraps, and a word longer than the line breaks. */
 export const dialogFrameTitleClasses = "type-heading-3 min-w-0 text-fg [overflow-wrap:anywhere]";
@@ -458,7 +483,7 @@ export const dialogFocusTargetClasses = "outline-none focus:outline-none";
 export const dialogFrameDescriptionClasses = cn(typographyClass("body"), "text-muted");
 
 /** Deprecated `headerStart` / `headerEnd` content keeps its own size, and the header its height. */
-export const dialogFrameHeaderSlotClasses = "-my-2.5 flex shrink-0 items-center gap-1";
+export const dialogFrameHeaderSlotClasses = "-my-2.5 flex shrink-0 items-center gap-1 transition-none group-data-[close-strip]/overlay:my-0";
 
 /**
  * Body — the only part that scrolls: 16px padding below 640px, 24px from 640px; `Dialog.Body` sets a 20px

@@ -50,6 +50,14 @@ const state = (page) =>
       connectOnTop: onTop(connect),
       connectTop: connect.getBoundingClientRect().top,
       titleCut: title.scrollWidth > title.clientWidth + 1,
+      // The strip: the close and 8px over and under it, at any text size; what scrolls starts below it.
+      strip: [box.top - scroller.parentElement.getBoundingClientRect().top, box.height, scroller.getBoundingClientRect().top - box.bottom].map(Math.round).join(" "),
+      // The focused element, with its ring, is not under the strip.
+      focusClear:
+        !scroller.contains(document.activeElement) ||
+        close === document.activeElement ||
+        document.activeElement.offsetHeight > scroller.clientHeight ||
+        document.activeElement.getBoundingClientRect().top >= scroller.getBoundingClientRect().top + 3.5,
       sideways: scroller.scrollWidth > scroller.clientWidth + 1 && getComputedStyle(scroller).display !== "contents",
       focus: document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent?.slice(0, 20),
       pressed: document.querySelector("[data-testid=pressed]").textContent,
@@ -87,6 +95,8 @@ const reached = async (page, engine, { name, width, height, text }) => {
       const start = await state(page);
       check(`${label} the panel scrolls as one (a full-screen dialog has room at 256px)`, start.mode === "panel" || (kind === "dialog-full" && height === 256), start.mode);
       check(`${label} title whole`, !start.titleCut);
+      const strip = `8 ${kind.startsWith("sheet") ? 36 : 44} 8`;
+      if (start.mode === "panel") check(`${label} the close in its strip`, start.strip === strip, start.strip);
       check(`${label} close reachable at the start`, start.closeOnTop && start.closeInside);
       if (pictures) await page.screenshot({ path: `${pictures}/${engine}-${name.replace(/ at |%/g, "-")}${kind}-${dir}-1-top.png` });
 
@@ -129,6 +139,18 @@ const reached = async (page, engine, { name, width, height, text }) => {
       check(`${label} keyboard: Tab brings it into view`, tabbed.focus === "Connect" && tabbed.connectOnTop, tabbed.focus);
       await page.keyboard.press("Enter");
       check(`${label} keyboard: Enter presses it`, (await state(page)).pressed === "1");
+      if (start.mode === "panel") {
+        const under = [];
+        for (const key of ["Tab", "Shift+Tab"]) {
+          for (let tabs = 0; tabs < 7; tabs += 1) {
+            await page.keyboard.press(engine === "webkit" ? key.replace("Tab", "Alt+Tab") : key);
+            await page.waitForTimeout(30);
+            const at = await state(page);
+            if (!at.focusClear) under.push(`${key} ${at.focus}`);
+          }
+        }
+        check(`${label} keyboard: no stop is under the strip, forwards or backwards`, under.length === 0, under.join("; "));
+      }
     }
   }
 };
@@ -203,7 +225,7 @@ const openedLarge = async (page, engine, { name, height, text }) => {
           await page.waitForTimeout(400);
           const late = await read();
           check(`${label}: the notice keeps the focus, in view`, [early, late].every((at) => at.mode === "panel" && at.seen && at.focused), JSON.stringify([early, late]));
-          // One taller than the panel starts at its first line, clear of the pinned close.
+          // One taller than the panel starts at its first line, under the close's strip.
           if (plain && height !== 256) {
             await page.goto(`${base}/iframe.html?id=${id}&viewMode=story&args=kind:${kind};closed:!true;longNotice:!true;appFocus:${focus}`, { waitUntil: "load" });
             await opener.focus();
@@ -214,15 +236,14 @@ const openedLarge = async (page, engine, { name, height, text }) => {
               const notice = document.querySelector("[data-notice]");
               const box = notice.getBoundingClientRect();
               const scroller = document.querySelector("[data-sheet-scroll], [data-dialog-scroll]");
-              const close = document.querySelector("[data-overlay-close]")?.getBoundingClientRect().bottom ?? scroller.getBoundingClientRect().top;
               return {
                 tall: box.height > scroller.clientHeight,
-                below: Math.round(box.top - close),
+                below: Math.round(box.top - scroller.getBoundingClientRect().top),
                 seen: notice.contains(document.elementFromPoint(box.left + 4, box.top + 8)),
                 focused: document.activeElement === notice,
               };
             });
-            check(`${label}: a notice taller than the panel starts at its first line`, long.tall && Math.abs(long.below) < 4 && long.seen && long.focused, JSON.stringify(long));
+            check(`${label}: a notice taller than the panel starts at its first line`, long.tall && long.below >= -1 && long.below < 8 && long.seen && long.focused, JSON.stringify(long));
           }
           continue;
         }
@@ -316,12 +337,54 @@ const changedOpen = async (page, engine, { text }) => {
   }
 };
 
+// A list in the dialog, scrolled with a real wheel, keeps its place when the window gets low (a phone keyboard) and the
+// panel starts to scroll as one, and when the room is back. WebKit treats a person's scroll apart from a set scrollTop.
+const listKeepsPlace = async (page, engine, { text }) => {
+  if (text !== "200%") return;
+  await page.addInitScript(() => {
+    const set = () => document.documentElement && (document.documentElement.style.fontSize = "200%");
+    if (!set()) document.addEventListener("readystatechange", set, { once: true });
+  });
+  for (const height of [440, 352]) {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto(`${base}/iframe.html?id=internal-interactions-dialog-list-scroll--specimen&viewMode=story`, { waitUntil: "load" });
+    await page.getByRole("dialog", { name: "Edit profile" }).waitFor();
+    await page.waitForTimeout(400);
+    const field = page.getByRole("combobox", { name: "Country" });
+    await field.evaluate((node) => node.scrollIntoView({ block: "start" }));
+    await field.click();
+    await page.getByRole("listbox").waitFor();
+    await page.waitForTimeout(300);
+    const read = () => page.evaluate(() => ({
+      mode: document.querySelector("[data-dialog-scroll]").dataset.dialogScroll,
+      top: Math.round(document.querySelector("[data-dropdown-panel]").firstElementChild.scrollTop),
+      focus: document.activeElement?.getAttribute("role"),
+    }));
+    const box = await page.evaluate(() => {
+      const list = document.querySelector("[data-dropdown-panel]").firstElementChild.getBoundingClientRect();
+      return [list.left + list.width / 2, list.top + list.height / 2];
+    });
+    await page.mouse.move(...box);
+    await page.mouse.wheel(0, 300);
+    await page.waitForTimeout(400);
+    const start = await read();
+    await page.setViewportSize({ width: 320, height });
+    await page.waitForTimeout(350);
+    const low = await read();
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.waitForTimeout(350);
+    const back = await read();
+    const same = [start, low, back].every((at) => Math.abs(at.top - start.top) <= 1 && at.focus === "combobox");
+    check(`${engine} list scrolled by wheel, window ${height}px high and back: keeps its place`, start.top > 200 && start.mode === "body" && low.mode === "panel" && same, JSON.stringify([start, low, back]));
+  }
+};
+
 // One browser at a time, its parts side by side, each in its own window.
 for (const [engine, type] of [["chromium", chromium], ["webkit", webkit]]) {
   const browser = await type.launch();
   await Promise.all(
     cases.flatMap((at) =>
-      [reached, openedLarge, longNoticeInBody, changedOpen].map(async (part) => {
+      [reached, openedLarge, longNoticeInBody, changedOpen, listKeepsPlace].map(async (part) => {
         const context = await browser.newContext({
           viewport: { width: at.width, height: at.height },
           hasTouch: true,

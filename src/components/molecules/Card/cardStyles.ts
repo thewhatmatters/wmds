@@ -432,6 +432,14 @@ export const cardBandTitleInlineClasses = "inline whitespace-normal";
 export const cardBandTitleInfoRoomClasses = "pe-[2.125rem]";
 
 /**
+ * The same room as a box after the last letter of a long last word ({@link splitLongTitleEnd}), on one line with that
+ * letter. WebKit leaves a heading's own end padding out when it breaks inside a word: the word filled the line and the
+ * button dropped to the next one alone. A box, not padding on the letter: in a right-to-left card it goes to the left of
+ * an English word, where the button is.
+ */
+export const cardBandTitleLongEndRoomClasses = "inline-block w-[2.125rem]";
+
+/**
  * The info control after the band heading, drawn over the room the heading keeps for it (6px after the last word)
  * on a box the height of the line (20px), so the 28px button (centred on it, 4px over above and below, inside the
  * group's padding) never makes the line taller.

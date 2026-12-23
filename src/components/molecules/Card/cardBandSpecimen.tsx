@@ -207,7 +207,7 @@ export function TopPostsCard({
         info={`${range}. The ${total} posts with the most reach, ranked by reach.`}
         meta={meta}
       />
-      <Card.Inset padding="none">
+      <Card.Inset padding="none" className="@container">
         <Table
           aria-label="Posts that did the work"
           inset
@@ -237,7 +237,7 @@ export function TopPostsCard({
             {posts.map((post) => (
               <TableRow key={post.id}>
                 <TableCell>
-                  <span className="line-clamp-3 max-w-[calc(55vw-4rem)] md:line-clamp-none md:max-w-none">
+                  <span className="line-clamp-3 max-w-[calc(55vw-4rem)] @max-[19rem]:text-wrap md:line-clamp-none md:max-w-none">
                     {post.title}
                   </span>
                 </TableCell>

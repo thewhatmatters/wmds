@@ -115,6 +115,7 @@ function DisabledReasonFixture() {
   const [presses, setPresses] = useState(0);
   return (
     <div className="flex flex-col items-center gap-6">
+      <Button role="secondary">Save draft</Button>
       <Tooltip.Provider delay={0}>
         <Tooltip openOnTap>
           <Tooltip.Trigger render={<Button disabled onClick={() => setPresses((count) => count + 1)}>Publish</Button>} />
@@ -132,6 +133,7 @@ export const AriaDisabledButtonReason: Story = {
   render: () => <DisabledReasonFixture />,
   play: async ({ canvas }) => {
     const button = canvas.getByRole("button", { name: "Publish" });
+    const before = canvas.getByRole("button", { name: "Save draft" });
     expect(button).toHaveAttribute("aria-disabled", "true");
     // The pointer reaches the button: hover is not swallowed.
     expect(getComputedStyle(button).pointerEvents).not.toBe("none");
@@ -158,8 +160,11 @@ export const AriaDisabledButtonReason: Story = {
     await userEvent.pointer({ keys: "[TouchA]", target: canvas.getByText("Elsewhere") });
     await waitFor(() => expect(document.querySelector('[role="tooltip"]')).toBeNull());
 
-    // Keyboard: focus opens it; Enter does nothing.
-    button.focus();
+    // Keyboard: Tab reaches it (disabled, still a stop) and opens it; Enter does nothing. The Tab key itself, not
+    // `focus()`: after a tap only a key makes it keyboard focus in WebKit.
+    before.focus();
+    await userEvent.tab();
+    expect(button).toHaveFocus();
     await waitFor(() => expect(document.querySelector('[role="tooltip"]')).toHaveTextContent("Add a cover photo to publish."));
     await userEvent.keyboard("{Enter}");
     expect(canvas.getByTestId("presses")).toHaveTextContent("0");

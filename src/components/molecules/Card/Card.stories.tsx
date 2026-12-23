@@ -1937,7 +1937,7 @@ export function TopPostsCard({ posts, total, range }: { posts: RankedPost[]; tot
         title="Posts that did the work"
         info={\`\${range}. The \${total} posts with the most reach, ranked by reach.\`}
       />
-      <Card.Inset padding="none">
+      <Card.Inset padding="none" className="@container">
         <Table aria-label="Posts that did the work" inset className="scroll-fade-x [--scroll-fade-size:min(12%,40px,calc(31.25vw-80px))]">
           <TableHeader tone="muted">
             <TableRow>
@@ -1952,7 +1952,7 @@ export function TopPostsCard({ posts, total, range }: { posts: RankedPost[]; tot
             {posts.map((post) => (
               <TableRow key={post.id}>
                 <TableCell>
-                  <span className="line-clamp-3 max-w-[calc(55vw-4rem)] md:line-clamp-none md:max-w-none">{post.title}</span>
+                  <span className="line-clamp-3 max-w-[calc(55vw-4rem)] @max-[19rem]:text-wrap md:line-clamp-none md:max-w-none">{post.title}</span>
                 </TableCell>
                 <TableCell className="px-[clamp(0.5rem,calc(6.25vw-12px),0.75rem)]">{day.format(post.posted)}</TableCell>
                 <TableCell align="end" className="px-[clamp(0.5rem,calc(6.25vw-12px),0.75rem)]">{count.format(post.reach)}</TableCell>
@@ -2027,7 +2027,7 @@ export const BandTableCard: Story = {
       docs: {
         description: {
           story:
-            'A table in a band card: **Card.Header** `title` and `info` (the description, "ranked by reach", is in the tooltip, never a line in the band); **Card.Inset** `padding="none"` holds a **Table** `inset` (first and last columns 20px from the panel\'s edges) with a grey **TableHeader** `tone="muted"` row. The header cells set the column widths from `md` (the post title takes the rest). Below `md` the title is capped at about 55% of a full-width panel (`55vw` less the cell and page room) and wraps to three lines at most; the Posted and Reach cell sides scale from 12px at 384px wide to 8px at 320 and the fade from 40px to 20px, so on a phone down to 320 Posted and Reach show in full beside it; the rest scrolls sideways under a `scroll-fade-x` fade at the panel\'s edge, gone at the end of the scroll.',
+            'A table in a band card: **Card.Header** `title` and `info` (the description, "ranked by reach", is in the tooltip, never a line in the band); **Card.Inset** `padding="none"` holds a **Table** `inset` (first and last columns 20px from the panel\'s edges) with a grey **TableHeader** `tone="muted"` row. The header cells set the column widths from `md` (the post title takes the rest). Below `md` the title is capped at about 55% of a full-width panel (`55vw` less the cell and page room) and wraps to three lines at most (in a panel under 19rem it fills its lines, `@max-[19rem]:text-wrap`: Safari would take a fourth to avoid a short last line); the Posted and Reach cell sides scale from 12px at 384px wide to 8px at 320 and the fade from 40px to 20px, so on a phone down to 320 Posted and Reach show in full beside it; the rest scrolls sideways under a `scroll-fade-x` fade at the panel\'s edge, gone at the end of the scroll.',
         },
       },
     },

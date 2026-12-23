@@ -682,7 +682,8 @@ export const LoadingKnownTextWraps: Story = {
     expect(unseen).toHaveLength(1);
     const style = getComputedStyle(unseen[0] as HTMLElement);
     expect(style.visibility).toBe("hidden");
-    expect(style.userSelect).toBe("none");
+    // WebKit has it under its prefix only.
+    expect(style.getPropertyValue("user-select") || style.getPropertyValue("-webkit-user-select")).toBe("none");
     expect(canvas.getByRole("tab", { name: "Daily reach" })).toBeVisible();
   },
 };

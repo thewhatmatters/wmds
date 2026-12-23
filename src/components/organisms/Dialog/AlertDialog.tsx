@@ -8,8 +8,7 @@ import {
   alertDialogFooterPhoneClasses,
   alertDialogFooterWrapClasses,
   alertDialogCloseClasses,
-  alertDialogClosePinnedClasses,
-  alertDialogClosePinnedFloatClasses,
+  alertDialogCloseInStripClasses,
   alertDialogTitleClasses,
   dialogPanelSheetOnMobileClasses,
   dialogPanelSizeClasses,
@@ -25,7 +24,8 @@ import {
   overlayPanelDialogBodyScrollClasses,
   overlayPanelDialogFooterClasses,
   overlayPanelMaxHeightClasses,
-  overlayPanelPinBoxClasses,
+  overlayPartsHoldClasses,
+  dialogCloseStripClasses,
 } from "./dialogStyles";
 import { useOverlayScroll } from "./overlayScroll";
 import { OverlayPanelCloseButton, OverlayPanelHeader } from "./OverlayPanelHeader";
@@ -131,7 +131,12 @@ export function AlertDialog({
    * At 320px with large text the body scrolls (it takes the focus then so a keyboard can scroll it, as **Dialog.Body**),
    * or the whole panel does when the title and the buttons leave it too little room.
    */
-  const { mode, setScroller } = useOverlayScroll("[data-alert-dialog-body]", { boundedByParent: true });
+  const { mode, strip, setScroller } = useOverlayScroll("[data-alert-dialog-body]", {
+    boundedByParent: true,
+    close: showClose,
+    titleId,
+    wholeWords: true,
+  });
   const together = mode === "panel";
 
   function handleCancel() {
@@ -165,6 +170,7 @@ export function AlertDialog({
         <Card
           padding="none"
           bodyTerminal={false}
+          data-close-strip={strip ? "" : undefined}
           className={cn(
             dialogPanelSizeClasses.sm,
             overlayPanelChromeClasses,
@@ -172,11 +178,11 @@ export function AlertDialog({
             dialogPanelShellClasses,
             alertDialogPanelInsetXClasses,
             placement === "sheet-on-mobile" && dialogPanelSheetOnMobileClasses,
-            together && overlayPanelPinBoxClasses,
+            dialogCloseStripClasses,
             className,
           )}
         >
-          <div ref={setScroller} data-dialog-scroll={mode} className={together ? dialogScrollerPanelClasses : dialogScrollerClasses}>
+          <div ref={setScroller} data-dialog-scroll={mode} className={together ? dialogScrollerPanelClasses : cn(dialogScrollerClasses, strip && overlayPartsHoldClasses)}>
             <OverlayPanelHeader
               titleId={titleId}
               descriptionId={descriptionId}
@@ -190,11 +196,12 @@ export function AlertDialog({
                     label={closeLabel}
                     disabled={cancelDisabled || confirmStatus === "loading"}
                     onClose={handleCancel}
-                    className={together ? alertDialogClosePinnedClasses : alertDialogCloseClasses}
+                    className={cn(alertDialogCloseClasses, alertDialogCloseInStripClasses)}
                   />
                 ) : undefined
               }
-              pinnedCloseRoom={together && showClose ? alertDialogClosePinnedFloatClasses : undefined}
+              closeStrip={strip}
+              onlyClose={showClose}
               className={dialogHeaderInsetTopClasses}
             />
 

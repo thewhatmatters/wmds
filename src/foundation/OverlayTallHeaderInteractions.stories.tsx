@@ -8,7 +8,7 @@ import { Sheet } from "../components/organisms/Sheet/Sheet";
 
 /**
  * A **Sheet**, **Dialog** or **AlertDialog** whose header leaves the body too little room scrolls as one; the close
- * stays. Real touch and keyboard in Chromium and WebKit: `npm run check:overlay-tall-header`.
+ * stays, in a strip of its own that nothing scrolls under. Real touch and keyboard in Chromium and WebKit: `npm run check:overlay-tall-header`.
  */
 const meta = {
   title: "Internal/Interactions/Overlay tall header",
@@ -356,9 +356,10 @@ const appMovesFocus = (kind: FixtureProps["kind"], what: "button" | "notice", lo
           expect(notice, when).toHaveFocus();
           if (longNotice) {
             expect(notice.offsetHeight).toBeGreaterThan(scroller().clientHeight);
-            // The panel is still scaling in when it is placed, so a few px either way.
-            const close = overlay().querySelector("[data-overlay-close]")!.getBoundingClientRect().bottom;
-            expect(Math.abs(notice.getBoundingClientRect().top - close), `${when}: starts under the close`).toBeLessThan(4);
+            // 4px under the strip, for its focus ring. The panel is still scaling in when it is placed, so a few px either way.
+            const top = notice.getBoundingClientRect().top - scroller().getBoundingClientRect().top;
+            expect(top, `${when}: starts under the strip`).toBeGreaterThan(-1);
+            expect(top, `${when}: starts under the strip`).toBeLessThan(8);
             const first = notice.getBoundingClientRect();
             expect(notice.contains(document.elementFromPoint(first.left + 4, first.top + 8)), `${when}: its first line is in view`).toBe(true);
           } else expect(onTop(notice), when).toBe(true);
@@ -427,6 +428,8 @@ const steady = (kind: "sheet" | "dialog"): Story => ({
     connect.focus({ preventScroll: true });
     bodyPart().scrollTop = 40;
     const lineTop = line.getBoundingClientRect().top;
+    // Within a pixel, there and back: the header's height is not whole px, a scroll offset may have to be.
+    const stays = () => expect(Math.abs(line.getBoundingClientRect().top - lineTop)).toBeLessThanOrEqual(1.01);
     const closeBox = close.getBoundingClientRect();
     const panel = overlay().querySelector<HTMLElement>("[data-dialog-size]") ?? scroller().parentElement!;
     const room = panel.getBoundingClientRect();
@@ -439,19 +442,21 @@ const steady = (kind: "sheet" | "dialog"): Story => ({
     panel.style.height = `${room.height}px`;
     await new Promise((resolve) => setTimeout(resolve, 80));
     expect(mode()).toBe("body");
-    expect(line.getBoundingClientRect().top).toBeCloseTo(lineTop, 0);
+    stays();
 
     panel.style.height = `${room.height - bodyPart().clientHeight + 40}px`;
     await waitFor(() => expect(mode()).toBe("panel"));
-    expect(line.getBoundingClientRect().top).toBeCloseTo(lineTop, 0);
+    stays();
     expect(connect).toHaveFocus();
+    // Into its strip: the same side, 8px from the top.
     expect(close.getBoundingClientRect().left).toBeCloseTo(closeBox.left, 0);
-    expect(close.getBoundingClientRect().top).toBeCloseTo(closeBox.top, 0);
+    expect(close.getBoundingClientRect().top - panel.getBoundingClientRect().top).toBeCloseTo(8, 0);
 
     panel.style.height = `${room.height}px`;
     await waitFor(() => expect(mode()).toBe("body"));
-    expect(line.getBoundingClientRect().top).toBeCloseTo(lineTop, 0);
+    stays();
     expect(connect).toHaveFocus();
+    expect(close.getBoundingClientRect().top).toBeCloseTo(closeBox.top, 0);
     panel.removeAttribute("style");
   },
 });
@@ -576,3 +581,47 @@ const longNoticeInBody = (kind: FixtureProps["kind"]): Story => ({
 export const SheetLongNoticeInBody: Story = { name: "sheet with a fixed header: a notice taller than the body opens at its first line", ...longNoticeInBody("sheet") };
 export const DialogLongNoticeInBody: Story = { name: "dialog with a fixed header: a notice taller than the body opens at its first line", ...longNoticeInBody("dialog") };
 export const AlertDialogLongNoticeInBody: Story = { name: "alert dialog with a fixed header: a notice taller than the body opens at its first line", ...longNoticeInBody("alert") };
+
+/** The strip at the panel's top: only the close, the same height at any text size, and nothing gets under it. */
+const strip = (kind: FixtureProps["kind"], close: number): Story => ({
+  render: () => <Fixture kind={kind} footer />,
+  play: async () => {
+    await settled();
+    await at200(async () => {
+      await waitFor(() => expect(mode()).toBe("panel"));
+      const panel = scroller().parentElement!;
+      const button = overlay().querySelector<HTMLElement>("[data-overlay-close]")!;
+      const title = within(overlay()).getByRole("heading");
+      const read = () => {
+        const [box, circle, content] = [panel, button, scroller()].map((element) => element.getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect];
+        return { over: circle.top - box.top, under: content.top - circle.bottom, height: circle.height, width: circle.width };
+      };
+      const box = { over: 8, under: 8, height: close, width: close };
+      for (const [name, value] of Object.entries(read())) expect(value, name).toBeCloseTo(box[name as keyof typeof box], 0);
+      // The title starts under it, on the full width.
+      expect(title.getBoundingClientRect().top).toBeGreaterThanOrEqual(button.getBoundingClientRect().bottom + 8 - 0.5);
+      // The panel's own surface, opaque.
+      expect(getComputedStyle(panel).backgroundColor).toMatch(/^rgb\(/);
+      scroller().scrollTop = scroller().scrollHeight;
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      for (const [name, value] of Object.entries(read())) expect(value, `${name}, scrolled`).toBeCloseTo(box[name as keyof typeof box], 0);
+
+      // Forwards and backwards through every stop: each is in view, its ring too.
+      for (const shift of [false, true]) {
+        for (let stop = 0; stop < 6; stop += 1) {
+          await userEvent.tab({ shift });
+          await new Promise((resolve) => setTimeout(resolve, 30));
+          const active = document.activeElement as HTMLElement;
+          expect(overlay()).toContainElement(active);
+          if (!scroller().contains(active) || active === button || active === bodyPart()) continue;
+          expect(active.getBoundingClientRect().top, `${active.textContent}${shift ? ", backwards" : ""}`).toBeGreaterThanOrEqual(
+            scroller().getBoundingClientRect().top + 3.5,
+          );
+        }
+      }
+    });
+  },
+});
+export const SheetStrip: Story = { name: "sheet at 200% text: the close has a strip of its own", ...strip("sheet", 36) };
+export const DialogStrip: Story = { name: "dialog at 200% text: the close has a strip of its own", ...strip("dialog", 44) };
+export const AlertDialogStrip: Story = { name: "alert dialog at 200% text: the close has a strip of its own", ...strip("alert", 44) };

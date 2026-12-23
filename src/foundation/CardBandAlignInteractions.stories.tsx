@@ -303,9 +303,14 @@ function cardsIn(scope: Element) {
 
 /** The title's lines (text boxes), first to last. */
 function titleLines(card: HTMLElement) {
-  const range = document.createRange();
-  range.selectNodeContents(card.querySelector("h3")!);
-  const rects = [...range.getClientRects()].filter((rect) => rect.width > 0);
+  // The letters alone: an element in the heading may hold room of its own.
+  const texts = document.createTreeWalker(card.querySelector("h3")!, NodeFilter.SHOW_TEXT);
+  const rects: DOMRect[] = [];
+  for (let text = texts.nextNode(); text != null; text = texts.nextNode()) {
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    rects.push(...[...range.getClientRects()].filter((rect) => rect.width > 0));
+  }
   const lines: DOMRect[] = [];
   for (const rect of rects) {
     const line = lines.find((entry) => Math.abs(entry.top - rect.top) < 2);
@@ -617,6 +622,7 @@ export const WrappedTitles: Story = {
 const sweepTitles = [
   "Reach week by week",
   "Supercalifragilisticexpialidocious",
+  "Your recommendations",
   "Reach per day across every connected account",
 ];
 
@@ -649,6 +655,8 @@ export const InfoNeverAloneAnyWidth: Story = {
       const rtl = frame.dir === "rtl";
       const card = frame.querySelector<HTMLElement>("[data-testid]")!;
       const button = within(card).getByRole("button", { name: /^About / });
+      // Whatever the heading holds inside, its name is the title.
+      expect(button).toHaveAccessibleName(`About ${within(card).getByRole("heading").textContent}`);
       const misses: number[] = [];
       for (let width = 120; width <= 360; width += 1) {
         frame.style.width = `${width}px`;

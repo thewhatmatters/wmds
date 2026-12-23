@@ -229,7 +229,7 @@ function scrollerOf(node: HTMLElement, panel: HTMLElement): HTMLElement | null {
 /**
  * Scroll `node` into view now and after the next two frames: Chromium lays the opening panel out once more in between.
  * One taller than what scrolls starts at its first line (`nearest`, and the browser's own scroll on focus, can rest on
- * its last), clear of a close pinned over the scroller's corner. `tallOnly`: any other is left where the browser put it.
+ * its last). `tallOnly`: any other is left where the browser put it.
  */
 function keepInView(node: HTMLElement, panel: HTMLElement, tallOnly = false): void {
   let frames = 2;
@@ -238,10 +238,6 @@ function keepInView(node: HTMLElement, panel: HTMLElement, tallOnly = false): vo
     const scroller = scrollerOf(node, panel);
     if (scroller != null && node.offsetHeight > scroller.clientHeight) {
       node.scrollIntoView?.({ block: "start" });
-      const close = scroller.querySelector("[data-overlay-close]");
-      if (close != null) {
-        scroller.scrollTop -= Math.max(0, close.getBoundingClientRect().bottom - node.getBoundingClientRect().top);
-      }
     } else if (!tallOnly) {
       node.scrollIntoView?.({ block: "nearest" });
     }

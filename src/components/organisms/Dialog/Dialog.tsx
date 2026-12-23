@@ -24,17 +24,18 @@ import {
   dialogBodyFlowsClasses,
   dialogBodyScrollsClasses,
   dialogFrameCloseClasses,
-  dialogFrameClosePinnedClasses,
-  dialogFrameClosePinnedFloatClasses,
-  dialogFrameHeaderTextFloatClasses,
-  dialogFrameClosePinnedRoomClasses,
-  dialogFrameClosePinnedTopClasses,
-  dialogFrameClosePinnedTopFullOnMobileClasses,
   dialogFrameHeaderPadYClasses,
   dialogFrameHeaderPadYFullOnMobileClasses,
   dialogScrollerClasses,
   dialogScrollerPanelClasses,
-  overlayPanelPinBoxClasses,
+  overlayPartsHoldClasses,
+  dialogCloseStripClasses,
+  dialogCloseStripFullOnMobileClasses,
+  dialogFrameCloseInStripClasses,
+  dialogFrameCloseInStripFullOnMobileClasses,
+  dialogFrameHeaderUnderStripClasses,
+  dialogFrameHeaderTextUnderStripClasses,
+  dialogFrameHeaderEmptyUnderStripClasses,
   dialogFrameBodyClasses,
   dialogFrameBodyUnderHeaderClasses,
   dialogFrameBodyLastFullOnMobileClasses,
@@ -412,9 +413,13 @@ function DialogContent({
     ) : null;
   const leadIn: "loose" | "body" = loose.length > 0 || !hasBodyPart ? "loose" : "body";
 
-  const { mode, setScroller } = useOverlayScroll("[data-dialog-body]", { boundedByParent: true });
+  const { mode, strip, setScroller } = useOverlayScroll("[data-dialog-body]", {
+    boundedByParent: true,
+    close: showClose,
+    titleId,
+    wholeWords: hasTitle,
+  });
   const together = mode === "panel";
-  const closeFloat = together && showClose && headerEnd == null;
   const [moreBelow, setMoreBelow] = useState(false);
   const [moreAbove, setMoreAbove] = useState(false);
 
@@ -433,17 +438,19 @@ function DialogContent({
         data-dialog-initial-focus={focusPanel ? "" : undefined}
         tabIndex={focusPanel ? -1 : undefined}
         data-dialog-phone={phoneMode}
+        data-close-strip={strip ? "" : undefined}
         className={cn(
           dialogPanelSizeClasses[size],
           dialogFramePanelClasses,
           size === "full" ? undefined : overlayPanelMaxHeightClasses,
           fillOnMobile && dialogPanelFullOnMobileClasses,
           focusPanel && dialogFocusTargetClasses,
-          together && overlayPanelPinBoxClasses,
+          dialogCloseStripClasses,
+          phoneFull && dialogCloseStripFullOnMobileClasses,
           className,
         )}
       >
-        <div ref={setScroller} data-dialog-scroll={mode} className={together ? dialogScrollerPanelClasses : dialogScrollerClasses}>
+        <div ref={setScroller} data-dialog-scroll={mode} className={together ? dialogScrollerPanelClasses : cn(dialogScrollerClasses, strip && overlayPartsHoldClasses)}>
           {hasHeader ? (
             <div
               data-dialog-header=""
@@ -452,11 +459,12 @@ function DialogContent({
                 dialogFrameHeaderClasses,
                 moreAbove ? dialogFrameHeaderRuledClasses : dialogFrameHeaderUnruledClasses,
                 phoneFull ? dialogFrameHeaderPadYFullOnMobileClasses : dialogFrameHeaderPadYClasses,
+                dialogFrameHeaderUnderStripClasses,
+                !hasTitle && headerStart == null && headerEnd == null && dialogFrameHeaderEmptyUnderStripClasses,
               )}
             >
               {headerStart != null ? <div className={dialogFrameHeaderSlotClasses}>{headerStart}</div> : null}
-              <div className={cn(closeFloat ? dialogFrameHeaderTextFloatClasses : dialogFrameHeaderTextClasses, together && "relative")}>
-                {closeFloat ? <span aria-hidden="true" className={dialogFrameClosePinnedFloatClasses} /> : null}
+              <div className={cn(dialogFrameHeaderTextClasses, dialogFrameHeaderTextUnderStripClasses, (together || strip) && "relative")}>
                 {hasTitle ? (
                   <h2
                     id={titleId}
@@ -469,20 +477,15 @@ function DialogContent({
                 ) : null}
               </div>
               {headerEnd != null ? (
-                <div className={cn(dialogFrameHeaderSlotClasses, together && showClose && dialogFrameClosePinnedRoomClasses)}>
-                  {headerEnd}
-                </div>
+                <div className={dialogFrameHeaderSlotClasses}>{headerEnd}</div>
               ) : null}
               {showClose ? (
                 <DialogClose
-                  className={
-                    together
-                      ? cn(
-                          dialogFrameClosePinnedClasses,
-                          phoneFull ? dialogFrameClosePinnedTopFullOnMobileClasses : dialogFrameClosePinnedTopClasses,
-                        )
-                      : dialogFrameCloseClasses
-                  }
+                  className={cn(
+                    dialogFrameCloseClasses,
+                    dialogFrameCloseInStripClasses,
+                    phoneFull && dialogFrameCloseInStripFullOnMobileClasses,
+                  )}
                 />
               ) : null}
             </div>

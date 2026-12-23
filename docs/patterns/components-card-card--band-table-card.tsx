@@ -23,7 +23,7 @@ export function TopPostsCard({ posts, total, range }: { posts: RankedPost[]; tot
         title="Posts that did the work"
         info={`${range}. The ${total} posts with the most reach, ranked by reach.`}
       />
-      <Card.Inset padding="none">
+      <Card.Inset padding="none" className="@container">
         <Table aria-label="Posts that did the work" inset className="scroll-fade-x [--scroll-fade-size:min(12%,40px,calc(31.25vw-80px))]">
           <TableHeader tone="muted">
             <TableRow>
@@ -38,7 +38,7 @@ export function TopPostsCard({ posts, total, range }: { posts: RankedPost[]; tot
             {posts.map((post) => (
               <TableRow key={post.id}>
                 <TableCell>
-                  <span className="line-clamp-3 max-w-[calc(55vw-4rem)] md:line-clamp-none md:max-w-none">{post.title}</span>
+                  <span className="line-clamp-3 max-w-[calc(55vw-4rem)] @max-[19rem]:text-wrap md:line-clamp-none md:max-w-none">{post.title}</span>
                 </TableCell>
                 <TableCell className="px-[clamp(0.5rem,calc(6.25vw-12px),0.75rem)]">{day.format(post.posted)}</TableCell>
                 <TableCell align="end" className="px-[clamp(0.5rem,calc(6.25vw-12px),0.75rem)]">{count.format(post.reach)}</TableCell>

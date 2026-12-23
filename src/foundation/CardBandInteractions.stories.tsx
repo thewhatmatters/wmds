@@ -306,10 +306,16 @@ async function expectWraps(
 
 /** The text's line boxes, top to bottom (one rect per line). */
 function textLines(element: HTMLElement) {
-  const range = document.createRange();
-  range.selectNodeContents(element);
+  // The letters alone: an element in the heading may hold room of its own.
+  const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  const rects: DOMRect[] = [];
+  for (let text = texts.nextNode(); text != null; text = texts.nextNode()) {
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    rects.push(...range.getClientRects());
+  }
   const lines = new Map<number, DOMRect>();
-  for (const rect of range.getClientRects()) {
+  for (const rect of rects) {
     if (rect.width === 0) continue;
     const top = Math.round(rect.top);
     const line = lines.get(top);
