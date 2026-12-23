@@ -64,7 +64,8 @@ export function InputStatusBanner({
       role={status === "error" ? "alert" : "status"}
     >
       <BannerIcon status={status} />
-      <span>
+      {/* A long word (an email address) breaks at the box's edge instead of running out of it. */}
+      <span className="min-w-0 wrap-break-word">
         {/* Errors and validation V6: the message is announced with its kind, not by colour or icon alone. */}
         {statusPrefix[status] != null ? <span className="sr-only">{statusPrefix[status]} </span> : null}
         {message}
