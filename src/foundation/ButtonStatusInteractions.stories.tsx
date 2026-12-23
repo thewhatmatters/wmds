@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Save } from "lucide-react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { Dialog } from "../components/organisms/Dialog/Dialog";
 import { Button, buttonRoles, type ButtonProps, type ButtonStatus } from "../components/atoms/Button/Button";
 
 /**
@@ -188,7 +189,7 @@ export const LabelOfElements: Story = {
   render: function LabelOfElementsRender() {
     const [phase] = usePhase();
     return (
-      <Button status={phase ?? "idle"} statusLabels={{ loading: "Saving…" }}>
+      <Button status={phase ?? "idle"} statusLabels={{ loading: "Creating…" }}>
         <span className="hidden">Save</span>
         <span>Create link</span>
       </Button>
@@ -199,9 +200,9 @@ export const LabelOfElements: Story = {
     const button = within(canvasElement).getByRole("button", { name: "Create link" });
     const width = button.getBoundingClientRect().width;
     await go("loading");
-    expect(within(canvasElement).getByRole("button", { name: "Saving…" })).toBe(button);
+    expect(within(canvasElement).getByRole("button", { name: "Creating…" })).toBe(button);
     expect(button.getBoundingClientRect().width).toBeCloseTo(width, 0);
-    expect(canvasElement.querySelector("[data-button-status-announcer]")).toHaveTextContent(/^Saving…$/);
+    expect(canvasElement.querySelector("[data-button-status-announcer]")).toHaveTextContent(/^Creating…$/);
     await go("idle");
     expect(within(canvasElement).getByRole("button", { name: "Create link" })).toBe(button);
   },
@@ -348,3 +349,117 @@ export const Waits320: Story = waits(320);
 export const Waits390: Story = waits(390);
 export const Waits640: Story = waits(640);
 export const Waits1440: Story = waits(1440);
+
+type Edge = "border" | "shadow" | "none";
+
+/** Its border and shadow, as drawn. */
+const edgeOf = (node: Element) => {
+  const { borderTopWidth, borderTopStyle, borderTopColor, boxShadow } = getComputedStyle(node);
+  const width = parseFloat(borderTopWidth);
+  return { border: width > 0 ? `${borderTopWidth} ${borderTopStyle} ${borderTopColor}` : "none", width, boxShadow };
+};
+
+const edgeAndBox = (node: Element) => {
+  const box = node.getBoundingClientRect();
+  const { border, boxShadow } = edgeOf(node);
+  return { border, boxShadow, box: [box.left, box.top, box.width, box.height].map((value) => Math.round(value * 10) / 10).join(" ") };
+};
+
+/** Has a status only while it waits, and always; hugging, filling its row, and beside another button. */
+const keepsItsEdge = (role: NonNullable<ButtonProps["role"]>, edge: Edge, emphasis?: ButtonProps["emphasis"]): Story => ({
+  name: `the edge stays in every status: ${role}${emphasis ? `, ${emphasis}` : ""}`,
+  render: function KeepsItsEdgeRender() {
+    const [phase] = usePhase();
+    const props = { role, emphasis, statusLabels: { loading: "Saving…", success: "Saved", error: "Not saved" } };
+    return (
+      <div className={role.startsWith("inverse") ? "bg-brand p-4" : "p-4"}>
+        <div data-plain="" className="mb-4">
+          <Button role={role} emphasis={emphasis}>
+            Save changes
+          </Button>
+        </div>
+        {[phase, phase ?? "idle"].map((status, index) => (
+          <div key={index} data-edge="" className="mb-4 flex flex-wrap gap-2">
+            <Button {...props} status={status}>
+              Save changes
+            </Button>
+            <Button {...props} status={status} size="sm" icon={<Save />}>
+              Save
+            </Button>
+            <Button {...props} status={status} wrap className="w-full">
+              Save changes
+            </Button>
+          </div>
+        ))}
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    const plain = edgeOf(canvasElement.querySelector("[data-plain] button")!);
+    expect(plain.width).toBe(edge === "border" ? 1 : 0);
+    const buttons = [...canvasElement.querySelectorAll("[data-edge] button")];
+    const rest = buttons.map(edgeAndBox);
+    for (const { border, boxShadow } of rest) expect({ border, boxShadow }).toEqual({ border: plain.border, boxShadow: plain.boxShadow });
+    if (edge === "shadow") expect(plain.boxShadow).toMatch(/0px 0px 0px 1px/);
+    for (const phase of ["loading", "error", "success"] as const) {
+      await go(phase);
+      await waitFor(() => expect(buttons.every((node) => node.getAttribute("data-status") === phase)).toBe(true), { timeout: 5000 });
+      // A role with no edge has a highlight inside its top on success, which is no edge.
+      const inside = edge === "none" && phase === "success";
+      await waitFor(
+        () => expect(buttons.map((node, index) => ({ ...edgeAndBox(node), ...(inside ? { boxShadow: rest[index].boxShadow } : null) })), phase).toEqual(rest),
+        { timeout: 3000 },
+      );
+      if (edge === "none") for (const node of buttons) expect(edgeOf(node).boxShadow).not.toMatch(/0px 0px 0px 1px/);
+    }
+    // The accessibility check after the story reads colours: let the last fade end.
+    await new Promise((resolve) => setTimeout(resolve, 800));
+  },
+});
+
+export const EdgePrimary: Story = keepsItsEdge("primary", "none");
+export const EdgeSecondary: Story = keepsItsEdge("secondary", "shadow");
+export const EdgeGhost: Story = keepsItsEdge("ghost", "none");
+export const EdgeDestructive: Story = keepsItsEdge("destructive", "none");
+export const EdgeInverse: Story = keepsItsEdge("inverse", "shadow");
+export const EdgeOutline: Story = keepsItsEdge("outline", "border");
+export const EdgeOutlineQuiet: Story = keepsItsEdge("outline", "border", "quiet");
+export const EdgeInverseOutline: Story = keepsItsEdge("inverse-outline", "border");
+
+export const EdgeInDialog: Story = {
+  name: "the edge stays in a dialog's footer: secondary and outline",
+  render: function EdgeInDialogRender() {
+    const [phase] = usePhase();
+    return (
+      <Dialog open onOpenChange={() => undefined}>
+        <Dialog.Content title="Connect an account">
+          <Dialog.Body>Choose what to do.</Dialog.Body>
+          <Dialog.Footer>
+            <Button role="outline" status={phase} statusLabels={{ loading: "Disconnecting…", success: "Disconnected", error: "Try again" }}>
+              Disconnect
+            </Button>
+            <Button role="secondary" status={phase} statusLabels={{ loading: "Connecting…", success: "Connected", error: "Try again" }}>
+              Connect account
+            </Button>
+          </Dialog.Footer>
+        </Dialog.Content>
+      </Dialog>
+    );
+  },
+  play: async () => {
+    await document.fonts.ready;
+    const dialog = await within(document.body).findByRole("dialog");
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    const buttons = ["Disconnect", "Connect account"].map((name) => within(dialog).getByRole("button", { name }));
+    const rest = buttons.map(edgeAndBox);
+    expect(edgeOf(buttons[0]).width).toBe(1);
+    expect(edgeOf(buttons[1]).boxShadow).toMatch(/0px 0px 0px 1px/);
+    for (const phase of ["loading", "error", "success"] as const) {
+      await go(phase);
+      await waitFor(() => expect(buttons.every((node) => node.getAttribute("data-status") === phase)).toBe(true), { timeout: 5000 });
+      await waitFor(() => expect(buttons.map(edgeAndBox), phase).toEqual(rest), { timeout: 3000 });
+    }
+    await new Promise((resolve) => setTimeout(resolve, 800));
+  },
+};

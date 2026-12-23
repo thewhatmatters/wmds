@@ -68,7 +68,7 @@ export interface AlertDialogProps {
   onConfirm: () => void;
   onCancel?: () => void;
   confirmStatus?: "loading";
-  /** The confirm button's words while `confirmStatus` is `loading` ("Deleting…"). Default: "Sending…". */
+  /** The confirm button's words while `confirmStatus` is `loading` ("Deleting…"): the button's own action. Default: "Sending…". */
   confirmLoadingLabel?: string;
   confirmDisabled?: boolean;
   cancelDisabled?: boolean;

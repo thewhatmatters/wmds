@@ -33,7 +33,7 @@ Modal overlay system — **Dialog** for general modals, **AlertDialog** for bloc
 |---------|-----------|--------|
 | **Dialog that saves** | \`Dialog.Content\` + \`Dialog.Body\` + \`Dialog.Footer primary cancel\` | The action says what it does — "Save", "Create pitch", "Add brand", never "OK" |
 | **Save until something changes** | \`Dialog.Footer primary={{ disabled, disabledReason }}\` + \`Dialog unsaved\` | Save stays focusable with the reason in a **Tooltip**; with \`unsaved\`, Escape, the close and Cancel ask "Discard changes?" and the scrim does nothing |
-| **Saving** | \`primary={{ status: "loading" }}\` | Busy, focus kept, "Saving…" |
+| **Saving** | \`primary={{ status: "loading" }}\` | Busy, focus kept, "Saving…"; for anything but a save pass \`loadingLabel\` ("Connecting…") |
 | **Information only** | \`Dialog.Content\` + \`Dialog.Body\`, no footer | The close is the way out |
 | **Sizes** | \`size\` \`sm\` · \`md\` (default) · \`lg\` · \`xl\` (1040px) · \`full\` | A centred card from 640px |
 | **On phones (below 640px)** | \`phone\` \`card\` (default for \`sm\` / \`md\`) · \`full\` (default for \`lg\` / \`xl\` / \`full\`) | \`card\`: the screen less 16px each side. \`full\`: the whole window, header and footer pinned and clear of the notch and home indicator. Set \`phone="full"\` on a short size whose body is taller than a phone |

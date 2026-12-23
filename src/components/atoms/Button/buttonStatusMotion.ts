@@ -1,4 +1,4 @@
-import type { ButtonRole } from "./buttonStyles";
+import type { ButtonEmphasis, ButtonRole } from "./buttonStyles";
 import type { ButtonStatus } from "./buttonStatusStyles";
 
 /** Motion `animate` targets — CSS vars resolve at runtime for smooth crossfades. */
@@ -61,14 +61,15 @@ export const statusShellClasses: Record<ButtonStatus, string> = {
   error: "",
 };
 
-export const roleIdleShellClasses: Record<ButtonRole, string> = {
+/** The edge a role rests on. A status changes what is inside the button, so the edge stays through all of them. */
+export const roleEdgeClasses: Record<ButtonRole, string> = {
   primary: "",
   secondary: "shadow-raised",
   ghost: "",
   destructive: "",
   inverse: "shadow-raised",
-  outline: "",
-  "inverse-outline": "",
+  outline: "border border-fg",
+  "inverse-outline": "border border-on-brand",
 };
 
 export function getStatusPaint(status: ButtonStatus, role: ButtonRole): StatusPaint {
@@ -78,8 +79,10 @@ export function getStatusPaint(status: ButtonStatus, role: ButtonRole): StatusPa
   return status === "idle" ? roleIdlePaint[role] : statusPaint[status];
 }
 
-export function getStatusShellClass(status: ButtonStatus, role: ButtonRole): string {
-  return status === "idle" ? roleIdleShellClasses[role] : statusShellClasses[status];
+export function getStatusShellClass(status: ButtonStatus, role: ButtonRole, emphasis?: ButtonEmphasis): string {
+  const edge = role === "outline" && emphasis === "quiet" ? "border border-border" : roleEdgeClasses[role];
+  // One shadow at a time: the role's own edge, or the status's highlight where the role has no edge.
+  return edge || statusShellClasses[status];
 }
 
 export const statusIconSpring = {

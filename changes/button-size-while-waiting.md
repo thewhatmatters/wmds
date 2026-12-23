@@ -6,8 +6,14 @@ bump: minor
 
 It applies everywhere: **Dialog.Footer**, **AlertDialog**, and buttons outside dialogs. A button that has a status at rest (`status="idle"` with `statusLabels`) is still as wide as its longest status.
 
+**The edge stays too.** Through loading, success and error, `outline` and `inverse-outline` keep their border in the same colour, and `secondary` and `inverse` keep their faint shadow edge. Before, the edge went away while the button waited. `ghost` has no edge and gets none. An `outline` or `inverse-outline` button that always has a status drew no border at all, not even at rest: it now has the same border as one without a status, so it is 2px wider than before.
+
+**The waiting word is the button's own action** in every example: "Connecting…" on Connect, "Subscribing…" on Subscribe. "Saving…" is only for a save.
+
 ### Consumer actions
 
 - **Check short buttons outside dialogs** that get a `status` only while they wait. If people need to see the words, give the button a status at rest: `status={saving ? "loading" : "idle"}` with `statusLabels`. It then keeps room for them from the start.
+- **Check your waiting words.** Pass `statusLabels.loading` (**Dialog.Footer** `loadingLabel`, **AlertDialog** `confirmLoadingLabel`) that names the button's own action. Without one, a dialog says "Saving…" and an alert dialog "Sending…".
+- **Re-copy** **ConnectionList → Pattern — connect an account** if you use it: its waiting word is now "Connecting…".
 - **Tests that wait for a visible "Saving…"** in a short button: look for the button's name or the announcement.
 - **Screenshots** of waiting buttons need new pictures.

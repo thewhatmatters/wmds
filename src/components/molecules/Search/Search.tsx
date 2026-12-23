@@ -55,7 +55,7 @@ export interface SearchProps
    * the button stays the same element when a send starts.
    */
   actionStatus?: ButtonStatus;
-  /** The action's words per state, kept short ("Sending…", "Sent", "Retry"). `idle` defaults to `actionLabel`. */
+  /** The action's words per state, kept short ("Subscribing…", "Subscribed", "Retry"). `idle` defaults to `actionLabel`. */
   actionStatusLabels?: Partial<Record<ButtonStatus, string>>;
   /** Leading Lucide icon on the input. */
   icon?: ReactElement;

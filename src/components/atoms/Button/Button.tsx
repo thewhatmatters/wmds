@@ -500,8 +500,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
                       buttonAlignClasses[align ?? "center"],
                       "gap-2 [:where(&)]:relative",
                       wrap ? buttonWrapSizeClasses[scale] : buttonSizeClasses[scale],
-                      // The edge's width stays; its colour is not drawn on a status.
-                      (role === "outline" || role === "inverse-outline") && "border border-transparent",
                       // Cuts like `hidden`, but the button still never narrows past its resting label.
                       "overflow-clip",
                       small && "pointer-coarse:overflow-y-visible",
@@ -520,7 +518,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
                     ),
                 tapSpan ? "pointer-coarse:[:where(&)]:relative" : small && tapAreaHeightClasses,
                 buttonPillClass,
-                getStatusShellClass(status, role),
+                getStatusShellClass(status, role, emphasis),
                 // Busy, not disabled: keep the full fill (Y8). aria-disabled would otherwise dim it to 70%, which reads
                 // as "can't press this" and drops the label under 4.5:1.
                 busy && !disabled && "aria-disabled:!opacity-100",

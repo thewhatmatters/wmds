@@ -177,7 +177,7 @@ export interface DialogFooterAction {
    * ends Cancel and the close are off, and Escape and the scrim do nothing: give the save a time limit.
    */
   status?: "loading";
-  /** Default "Saving…". */
+  /** The waiting word is the button's own action. Default "Saving…", for a save: pass your own for anything else ("Connecting…"). */
   loadingLabel?: string;
 }
 

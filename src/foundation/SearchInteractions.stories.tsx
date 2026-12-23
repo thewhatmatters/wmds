@@ -90,7 +90,7 @@ function SlowSignup() {
           actionLabel="Subscribe"
           actionType="submit"
           actionStatus={send}
-          actionStatusLabels={{ loading: "Sending…", success: "Subscribed", error: "Try again" }}
+          actionStatusLabels={{ loading: "Subscribing…", success: "Subscribed", error: "Try again" }}
         />
       </Field>
       <p>Sends: {sends}</p>
@@ -118,7 +118,7 @@ export const ActionShowsTheSend: Story = {
     expect(button.getAttribute("aria-disabled")).toBe("true");
     expect(button.hasAttribute("disabled")).toBe(false);
     // The old label leaves as the new one arrives, so wait for the swap to finish.
-    await waitFor(() => expect(button.textContent).toBe("Sending…"));
+    await waitFor(() => expect(button.textContent).toBe("Subscribing…"));
     expect(button.offsetWidth).toBe(atRest.width);
     expect(button.offsetHeight).toBe(atRest.height);
 
@@ -157,7 +157,7 @@ export const ActionSendSizes: Story = {
             label={`Email ${size} ${state}`}
             actionLabel="Subscribe"
             actionStatus={state}
-            actionStatusLabels={{ loading: "Sending…", success: "Subscribed", error: "Try again" }}
+            actionStatusLabels={{ loading: "Subscribing…", success: "Subscribed", error: "Try again" }}
           />
         )),
       )}

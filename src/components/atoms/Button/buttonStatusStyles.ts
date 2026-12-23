@@ -14,8 +14,8 @@ export const buttonStatusCycle: ButtonStatus[] = ["idle", "loading", "success", 
 export const buttonStatusHoldMs = 2000;
 
 /**
- * Fallbacks for a send, the common use (Loading states Y8). Pass `statusLabels` in your own words
- * ("Saving…", "Saved"): Button warns in development when `status` has no loading label of yours.
+ * Fallbacks for a send, the common use (Loading states Y8). Pass `statusLabels` that name
+ * the button's own action ("Connecting…" on Connect, "Saving…" only on a save): Button warns in development when `status` has no loading label of yours.
  */
 export const defaultStatusLabels: Record<ButtonStatus, string> = {
   idle: "Send",

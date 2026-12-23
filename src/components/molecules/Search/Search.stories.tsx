@@ -52,7 +52,7 @@ Hero location search — one **pill shell** with inset action button.
 - **Do** use for ZIP/city + "Use my location" / "GO" search rows.
 - **Do** pair with Example-level expand/collapse from a "Find" trigger.
 - **Do** use it for a one-field signup (newsletter, waitlist): \`type="email"\`, \`actionType="submit"\` inside a \`form\`, a visible label from **Field**, and \`status\` + \`message\` for what to fix.
-- **Do** show a send that takes time on the action itself: \`actionStatus="loading"\` with a short \`actionStatusLabels.loading\` ("Sending…"). Pass \`"idle"\` at rest, so the button is the same element before and during the send.
+- **Do** show a send that takes time on the action itself: \`actionStatus="loading"\` with a short \`actionStatusLabels.loading\` that names the action ("Subscribing…"). Pass \`"idle"\` at rest, so the button is the same element before and during the send.
 - **Don't** use solo bordered \`Input\` beside \`Button\` for this pattern — use \`Search\`.
         `.trim(),
       },
@@ -145,7 +145,7 @@ function NewsletterSignup() {
           actionLabel="Subscribe"
           actionType="submit"
           actionStatus={send}
-          actionStatusLabels={{ loading: "Sending…", success: "Subscribed", error: "Try again" }}
+          actionStatusLabels={{ loading: "Subscribing…", success: "Subscribed", error: "Try again" }}
           status={error ? "error" : undefined}
           message={error}
           onChange={() => setError(undefined)}
@@ -160,7 +160,7 @@ export const NewsletterSignupPattern: Story = {
   parameters: {
     docs: {
       description: {
-        story: "One email field with **Subscribe** inside it at the right end (`actionType=\"submit\"`). A wrong address opens the band under the pill and keeps what was typed. A good one shows the send on the button (`actionStatus`): **Sending…** with a spinner, then **Subscribed**. While it sends, a second press or Enter does nothing, and the button keeps its width and the keyboard focus.",
+        story: "One email field with **Subscribe** inside it at the right end (`actionType=\"submit\"`). A wrong address opens the band under the pill and keeps what was typed. A good one shows the send on the button (`actionStatus`): **Subscribing…** with a spinner, then **Subscribed**. While it sends, a second press or Enter does nothing, and the button keeps its width and the keyboard focus.",
       },
     },
   },

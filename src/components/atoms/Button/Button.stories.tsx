@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 import { useEffect, useState } from "react";
 import { ArrowRight, ChevronDown, Copy, Pencil, Plus, Trash2 } from "lucide-react";
 import {
@@ -8,6 +8,7 @@ import {
   buttonRoles,
   buttonStatusHoldMs,
   getNextButtonStatus,
+  type ButtonRole,
   type ButtonStatus,
 } from "./Button";
 import { typographyClass } from "../../../lib/typography";
@@ -64,6 +65,8 @@ Pill-shaped by default (\`layout="pill"\`). **Row layout** is flat full-width �
 
 - **Do** copy a named story below — don't mix \`status\` with \`count\`, \`endIcon\`, or \`mono\`.
 - **Do** use \`status\` for every send, with real words (\`statusLabels={{ loading: "Sending…" }}\`). The pill keeps one size through every state, stays focusable, and ignores repeat presses while loading (Loading states Y8). In a form, success hands over to the confirmation screen and doesn't return to idle; errors go to the **ErrorSummary**.
+- **Do** name the button's own action while it waits: "Connecting…" on Connect account, "Approving…" on Approve, "Disconnecting…" on Disconnect. "Saving…" is only for a save.
+- **Do** expect the edge to stay: only what is inside the pill changes. \`outline\` and \`inverse-outline\` keep their border, \`secondary\` and \`inverse\` their faint shadow edge, in every status.
 - **Do** choose what sets that size. With a status at rest (\`status="idle"\` and \`statusLabels\`) the pill is as wide as its longest status, so the words always show. With a \`status\` only while it waits, it keeps the size it rests in: the words show where they fit beside the spinner, and a short button ("Save") shows the spinner alone. Screen readers hear the words either way.
 - **Do** use \`status\` for form submit and async feedback; with \`icon\`, the status glyph morphs out of the icon. A polite status beside the pill announces every label but idle, so a status button says nothing when it mounts or swaps in.
 - **Do** set \`external\` on a link to another site, and \`newTab\` only when leaving would lose the reader's work — never hand-write \`target\`, \`rel\`, or "(opens in a new tab)".
@@ -663,6 +666,64 @@ export const StatusStates: Story = {
     expect(getComputedStyle(sending).opacity).toBe("1");
   },
 };
+
+const waitingWords = [
+  { role: "primary", label: "Connect account", loading: "Connecting…" },
+  { role: "primary", label: "Approve", loading: "Approving…" },
+  { role: "outline", label: "Disconnect", loading: "Disconnecting…" },
+  { role: "secondary", label: "Save changes", loading: "Saving…" },
+  { role: "secondary", label: "Save", loading: "Saving…" },
+] as const;
+
+export const WaitingWords: Story = {
+  name: "Reference — the waiting word is the button's own action",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Each button at rest, and the same button while it waits. The word names its own action; \"Saving…\" is only for a save. The size and the edge stay. Where the word does not fit the spinner is alone, and the word is still the button's name and is announced.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex flex-col gap-4">
+      {waitingWords.map(({ role, label, loading }) => (
+        <div key={label} className="flex items-center gap-4">
+          <Button role={role}>{label}</Button>
+          <WaitingButton role={role} loading={loading}>
+            {label}
+          </WaitingButton>
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const waiting = () => [...canvasElement.querySelectorAll<HTMLElement>("[data-status=loading]")];
+    await waitFor(() => expect(waiting()).toHaveLength(waitingWords.length), { timeout: 5000 });
+    const rows = waiting();
+    for (const [index, { loading }] of waitingWords.entries()) {
+      expect(rows[index]).toHaveAccessibleName(loading);
+      expect(rows[index].nextElementSibling).toHaveTextContent(loading);
+      expect(rows[index].offsetWidth).toBe((rows[index].previousElementSibling as HTMLElement).offsetWidth);
+    }
+    // The accessibility check after the story reads colours: let the last fade end.
+    await new Promise((resolve) => setTimeout(resolve, 800));
+  },
+};
+
+/** Rests first, then waits, as in an app: the button keeps the size it rests in. */
+function WaitingButton({ role, loading, children }: { role: ButtonRole; loading: string; children: string }) {
+  const [waits, setWaits] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setWaits(true), 50);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return (
+    <Button role={role} status={waits ? "loading" : undefined} statusLabels={{ loading }}>
+      {children}
+    </Button>
+  );
+}
 
 export const Sizes: Story = {
   name: "Reference — sizes",
