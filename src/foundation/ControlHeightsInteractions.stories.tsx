@@ -321,12 +321,19 @@ export const FilterFooter: Story = {
         expect(node).not.toBeNull();
         return node!;
       });
+      // Faded in: the accessibility check after the test reads the colours as they are on screen.
+      await waitFor(() => {
+        for (let node: Element | null = sheet; node != null; node = node.parentElement) expect(getComputedStyle(node).opacity).toBe("1");
+      });
       const named = (name: RegExp) => [...sheet.querySelectorAll("button")].find((node) => name.test(node.textContent ?? ""))!;
       const clear = named(/^Clear all/);
       const show = named(/^Show/);
       expect([box(clear).height, box(show).height]).toEqual([44, 44]);
       expect(box(clear).top).toBe(box(show).top);
+      const sides = (node: Element) => [getComputedStyle(node).paddingLeft, getComputedStyle(node).paddingRight];
+      for (const button of [clear, show]) expect(sides(button), "as in Dialog.Footer").toEqual(["18px", "18px"]);
       root.style.fontSize = "200%";
+      for (const button of [clear, show]) expect(sides(button), "the sides give way").toEqual(["28px", "28px"]);
       expect(box(show).top).toBeGreaterThanOrEqual(box(clear).bottom);
       for (const button of [clear, show]) {
         expect(box(button).left).toBeGreaterThanOrEqual(box(sheet).left);

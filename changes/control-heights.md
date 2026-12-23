@@ -12,7 +12,7 @@ What looks different after the upgrade:
 - **Dialog.Footer**: its buttons are 44px high at every width, the ones in `start` too. From 640px they were 36px, so a dialog's footer is 8px taller there. On a phone the height is the same. **AlertDialog** is unchanged.
 - **Toast** with `actionPlacement: "below"`: on touch the action's side padding is 18px (it was 20px).
 - **Search**: 36, 44 and 48px for `sm`, `md` and `lg`. The 40px and 56px sizes go away. Text and side padding are **Input**'s (12, 12 and 16px in; 14, 14 and 16px text), and the button inside is 28, 36 and 36px high. `glass` follows.
-- **MoreMenu** `avatar`: 44px, and the picture fills it. The 40px circle with a 36px picture goes away. Hover and the open menu darken the picture a little in place of the ring around it.
+- **MoreMenu** `avatar`: 44px, and the picture fills it. The 40px circle with a 36px picture goes away. Hover and the open menu tint the picture a little in place of the ring around it.
 - **Carousel** `controls="overlay"`: the buttons on the picture are 36px. The 32px size goes away.
 - **ReorderList**: the arrows are 36px with a mouse. The 32px size goes away. On touch they stay 44px, and rows keep their height.
 - **FilterPanel.Sheet**: Clear all and Show are 44px high (they were 36px), so the footer is 8px taller. On a small phone at large text they go under each other.

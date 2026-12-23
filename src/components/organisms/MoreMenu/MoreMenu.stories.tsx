@@ -46,7 +46,7 @@ Menu **right-aligns** to the trigger (\`align="end"\`) and clamps to the nearest
 - **Menu** — **Dropdown.Menu** \`role="menu"\` — fixed position, **4px** below trigger
 - **Row** — **Dropdown.Item** \`role="menuitem"\` — \`start\` | label | \`end\`; hover/keyboard \`active\` fill only (no selection check); a \`button\`, or a link with \`href\` / \`render\`
 - **Header** (optional) — \`header.title\` and \`header.description\` above the rows under a hairline; one line each, truncated (the full text in \`title\`); the menu's \`aria-describedby\`, never a row
-- **Avatar trigger** (optional) — \`avatar\` replaces the kebab: the **Avatar** fills a 44px circle and darkens a little on hover and while the menu is open; named by \`aria-label\` ("Account menu")
+- **Avatar trigger** (optional) — \`avatar\` replaces the kebab: the **Avatar** fills a 44px circle and is tinted a little on hover and while the menu is open; named by \`aria-label\` ("Account menu")
 
 Keyboard: Enter, Space or ↓ opens on the first row, ↑ on the last; ↑ / ↓ / Home / End move; typing a letter jumps to the next row starting with it; Escape closes and returns focus to the trigger; Tab closes. Choosing a link row closes the menu and leaves focus to the navigation.
 

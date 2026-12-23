@@ -198,6 +198,9 @@ function FilterPanelTrigger({ icon, className }: FilterPanelTriggerProps) {
   );
 }
 
+/** 18px at the sides, as in **Dialog.Footer**; `wrap`'s own 14px where the footer is under 14rem. */
+const sheetButtonClasses = "px-4.5! @max-[14rem]:px-3.5!";
+
 /** The same groups in a bottom Sheet, with Clear all and a button that closes it on the results. */
 function FilterPanelSheet() {
   const { labels, activeCount, onSelectionChange, resultsLabel, sheetOpen, setSheetOpen } =
@@ -214,15 +217,17 @@ function FilterPanelSheet() {
     <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
       <Sheet.Content
         title={labels.title}
-        // At large text on a small phone the buttons go under each other and a long label wraps.
+        // At large text on a small phone the buttons go under each other, their sides give way and a long label wraps.
         footer={
-          <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
-            <Button role="secondary" wrap disabled={activeCount === 0} onClick={clearAll}>
-              {labels.clear}
-            </Button>
-            <Button ref={showRef} role="primary" wrap onClick={() => setSheetOpen(false)}>
-              {labels.show(resultsLabel)}
-            </Button>
+          <div className="@container min-w-0 flex-1">
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <Button role="secondary" wrap className={sheetButtonClasses} disabled={activeCount === 0} onClick={clearAll}>
+                {labels.clear}
+              </Button>
+              <Button ref={showRef} role="primary" wrap className={sheetButtonClasses} onClick={() => setSheetOpen(false)}>
+                {labels.show(resultsLabel)}
+              </Button>
+            </div>
           </div>
         }
       >
