@@ -158,3 +158,46 @@ export const carouselCounterInFooterClasses: Record<CarouselProgressPlacement, s
   full: "!mt-0 shrink-0",
   none: "!mt-0 shrink-0",
 };
+
+/**
+ * `controls="overlay"`: the root, the frame and the row all take the height of the box the app puts them in (or their
+ * content's, when that box has none), so the app sizes and crops the picture.
+ */
+export const carouselOverlayRootClasses = "@container/carousel h-full w-full min-w-0";
+
+export const carouselOverlayFrameClasses = "relative isolate h-full";
+
+/** One slide in view: no gap, no edge fade, no room for shadows. A finger moves one slide and never the browser's history. */
+export const carouselOverlayViewportClasses = cn(
+  "h-full overflow-x-auto overflow-y-hidden overscroll-x-contain outline-none",
+  "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+  "data-[overflowing=true]:cursor-grab data-[dragging]:cursor-grabbing data-[overflowing=true]:select-none",
+  carouselViewportSnapClasses,
+);
+
+export const carouselOverlayExtentClasses = "h-full w-max min-w-full";
+
+export const carouselOverlayTrackClasses =
+  "flex h-full w-max min-w-full [&_a]:[-webkit-user-drag:none] [&_img]:[-webkit-user-drag:none]";
+
+/** `snap-always`: a hard flick still stops at the next slide. */
+export const carouselOverlayItemClasses = "h-full min-w-0 shrink-0 grow-0 basis-[100cqw] snap-start snap-always overflow-clip data-[out-of-reach]:[scroll-snap-align:none]";
+
+/**
+ * 10px in from the edge, centred. On a touch screen under 640px people swipe, so the arrows step aside (a finger
+ * reaches the picture through them) but stay for a keyboard and a screen reader, and show while focused.
+ */
+const carouselOverlayArrowBaseClasses = cn(
+  "absolute top-1/2 z-10 inline-flex -translate-y-1/2",
+  "[@media_(pointer:coarse)_and_(max-width:639.98px)]:not-focus-within:pointer-events-none",
+  "[@media_(pointer:coarse)_and_(max-width:639.98px)]:not-focus-within:opacity-0",
+);
+
+export const carouselOverlayArrowClasses = {
+  previous: cn(carouselOverlayArrowBaseClasses, "start-2.5"),
+  next: cn(carouselOverlayArrowBaseClasses, "end-2.5"),
+};
+
+/** The count, 10px in from the bottom corner. A swipe or a drag passes through it. */
+export const carouselOverlayCountClasses =
+  "pointer-events-none absolute end-2.5 bottom-2.5 z-10 whitespace-nowrap tabular-nums";

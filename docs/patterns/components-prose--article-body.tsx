@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.9 · Pattern — article body
+// @thewhatmatters/wmds@0.9.10 · Pattern — article body
 // Storybook: Components/Prose → Pattern — article body (?path=/story/components-prose--article-body)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

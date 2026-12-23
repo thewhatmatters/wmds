@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.9 · Pattern — page frame
+// @thewhatmatters/wmds@0.9.10 · Pattern — page frame
 // Storybook: Components/SkipLink → Pattern — page frame (?path=/story/components-skiplink--page-frame)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

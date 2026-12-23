@@ -505,6 +505,8 @@
   --radius-surface: 0px;
   --shadow-soft-sm: 0 0 0 1px var(--color-border);
   --shadow-soft-card: 0 0 0 1px var(--color-border);
+  /* A Card with `edge="hairline"` draws its own 1px edge; this kit's soft shadow is that edge, so no lift. */
+  --shadow-soft-card-lift: none;
   --shadow-drop-sm: 0 0 #0000;
   --shadow-drop-lg: 0 0 0 1px var(--color-border);
   --shadow-inset-well: none;
@@ -563,6 +565,8 @@
   /* Cards: a 1px hairline in place of the shadow, 20px corners. */
   --radius-surface: 20px;
   --shadow-soft-card: 0 0 0 1px var(--color-border);
+  /* A Card with `edge="hairline"` draws its own 1px edge; this kit's soft shadow is that edge, so no lift. */
+  --shadow-soft-card-lift: none;
 
   /* Geist Serif ships one weight. */
   --font-display: var(--font-serif);

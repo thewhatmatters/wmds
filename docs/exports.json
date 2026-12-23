@@ -1,6 +1,6 @@
 {
   "package": "@thewhatmatters/wmds",
-  "version": "0.9.9",
+  "version": "0.9.10",
   "import": "import { Button } from \"@thewhatmatters/wmds\";",
   "styles": [
     "@thewhatmatters/wmds/styles.css",
@@ -194,6 +194,7 @@
       },
       "patterns": [
         "components-carousel--image-carousel",
+        "components-carousel--slides-on-a-picture",
         "components-carousel--slides-with-controls"
       ]
     },
@@ -923,6 +924,20 @@
       ]
     },
     {
+      "name": "ReorderList",
+      "tier": "molecule",
+      "category": "Form controls",
+      "summary": "A list people put in their own order: up and down buttons on every row, a drag handle for a mouse, and rows that stay put.",
+      "storybook": {
+        "title": "Components/ReorderList",
+        "docs": "?path=/docs/components-reorderlist--docs"
+      },
+      "patterns": [
+        "components-reorderlist--basic-pattern",
+        "components-reorderlist--popover-pattern"
+      ]
+    },
+    {
       "name": "ResendButton",
       "tier": "molecule",
       "category": "Form controls",
@@ -1011,6 +1026,7 @@
       },
       "patterns": [
         "components-select--bottom-bar",
+        "components-select--icon-bottom-bar",
         "components-select--rates-row",
         "components-select--soft-bottom-bar"
       ]
@@ -1300,12 +1316,13 @@
       "name": "Toast",
       "tier": "organism",
       "category": "Overlay",
-      "summary": "Temporary notifications in a layered deck.",
+      "summary": "Temporary notifications in a layered deck, or one above a bar or panel.",
       "storybook": {
         "title": "Components/Toast",
         "docs": "?path=/docs/components-toast--docs"
       },
       "patterns": [
+        "components-toast--editing-bar-pattern",
         "components-toast--stacked-notifications"
       ]
     },

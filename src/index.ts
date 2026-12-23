@@ -337,6 +337,7 @@ export {
   cardLayoutBodyOccupantRadiusClasses,
   cardLayoutBodyOccupantWellClasses,
   cardBodyVariants,
+  cardEdges,
   cardGroupDefaultColumns,
   cardHeaderTitleElements,
   cardInsetPaddings,
@@ -350,6 +351,7 @@ export {
   cardVariants,
   type CardBodyProps,
   type CardBodyVariant,
+  type CardEdge,
   type CardGroupColumns,
   type CardGroupProps,
   type CardHeaderProps,
@@ -599,6 +601,16 @@ export {
   type RadioGroupOrientation,
   type RadioGroupProps,
 } from "./components/molecules/RadioGroup/RadioGroup";
+export {
+  ReorderList,
+  reorderListDefaultLabels,
+  type ReorderListFixedProps,
+  type ReorderListItemProps,
+  type ReorderListLabels,
+  type ReorderListLayoutClassName,
+  type ReorderListMove,
+  type ReorderListProps,
+} from "./components/molecules/ReorderList/ReorderList";
 export {
   formatCountdown,
   ResendButton,
@@ -994,6 +1006,7 @@ export {
   type SheetLayoutClassName,
   type SheetOutsideProps,
   type SheetProps,
+  type SheetHeaderRule,
   type SheetSide,
   type SheetSize,
 } from "./components/organisms/Sheet/Sheet";
@@ -1142,6 +1155,7 @@ export {
   type ToastOptions,
   type ToastPosition,
   type ToastRecord,
+  type ToastShape,
   type ToastTone,
 } from "./components/organisms/Toast/Toast";
 export {

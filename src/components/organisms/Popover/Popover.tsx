@@ -14,10 +14,11 @@ import {
 } from "react";
 import { cn } from "../../../lib/cn";
 import { useFloatingLayer } from "../../../lib/floatingLayer";
+import { isToastEvent } from "../../../lib/toastLayer";
 import { NestedMenuContext, useNestedMenuCount } from "../../../lib/nestedMenu";
 import { OverlayPanelHeader, OverlayPanelHeaderStyleContext } from "../Dialog/OverlayPanelHeader";
 import { alertDialogTitleClasses } from "../Dialog/dialogStyles";
-import { Sheet } from "../Sheet/Sheet";
+import { Sheet, type SheetHeaderRule } from "../Sheet/Sheet";
 import { useSheetContext } from "../Sheet/SheetContext";
 import {
   popoverBodyClasses,
@@ -77,6 +78,11 @@ export interface PopoverContentProps {
   /** A close **IconButton** in the header — default `true` (touch screen readers need a way out). */
   showClose?: boolean;
   closeLabel?: string;
+  /**
+   * `phone="sheet"` only — the line under the sheet's header, as on **Sheet.Content**: `always` (default) or
+   * `scrolled` (only while content is scrolled under it). The anchored panel's header has no line.
+   */
+  headerRule?: SheetHeaderRule;
   /** Portal target — default the open overlay it sits in (Dialog, Sheet, Panel), else `document.body`. */
   container?: HTMLElement | null;
   className?: PopoverLayoutClassName;
@@ -144,9 +150,9 @@ function PopoverRoot({ open: openProp, defaultOpen = false, onOpenChange, phone 
         <BasePopover.Root
           open={open}
           onOpenChange={(next, details) => {
-            // A menu open inside the popover takes the Escape, the press outside and the focus that moved
-            // into it; the popover stays open.
-            if (!next && menuOpen() && nestedMenuReasons.has(details.reason)) {
+            // A press on a toast, or focus moving into one, is not a press outside the popover. And a menu open
+            // inside the popover takes the Escape, the press outside and the focus that moved into it.
+            if (!next && (isToastEvent(details.event) || (menuOpen() && nestedMenuReasons.has(details.reason)))) {
               details.cancel();
               return;
             }
@@ -195,6 +201,7 @@ function PopoverContent({
   size = "md",
   showClose = true,
   closeLabel = "Close",
+  headerRule,
   container,
   className,
   children,
@@ -209,7 +216,7 @@ function PopoverContent({
       // The phone sheet's title is the dialog title (17px semibold) on the close's line; overlays inside the
       // content keep their own header.
       <OverlayPanelHeaderStyleContext.Provider value={popoverSheetHeaderStyle}>
-        <Sheet.Content id={contentId} side="bottom" size="sm" title={title ?? ariaLabel} description={description}>
+        <Sheet.Content id={contentId} side="bottom" size="sm" title={title ?? ariaLabel} description={description} headerRule={headerRule}>
           <OverlayPanelHeaderStyleContext.Provider value={null}>{children}</OverlayPanelHeaderStyleContext.Provider>
         </Sheet.Content>
       </OverlayPanelHeaderStyleContext.Provider>

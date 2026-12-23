@@ -35,6 +35,7 @@ Dismissible edge overlay — bottom drawer or side sheet. Shares portal scrim, f
 | **Start sheet** | \`side="start"\` — nav or tool palette |
 | **Size** | \`sm\` / \`md\` / \`lg\` — max-height (bottom) or width (side) |
 | **Links outside the panel** | \`Sheet.Outside\` beside \`Sheet.Content\` — a pill on the scrim, 12px above a bottom sheet (under a side sheet's panel), on the page's ink — Privacy, Support, Delete your data under a sheet that can't be closed. In the dialog and its focus trap, after the panel; each link 44px tall |
+| **Line under the header** | \`headerRule="always"\` (default) or \`"scrolled"\` — no line at rest, back while content is scrolled under the header. For content that starts with a line of its own: that line sits 12px under the title or description, or under the close button's 44px tap area when that ends lower |
 
 Below \`md\`: \`side="end"\` is **full-screen** — no inset, no radius, close stays top-right; the header and footer stay pinned, only the body scrolls, and the footer clears the home indicator (safe-area padding). From \`md\` it is a rail with a light scrim. \`bottom\` and \`start\` keep a 16px strip of scrim on the trailing edge below \`md\`.
 
@@ -343,6 +344,55 @@ export const BottomSheetScroll: Story = {
         </Sheet>
       </>
     );
+  },
+};
+
+const sectionNames = [
+  "About", "Audience", "Top posts", "Rates", "Past work", "Reviews", "Questions", "Services", "Press", "Contact",
+  "Locations", "Schedule", "Gallery", "Awards", "Partners", "Newsletter", "Shop", "Events", "Links", "Policies",
+];
+
+export const HeaderRule: Story = {
+  name: "Reference — header line only while scrolled",
+  globals: { viewport: { value: "mobile", isRotated: false } },
+  render: function HeaderRuleRender() {
+    const [open, setOpen] = useState(false);
+    const [shown, setShown] = useState<Record<string, boolean>>({});
+
+    return (
+      <>
+        <Button role="secondary" onClick={() => setOpen(true)}>
+          Sections
+        </Button>
+        <Sheet open={open} onOpenChange={setOpen}>
+          <Sheet.Content title="Sections" size="sm" headerRule="scrolled">
+            <ul className="m-0 list-none p-0">
+              {sectionNames.map((name) => (
+                <li key={name} className="border-t border-border py-1">
+                  <Switch
+                    layout="settings"
+                    label={name}
+                    checked={shown[name] ?? true}
+                    onChange={(event) => {
+                      const { checked } = event.currentTarget;
+                      setShown((now) => ({ ...now, [name]: checked }));
+                    }}
+                  />
+                </li>
+              ))}
+            </ul>
+          </Sheet.Content>
+        </Sheet>
+      </>
+    );
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "The rows bring their own line at the top, so `headerRule=\"scrolled\"` leaves the header's out at rest. Scroll the list: the header's line comes back, full width and a step stronger than the rows' lines. Its 1px is always kept, so nothing moves.",
+      },
+    },
   },
 };
 

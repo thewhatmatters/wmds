@@ -41,7 +41,9 @@ import {
   comboboxClearTapAreaClasses,
   comboboxListMaxHeightPx,
   comboboxListOffsetPx,
+  comboboxStartRowClasses,
   comboboxUnavailableRowClasses,
+  comboboxWrapTextClasses,
 } from "./comboboxStyles";
 
 export { comboboxFirstPickableIndex, comboboxPinnedActiveIndex, filterComboboxOptions } from "./comboboxFilter";
@@ -555,13 +557,14 @@ export function Combobox({
         className={cn(
           typographyClass("body"),
           "m-0",
+          comboboxWrapTextClasses,
           listState === "error" || (lineAboveRows && listState === "empty") ? "text-fg" : "text-muted",
         )}
       >
         {listLine}
       </p>
       {listState === "empty" && emptyDescription != null ? (
-        <p className={cn(typographyClass("caption"), "m-0 text-muted")}>{emptyDescription}</p>
+        <p className={cn(typographyClass("caption"), "m-0 text-muted", comboboxWrapTextClasses)}>{emptyDescription}</p>
       ) : null}
     </div>
   );
@@ -703,7 +706,11 @@ export function Combobox({
                         truncate={false}
                         start={option.start}
                         end={option.end}
-                        className={cn("pointer-coarse:min-h-11", option.unavailable && comboboxUnavailableRowClasses)}
+                        className={cn(
+                          "pointer-coarse:min-h-11",
+                          option.start != null && comboboxStartRowClasses,
+                          option.unavailable && comboboxUnavailableRowClasses,
+                        )}
                         // Keep focus in the field: it owns the keyboard and names the active option.
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={() => pick(option)}
@@ -711,7 +718,7 @@ export function Combobox({
                         {option.description != null ? (
                           <span
                             className={cn(
-                              "flex min-w-0 whitespace-normal break-words",
+                              "flex min-w-0 whitespace-normal [overflow-wrap:anywhere]",
                               descriptionPlacement === "end" ? "items-baseline justify-between gap-3" : "flex-col",
                             )}
                           >
@@ -727,7 +734,7 @@ export function Combobox({
                             </span>
                           </span>
                         ) : (
-                          option.label
+                          <span className={comboboxWrapTextClasses}>{option.label}</span>
                         )}
                       </Dropdown.Item>
                     </li>

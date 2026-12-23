@@ -22,9 +22,13 @@ export const switchRowSizeClasses: Record<SwitchSize, string> = {
   md: "min-h-9 gap-2.5",
 };
 
+/**
+ * The box around the track: the row's height (28 / 36px) and exactly the track's width (32 / 40px), so the
+ * switch ends on the row's edge — never past it.
+ */
 export const switchHitTargetSizeClasses: Record<SwitchSize, string> = {
-  sm: "size-7",
-  md: "size-9",
+  sm: "h-7 w-8",
+  md: "h-9 w-10",
 };
 
 /** Pill track — [Astryx Switch](https://astryx.atmeta.com/components/Switch). */
@@ -43,17 +47,26 @@ export const switchThumbOffsetPx: Record<SwitchSize, number> = {
   md: 18,
 };
 
+/**
+ * The knob slides by a positive offset. Right to left, the track is laid out left to right and mirrored, so the
+ * knob rests at the start (right) and slides to the end (left) inside the track.
+ */
+export const switchTrackDirectionClasses = "[direction:ltr] rtl:-scale-x-100";
+
 export const switchTrackBaseClasses = cn(
   "pointer-events-none relative flex shrink-0 items-center border",
+  switchTrackDirectionClasses,
   "transition-[background-color,border-color,box-shadow]",
   motionTransition("fast"),
 );
 
 /**
- * Off — a body well with a `border-control` edge: at least 3:1 against the page in light and dark
- * (WCAG 1.4.11). `border` and `border-emphasized` are lighter and fall under 3:1.
+ * Off — the track filled with `border-control`: at least 3:1 against the page and a white card in every theme
+ * (WCAG 1.4.11), and the surface knob at least 3:1 on it (3.4:1 light, 4.5:1 dark). `border` and
+ * `border-emphasized` are lighter and fall under 3:1. An error or warning track keeps its body well under the
+ * status edge.
  */
-export const switchTrackUncheckedClasses = "border-border-control bg-body";
+export const switchTrackUncheckedClasses = "border-border-control bg-border-control";
 
 /** On — filled primary track so state reads at a glance (reference switch pattern). */
 export const switchTrackCheckedClasses = "border-primary bg-primary shadow-none";
@@ -100,13 +113,13 @@ export const switchHiddenInputClasses =
 
 /**
  * Touch screens (`pointer: coarse`): the invisible input reaches past the hit box to 44 × 44px, centred on
- * the track — 28 + 2 × 8 (`sm`), 36 + 2 × 4 (`md`) — so a tap beside the track toggles it, with or without
+ * the track — 28 + 2 × 8 tall and 32 + 2 × 6 wide (`sm`), 36 + 2 × 4 tall and 40 + 2 × 2 wide (`md`) — so a tap beside the track toggles it, with or without
  * a visible label. The track, the box and the row keep their size; nothing changes with a mouse. The same
  * 44px rule as IconButton's `iconButtonCoarseTapAreaClasses` (atoms don't import each other).
  */
 export const switchCoarseTapAreaClasses: Record<SwitchSize, string> = {
-  sm: "pointer-coarse:-inset-2 pointer-coarse:size-auto",
-  md: "pointer-coarse:-inset-1 pointer-coarse:size-auto",
+  sm: "pointer-coarse:-inset-y-2 pointer-coarse:-inset-x-1.5 pointer-coarse:size-auto",
+  md: "pointer-coarse:-inset-y-1 pointer-coarse:-inset-x-0.5 pointer-coarse:size-auto",
 };
 
 export const switchFocusRingClasses =

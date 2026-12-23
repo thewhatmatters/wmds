@@ -1,6 +1,6 @@
 {
   "package": "@thewhatmatters/wmds",
-  "version": "0.9.9",
+  "version": "0.9.10",
   "patterns": [
     {
       "id": "components-accordion--faq-reading",
@@ -424,6 +424,14 @@
       "name": "Pattern — image carousel",
       "file": "patterns/components-carousel--image-carousel.tsx",
       "storybook": "?path=/story/components-carousel--image-carousel",
+      "source": "src/components/organisms/Carousel/Carousel.stories.tsx"
+    },
+    {
+      "id": "components-carousel--slides-on-a-picture",
+      "title": "Components/Carousel",
+      "name": "Pattern — slides on a picture",
+      "file": "patterns/components-carousel--slides-on-a-picture.tsx",
+      "storybook": "?path=/story/components-carousel--slides-on-a-picture",
       "source": "src/components/organisms/Carousel/Carousel.stories.tsx"
     },
     {
@@ -1283,6 +1291,22 @@
       "source": "src/components/molecules/RadioGroup/RadioGroup.stories.tsx"
     },
     {
+      "id": "components-reorderlist--basic-pattern",
+      "title": "Components/ReorderList",
+      "name": "Pattern — reorder list",
+      "file": "patterns/components-reorderlist--basic-pattern.tsx",
+      "storybook": "?path=/story/components-reorderlist--basic-pattern",
+      "source": "src/components/molecules/ReorderList/ReorderList.stories.tsx"
+    },
+    {
+      "id": "components-reorderlist--popover-pattern",
+      "title": "Components/ReorderList",
+      "name": "Pattern — order in a popover",
+      "file": "patterns/components-reorderlist--popover-pattern.tsx",
+      "storybook": "?path=/story/components-reorderlist--popover-pattern",
+      "source": "src/components/molecules/ReorderList/ReorderList.stories.tsx"
+    },
+    {
       "id": "components-resendbutton--resend-pattern",
       "title": "Components/ResendButton",
       "name": "Pattern — resend code",
@@ -1328,6 +1352,14 @@
       "name": "Pattern — theme picker in a bottom bar",
       "file": "patterns/components-select--bottom-bar.tsx",
       "storybook": "?path=/story/components-select--bottom-bar",
+      "source": "src/components/molecules/Select/Select.stories.tsx"
+    },
+    {
+      "id": "components-select--icon-bottom-bar",
+      "title": "Components/Select",
+      "name": "Pattern — round theme button in a bottom bar",
+      "file": "patterns/components-select--icon-bottom-bar.tsx",
+      "storybook": "?path=/story/components-select--icon-bottom-bar",
       "source": "src/components/molecules/Select/Select.stories.tsx"
     },
     {
@@ -1761,6 +1793,14 @@
       "file": "patterns/components-tilegrid--masonry.tsx",
       "storybook": "?path=/story/components-tilegrid--masonry",
       "source": "src/components/molecules/TileGrid/TileGrid.stories.tsx"
+    },
+    {
+      "id": "components-toast--editing-bar-pattern",
+      "title": "Components/Toast",
+      "name": "Pattern — editing bar",
+      "file": "patterns/components-toast--editing-bar-pattern.tsx",
+      "storybook": "?path=/story/components-toast--editing-bar-pattern",
+      "source": "src/components/organisms/Toast/Toast.stories.tsx"
     },
     {
       "id": "components-toast--stacked-notifications",

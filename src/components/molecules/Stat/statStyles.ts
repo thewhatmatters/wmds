@@ -524,3 +524,16 @@ export const statDividedActionTapAreaClasses =
 /** A tab's info action in a `divided` cell: the cell inset less the overhang (8px up, 10px toward the end). */
 export const statDividedTabActionPadClasses =
   "pe-[calc(var(--stat-divided-inset,var(--card-media-inset,1rem))_-_10px)] pt-[calc(var(--stat-divided-inset-top,var(--stat-divided-inset-block,var(--stat-divided-inset,var(--card-media-inset,1rem))))_-_8px)]";
+
+/**
+ * Plain tiles side by side, before the script measures (the server render and the first paint): a tile next to
+ * another plain tile gives its spare height (a stretched row) to its label row, so the figure and the line under it
+ * sit at the bottom — level beside a neighbour with a longer label when the lines under the figures match. A tile
+ * with no spare height (not stretched) or no plain tile beside it (a map) is unchanged. Once mounted, the tile
+ * carries `data-stat-measured` and the measured margin takes over, which also levels differing lines under the
+ * figures.
+ */
+export const statLevelFirstPaintClasses = cn(
+  "[&:is([data-stat-level]+*,:has(+[data-stat-level])):not([data-stat-measured])>div]:grow",
+  "[&:is([data-stat-level]+*,:has(+[data-stat-level])):not([data-stat-measured])>div>[data-stat-level-row]]:mb-auto",
+);

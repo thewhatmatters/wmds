@@ -41,11 +41,12 @@ import {
   sheetSafeAreaBottomClasses,
   sheetSides,
   sheetSizes,
+  type SheetHeaderRule,
   type SheetSide,
   type SheetSize,
 } from "./sheetStyles";
 
-export type { SheetSide, SheetSize } from "./sheetStyles";
+export type { SheetHeaderRule, SheetSide, SheetSize } from "./sheetStyles";
 export { sheetSides, sheetSizes };
 
 /** Layout-only — placement and size own dimensions. */
@@ -75,6 +76,12 @@ export interface SheetContentProps {
   /** Actions before the close — **IconButton** `size="sm"` or **Button** `size="xs"` (share, open in full, previous / next). */
   headerActions?: ReactNode;
   showClose?: boolean;
+  /**
+   * The line under the header — `always` (default), or `scrolled`: none at rest, back while content is scrolled
+   * under the header. For content that starts with a line of its own (ruled rows): that line sits 12px under the
+   * header's text, or under the close button's tap area when that ends lower.
+   */
+  headerRule?: SheetHeaderRule;
   footer?: ReactNode;
   className?: SheetLayoutClassName;
   children?: ReactNode;
@@ -283,11 +290,17 @@ function SheetContent({
   headerStart,
   headerActions,
   showClose = true,
+  headerRule = "always",
   footer,
   className,
   children,
 }: SheetContentProps) {
   const { titleId, descriptionId, onOpenChange } = useSheetContext("Sheet.Content");
+  const [scrolledUnder, setScrolledUnder] = useState(false);
+  // The body mounts again, at its top, on every open: read it then as well as on scroll.
+  const readScroll = useCallback((body: HTMLElement | null) => {
+    if (body != null) setScrolledUnder(body.scrollTop > 0.5);
+  }, []);
   const hasTitle = title != null;
   const hasDescription = description != null;
   const hasScrollBody = children != null || (!hasTitle && hasDescription);
@@ -321,10 +334,15 @@ function SheetContent({
           closeLabel="Close sheet"
           onClose={() => onOpenChange(false)}
           delineated={hasScrollBody || hasFooter}
+          scrolledUnder={headerRule === "scrolled" && hasScrollBody ? scrolledUnder : undefined}
         />
 
         {hasScrollBody ? (
-          <div className={overlayPanelBodyScrollClasses}>
+          <div
+            ref={readScroll}
+            className={overlayPanelBodyScrollClasses}
+            onScroll={(event) => readScroll(event.currentTarget)}
+          >
             {!hasTitle && hasDescription ? (
               <p id={descriptionId} className="text-muted">
                 {description}
