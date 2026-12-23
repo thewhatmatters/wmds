@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.10 · Pattern — lead figure on phones
+// @thewhatmatters/wmds@0.9.11 · Pattern — lead figure on phones
 // Storybook: Components/Stat → Pattern — lead figure on phones (?path=/story/components-stat--lead-figure)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

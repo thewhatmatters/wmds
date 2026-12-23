@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.10 · Pattern — insights row
+// @thewhatmatters/wmds@0.9.11 · Pattern — insights row
 // Storybook: Components/Stat → Pattern — insights row (?path=/story/components-stat--insights-row)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

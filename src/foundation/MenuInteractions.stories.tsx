@@ -239,6 +239,61 @@ export const MenuInsideDialog: Story = {
   },
 };
 
+function DialogWithActions() {
+  const [open, setOpen] = useState(true);
+  const [value, setValue] = useState("apple");
+  const [chosen, setChosen] = useState("none");
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog.Content title="Brands" description="Edit or remove one.">
+        <Select label="Fruit" options={fruits} value={value} onValueChange={setValue} />
+        <MoreMenu
+          aria-label="Manage Nike"
+          items={[
+            { id: "edit", label: "Edit" },
+            { id: "remove", label: "Remove" },
+          ]}
+          onAction={setChosen}
+        />
+        <p>Chosen: {chosen}</p>
+      </Dialog.Content>
+    </Dialog>
+  );
+}
+
+/** What a mouse or a finger would press in the middle of the element: `click()` in a test skips `pointer-events`. */
+function expectPressable(element: HTMLElement) {
+  const box = element.getBoundingClientRect();
+  const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+  expect(element.contains(hit), `${element.textContent} takes its own press`).toBe(true);
+}
+
+export const PressInsideDialog: Story = {
+  name: "inside a Dialog — a press lands on the menu's rows, not on what is behind them",
+  render: () => <DialogWithActions />,
+  play: async () => {
+    const dialog = await waitFor(() => body().getByRole("dialog", { name: "Brands" }));
+    // The colour check runs after the play: wait until the dialog's fade-in is over.
+    await waitFor(
+      () => {
+        for (let node: Element | null = dialog; node != null; node = node.parentElement) expect(getComputedStyle(node).opacity).toBe("1");
+      },
+      { timeout: 3000 },
+    );
+    for (const [row, id] of [["Edit", "edit"], ["Remove", "remove"]] as const) {
+      await userEvent.click(within(dialog).getByRole("button", { name: "Manage Nike" }));
+      await waitFor(() => expect(within(dialog).getByRole("menu")).toBeVisible());
+      for (const item of within(dialog).getAllByRole("menuitem")) expectPressable(item);
+      await userEvent.click(within(dialog).getByRole("menuitem", { name: row }));
+      expect(within(dialog).getByText(`Chosen: ${id}`)).toBeInTheDocument();
+      expect(within(dialog).queryByRole("menu")).not.toBeInTheDocument();
+    }
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "Fruit" }));
+    // The first one: a low test window clips the rest of the list.
+    expectPressable(within(await within(dialog).findByRole("listbox")).getAllByRole("option")[0]!);
+  },
+};
+
 function SheetWithBreadcrumb() {
   const [open, setOpen] = useState(false);
   return (

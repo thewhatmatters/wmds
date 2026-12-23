@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.10 · Pattern — router links
+// @thewhatmatters/wmds@0.9.11 · Pattern — router links
 // Storybook: Components/Breadcrumb → Pattern — router links (?path=/story/components-breadcrumb--router-links)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

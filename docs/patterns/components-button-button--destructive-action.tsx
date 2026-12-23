@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.10 · Pattern — destructive action
+// @thewhatmatters/wmds@0.9.11 · Pattern — destructive action
 // Storybook: Components/Button/Button → Pattern — destructive action (?path=/story/components-button-button--destructive-action)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
