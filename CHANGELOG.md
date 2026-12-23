@@ -7,6 +7,27 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.10.2
+
+**AlertDialog: when the whole panel scrolls, its text runs to the bottom edge,** as in **Dialog**. There was an empty 16px band under it (32px at 200% text). The space under the buttons is the same.
+
+**Dialog, AlertDialog, Sheet: an error message always has room to show whole.** On a small phone at 200% text a message in the body (a **Notice** with `live`, `role="alert"`) could be taller than the space between the header and the footer, so its end was behind the buttons. The header, body and footer now scroll as one while such a message is there, as they already did when the body had under 6rem. Nothing changes where the message fits.
+
+**Dialog, AlertDialog and Sheet: a field that takes focus is whole above the buttons.** With Tab or Shift+Tab a **TextArea**, or an **Input** with a "$" or a unit, could stop with part of its pill behind the footer or the header: the browser scrolls to the text inside the pill, not to the pill. The panel now scrolls the last bit. The focus ring of every control in the body has its room too (a tall notice the app focuses starts 4px under the header, not at its edge). A field taller than the room between header and footer stays where the browser puts it. Nothing changes until something takes focus, and a mouse press never moves the page. A `scroll-margin` of your own on `:focus-visible` works with it.
+
+**A long word in a field's message breaks inside its box.** At large text on a phone an email address in an error ("Enter an email address, like name@example.com.") ran out of the tinted box and was cut off at the window's edge. It now breaks at the box's edge in **Input**, **TextArea**, **Search**, **Combobox**, **Checkbox**, **CheckboxGroup**, **Radio**, **RadioGroup** and **Switch**. A message whose words fit looks the same.
+
+**FilterPanel.Sheet: the title is on the close button's line.** "Filters" sat 8px above the middle of the close. The first line of the title is now centred on it, also when the title wraps. The header keeps its height, and other sheets look the same.
+
+**ReorderList: its stories show in the published Storybook.** Four of them stopped with React error 130. The cause was the bundler of our Storybook build (Rolldown 1.2.5), not the component, so nothing in the package changes. Apps built with Vite 8 or Next.js show the list correctly.
+
+**Search: at large text on a phone the button goes under the field.** With the button beside it the field had no room to type at 200% text. Where the field would have under 6.5rem (104px, 208px at 200% text), the button now goes under it: as wide and as high as the field, 8px apart, with its whole label. It follows the component's own width, so it works in a narrow column too. At normal text on a phone, and wherever there is room, nothing changes. The Tab order is the same.
+
+### Consumer actions
+
+- **Only if your app has its own Storybook 10 on Vite 8 (or sets `strictExecutionOrder`) and it shows React error 130 for a ReorderList:** run `npm update rolldown`. 1.2.19 is fixed.
+- **Check a Search in a narrow column (under about 250px with a long action such as "Use my location"):** its button can now be under the field, so the form is taller there.
+
 ## 0.10.1
 
 **Button: a link that gets a `status` stays that link.** With `render={<a href />}` the `render` was dropped as soon as the button had a `status`, so a link was swapped for a button when its spinner started, and Safari lost the keyboard focus. It is now the same element at rest, while it waits, on success, on error and at rest again, and the focus stays on it. A link and a button with a `status` look the same.
