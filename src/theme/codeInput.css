@@ -10,6 +10,9 @@
  * invisible input.
  */
 @utility code-input-row {
+  /* Its width is set (never its content's), so being a container changes no layout; the plain field below reads it. */
+  container-type: inline-size;
+
   & > input {
     color: var(--code-input-ink, transparent);
     caret-color: var(--code-input-ink, transparent);
@@ -19,11 +22,20 @@
     box-shadow: var(--code-input-shadow, none);
     outline: none;
     outline-offset: 2px;
-    font-size: 1.625rem;
+    /*
+     * 26px digits, 0.3em apart. In a field too narrow for that (large text on a phone) the space between them gives
+     * way first, then the digits, so the whole code shows. 0.65em is a digit and a little air.
+     */
+    font-size: min(1.625rem, (100cqi - 2px) / (var(--code-input-length, 6) * 0.65));
     font-weight: 500;
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.3em;
-    text-indent: 0.3em;
+    --code-input-air: clamp(
+      0px,
+      (100cqi - 2px - var(--code-input-length, 6) * 0.65em) / (var(--code-input-length, 6) + 1),
+      0.3em
+    );
+    letter-spacing: var(--code-input-air);
+    text-indent: var(--code-input-air);
     text-align: center;
   }
 
@@ -50,8 +62,7 @@
     outline: var(--code-input-focus, none);
   }
 
-  & > [data-code-group],
-  & > [data-code-divider] {
+  & > [data-code-cells] {
     visibility: var(--code-input-cells, visible);
   }
 

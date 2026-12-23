@@ -68,9 +68,13 @@ CodeInput
 - \`onComplete(value)\` fires on the edit that leaves a new complete code — reaching \`length\` digits, or replacing a complete code — with all 8 when an 8-digit paste arrives at once. A 7th digit typed after a complete 6 does not fire it again.
 - The cells are hidden from assistive tech: the input's label and value are what is read.
 
+## In a narrow place
+
+Every cell always shows. In a column narrower than the cells at full size, or at large text on a phone, the cells shrink together until each digit has 8px on both sides. When they still don't fit one row they take two: \`groups={[3, 3]}\` puts one group under the other and leaves the divider out, and a field with one group folds into two rows in its box (six cells: three and three; seven: four and three). It is still one input over all of them, and typing, pasting and the arrow keys run on from the first row to the second. CSS alone decides, so the server HTML has the same shape.
+
 ## Without JavaScript
 
-The cells can only draw digits once React runs, so the server HTML carries the real input as a **plain field** in the cells' box: the page's surface, the control border, 26px digits, a caret and a focus ring (\`code-input-row\` in the theme).
+The cells can only draw digits once React runs, so the server HTML carries the real input as a **plain field** in the cells' box: the page's surface, the control border, 26px digits, a caret and a focus ring (\`code-input-row\` in the theme). Where the box is too narrow for that, the digits move closer together, then shrink, so the whole code shows.
 
 - **Scripting off:** always the plain field — typed, autofilled and posted like any text input (give it a \`name\` inside a \`form\` with an \`action\`). \`status="error"\` gives it the error edge and ground; \`readOnly\` mutes the digits.
 - **Before hydration:** the empty, untouched field shows the empty cells, exactly as after hydration, so nothing changes when the page hydrates. Focus or a value turns it into the plain field, so what is typed is visible.

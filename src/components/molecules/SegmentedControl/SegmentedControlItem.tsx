@@ -11,10 +11,13 @@ import {
   segmentedControlItemEndClasses,
   segmentedControlItemGapClasses,
   segmentedControlItemLabelClasses,
+  segmentedControlItemLabelStackedClasses,
   segmentedControlItemSizeClasses,
   segmentedControlItemSelectedClasses,
+  segmentedControlItemStackedClasses,
   segmentedControlItemStartClasses,
   segmentedControlItemStretchClasses,
+  segmentedControlItemTightClasses,
   segmentedControlItemUnselectedClasses,
   segmentedControlThumbClasses,
 } from "./segmentedControlStyles";
@@ -68,6 +71,8 @@ export function SegmentedControlItem({
         segmentedControlItemClasses,
         segmentedControlItemSizeClasses[group.size],
         group.layout === "stretch" && segmentedControlItemStretchClasses,
+        segmentedControlItemTightClasses,
+        segmentedControlItemStackedClasses,
         segmentedDisabledClasses,
         isSelected ? segmentedControlItemSelectedClasses : segmentedControlItemUnselectedClasses,
         className,
@@ -95,7 +100,7 @@ export function SegmentedControlItem({
             {start}
           </span>
         ) : null}
-        <span className={segmentedControlItemLabelClasses}>{children}</span>
+        <span className={cn(segmentedControlItemLabelClasses, segmentedControlItemLabelStackedClasses)} data-slot="segment-label">{children}</span>
         {end != null ? <span className={segmentedControlItemEndClasses}>{end}</span> : null}
       </span>
     </button>

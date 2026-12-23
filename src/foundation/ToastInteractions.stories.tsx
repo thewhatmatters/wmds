@@ -297,7 +297,7 @@ export const PlacedAboveBar: Story = {
     const pill = await placedPill();
     const bar = canvas.getByTestId("bar").getBoundingClientRect();
     const box = pill.getBoundingClientRect();
-    expect(box.height).toBe(48);
+    expect(box.height).toBeCloseTo(48, 2);
     expect(Math.abs(bar.top - box.bottom - 12)).toBeLessThanOrEqual(1);
     expect(Math.abs(box.left + box.width / 2 - (bar.left + bar.width / 2))).toBeLessThanOrEqual(1);
 
@@ -890,7 +890,7 @@ export const ListOrderAndWaiting: Story = {
     toast.add({ id: "fifth", title: "Fifth", duration: null });
     toast.add({ id: "sixth", title: "Sixth", duration: 2000 });
     await listShows("Third", "Second", "Not saved");
-    expect(listItems()[2]!.getBoundingClientRect().top).toBe(top);
+    expect(listItems()[2]!.getBoundingClientRect().top).toBeCloseTo(top, 2);
     // No live region of its own, and every one that shows can be reached.
     expect(document.querySelectorAll("section[data-position] :is([role=alert], [role=status], [inert], [aria-hidden=true]:is(li))")).toHaveLength(0);
     await waitFor(() => expect(heard).toHaveLength(6));
@@ -946,11 +946,12 @@ export const ActionBelowLayout: Story = {
     const [title, description] = [...item.querySelectorAll("p")].map((node) => node.getBoundingClientRect());
     const action = within(item).getByRole("button", { name: "Open Kit" }).getBoundingClientRect();
     const dismiss = within(item).getByRole("button", { name: "Dismiss notification" }).getBoundingClientRect();
-    expect(action.top - description!.bottom).toBe(12);
-    expect(action.left).toBe(title!.left);
-    expect(action.height).toBe(matchMedia("(pointer: coarse)").matches ? 44 : 36);
-    expect(dismiss.top + dismiss.height / 2).toBe(title!.top + title!.height / 2);
-    expect(dismiss.right).toBe(item.getBoundingClientRect().right - 13);
+    // To 0.005px: WebKit gives a 36px box as 35.99994 at some offsets on the page.
+    expect(action.top - description!.bottom).toBeCloseTo(12, 2);
+    expect(action.left).toBeCloseTo(title!.left, 2);
+    expect(action.height).toBeCloseTo(matchMedia("(pointer: coarse)").matches ? 44 : 36, 2);
+    expect(dismiss.top + dismiss.height / 2).toBeCloseTo(title!.top + title!.height / 2, 2);
+    expect(dismiss.right).toBeCloseTo(item.getBoundingClientRect().right - 13, 2);
     // Without an action it is the plain card.
     toast.update("kept", { action: undefined });
     await waitFor(() => expect(within(item).queryByRole("button", { name: "Open Kit" })).toBeNull());
@@ -971,17 +972,18 @@ export const TitleOnlyCentred: Story = {
       await listShows("Rates saved");
       const item = listItems()[0]!;
       const top = item.getBoundingClientRect().top + 13;
+      const px = (value: number) => Math.round(value * 10) / 10;
       const centre = (node: Element | null | undefined) => {
         if (node == null) return null;
         const box = node.getBoundingClientRect();
-        return Math.round((box.top + box.height / 2 - top) * 10) / 10;
+        return px(box.top + box.height / 2 - top);
       };
       return {
         title: centre(item.querySelector("p")),
         // The glyph or the spinner inside the mark before the words.
         status: centre(item.querySelector("p")!.parentElement!.previousElementSibling?.firstElementChild),
         dismiss: centre(item.querySelector('[aria-label="Dismiss notification"]')),
-        height: item.getBoundingClientRect().height - 26,
+        height: px(item.getBoundingClientRect().height - 26),
       };
     };
     for (const tone of ["success", "error", "loading"] as const) {

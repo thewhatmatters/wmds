@@ -43,6 +43,7 @@ Modal overlay system — **Dialog** for general modals, **AlertDialog** for bloc
 | **Confirm as a sheet on phones** | \`AlertDialog placement="sheet-on-mobile"\` | A bottom sheet below \`md\`, the centred panel from \`md\` |
 | **Confirm button size** | \`AlertDialog buttonSize\` | \`md\` (default, 44px); \`sm\` (36px) only in a desktop-only tool. Below 640px the two share the row |
 | **Destructive confirm** | \`AlertDialog confirmRole="destructive"\` | Irreversible actions |
+| **Confirm in progress** | \`AlertDialog confirmStatus="loading"\` | The confirm shows a spinner and \`confirmLoadingLabel\` ("Deleting…"; default "Sending…"); Cancel is off |
 | **Typed confirmation** | \`AlertDialog\` + \`children\` (an **Input**) + \`confirmDisabled\` | \`children\` renders between the description and the actions |
 | **Confirm failed** | \`AlertDialog notice\` (a **Notice** \`tone="error"\` \`live\`) | Above the description; the dialog stays open |
 | **Links outside the panel** | \`Dialog.Outside\` beside \`Dialog.Content\` | A pill over the bottom of the window — Privacy, Support, Delete your data under a dialog that can't be closed |
@@ -1167,7 +1168,7 @@ export const TallHeader: Story = {
     docs: {
       description: {
         story:
-          "A long title wraps, and the close stays on its first line. The header and the footer stay while the body scrolls between them; when they leave it less than 6rem (about four lines of text: a phone at 200% text, a very short window) and the content doesn't fit, title, body and footer scroll together and the close stays in its corner. It changes back when there is room again, at the same scroll position and with focus where it was. Nothing to set.",
+          "A long title wraps, and the close stays on its first line. The header and the footer stay while the body scrolls between them; when they leave it less than 6rem (about four lines of text: a phone at 200% text, a very short window) and the content doesn't fit, title, body and footer scroll together under a strip that holds only the close. When a word of the title would break beside the close and is whole on the full width, the close takes the same strip and the title starts under it. It changes back when there is room again, at the same scroll position and with focus where it was. Nothing to set.",
       },
     },
   },

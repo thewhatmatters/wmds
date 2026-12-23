@@ -20,7 +20,7 @@ import {
   overlayPanelFooterDelineatedInnerClasses,
   overlayPanelFooterDelineatedShellClasses,
   overlayPanelFooterHairlineClasses,
-  overlayPanelPinBoxClasses,
+  sheetCloseStripClasses,
   overlayPanelSectionStackClasses,
   overlayPanelStackScrollClasses,
 } from "../Dialog/dialogStyles";
@@ -97,7 +97,7 @@ function SheetPortal({
   size,
   "aria-labelledby": ariaLabelledBy,
   "aria-describedby": ariaDescribedBy,
-  panelClassName,
+  closeStrip = false,
   children,
 }: {
   id?: string;
@@ -105,7 +105,8 @@ function SheetPortal({
   size: SheetSize;
   "aria-labelledby"?: string;
   "aria-describedby"?: string;
-  panelClassName?: string;
+  /** The close has its strip at the panel's top (`useOverlayScroll`). */
+  closeStrip?: boolean;
   children: ReactNode;
 }) {
   const {
@@ -202,8 +203,9 @@ function SheetPortal({
                 sheetPanelPlacementClasses[side],
                 sheetPanelInColumnClasses[side][size],
                 overlayPanelChromeClasses,
-                panelClassName,
+                sheetCloseStripClasses,
               )}
+              data-close-strip={closeStrip ? "" : undefined}
               variants={
                 reduceMotion === true
                   ? sheetPanelReducedMotionVariants
@@ -310,7 +312,7 @@ function SheetContent({
     if (body != null) setScrolledUnder(body.scrollTop > 0.5);
   }, []);
   // A tall header (a long title at 200% text) can leave the body no room: then the column scrolls as one.
-  const { mode, setScroller } = useOverlayScroll("[data-sheet-body]");
+  const { mode, strip, setScroller } = useOverlayScroll("[data-sheet-body]", { close: showClose });
   const together = mode === "panel";
   const hasTitle = title != null;
   const hasDescription = description != null;
@@ -325,7 +327,7 @@ function SheetContent({
       size={size}
       aria-labelledby={hasTitle ? titleId : undefined}
       aria-describedby={hasDescription ? descriptionId : undefined}
-      panelClassName={together ? overlayPanelPinBoxClasses : undefined}
+      closeStrip={strip}
     >
       <div
         ref={setScroller}
@@ -351,7 +353,7 @@ function SheetContent({
           onClose={() => onOpenChange(false)}
           delineated={hasScrollBody || hasFooter}
           scrolledUnder={headerRule === "scrolled" && hasScrollBody ? scrolledUnder && !together : undefined}
-          pinClose={together}
+          closeStrip={strip}
         />
 
         {hasScrollBody ? (

@@ -32,6 +32,7 @@ import {
   cardBandTitleGroupClasses,
   cardBandTitleInfoRoomClasses,
   cardBandTitleInlineClasses,
+  cardBandTitleLongEndRoomClasses,
   cardBandTitleSlotClasses,
   cardHeaderMetaClasses,
   cardHeaderTitleGroupClasses,
@@ -90,6 +91,7 @@ import {
   type CardTerminalState,
   type CardVariant,
 } from "./cardStyles";
+import { splitLongTitleEnd } from "./cardTitleEnd";
 
 export type {
   CardBodyVariant,
@@ -454,6 +456,7 @@ function CardHeader({
   // `end={false}` or `end={cond && <Control />}` is no end: no slot, no room.
   const hasEnd = end != null && end !== false && end !== true && end !== "";
   const band = variant === "band";
+  const longEnd = band && info != null && typeof title === "string" ? splitLongTitleEnd(title) : null;
   // A plain header row with info pads the heading so its first line centres on the control. A band pads its whole
   // title group, with or without a control, so every band title sits at the same y.
   const heading =
@@ -462,11 +465,21 @@ function CardHeader({
         className={cn(
           cardBandTitleClasses,
           band && cardBandTitleInlineClasses,
-          band && info != null && cardBandTitleInfoRoomClasses,
+          band && info != null && longEnd == null && cardBandTitleInfoRoomClasses,
           !band && info != null && cardBandTitleControlRowClasses,
         )}
       >
-        {title}
+        {longEnd != null ? (
+          <>
+            {longEnd[0]}
+            <span className="whitespace-nowrap">
+              {longEnd[1]}
+              <span aria-hidden="true" className={cardBandTitleLongEndRoomClasses} />
+            </span>
+          </>
+        ) : (
+          title
+        )}
       </TitleElement>
     ) : null;
   const infoControl =

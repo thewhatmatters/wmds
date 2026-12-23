@@ -39,6 +39,8 @@ export default defineConfig({
         })],
         test: {
           name: 'storybook',
+          // The width sweeps (FitSettlesInteractions) take up to 18s on CI.
+          testTimeout: 40_000,
           // Gives story play functions a real `prefers-reduced-motion` switch (see the setup file).
           setupFiles: ['./.storybook/vitest.setup.ts'],
           browser: {

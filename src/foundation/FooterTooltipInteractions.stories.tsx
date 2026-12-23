@@ -82,6 +82,8 @@ async function checkFooter(canvas: ReturnType<typeof within>) {
   await userEvent.click(canvas.getByRole("button", { name: "Rename" }));
   await portal().findByRole("dialog", { name: "Rename pitch" });
   await settle();
+  // At its full size: the dialog scales in, and on a busy machine that outlasts a fixed wait.
+  await waitFor(() => expect(footerSlots().save.getBoundingClientRect().height).toBeCloseTo(footerSlots().save.offsetHeight, 1), { timeout: 4000 });
 
   // Disabled Save with a reason: the two share the row equally, and Save fills its slot.
   const disabled = widths();

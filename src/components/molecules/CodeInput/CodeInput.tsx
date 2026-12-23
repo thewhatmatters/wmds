@@ -7,6 +7,7 @@ import {
   useState,
   useSyncExternalStore,
   type ChangeEvent,
+  type CSSProperties,
   type FocusEvent,
   type PointerEvent,
   type ReactNode,
@@ -21,6 +22,7 @@ import {
   normalizeCodeDigits,
   resolveCodeInputGroups,
   resolveCodeInputLengths,
+  splitCodeInputGroup,
 } from "./codeInputMath";
 import {
   codeInputCaretClasses,
@@ -29,6 +31,8 @@ import {
   codeInputCellReadOnlyClasses,
   codeInputCellSelectedClasses,
   codeInputCellSizeClasses,
+  codeInputCellsClasses,
+  codeInputCellsDividedClasses,
   codeInputDividerClasses,
   codeInputGroupClasses,
   codeInputGroupDefaultClasses,
@@ -41,7 +45,12 @@ import {
   codeInputNativeClasses,
   codeInputRootClasses,
   codeInputRowClasses,
-  codeInputRowGapClasses,
+  codeInputRowSizeClasses,
+  codeInputRunClasses,
+  codeInputRunFirstClasses,
+  codeInputRunSecondClasses,
+  codeInputSlotCappedClasses,
+  codeInputSlotClasses,
   type CodeInputSize,
 } from "./codeInputStyles";
 
@@ -289,8 +298,8 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(function C
   const showFocus = focused && !disabled && !readOnly;
 
   let cellIndex = 0;
-  const rendered = groups.map((groupSize, groupIndex) => {
-    const cells = Array.from({ length: groupSize }, () => {
+  const renderCells = (count: number) =>
+    Array.from({ length: count }, () => {
       const index = cellIndex++;
       const digit = value[index] ?? "";
       const isActive = showFocus && index >= active.start && index < active.end;
@@ -313,34 +322,58 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(function C
       );
     });
 
-    return [
-      groupIndex > 0 ? (
-        <span key={`divider-${groupIndex}`} aria-hidden data-code-divider="" className={codeInputDividerClasses[size]} />
-      ) : null,
+  // Two equal groups (or one) fill the row when they stack; any others keep full-size cells there.
+  const capped = groups.length > 2 || groups.some((groupSize) => groupSize !== groups[0]);
+  const rendered = groups.map((groupSize, groupIndex) => {
+    const runs = groups.length === 1 ? splitCodeInputGroup(groupSize) : [groupSize];
+    return (
       <span
         key={`group-${groupIndex}`}
-        // The drawn cells are a picture of the input's value: hidden from assistive tech.
-        aria-hidden
-        data-code-group=""
-        className={cn(
-          codeInputGroupClasses,
-          invalid ? codeInputGroupErrorClasses : codeInputGroupDefaultClasses,
-          disabled && codeInputGroupDisabledClasses,
-        )}
+        className={cn(codeInputSlotClasses, capped && codeInputSlotCappedClasses)}
+        style={{ "--code-input-group": groupSize } as CSSProperties}
       >
-        {cells}
-      </span>,
-    ];
+        {groupIndex > 0 ? <span aria-hidden data-code-divider="" className={codeInputDividerClasses[size]} /> : null}
+        <span
+          // The drawn cells are a picture of the input's value: hidden from assistive tech.
+          aria-hidden
+          data-code-group=""
+          className={cn(
+            codeInputGroupClasses,
+            invalid ? codeInputGroupErrorClasses : codeInputGroupDefaultClasses,
+            disabled && codeInputGroupDisabledClasses,
+          )}
+        >
+          {runs.map((run, runIndex) => (
+            <span
+              key={runIndex}
+              className={cn(
+                codeInputRunClasses,
+                runs.length > 1 && (runIndex === 0 ? codeInputRunFirstClasses : codeInputRunSecondClasses),
+              )}
+              style={{ "--code-input-run": run } as CSSProperties}
+            >
+              {renderCells(run)}
+            </span>
+          ))}
+        </span>
+      </span>
+    );
   });
 
   return (
     <div className={cn(codeInputRootClasses, className)} data-status={status}>
       <div
-        className={cn(codeInputRowClasses, codeInputRowGapClasses[size])}
+        className={cn(codeInputRowClasses, codeInputRowSizeClasses[size])}
+        style={{ "--code-input-length": length, "--code-input-groups": groups.length } as CSSProperties}
         data-code-row=""
         data-ready={hydrated ? "" : undefined}
       >
-        {rendered}
+        <span
+          data-code-cells=""
+          className={cn(codeInputCellsClasses, groups.length > 1 && codeInputCellsDividedClasses)}
+        >
+          {rendered}
+        </span>
         <input
           ref={setRefs}
           id={inputId}

@@ -427,7 +427,7 @@ export const TallHeader: Story = {
     docs: {
       description: {
         story:
-          "The header stays while the body scrolls under it. When the header and the footer leave the body less than 6rem (about four lines of text: a phone at 200% text, a very short window) and the content doesn't fit, the title, the description, the body and the footer scroll together, and the close stays in its corner. It changes back when there is room again, at the same scroll position and with focus where it was. Nothing to set. To see it, open the sheet in a window 320px wide with the browser's text at 200%.",
+          "The header stays while the body scrolls under it. When the header and the footer leave the body less than 6rem (about four lines of text: a phone at 200% text, a very short window) and the content doesn't fit, the title, the description, the body and the footer scroll together under a strip that holds only the close. It changes back when there is room again, at the same scroll position and with focus where it was. Nothing to set. To see it, open the sheet in a window 320px wide with the browser's text at 200%.",
       },
     },
   },

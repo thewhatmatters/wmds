@@ -69,6 +69,9 @@ export const SizeAndQuietZone: Story = {
     expect(box.height).toBe(300);
     // Crisp module edges, and no theme or forced-colours repaint.
     expect(filled.getAttribute("shape-rendering")).toBe("crispEdges");
-    expect(getComputedStyle(filled).forcedColorAdjust).toBe("none");
+    // An engine without forced colours (WebKit) doesn't know the property and never repaints; the others say "none".
+    const adjust = getComputedStyle(filled).getPropertyValue("forced-color-adjust");
+    expect(adjust).toBe(CSS.supports("forced-color-adjust", "none") ? "none" : "");
+    expect(filled.getAttribute("class")).toContain("[forced-color-adjust:none]");
   },
 };

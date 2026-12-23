@@ -317,6 +317,10 @@ function playSequence(root: HTMLElement, config: SequenceMotionConfig) {
         box.style.display = "inline-block";
         box.style.position = "relative";
         box.style.verticalAlign = "baseline";
+        // Clipped in paint only. SplitText's `overflow: clip` moves the baseline of an inline-block to its bottom edge
+        // in WebKit, which made every line 0.2em taller there.
+        box.style.overflow = "visible";
+        box.style.clipPath = "inset(0)";
         // Headroom above and to the sides, so tall caps on tight display leading (and outline
         // strokes) aren't clipped. The negative margin keeps the layout; the bottom stays flush
         // so the word still slides in from out of sight.

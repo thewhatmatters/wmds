@@ -9,9 +9,8 @@ import {
 } from "../../molecules/Card/Card";
 import { cn } from "../../../lib/cn";
 import {
-  overlayPanelClosePinnedClasses,
-  overlayPanelClosePinnedFloatClasses,
-  overlayPanelClosePinnedRoomAfterActionsClasses,
+  overlayHeaderUnderStripClasses,
+  overlayHeaderUnderStripNoGapClasses,
   overlayPanelHeaderClasses,
   overlayPanelHeaderDelineatedInnerClasses,
   overlayPanelHeaderHairlineClasses,
@@ -22,6 +21,8 @@ import {
   overlayPanelHeaderScrollUnruledClasses,
   overlayPanelHeaderStartClusterClasses,
   overlayPanelHeaderStartSlotClasses,
+  overlayTitleUnderStripClasses,
+  sheetCloseInStripClasses,
 } from "./dialogStyles";
 
 export interface OverlayPanelHeaderProps {
@@ -51,10 +52,10 @@ export interface OverlayPanelHeaderProps {
   delineated?: boolean;
   /** Centre the title's first line on the close button (the close stays where it is). */
   closeLine?: boolean;
-  /** The whole panel scrolls, this header too: the close stays where it is, over what scrolls. */
-  pinClose?: boolean;
-  /** With no actions in the header: the pinned close's room, a float the title's lines run round. */
-  pinnedCloseRoom?: string;
+  /** The close is in the panel's strip, over this header (`useOverlayScroll`). */
+  closeStrip?: boolean;
+  /** Nothing but the close at the header's end; default: `showClose` with no `headerEnd`. */
+  onlyClose?: boolean;
   className?: string;
 }
 
@@ -113,8 +114,8 @@ export function OverlayPanelHeader({
   onClose,
   delineated = false,
   closeLine: closeLineProp = false,
-  pinClose = false,
-  pinnedCloseRoom = pinClose && showClose && headerEnd == null ? overlayPanelClosePinnedFloatClasses : undefined,
+  closeStrip = false,
+  onlyClose = showClose && headerEnd == null,
   className,
 }: OverlayPanelHeaderProps) {
   const style = useContext(OverlayPanelHeaderStyleContext);
@@ -138,8 +139,8 @@ export function OverlayPanelHeader({
         delineated && !scrollRule ? overlayPanelHeaderDelineatedInnerClasses : undefined,
         scrollRule && overlayPanelHeaderScrollInnerClasses,
         scrollRule && (showClose || headerEnd != null) && overlayPanelHeaderScrollInnerWithControlsClasses,
-        // The pinned close takes no room of its own.
-        pinnedCloseRoom != null && "!gap-0",
+        overlayHeaderUnderStripClasses,
+        onlyClose && overlayHeaderUnderStripNoGapClasses,
         className,
       )}
       start={
@@ -149,8 +150,7 @@ export function OverlayPanelHeader({
               <div className={overlayPanelHeaderStartSlotClasses}>{headerStart}</div>
             ) : null}
             {hasTitle ? (
-              <div className={cn(pinnedCloseRoom != null ? "@container min-w-0 flex-1 [overflow-wrap:break-word]" : "flex min-w-0 flex-col gap-0", (pinClose || pinnedCloseRoom != null) && "relative")}>
-                {pinnedCloseRoom != null ? <span aria-hidden="true" className={pinnedCloseRoom} /> : null}
+              <div className={cn("flex min-w-0 flex-col gap-0", overlayTitleUnderStripClasses, closeStrip && "relative")}>
                 <h2 id={titleId} className={cn(titleClassName, closeLine && overlayPanelTitleOnCloseLineClasses)}>
                   {title}
                 </h2>
@@ -166,18 +166,13 @@ export function OverlayPanelHeader({
       }
       end={
         showClose || headerEnd != null ? (
-          <div
-            className={cn(
-              "flex items-center gap-1",
-              pinClose && showClose && pinnedCloseRoom == null && overlayPanelClosePinnedRoomAfterActionsClasses,
-            )}
-          >
+          <div className="flex items-center gap-1">
             {headerEnd}
             {showClose ? (
               <OverlayPanelCloseButton
                 label={closeLabel}
                 onClose={onClose}
-                className={pinClose ? overlayPanelClosePinnedClasses : undefined}
+                className={sheetCloseInStripClasses}
               />
             ) : null}
           </div>

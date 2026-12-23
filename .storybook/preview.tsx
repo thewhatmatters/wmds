@@ -176,6 +176,18 @@ const preview: Preview = {
     },
     a11y: {
       test: "error",
+      config: {
+        rules: [
+          {
+            // One rule, one element. In WebKit, Base UI gives the hidden focus guards beside a popover `role="button"`
+            // with no name, so that VoiceOver's cursor lands on one and is sent on into the panel; a name would be read
+            // out as a button that isn't there. Everything else with these roles still needs a name. This is axe's own
+            // selector less the guards. See **Components/Popover** and `Internal/Interactions/Popover focus guards`.
+            id: "aria-command-name",
+            selector: '[role="link"], [role="button"]:not([data-base-ui-focus-guard]), [role="menuitem"]',
+          },
+        ],
+      },
     },
     viewport: {
       options: storybookViewports,
