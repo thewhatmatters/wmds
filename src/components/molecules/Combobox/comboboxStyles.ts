@@ -38,3 +38,9 @@ export const comboboxStartRowClasses = "pointer-fine:min-h-9 pointer-fine:py-1.5
  * (a 30-letter tag typed at 390px) breaks anywhere, so nothing is cut at the list's edge.
  */
 export const comboboxWrapTextClasses = "min-w-0 whitespace-normal [overflow-wrap:anywhere]";
+
+/**
+ * A phone: a row brought into view by the arrow keys (or the picked row on open) keeps half of the next one showing
+ * under it, so the list never rests on a whole row while it goes on.
+ */
+export const comboboxPhoneRowScrollClasses = "max-sm:scroll-mb-5 max-sm:pointer-coarse:scroll-mb-6";

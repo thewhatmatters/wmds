@@ -91,3 +91,25 @@ export function comboboxPeekHeightFor(
   }
   return Math.floor(height);
 }
+
+/** On a phone a list that goes on aims to end halfway through this row (six and a half rows show). */
+const phonePeekRow = 6;
+
+/**
+ * Below 640px, both `listHeight`s: as tall as six and a half rows, within `room` (from the field to the edge of the
+ * visible screen), and never ending on a whole row while there is more, so the list plainly goes on. With at most that
+ * much content the list shows all of it. `chrome` also counts what covers the list's end (the "N more" line).
+ */
+export function comboboxPhoneHeightFor(
+  rows: readonly { top: number; height: number }[],
+  room: number,
+  contentHeight: number,
+  chrome: number,
+): number {
+  const last = rows[phonePeekRow];
+  const aim = last != null ? Math.floor(last.top + last.height / 2 + chrome) : contentHeight;
+  // Never cut the first row: with room for less than one and a half rows the list takes the room there is.
+  const second = rows[1];
+  if (contentHeight > room && (second == null || second.top + second.height / 2 + chrome > room)) return room;
+  return comboboxPeekHeightFor(rows, Math.min(room, aim), contentHeight, chrome);
+}

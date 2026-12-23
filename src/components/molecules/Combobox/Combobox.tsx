@@ -33,6 +33,7 @@ import { useDropdownMenu } from "../Dropdown/useDropdownMenu";
 import {
   comboboxFirstPickableIndex,
   comboboxPeekHeightFor,
+  comboboxPhoneHeightFor,
   comboboxPinnedActiveIndex,
   comboboxResultsMessage,
   filterComboboxOptions,
@@ -41,6 +42,7 @@ import {
   comboboxClearTapAreaClasses,
   comboboxListMaxHeightPx,
   comboboxListOffsetPx,
+  comboboxPhoneRowScrollClasses,
   comboboxStartRowClasses,
   comboboxUnavailableRowClasses,
   comboboxWrapTextClasses,
@@ -160,7 +162,8 @@ export interface ComboboxProps {
   closeOnSelect?: boolean;
   /**
    * The list's height: `md` (default) up to 240px; `lg` up to about 310px, and when more rows match than
-   * fit it ends halfway through a row, so it plainly scrolls. Either way it stays inside the visible
+   * fit it ends halfway through a row, so it plainly scrolls. Below 640px both show six and a half rows when
+   * there is room, or end halfway through an earlier row. Either way it stays inside the visible
    * screen and, in a **Dialog**, above the dialog's footer.
    */
   listHeight?: "md" | "lg";
@@ -218,16 +221,22 @@ export interface ComboboxProps {
  */
 export const comboboxMenuPlacement = dropdownMenuPlacement;
 
-/** `listHeight="lg"`: measure the drawn rows and end the list halfway through the last one that shows. */
-function comboboxPeekHeight(scroller: HTMLElement, maxHeight: number, contentHeight: number): number {
+/** The drawn rows' tops and heights from the top of the scrolling content. */
+function readRows(scroller: HTMLElement) {
   const top = scroller.getBoundingClientRect().top - scroller.scrollTop;
-  const rows = [...scroller.querySelectorAll<HTMLElement>('[role="option"]')].map((row) => {
+  return [...scroller.querySelectorAll<HTMLElement>('[role="option"]')].map((row) => {
     const box = row.getBoundingClientRect();
     return { top: box.top - top, height: box.height };
   });
-  // The panel's border (1px a side) and the scroller's bottom padding sit outside the rows.
-  return comboboxPeekHeightFor(rows, maxHeight, contentHeight, 1);
 }
+
+/** `listHeight="lg"`: measure the drawn rows and end the list halfway through the last one that shows. */
+function comboboxPeekHeight(scroller: HTMLElement, maxHeight: number, contentHeight: number): number {
+  // The panel's border (1px a side) and the scroller's bottom padding sit outside the rows.
+  return comboboxPeekHeightFor(readRows(scroller), maxHeight, contentHeight, 1);
+}
+
+const isPhone = () => window.matchMedia?.("(max-width: 639.98px)").matches === true;
 
 /**
  * Searchable select — the **Input** pill with a search icon over a **Dropdown** listbox that narrows as
@@ -432,15 +441,33 @@ export function Combobox({
         footer != null &&
         footer.top > rect.bottom &&
         footer.top - rect.bottom - offset - dropdownMenuViewportMarginPx >= dropdownMenuMinHeightPx;
+      const visible = aboveFooter ? { ...viewport, bottom: Math.min(viewport.bottom, footer.top) } : viewport;
       const placement = dropdownMenuPlacement(
         rect,
-        aboveFooter ? { ...viewport, bottom: Math.min(viewport.bottom, footer.top) } : viewport,
+        visible,
         content,
         "bottom",
         dialog != null ? dropdownMenuMinHeightPx : undefined,
         comboboxListMaxHeightPx[listHeight],
         offset,
       );
+      const node = menuNode.current;
+      if (node != null && content != null && isPhone()) {
+        // A phone: six and a half rows, on the side chosen above, in the room there.
+        const room = placement.bottom == null ? visible.bottom - rect.bottom : rect.top - visible.top;
+        const moreLine = node.querySelector<HTMLElement>("[data-combobox-more]")?.offsetHeight ?? 0;
+        return {
+          ...style,
+          ...(placement.bottom == null ? { top: rect.bottom + offset } : null),
+          ...placement,
+          maxHeight: comboboxPhoneHeightFor(
+            readRows(node),
+            Math.max(dropdownMenuMinHeightPx, Math.floor(room - offset - dropdownMenuViewportMarginPx)),
+            content,
+            1 + moreLine,
+          ),
+        };
+      }
       const maxHeight =
         listHeight === "lg" && typeof placement.maxHeight === "number" && menuNode.current != null && content != null
           ? comboboxPeekHeight(menuNode.current, placement.maxHeight, content)
@@ -514,6 +541,27 @@ export function Combobox({
     if (menuOpen) reposition();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- re-measure when the content changes, not on every render
   }, [menuOpen, listState, shown.length, total, menu.menuStyle != null]);
+
+  // A phone: the list opened on a picked row far down, at its first height, so bring the row into view at this one,
+  // clear of the "N more" line that covers the list's end.
+  const drawn = useRef(false);
+  useLayoutEffect(() => {
+    drawn.current = false;
+    const frame = window.requestAnimationFrame(() => {
+      drawn.current = true;
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [menuOpen]);
+  const maxHeight = menu.menuStyle?.maxHeight;
+  const hasMoreLine = results.length < total;
+  useLayoutEffect(() => {
+    const node = menuNode.current;
+    if (!menuOpen || node == null || !isPhone()) return;
+    node.style.scrollPaddingBottom = `${node.querySelector<HTMLElement>("[data-combobox-more]")?.offsetHeight ?? 0}px`;
+    // Not drawn yet: from the top again, so the row lands where this height puts it.
+    if (!drawn.current) node.scrollTop = 0;
+    node.querySelector('[role="option"][data-active]')?.scrollIntoView({ block: "nearest" });
+  }, [menuOpen, maxHeight, hasMoreLine]);
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.nativeEvent.isComposing || unavailable) return;
@@ -708,6 +756,7 @@ export function Combobox({
                         end={option.end}
                         className={cn(
                           "pointer-coarse:min-h-11",
+                          comboboxPhoneRowScrollClasses,
                           option.start != null && comboboxStartRowClasses,
                           option.unavailable && comboboxUnavailableRowClasses,
                         )}
@@ -745,7 +794,7 @@ export function Combobox({
             {showListLine && !lineAboveRows ? listLineNode : null}
             {listState === "results" && results.length < total ? (
               // Not a row and not focusable; the live region already said it.
-              <p aria-hidden className={cn(typographyClass("caption"), "sticky bottom-0 m-0 bg-surface px-3.5 py-2 text-muted")}>
+              <p aria-hidden data-combobox-more="" className={cn(typographyClass("caption"), "sticky bottom-0 m-0 bg-surface px-3.5 py-2 text-muted")}>
                 {moreText != null
                   ? moreText(results.length, total)
                   : `${(total - results.length).toLocaleString("en-US")} more. Keep typing to narrow.`}

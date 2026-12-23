@@ -991,3 +991,89 @@ export const StartRowsPeek: Story = {
     }
   },
 };
+
+const phone = {
+  globals: { viewport: { value: "phone390", isRotated: false } },
+  parameters: {
+    viewport: { options: { phone390: { name: "Phone 390", styles: { width: "390px", height: "844px" }, type: "mobile" as const } } },
+  },
+};
+
+/** How far down its row the list's visible end cuts (0.5: the middle), and that row's place; `null` at the content's end. */
+function phoneCut(name: string) {
+  const list = within(document.body).getByRole("listbox", { name });
+  const scroller = list.closest<HTMLElement>("[data-dropdown-panel]")!.firstElementChild as HTMLElement;
+  if (scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 1) return null;
+  const end = scroller.querySelector("p[aria-hidden]")?.getBoundingClientRect().top ?? scroller.getBoundingClientRect().bottom;
+  const rows = within(list).getAllByRole("option").map((row) => row.getBoundingClientRect());
+  const index = rows.findIndex((row) => row.bottom > end + 1);
+  return { row: index, part: (end - rows[index]!.top) / rows[index]!.height };
+}
+
+async function expectHalfRow(name: string, row?: number) {
+  await waitFor(() => {
+    const cut = phoneCut(name);
+    expect(cut).not.toBeNull();
+    expect(cut!.part, JSON.stringify(cut)).toBeGreaterThan(0.4);
+    expect(cut!.part, JSON.stringify(cut)).toBeLessThan(0.6);
+    if (row != null) expect(cut!.row).toBe(row);
+  });
+}
+
+export const PhoneHalfRow: Story = {
+  name: "390: six and a half rows show; the arrow keys and a picked row far down also leave half a row",
+  ...phone,
+  render: () => (
+    <div style={{ paddingBottom: 420 }}>
+      <FontPicker options={manyFonts.slice(0, 40)} initial="" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const name = "Headings font";
+    const field = canvas.getByRole("combobox", { name });
+    await userEvent.click(field);
+    await expectHalfRow(name, 6);
+    await userEvent.keyboard("{ArrowDown>12/}");
+    await expectHalfRow(name);
+    await userEvent.keyboard("{Enter}");
+    await userEvent.click(field);
+    await expectHalfRow(name);
+    await userEvent.keyboard("{Escape}");
+  },
+};
+
+export const PhoneMoreLine: Story = {
+  name: "390: the half row shows above the \"N more\" line",
+  ...phone,
+  render: () => (
+    <div style={{ paddingBottom: 420 }}>
+      <FontPicker options={manyFonts} initial="" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const name = "Headings font";
+    await userEvent.click(canvas.getByRole("combobox", { name }));
+    await expectHalfRow(name, 6);
+    await userEvent.keyboard("{ArrowDown>12/}");
+    await expectHalfRow(name);
+    await userEvent.keyboard("{Escape}");
+  },
+};
+
+export const PhoneAllFit: Story = {
+  name: "390: when every row fits the list shows them all",
+  ...phone,
+  render: () => (
+    <div style={{ paddingBottom: 420 }}>
+      <FontPicker options={fonts.slice(0, 6)} initial="" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const name = "Headings font";
+    await userEvent.click(canvas.getByRole("combobox", { name }));
+    const list = await waitFor(() => within(document.body).getByRole("listbox", { name }));
+    await expect(within(list).getAllByRole("option")).toHaveLength(6);
+    await expect(phoneCut(name)).toBeNull();
+    await userEvent.keyboard("{Escape}");
+  },
+};
