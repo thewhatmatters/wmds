@@ -170,7 +170,7 @@ export interface DialogFooterAction {
   disabled?: boolean;
   /** Why it's disabled ("Nothing has changed yet") — a **Tooltip** on hover and focus, and its description. */
   disabledReason?: ReactNode;
-  /** `loading` while it saves — busy, focus kept, the label reads `loadingLabel`. */
+  /** `loading` while it saves — busy, the same button with the focus kept, its label `loadingLabel` ("Saving…"). */
   status?: "loading";
   /** Default "Saving…". */
   loadingLabel?: string;
@@ -615,11 +615,12 @@ function DialogFooter({ primary, cancel, start, notice, children }: DialogFooter
             {cancelLabel}
           </Button>
         ) : null}
-        {showReason ? (
+        {primaryButton != null ? (
           // The reason opens on hover, focus and a tap (touch has no hover); it is also kept in the page
-          // (sr-only) as the Button's description.
+          // (sr-only) as the Button's description. The wrapper is always there, so the button is the same element (and
+          // keeps the focus) when it becomes disabled after a save.
           <Tooltip.Provider>
-            <Tooltip openOnTap>
+            <Tooltip openOnTap disabled={!showReason}>
               <Tooltip.Trigger
                 render={
                   <span data-dialog-primary-wrap="" className="inline-flex min-w-0">
@@ -629,13 +630,13 @@ function DialogFooter({ primary, cancel, start, notice, children }: DialogFooter
               />
               <Tooltip.Content container={layer ?? undefined}>{primary?.disabledReason}</Tooltip.Content>
             </Tooltip>
-            <span id={reasonId} className="sr-only">
-              {primary?.disabledReason}
-            </span>
+            {showReason ? (
+              <span id={reasonId} className="sr-only">
+                {primary?.disabledReason}
+              </span>
+            ) : null}
           </Tooltip.Provider>
-        ) : (
-          primaryButton
-        )}
+        ) : null}
       </div>
     </footer>
   );

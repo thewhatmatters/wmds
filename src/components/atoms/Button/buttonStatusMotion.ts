@@ -82,13 +82,6 @@ export function getStatusShellClass(status: ButtonStatus, role: ButtonRole): str
   return status === "idle" ? roleIdleShellClasses[role] : statusShellClasses[status];
 }
 
-/** Shared layout transition for pill width + paint — matches Motion example feel. */
-export const statusMorphTransition = {
-  layout: { duration: 0.28, ease: [0.16, 1, 0.3, 1] as const },
-  backgroundColor: { duration: 0.2, ease: [0.16, 1, 0.3, 1] as const },
-  color: { duration: 0.2, ease: [0.16, 1, 0.3, 1] as const },
-};
-
 export const statusIconSpring = {
   type: "spring" as const,
   stiffness: 520,

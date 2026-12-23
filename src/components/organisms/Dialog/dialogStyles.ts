@@ -122,7 +122,7 @@ export const alertDialogCloseClasses = "-my-2.5 -me-3";
 
 /** On a phone at large text a status button is sized by its resting label: the hidden copies of the others have no width, and a status is laid out in the whole button. */
 const dialogStatusNoWidthClasses =
-  "max-sm:@max-[14rem]:[&_[data-button-status-copy]:not([data-button-status-copy=idle])]:w-0 max-sm:@max-[14rem]:[&_button[data-status]>span]:w-full";
+  "max-sm:@max-[14rem]:[&_[data-button-status-copy]:not([data-button-status-copy=idle])]:w-0 max-sm:@max-[14rem]:[&_[data-button-status-face]]:w-full max-sm:@max-[14rem]:[&_button[data-status]]:h-auto max-sm:@max-[14rem]:[&_[data-button-status-copy=idle]]:whitespace-normal max-sm:@max-[14rem]:[&_[data-button-status-live=idle]_span]:whitespace-normal";
 
 /** AlertDialog footer below 640px: Cancel and confirm share the row equally. */
 export const alertDialogFooterPhoneClasses = "max-sm:*:flex-1";
@@ -547,7 +547,6 @@ export const dialogFrameFooterActionsClasses = cn(
   "max-sm:grid max-sm:grid-flow-col max-sm:auto-cols-[minmax(0,1fr)] max-sm:[&_:is(a,button)]:min-h-11 max-sm:[&_:is(a,button)]:w-full",
   "max-sm:@max-[14rem]:flex max-sm:@max-[14rem]:basis-full max-sm:@max-[14rem]:flex-wrap max-sm:@max-[14rem]:text-center",
   "max-sm:@max-[14rem]:[&>:not(.sr-only)]:min-w-fit max-sm:@max-[14rem]:[&>:not(.sr-only)]:flex-[1_1_calc(50%-0.25rem-1px)] max-sm:@max-[14rem]:[&_:is(a,button)]:px-1.5",
-  "max-sm:@max-[14rem]:[&_button[data-status]]:h-auto max-sm:@max-[14rem]:[&_[data-button-status-copy=idle]]:whitespace-normal",
   dialogStatusNoWidthClasses,
   dialogFrameFooterTapAreaClasses,
 );

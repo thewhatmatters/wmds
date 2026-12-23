@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useState } from "react";
-import { expect, waitFor, within } from "storybook/test";
+import { useEffect, useState, type ReactNode } from "react";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../components/atoms/Button/Button";
 import type { ButtonStatus } from "../components/atoms/Button/buttonStatusStyles";
 import { Field } from "../components/molecules/Field/Field";
@@ -26,6 +26,7 @@ const meta = {
         small: { name: "320 × 568", styles: { width: "320px", height: "568px" }, type: "mobile" },
         phone: { name: "390 × 844", styles: { width: "390px", height: "844px" }, type: "mobile" },
         large: { name: "430 × 932", styles: { width: "430px", height: "932px" }, type: "mobile" },
+        desk: { name: "1440 × 900", styles: { width: "1440px", height: "900px" }, type: "desktop" },
         wide: { name: "1024 × 768", styles: { width: "1024px", height: "768px" }, type: "desktop" },
       },
     },
@@ -38,7 +39,7 @@ interface FixtureProps {
   alert?: boolean;
   start?: boolean;
   disabled?: boolean;
-  label?: string;
+  label?: ReactNode;
   /** Fills the screen below 640px. */
   full?: boolean;
   /** Fields in the body. */
@@ -67,10 +68,10 @@ function Fixture({ alert = false, start = false, disabled = false, label = "Save
         onOpenChange={setOpen}
         title="Connect Instagram again?"
         description="Your kit keeps the numbers it has until then."
-        confirmLabel={saves != null ? "Save" : "Disconnect"}
+        confirmLabel={saves != null && typeof label === "string" ? label : "Disconnect"}
         confirmStatus={saves != null && phase === "loading" ? "loading" : undefined}
         showClose
-        onConfirm={() => setOpen(false)}
+        onConfirm={() => (saves != null ? setPhase("loading") : setOpen(false))}
       />
     );
   }
@@ -100,14 +101,16 @@ function Fixture({ alert = false, start = false, disabled = false, label = "Save
               ? undefined
               : {
                   label,
-                  disabled,
-                  disabledReason: disabled ? "Add a rate first" : undefined,
+                  // Saved: nothing is left to save, so the button is off, with its reason.
+                  disabled: disabled || (saves != null && phase === "success"),
+                  disabledReason: disabled ? "Add a rate first" : saves != null ? "Nothing has changed yet" : undefined,
+                  onClick: saves != null ? () => setPhase("loading") : undefined,
                   status: saves != null && phase === "loading" ? "loading" : undefined,
                 }
           }
         >
           {saves === "status" ? (
-            <Button size="sm" status={phase} statusLabels={{ loading: "Saving…", error: "Not saved", success: "Saved" }}>
+            <Button size="sm" status={phase} onClick={() => setPhase("loading")} statusLabels={{ loading: "Saving…", error: "Not saved", success: "Saved" }}>
               {label}
             </Button>
           ) : null}
@@ -179,7 +182,7 @@ async function at200(run: () => Promise<void> | void) {
   }
 }
 
-const story = (name: string, viewport: "small" | "phone" | "large" | "wide", args: FixtureProps, play: () => Promise<void>): Story => ({
+const story = (name: string, viewport: "small" | "phone" | "large" | "wide" | "desk", args: FixtureProps, play: () => Promise<void>): Story => ({
   name,
   args,
   globals: { viewport: { value: viewport, isRotated: false } },
@@ -270,6 +273,75 @@ const savesInPlace = (expectAlone: boolean) => async () => {
     }
   });
 };
+
+/** Two spans, one of them shown: a shorter label on a phone, as an app writes it. */
+const twoSpans = (
+  <>
+    <span className="max-md:hidden">Create and copy link</span>
+    <span className="md:hidden">Create link</span>
+  </>
+);
+
+/**
+ * Saves with Enter from the end of the form, is refused, saves again and is done: the same element keeps the focus,
+ * nothing scrolls, and both buttons keep place and size. From 640px the button may grow for a longer status (`grows`),
+ * never shrink.
+ */
+const savesWithEnter = (text: 100 | 200, grows = false) => async () => {
+  const run = async () => {
+    const scrollers = [...overlay().querySelectorAll<HTMLElement>("*")].filter((node) => /auto|scroll/.test(getComputedStyle(node).overflowY));
+    const buttons = () => [...footer().querySelectorAll("button")];
+    const save = buttons().find((node) => !/Cancel/.test(node.textContent!))!;
+    save.focus({ preventScroll: true });
+    for (const node of scrollers) node.scrollTop = node.scrollHeight;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const measure = () => ({
+      boxes: buttons().map((node) => {
+        const box = node.getBoundingClientRect();
+        return [box.left, box.top, box.width, box.height].map((value) => Math.round(value * 10) / 10);
+      }),
+      scroll: scrollers.map((node) => [Math.round(node.scrollTop), node.scrollHeight, node.clientHeight]),
+    });
+    const rest = measure();
+    const holds = async (step: string) => {
+      const end = performance.now() + 500;
+      while (performance.now() < end) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        const now = measure();
+        expect(now.scroll, step).toEqual(rest.scroll);
+        if (grows) expect(save.getBoundingClientRect().width, step).toBeGreaterThanOrEqual(rest.boxes.at(-1)![2] - 0.1);
+        else expect(now.boxes, step).toEqual(rest.boxes);
+        expect(document.activeElement, step).toBe(save);
+        expect(save.isConnected, step).toBe(true);
+      }
+    };
+    for (const end of ["idle", "error", "success"] as const) {
+      await userEvent.keyboard("{Enter}");
+      await holds("saving");
+      expect(save).toHaveAttribute("aria-busy", "true");
+      window.dispatchEvent(new CustomEvent("wmds-save-phase", { detail: end }));
+      await holds(end);
+    }
+  };
+  await (text === 200 ? at200(run) : run());
+};
+
+const longForm = { full: true, fields: 12, saves: "primary" } as const;
+export const EnterFull320 = story("Enter, 320 at 200%, form at its end: focus, scroll and buttons stay", "small", longForm, savesWithEnter(200));
+export const EnterFull390 = story("Enter, 390 at 200%, form at its end: focus, scroll and buttons stay", "phone", longForm, savesWithEnter(200));
+export const EnterFull1440 = story("Enter, 1440: focus and scroll stay", "desk", longForm, savesWithEnter(100, true));
+export const EnterCard320 = story("Enter, card at 320, 200%, the panel at its end", "small", { fields: 12, saves: "primary" }, savesWithEnter(200));
+export const EnterElements320 = story("Enter, 320 at 200%, a label made of elements", "small", { ...longForm, label: twoSpans }, savesWithEnter(200));
+export const EnterElements390 = story("Enter, 390 at 200%, a label made of elements", "phone", { ...longForm, label: twoSpans }, savesWithEnter(200));
+export const EnterElements1440 = story("Enter, 1440, a label made of elements: longer than Saving…, so nothing changes size", "desk", { ...longForm, label: twoSpans }, savesWithEnter(100));
+export const EnterAlert320 = story("Enter, alert dialog at 320, 200%", "small", { alert: true, saves: "primary" }, savesWithEnter(200));
+export const EnterAlert390 = story("Enter, alert dialog at 390, 200%", "phone", { alert: true, saves: "primary" }, savesWithEnter(200));
+export const EnterAlert1440 = story("Enter, alert dialog at 1440", "desk", { alert: true, saves: "primary" }, savesWithEnter(100, true));
+export const EnterAlertLong320 = story("Enter, alert dialog at 320, 200%, a label on two lines", "small", { alert: true, saves: "primary", label: "Disconnect Instagram" }, savesWithEnter(200));
+export const EnterStatus320 = story("Enter, 320 at 200%, a Button with status", "small", { ...longForm, saves: "status" }, savesWithEnter(200));
+export const EnterStatusElements320 = story("Enter, 320 at 200%, a Button with status and a label made of elements", "small", { ...longForm, saves: "status", label: twoSpans }, savesWithEnter(200));
+export const EnterStatusLong320 = story("Enter, 320 at 200%, a Button with status and a label on two lines", "small", { ...longForm, saves: "status", label: "Disconnect Instagram" }, savesWithEnter(200));
+export const EnterStatus1440 = story("Enter, 1440, a Button with status", "desk", { ...longForm, saves: "status" }, savesWithEnter(100, true));
 
 function labelWhole(save: HTMLElement, words: string) {
   const label = [...save.querySelectorAll<HTMLElement>("span")].find((node) => node.childElementCount === 0 && node.textContent === words)!;
