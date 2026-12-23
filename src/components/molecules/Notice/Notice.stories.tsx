@@ -11,7 +11,7 @@ const meta = {
   ...storyMetaDocsDefaults(),
   decorators: [
     (Story) => (
-      <div className="mx-auto w-full max-w-xl py-6 sm:px-8">
+      <div className="mx-auto w-full max-w-xl py-6 md:px-8">
         <Story />
       </div>
     ),
