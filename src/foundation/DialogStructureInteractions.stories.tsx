@@ -67,7 +67,7 @@ async function settled(name = TITLE) {
   const dialog = await portal().findByRole("dialog", { name });
   await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"), { timeout: 3000 });
   const header = dialog.querySelector<HTMLElement>("[data-dialog-header]")!;
-  const panel = header.parentElement as HTMLElement;
+  const panel = header.closest<HTMLElement>("[data-dialog-size]")!;
   const body = dialog.querySelector<HTMLElement>("[data-dialog-body]")!;
   const footer = dialog.querySelector<HTMLElement>("[data-dialog-footer]");
   await waitFor(() => expect(panel.getBoundingClientRect().width).toBeGreaterThan(0));
@@ -278,15 +278,20 @@ export const FullEdge640: Story = {
 };
 
 export const LongTitle: Story = {
-  name: "A long title stays on one line, truncated; the dialog's name is the whole title",
+  name: "A long title wraps; the close stays on its first line, where it is beside a short title",
   ...at("phone390"),
   render: () => <Frame title="Notification settings for the weekly digest and every new reply" />,
   play: async () => {
     const name = "Notification settings for the weekly digest and every new reply";
-    await settled(name);
+    const { panel, header } = await settled(name);
     const title = portal().getByRole("heading", { name });
-    expect(title.scrollWidth).toBeGreaterThan(title.clientWidth);
-    expect(Math.round(title.getBoundingClientRect().height)).toBeLessThanOrEqual(25);
+    expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth);
+    expect(Math.round(title.getBoundingClientRect().height)).toBe(48);
+    // 56px less one line, the same over the first line and under the last.
+    expect(Math.round(header.getBoundingClientRect().height)).toBe(80);
+    const close = portal().getByRole("button", { name: "Close" }).getBoundingClientRect();
+    expect(close.top - panel.getBoundingClientRect().top).toBeCloseTo(5.5, 0);
+    expect(close.top + close.height / 2).toBeCloseTo(title.getBoundingClientRect().top + 12, 0);
   },
 };
 
@@ -403,7 +408,7 @@ export const UnsavedGuard: Story = {
     expect(canvas.getByTestId("open")).toHaveTextContent("true");
     expect(portal().getByRole("textbox", { name: "Pitch name" })).toHaveValue("Winter menu 2");
     // A press on the scrim does nothing.
-    const panel = portal().getByRole("dialog", { name: "Rename pitch" }).querySelector("[data-dialog-header]")!.parentElement!;
+    const panel = portal().getByRole("dialog", { name: "Rename pitch" }).querySelector("[data-dialog-size]")!;
     const box = panel.getBoundingClientRect();
     const target = document.elementFromPoint(box.left - 60, box.top + box.height / 2)!;
     target.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
@@ -573,7 +578,7 @@ export const AlertSheetEdge639: Story = {
   play: async () => {
     const { cancel } = await alertPanel();
     expect(cancel).toHaveAttribute("data-role", "secondary");
-    const surface = cancel.closest("footer")!.parentElement!.getBoundingClientRect();
+    const surface = cancel.closest("[data-dialog-scroll]")!.parentElement!.getBoundingClientRect();
     expect(Math.round(surface.width)).toBe(window.innerWidth);
     expect(Math.round(surface.bottom)).toBe(window.innerHeight);
   },
@@ -585,7 +590,7 @@ export const AlertSheetEdge640: Story = {
   render: () => <SheetAlert />,
   play: async () => {
     const { cancel } = await alertPanel();
-    const surface = cancel.closest("footer")!.parentElement!.getBoundingClientRect();
+    const surface = cancel.closest("[data-dialog-scroll]")!.parentElement!.getBoundingClientRect();
     expect(surface.width).toBeLessThan(window.innerWidth);
     expect(surface.bottom).toBeLessThan(window.innerHeight);
     expect(Math.round(cancel.getBoundingClientRect().height)).toBe(44);

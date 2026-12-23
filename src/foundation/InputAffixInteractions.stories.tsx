@@ -302,6 +302,52 @@ export const SwitchTouchTapArea: Story = {
   },
 };
 
+export const SwitchSettingsRowTouch: Story = {
+  name: "Switch layout=settings: on touch the whole row is 44px high and toggles; 36px with a mouse",
+  render: () => (
+    <div className="flex w-72 flex-col gap-6">
+      <Switch layout="settings" label="Weekly digest" />
+      <Switch layout="settings" size="sm" label="Small" />
+      <Switch layout="settings" label="Offline copy" description="Keeps a copy on this phone." />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const declarations = coarseDeclarations("min-h-[44px]");
+    expect(declarations).not.toBeNull();
+    for (const [name, mouse] of [["Weekly digest", 36], ["Small", 28], [/^Offline copy/, 36]] as const) {
+      const input = canvas.getByRole("switch", { name }) as HTMLInputElement;
+      const row = input.closest("label")!;
+      expect(Math.round(row.getBoundingClientRect().height)).toBe(mouse);
+      expect(row).toHaveClass("pointer-coarse:min-h-[44px]");
+      row.style.cssText += declarations!;
+      const box = row.getBoundingClientRect();
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      // The row's far corner, on the label's side: a tap there toggles it.
+      const target = document.elementFromPoint(box.left + 2, box.top + 1) as HTMLElement;
+      expect(target.closest("label")).toBe(row);
+      const before = input.checked;
+      await userEvent.click(target);
+      expect(input.checked).toBe(!before);
+      row.removeAttribute("style");
+    }
+  },
+};
+
+export const SwitchSettingsLongWord: Story = {
+  name: "Switch layout=settings: a word wider than the label's room breaks, it never runs under the switch",
+  render: () => (
+    <div className="w-32">
+      <Switch layout="settings" label="Enable notifications" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const input = canvas.getByRole("switch", { name: "Enable notifications" });
+    const text = document.createRange();
+    text.selectNodeContents(canvas.getByText("Enable notifications"));
+    expect(text.getBoundingClientRect().right).toBeLessThanOrEqual(input.parentElement!.getBoundingClientRect().left);
+  },
+};
+
 function OffSwitchPage({ theme }: { theme: "light" | "dark" }) {
   return (
     <div data-theme={theme === "dark" ? "dark" : undefined} data-testid="page" className="bg-body p-6">

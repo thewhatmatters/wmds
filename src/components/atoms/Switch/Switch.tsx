@@ -26,6 +26,7 @@ import {
   switchRowSizeClasses,
   switchSettingsRowClasses,
   switchStatusBannerClassesFor,
+  switchSettingsTextColumnClasses,
   switchTextColumnClasses,
   switchThumbClasses,
   switchThumbRest,
@@ -211,7 +212,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
   const labelColumn = labelHidden ? (
     <span className="sr-only">{label}</span>
   ) : (
-    <span className={switchTextColumnClasses}>
+    <span className={cn(switchTextColumnClasses, layout === "settings" && switchSettingsTextColumnClasses)}>
       <span className={switchLabelClassesFor(isDisabled, hasDescription)}>{label}</span>
       {hasDescription ? (
         <span id={descriptionId} className={switchDescriptionClasses}>

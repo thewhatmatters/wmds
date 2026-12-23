@@ -1,14 +1,15 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { Button } from "../../atoms/Button/Button";
 import { Card } from "../../molecules/Card/Card";
 import { cn } from "../../../lib/cn";
-import { useOverflowsY } from "../../../lib/useOverflowsY";
 import { DialogPortal } from "./DialogPortal";
 import { DialogProvider, useDialogLabelIds } from "./DialogContext";
 import {
   alertDialogFooterPhoneClasses,
   alertDialogFooterWrapClasses,
   alertDialogCloseClasses,
+  alertDialogClosePinnedClasses,
+  alertDialogClosePinnedFloatClasses,
   alertDialogTitleClasses,
   dialogPanelSheetOnMobileClasses,
   dialogPanelSizeClasses,
@@ -17,11 +18,16 @@ import {
   dialogPanelInsetXClasses,
   dialogPanelShellClasses,
   dialogBodyMutedClasses,
+  dialogScrollerClasses,
+  dialogScrollerPanelClasses,
   overlayPanelChromeClasses,
+  overlayPanelDialogBodyFlowClasses,
   overlayPanelDialogBodyScrollClasses,
   overlayPanelDialogFooterClasses,
   overlayPanelMaxHeightClasses,
+  overlayPanelPinBoxClasses,
 } from "./dialogStyles";
+import { useOverlayScroll } from "./overlayScroll";
 import { OverlayPanelCloseButton, OverlayPanelHeader } from "./OverlayPanelHeader";
 
 export const alertDialogConfirmRoles = ["primary", "destructive"] as const;
@@ -118,9 +124,12 @@ export function AlertDialog({
 }: AlertDialogProps) {
   const { titleId, descriptionId } = useDialogLabelIds("alert-dialog");
   const triggerRef = useRef<HTMLElement | null>(null);
-  /** At 320px with large text the body scrolls; it takes the focus then so a keyboard can scroll it (as **Dialog.Body**). */
-  const [bodyElement, setBodyElement] = useState<HTMLDivElement | null>(null);
-  const bodyOverflows = useOverflowsY(bodyElement);
+  /**
+   * At 320px with large text the body scrolls (it takes the focus then so a keyboard can scroll it, as **Dialog.Body**),
+   * or the whole panel does when the title and the buttons leave it too little room.
+   */
+  const { mode, setScroller } = useOverlayScroll("[data-alert-dialog-body]", { boundedByParent: true });
+  const together = mode === "panel";
 
   function handleCancel() {
     onCancel?.();
@@ -160,73 +169,76 @@ export function AlertDialog({
             dialogPanelShellClasses,
             dialogPanelInsetXClasses,
             placement === "sheet-on-mobile" && dialogPanelSheetOnMobileClasses,
+            together && overlayPanelPinBoxClasses,
             className,
           )}
         >
-          <OverlayPanelHeader
-            titleId={titleId}
-            descriptionId={descriptionId}
-            title={title}
-            titleClassName={alertDialogTitleClasses}
-            showClose={false}
-            headerEnd={
-              showClose ? (
-                <OverlayPanelCloseButton
-                  size="md"
-                  label={closeLabel}
-                  disabled={cancelDisabled || confirmStatus === "loading"}
-                  onClose={handleCancel}
-                  className={alertDialogCloseClasses}
-                />
-              ) : undefined
-            }
-            className={dialogHeaderInsetTopClasses}
-          />
+          <div ref={setScroller} data-dialog-scroll={mode} className={together ? dialogScrollerPanelClasses : dialogScrollerClasses}>
+            <OverlayPanelHeader
+              titleId={titleId}
+              descriptionId={descriptionId}
+              title={title}
+              titleClassName={alertDialogTitleClasses}
+              showClose={false}
+              headerEnd={
+                showClose ? (
+                  <OverlayPanelCloseButton
+                    size="md"
+                    label={closeLabel}
+                    disabled={cancelDisabled || confirmStatus === "loading"}
+                    onClose={handleCancel}
+                    className={together ? alertDialogClosePinnedClasses : alertDialogCloseClasses}
+                  />
+                ) : undefined
+              }
+              pinnedCloseRoom={together && showClose ? alertDialogClosePinnedFloatClasses : undefined}
+              className={dialogHeaderInsetTopClasses}
+            />
 
-          {/* No description and no children: no body, so the buttons sit under the title (the discard guard). */}
-          {description != null || children != null || notice != null ? (
-          <div
-            ref={setBodyElement}
-            className={overlayPanelDialogBodyScrollClasses}
-            data-alert-dialog-body=""
-            tabIndex={bodyOverflows ? 0 : undefined}
-          >
-            {notice != null ? (
-              <div data-alert-dialog-notice="" className={description != null || children != null ? "mb-3" : undefined}>
-                {notice}
+            {/* No description and no children: no body, so the buttons sit under the title (the discard guard). */}
+            {description != null || children != null || notice != null ? (
+              <div
+                className={together ? overlayPanelDialogBodyFlowClasses : overlayPanelDialogBodyScrollClasses}
+                data-alert-dialog-body=""
+                tabIndex={mode !== "none" ? 0 : undefined}
+              >
+                {notice != null ? (
+                  <div data-alert-dialog-notice="" className={description != null || children != null ? "mb-3" : undefined}>
+                    {notice}
+                  </div>
+                ) : null}
+                {description != null ? (
+                  <p id={descriptionId} className={dialogBodyMutedClasses}>
+                    {description}
+                  </p>
+                ) : null}
+                {children != null ? (
+                  <div className={description != null ? "mt-3" : undefined}>{children}</div>
+                ) : null}
               </div>
             ) : null}
-            {description != null ? (
-              <p id={descriptionId} className={dialogBodyMutedClasses}>
-                {description}
-              </p>
-            ) : null}
-            {children != null ? (
-              <div className={description != null ? "mt-3" : undefined}>{children}</div>
-            ) : null}
-          </div>
-          ) : null}
 
-          <footer className={cn(overlayPanelDialogFooterClasses, alertDialogFooterWrapClasses, alertDialogFooterPhoneClasses)}>
-            <Button
-              size={buttonSize}
-              role="secondary"
-              disabled={cancelDisabled || confirmStatus === "loading"}
-              data-alert-dialog-cancel="true"
-              onClick={handleCancel}
-            >
-              {cancelLabel}
-            </Button>
-            <Button
-              size={buttonSize}
-              role={confirmRole}
-              status={confirmStatus}
-              disabled={confirmDisabled}
-              onClick={handleConfirm}
-            >
-              {confirmLabel}
-            </Button>
-          </footer>
+            <footer className={cn(overlayPanelDialogFooterClasses, alertDialogFooterWrapClasses, alertDialogFooterPhoneClasses)}>
+              <Button
+                size={buttonSize}
+                role="secondary"
+                disabled={cancelDisabled || confirmStatus === "loading"}
+                data-alert-dialog-cancel="true"
+                onClick={handleCancel}
+              >
+                {cancelLabel}
+              </Button>
+              <Button
+                size={buttonSize}
+                role={confirmRole}
+                status={confirmStatus}
+                disabled={confirmDisabled}
+                onClick={handleConfirm}
+              >
+                {confirmLabel}
+              </Button>
+            </footer>
+          </div>
         </Card>
       </DialogPortal>
     </DialogProvider>

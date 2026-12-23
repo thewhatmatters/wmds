@@ -54,10 +54,10 @@ Shared overlay: portal to \`document.body\`, \`aria-modal\`, focus trap, scroll 
 \`\`\`
 Dialog (open / onOpenChange / unsaved)
 ├── Dialog.Content (title, description, size, phone)
-│   ├── header — title (17px semibold, one line) · close (44px); border-emphasized hairline under it
+│   ├── header — title (17px semibold; it wraps) · close (44px, on the first line); border-emphasized hairline under it
 │   │            only while body content has scrolled under it
 │   │            64px from 640px (24px / 12px in), 56px below (16px / 6px)
-│   ├── Dialog.Body — the only part that scrolls; 24px padding (16px on phones), fields 20px apart
+│   ├── Dialog.Body — scrolls between them (with less than 6rem left for it, the whole panel scrolls); 24px padding (16px on phones), fields 20px apart
 │   └── Dialog.Footer — start · Cancel · primary
 │                       from 640px: at the end, Button sm (36px), 8px apart; below: equal shares, 44px
 │                       border-emphasized hairline above it only while the body has more below the fold
@@ -1136,6 +1136,40 @@ export const AlertDialogConfirmRoles: Story = {
         ))}
       </ul>
     );
+  },
+};
+
+export const TallHeader: Story = {
+  name: "Reference — a long title, and a tall header that scrolls with the panel",
+  render: function TallHeaderRender() {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <Button role="secondary" onClick={() => setOpen(true)}>
+          Connect an account
+        </Button>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <Dialog.Content
+            title="Connect Instagram and your live media kit is ready to send to every brand you pitch"
+            description="Connect once and your kit keeps your numbers, audience and best posts up to date."
+          >
+            <Dialog.Body>
+              <p className="m-0">Works with a creator or business account.</p>
+              <Button role="secondary">Read how it works</Button>
+            </Dialog.Body>
+            <Dialog.Footer cancel primary={{ label: "Connect" }} />
+          </Dialog.Content>
+        </Dialog>
+      </>
+    );
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "A long title wraps, and the close stays on its first line. The header and the footer stay while the body scrolls between them; when they leave it less than 6rem (about four lines of text: a phone at 200% text, a very short window) and the content doesn't fit, title, body and footer scroll together and the close stays in its corner. It changes back when there is room again, at the same scroll position and with focus where it was. Nothing to set.",
+      },
+    },
   },
 };
 
