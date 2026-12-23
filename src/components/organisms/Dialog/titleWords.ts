@@ -2,6 +2,9 @@
 const wordPattern =
   /[^\s\-\u2010-\u2015/\u00ad\u200b\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]+/gu;
 
+/** `NodeFilter.SHOW_TEXT`. As a number: an app's test setup on jsdom often has no global `NodeFilter`. */
+const showText = 4;
+
 /** The words of a title, with where each starts and ends. */
 export function titleWords(text: string): { start: number; end: number }[] {
   return [...text.matchAll(wordPattern)].map((match) => ({ start: match.index, end: match.index + match[0].length }));
@@ -15,7 +18,7 @@ export function titleWordNeedsRoom(title: HTMLElement, room: number): boolean {
   // The panel scales in: sizes on screen are a little under the layout's.
   const scale = title.offsetWidth > 0 ? title.getBoundingClientRect().width / title.offsetWidth : 1;
   const range = document.createRange();
-  const texts = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+  const texts = document.createTreeWalker(title, showText);
   for (let node = texts.nextNode(); node != null; node = texts.nextNode()) {
     for (const { start, end } of titleWords(node.textContent ?? "")) {
       range.setStart(node, start);

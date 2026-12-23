@@ -102,6 +102,7 @@
     "check:touch-targets": "node scripts/check-touch-targets.mjs",
     "check:tab-resize": "node scripts/check-tab-resize.mjs",
     "check:reorder-list": "node scripts/check-reorder-list.mjs",
+    "check:overlay-rest": "node scripts/check-overlay-rest.mjs",
     "check:overlay-tall-header": "node scripts/check-overlay-tall-header.mjs",
     "check:carousel-overlay": "node scripts/check-carousel-overlay.mjs"
   },

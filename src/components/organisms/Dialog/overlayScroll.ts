@@ -18,42 +18,130 @@ export function overlayScrollMode(fits: boolean, bodyRoom: number, rem: number):
   return bodyRoom < overlayBodyMinRem * rem ? "panel" : "body";
 }
 
-const paddingY = (element: Element) => {
+/** A length of the layout in px with its fraction (`offsetHeight` rounds; a rect is scaled while the panel scales in). */
+const px = (...lengths: string[]) => lengths.reduce((sum, length) => sum + (parseFloat(length) || 0), 0);
+
+const outerHeight = (element: HTMLElement) => {
   const style = getComputedStyle(element);
-  return parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+  return (parseFloat(style.height) || element.offsetHeight) + px(style.marginTop, style.marginBottom);
 };
 
-function readMode(scroller: HTMLElement, frame: HTMLElement, bodies: HTMLElement[], mode: OverlayScrollMode): OverlayScrollMode {
-  const first = scroller.firstElementChild as HTMLElement | null;
-  const last = scroller.lastElementChild as HTMLElement | null;
-  if (first == null || last == null || frame.clientHeight === 0) return mode;
-  // Layout boxes (`offset*`), not rects: the panel scales in, and scrolling must not count.
-  const total = last.offsetTop + last.offsetHeight - first.offsetTop;
-  const drawn = bodies.reduce((sum, body) => sum + body.offsetHeight, 0);
-  const room = frame.clientHeight - paddingY(frame);
-  // In `panel` mode the body is as tall as its content; in the others it may hold more than it shows.
-  const cut = mode !== "panel" && bodies.some((body) => body.scrollHeight > body.clientHeight + 1);
+/** Read in the layout {@link inMeasuringLayout} sets: every part at its own height, whatever the overlay shows. */
+function readMode(scroller: HTMLElement, frame: HTMLElement, bodies: HTMLElement[]): { mode: OverlayScrollMode; reading: string } | null {
+  const parts = [...scroller.children] as HTMLElement[];
+  if (parts.length === 0 || frame.clientHeight === 0) return null;
+  const box = getComputedStyle(frame);
+  const room = (parseFloat(box.height) || frame.clientHeight) - px(box.paddingTop, box.paddingBottom, box.borderTopWidth, box.borderBottomWidth);
+  const gaps = px(getComputedStyle(scroller).rowGap) * (parts.length - 1);
+  const total = parts.reduce((sum, part) => sum + outerHeight(part), gaps);
+  const content = bodies.reduce((sum, body) => sum + outerHeight(body), 0);
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  return overlayScrollMode(!cut && total <= room + 1, room - (total - drawn), rem);
+  return { mode: overlayScrollMode(total <= room + 1, room - (total - content), rem), reading: `${room} ${total} ${content}` };
 }
 
 /** On the panel while the close has its strip (see `overlayCloseStripClasses`). The layout hangs on it, so a reading can lay the panel out without. */
 export const closeStripAttribute = "data-close-strip";
 
-/** Lay the panel out with or without the strip for the time of `read`, with every offset left as it was. */
-function readWithStrip<T>(panel: HTMLElement, strip: boolean, scrollers: HTMLElement[], read: () => T): T {
-  if (panel.hasAttribute(closeStripAttribute) === strip) return read();
+/**
+ * For the time of `read`, lay the panel out in one and the same way whatever it shows now: every part as tall as its
+ * content, no scrollbar (one that takes room narrows what it is beside), with or without the strip. Every offset is left
+ * as it was. Nothing of it is painted.
+ */
+function inMeasuringLayout<T>(panel: HTMLElement, strip: boolean, scroller: HTMLElement, bodies: HTMLElement[], read: () => T): T {
+  const scrollers = [scroller, ...bodies];
   const offsets = scrollers.map((element) => element.scrollTop);
+  const had = panel.hasAttribute(closeStripAttribute);
+  const parts = [...scroller.children] as HTMLElement[];
+  const styled = [scroller, ...parts];
+  const styles = styled.map((element) => element.getAttribute("style"));
+  const scrollbar = scrollers.some((element) => element.offsetWidth > element.clientWidth);
   panel.toggleAttribute(closeStripAttribute, strip);
+  for (const element of scrollers) element.style.setProperty("overflow", "hidden", "important");
+  for (const body of bodies) body.style.setProperty("flex", "none", "important");
+  if (scrollbar) {
+    // WebKit keeps what a container query chose beside the scrollbar until the width changes in a layout of its own.
+    for (const part of parts) {
+      part.style.setProperty("transition", "none", "important");
+      part.style.setProperty("width", "0", "important");
+    }
+    void panel.offsetHeight;
+    for (const part of parts) part.style.removeProperty("width");
+  }
   try {
     return read();
   } finally {
-    panel.toggleAttribute(closeStripAttribute, !strip);
+    panel.toggleAttribute(closeStripAttribute, had);
+    styled.forEach((element, index) => {
+      const style = styles[index];
+      if (style == null) element.removeAttribute("style");
+      else element.setAttribute("style", style);
+    });
     scrollers.forEach((element, index) => {
       const offset = offsets[index] ?? 0;
       if (element.scrollTop !== offset) element.scrollTop = offset;
     });
   }
+}
+
+/** Frames after a change of layout in which what follows may be its own doing (a part inside that fits itself again): half a second. */
+const settleFrames = 30;
+/** The most changes in a row, each before the last one has settled. */
+const maxChanges = 12;
+
+/**
+ * Lets a change of layout through, or holds the one on the page. {@link inMeasuringLayout} takes the layout out of the
+ * reading, but not what a part inside did because of it (it had less width and fitted itself again). Such a loop comes
+ * back to a layout with the very reading that made it leave: then it stays, for as long as the reading is that one.
+ * And whatever the readings say, {@link maxChanges} is the end of it. Another reading once the changes have settled, or
+ * another window, text size or content at once, is a real change and is followed.
+ */
+export function createLayoutHold() {
+  let around = "";
+  /** The layouts left since the changes began, each with the reading it was left on. */
+  let left = new Set<string>();
+  let changes = 0;
+  let held: string | null = null;
+  let settling = false;
+  const start = () => {
+    left = new Set();
+    changes = 0;
+    held = null;
+  };
+  return {
+    /** Whether to go from `now` to `next`. `aroundNow`: the window and the text size; `reading`: what `next` was chosen on. */
+    allows(now: string, next: string, reading: string, aroundNow: string): boolean {
+      if (aroundNow !== around) {
+        around = aroundNow;
+        start();
+      }
+      if (now === next) {
+        held = null;
+        return false;
+      }
+      if (!settling) {
+        if (held === reading) return false;
+        start();
+      }
+      const leaving = `${now}: ${reading}`;
+      if (left.has(leaving) || changes === maxChanges) {
+        held = reading;
+        return false;
+      }
+      left.add(leaving);
+      changes += 1;
+      settling = true;
+      return true;
+    },
+    /** Other content: the same readings may come back for a reason. {@link maxChanges} still counts, as content can follow the layout. */
+    contentChanged() {
+      left = new Set();
+      held = null;
+    },
+    /** Call it {@link settleFrames} after the last change. */
+    settled() {
+      settling = false;
+    },
+  };
 }
 
 interface OverlayLayout {
@@ -72,8 +160,9 @@ interface OverlayLayout {
  *
  * Measured, because CSS can't ask it: whether the body keeps enough room depends on the header's own height (its
  * text, wrapped), and no query asks whether a word breaks. Only the choice is measured; each layout is plain CSS on the
- * same elements, so focus never moves. The choice is always read from the layout with the close beside the title, so it
- * does not depend on the layout that is on the page and can't switch back and forth.
+ * same elements, so focus never moves. The choice is always read in one and the same layout, whatever is on the page
+ * ({@link inMeasuringLayout}), and a change that comes back is not made again ({@link createLayoutHold}), so it can't
+ * switch back and forth.
  *
  * Content a person has scrolled stays where it is on the screen when what scrolls changes; at the top it stays at the top.
  *
@@ -92,6 +181,8 @@ export function useOverlayScroll(
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
   const [layout, setLayout] = useState<OverlayLayout>({ mode: "none", strip: false });
   const layoutRef = useRef(layout);
+  const hold = useRef<ReturnType<typeof createLayoutHold> | null>(null);
+  const settle = useRef(0);
   /** Where scrolled content was on the screen before what scrolls changed (px under the panel's top). */
   const contentTop = useRef<number | null>(null);
 
@@ -107,18 +198,29 @@ export function useOverlayScroll(
       const frame = boundedByParent ? panel : scroller;
       const bodies = bodiesOf(scroller);
       const now = layoutRef.current;
-      const scrollers = [scroller, ...bodies];
       const title = close && wholeWords && titleId != null ? document.getElementById(titleId) : null;
-      const fullWidth = title != null ? readWithStrip(panel, true, scrollers, () => title.clientWidth) : 0;
-      const beside = readWithStrip(panel, false, scrollers, () => ({
+      const read = <T,>(withStrip: boolean, what: () => T) => inMeasuringLayout(panel, withStrip, scroller, bodies, what);
+      const fullWidth = title != null ? read(true, () => title.clientWidth) : 0;
+      const beside = read(false, () => ({
         needsRoom: title != null && titleWordNeedsRoom(title, fullWidth),
-        mode: readMode(scroller, frame, bodies, now.mode),
+        at: readMode(scroller, frame, bodies),
       }));
-      const mode = beside.needsRoom
-        ? readWithStrip(panel, true, scrollers, () => readMode(scroller, frame, bodies, now.mode))
-        : beside.mode;
-      const next = { mode, strip: close && (mode === "panel" || beside.needsRoom) };
-      if (next.mode === now.mode && next.strip === now.strip) return false;
+      const at = beside.needsRoom ? read(true, () => readMode(scroller, frame, bodies)) : beside.at;
+      if (at == null) return false;
+      const next = { mode: at.mode, strip: close && (at.mode === "panel" || beside.needsRoom) };
+      const view = window.visualViewport;
+      const around = [window.innerWidth, window.innerHeight, view?.width, view?.height, getComputedStyle(document.documentElement).fontSize];
+      const key = (layout: OverlayLayout) => `${layout.mode} ${layout.strip}`;
+      hold.current ??= createLayoutHold();
+      if (!hold.current.allows(key(now), key(next), `${at.reading} ${beside.needsRoom}`, around.join(" "))) return false;
+      window.cancelAnimationFrame(settle.current);
+      let frames = settleFrames;
+      const step = () => {
+        frames -= 1;
+        if (frames === 0) hold.current?.settled();
+        else settle.current = window.requestAnimationFrame(step);
+      };
+      settle.current = window.requestAnimationFrame(step);
       const body = bodies[0];
       if ((next.mode === "panel") !== (now.mode === "panel") && body != null) {
         const scrolled = now.mode === "panel" ? scroller.scrollTop : body.scrollTop;
@@ -138,6 +240,7 @@ export function useOverlayScroll(
     if (scroller == null) {
       // Closed: the next open starts afresh.
       layoutRef.current = { mode: "none", strip: false };
+      hold.current = null;
       setLayout(layoutRef.current);
       return undefined;
     }
@@ -161,7 +264,10 @@ export function useOverlayScroll(
       for (const body of bodiesOf(scroller)) for (const child of body.children) sizes.observe(child);
     };
     watch();
-    const parts = new MutationObserver(watch);
+    const parts = new MutationObserver(() => {
+      hold.current?.contentChanged();
+      watch();
+    });
     parts.observe(scroller, { childList: true });
     for (const body of bodiesOf(scroller)) parts.observe(body, { childList: true });
     // Another title can break without a change of any size.

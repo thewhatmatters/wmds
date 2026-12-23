@@ -229,7 +229,7 @@ export const overlayPanelSectionStackClasses = cn(overlayPanelStackClasses, "h-f
 export const overlayPanelBodyScrollClasses = cn(
   dialogBodyCopyClasses,
   cardLayoutSectionInsetXClasses,
-  "min-h-0 flex-1 overflow-y-auto overscroll-contain",
+  "min-h-0 flex-1 overflow-y-auto overscroll-contain transition-none",
   // An inset ring, so the panel's edge doesn't clip it.
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring",
 );
@@ -243,7 +243,7 @@ export const overlayPanelFooterClasses = cn(dialogFooterClasses, "shrink-0");
 export const overlayPanelBodyFlowClasses = cn(
   dialogBodyCopyClasses,
   cardLayoutSectionInsetXClasses,
-  "shrink-0",
+  "shrink-0 transition-none",
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring",
 );
 
@@ -491,7 +491,8 @@ export const dialogFrameHeaderSlotClasses = "-my-2.5 flex shrink-0 items-center 
  */
 export const dialogFrameBodyClasses = cn(
   dialogBodyCopyClasses,
-  "p-6 max-sm:p-4",
+  // No transition: `useOverlayScroll` lays it out at its full height to read it.
+  "p-6 max-sm:p-4 transition-none",
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring",
 );
 
