@@ -117,28 +117,6 @@ export const buttonSizeClasses: Record<ButtonSize, string> = {
   lg: `min-h-12 ${buttonHorizontalPadding.lg} py-3 text-base leading-none`,
 };
 
-/**
- * A pill's side padding that gives way. At each end an empty flex item (`::before` / `::after`) as wide as the
- * padding above 8px (6 / 8 / 12 / 20px), with a negative margin of its width plus the 8px `gap`: at rest it adds
- * nothing (the label sits at the size's padding — or a `!px-*` the parent sets). When the button is narrower than
- * its label (a narrow column at large text) the two shrink first, giving the label that room inside the padding,
- * down to 8px a side; then the label wraps between words, then breaks inside a word still wider than the button
- * (`buttonPillLabelClasses`) — never outside the pill. The button's least width is unchanged.
- */
-export const buttonPillPaddingClasses: Record<ButtonSize, string> = {
-  xs: "before:w-[6px] before:-me-[14px] after:w-[6px] after:-ms-[14px]",
-  sm: "before:w-[8px] before:-me-[16px] after:w-[8px] after:-ms-[16px]",
-  md: "before:w-[12px] before:-me-[20px] after:w-[12px] after:-ms-[20px]",
-  lg: "before:w-[20px] before:-me-[28px] after:w-[20px] after:-ms-[28px]",
-};
-
-/** The two spacers (`buttonPillPaddingClasses` sets their width; `min-width: auto` of an empty box is 0). */
-export const buttonPillSpacerClasses =
-  "before:shrink-[1000000] before:content-[''] after:shrink-[1000000] after:content-['']";
-
-/** The label of a pill with giving padding: shrinks below its longest word only when the padding is gone. */
-export const buttonPillLabelClasses = "min-w-0 [overflow-wrap:break-word]";
-
 export const buttonIconSizeClasses: Record<ButtonSize, string> = {
   xs: "size-3.5",
   sm: "size-4",

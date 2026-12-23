@@ -28,9 +28,6 @@ import {
   buttonRowBaseClasses,
   buttonRowLayoutClasses,
   buttonSizeClasses,
-  buttonPillPaddingClasses,
-  buttonPillSpacerClasses,
-  buttonPillLabelClasses,
   type ButtonAlign,
   type ButtonEmphasis,
   type ButtonLayout,
@@ -440,8 +437,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         buttonAlignClasses[align ?? "center"],
         role === "outline" && emphasis === "quiet" ? buttonOutlineQuietClasses : buttonRoleClasses[role],
         buttonSizeClasses[size],
-        buttonPillPaddingClasses[size],
-        buttonPillSpacerClasses,
         buttonPillClass,
         "gap-2",
         className,
@@ -455,7 +450,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       data-external={isExternal ? "" : undefined}
     >
       {icon ? <ButtonIcon size={size}>{icon}</ButtonIcon> : null}
-      <span className={cn(buttonPillLabelClasses, mono && buttonMonoLabelClasses)}>
+      <span className={mono ? buttonMonoLabelClasses : undefined}>
         {children}
         {opensNewTab ? <span className="sr-only"> (opens in a new tab)</span> : null}
       </span>
