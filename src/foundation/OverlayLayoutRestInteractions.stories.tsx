@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect, waitFor } from "storybook/test";
 import { Button } from "../components/atoms/Button/Button";
 import { AlertDialog } from "../components/organisms/Dialog/AlertDialog";
@@ -22,14 +23,25 @@ type Kind = "dialog" | "alert" | "sheet";
 
 const lines = Array.from({ length: 12 }, (_, index) => `Line ${index + 1}: what the kit shows and where it comes from.`);
 
-function Fixture({ kind, title = "Edit profile" }: { kind: Kind; title?: string }) {
-  const content = lines.map((line) => <p key={line}>{line}</p>);
+/** Content one level under the body's own children that opens and closes. */
+function Section() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <Button size="sm" role="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>More options</Button>
+      <div>{open ? lines.map((line) => <p key={line}>{line}</p>) : null}</div>
+    </div>
+  );
+}
+
+function Fixture({ kind, title = "Edit profile", section = false }: { kind: Kind; title?: string; section?: boolean }) {
+  const content = section ? <div><Section /></div> : lines.map((line) => <p key={line}>{line}</p>);
   const shared = { open: true, onOpenChange: () => undefined };
   if (kind === "alert") return <AlertDialog {...shared} title={title} confirmLabel="Save" showClose onConfirm={() => undefined}>{content}</AlertDialog>;
   if (kind === "sheet") {
     return (
       <Sheet {...shared}>
-        <Sheet.Content size="lg" title={title} description="What brands see." footer={<Button size="sm">Save</Button>}>{content}</Sheet.Content>
+        <Sheet.Content size={section ? undefined : "lg"} title={title} description="What brands see." footer={<Button size="sm">Save</Button>}>{content}</Sheet.Content>
       </Sheet>
     );
   }
@@ -62,10 +74,9 @@ async function changes(count: number) {
   return found;
 }
 
-/** Changes that come back to the same sizes within half a second count as a loop. */
-async function settled() {
-  for (let index = 0; index < 35; index += 1) await frame();
-}
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** More than the half second without a change after which an overlay starts to count its changes again. */
+const settled = () => wait(600);
 
 async function height(px: number) {
   panel().style.height = `${px}px`;
@@ -136,8 +147,8 @@ const partFollowsLayout = (kind: Kind): Story => ({
   play: async () => {
     await opened();
     await height(340);
-    // It may look at both, once.
-    await settled();
+    // The emergency stop: twelve changes, half a second, twelve more, and then none.
+    await wait(2500);
     expect(await changes(40), "layout changes at rest").toBe(0);
     // Other heights: every one is noticed.
     for (const [px, expected] of [[540, "body"], [160, "panel"], [540, "body"], [160, "panel"]] as const) {
@@ -151,3 +162,65 @@ const partFollowsLayout = (kind: Kind): Story => ({
 export const DialogPartFollowsLayout: Story = { name: "dialog: a part that changes with the layout can't switch it back and forth", ...partFollowsLayout("dialog") };
 export const AlertDialogPartFollowsLayout: Story = { name: "alert dialog: a part that changes with the layout can't switch it back and forth", ...partFollowsLayout("alert") };
 export const SheetPartFollowsLayout: Story = { name: "sheet: a part that changes with the layout can't switch it back and forth", ...partFollowsLayout("sheet") };
+
+const section = () => scroller().querySelector<HTMLElement>("button[aria-expanded]")!;
+
+/**
+ * Content deep inside the body opens and closes faster than an overlay settles. The last state counts, however quick
+ * the presses are and however many there were.
+ */
+const quickPresses = (kind: Kind): Story => ({
+  render: () => <Fixture kind={kind} section />,
+  play: async () => {
+    await opened();
+    // Closed, everything just fits; open, the body has too little room.
+    panel().style.height = `${panel().offsetHeight + 2}px`;
+    await settled();
+    expect(mode(), "closed").toBe("none");
+    const press = async (times: number, gap: number) => {
+      for (let index = 0; index < times; index += 1) {
+        section().click();
+        await wait(gap);
+      }
+    };
+    for (const gap of [90, 400]) {
+      await press(3, gap);
+      await waitFor(() => expect(mode(), `open after 3 presses, ${gap}ms apart`).toBe("panel"));
+      await press(1, 0);
+      await waitFor(() => expect(mode(), `closed, ${gap}ms apart`).toBe("none"));
+      await settled();
+    }
+    for (const [times, expected] of [[13, "panel"], [14, "panel"], [15, "none"]] as const) {
+      // From closed, or from open: an odd number of presses changes it.
+      await press(times, 40);
+      await wait(700);
+      expect(section().getAttribute("aria-expanded"), `${times} presses`).toBe(String(expected === "panel"));
+      expect(mode(), `${times} presses, 40ms apart`).toBe(expected);
+      expect(await changes(6), "layout changes at rest").toBe(0);
+    }
+  },
+});
+export const DialogQuickPresses: Story = { name: "dialog: content that opens and closes quickly ends in the right layout", ...quickPresses("dialog") };
+export const AlertDialogQuickPresses: Story = { name: "alert dialog: content that opens and closes quickly ends in the right layout", ...quickPresses("alert") };
+export const SheetQuickPresses: Story = { name: "sheet: content that opens and closes quickly ends in the right layout", ...quickPresses("sheet") };
+
+/** A long form at normal text: closed, everything fits; open, the body scrolls, and Tab reaches it. */
+export const DialogQuickPressesBody: Story = {
+  name: "dialog: a section pressed three times quickly leaves a body that scrolls and takes Tab",
+  render: () => <Fixture kind="dialog" section />,
+  play: async () => {
+    await opened();
+    const body = scroller().querySelector<HTMLElement>("[data-dialog-body]")!;
+    panel().style.height = "340px";
+    await settled();
+    expect(mode(), "closed").toBe("none");
+    for (let index = 0; index < 3; index += 1) {
+      section().click();
+      await wait(120);
+    }
+    await wait(700);
+    expect(mode()).toBe("body");
+    expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
+    expect(body).toHaveAttribute("tabindex", "0");
+  },
+};

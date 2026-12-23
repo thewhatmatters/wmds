@@ -20,76 +20,97 @@ describe("overlayScrollMode", () => {
 });
 
 describe("createLayoutHold", () => {
-  /** A loop at rest: the layout on the page always asks for the other one. */
-  const loop = (reading: (now: string, frame: number) => string) => {
+  /** An overlay on a clock of frames: the pause ends 30 frames after the last change that was made or refused. */
+  const overlay = () => {
     const hold = createLayoutHold();
-    let now = "body";
-    let changes = 0;
-    for (let frame = 0; frame < 200; frame += 1) {
-      const next = now === "body" ? "panel" : "body";
-      if (hold.allows(now, next, reading(now, frame), "320 568 16px")) {
-        now = next;
-        changes += 1;
-      }
+    const state = { now: "none", changes: 0, pause: 0 };
+    let ask: () => [next: string, reading: string] = () => ["none", ""];
+    const measure = (around = "568") => {
+      const [next, reading] = ask();
+      const allowed = hold.allows(state.now, next, reading, around);
+      if (state.now !== next) state.pause = 30;
+      if (!allowed) return false;
+      state.now = next;
+      state.changes += 1;
+      return true;
+    };
+    return {
+      hold,
+      state,
+      measure,
+      content: (next: () => [string, string]) => (ask = next),
+      /** A part that follows the layout is measured again after every change, and only then: nothing else moves. */
+      rest(frames: number, changed: boolean) {
+        let again = changed;
+        for (let frame = 0; frame < frames; frame += 1) {
+          if (again) again = measure();
+          else if (state.pause > 0 && (state.pause -= 1) === 0 && hold.settled()) again = measure();
+        }
+      },
+    };
+  };
+  const open = (): [string, string] => ["panel", "tall"];
+  const closed = (): [string, string] => ["none", "low"];
+
+  /** `presses` changes of the content, some frames apart, then nothing. */
+  const pressed = (it: ReturnType<typeof overlay>, presses: number, gap: number) => {
+    for (let index = 0; index < presses; index += 1) {
+      it.content(index % 2 === 0 ? open : closed);
+      it.rest(gap, it.measure());
     }
-    return [changes, now];
   };
 
-  it("ends a loop when it comes back to the reading it left", () => {
-    expect(loop((now) => now)).toEqual([2, "body"]);
+  it.each([[3, 5], [3, 25], [12, 2], [13, 2], [14, 2], [15, 2], [25, 2], [26, 2], [27, 2], [60, 1], [61, 1]])("ends right after %i quick changes, %i frames apart", (presses, gap) => {
+    const it = overlay();
+    pressed(it, presses, gap);
+    it.rest(31, false);
+    expect(it.state.now).toBe(presses % 2 === 1 ? "panel" : "none");
   });
 
-  it("ends a loop whose readings never repeat", () => {
-    expect(loop((_, frame) => String(frame))).toEqual([12, "body"]);
-  });
-
-  it("keeps the layout after the loop has settled, for the same reading", () => {
-    const hold = createLayoutHold();
-    hold.allows("body", "panel", "a", "568");
-    hold.allows("panel", "body", "b", "568");
-    hold.allows("body", "panel", "a", "568");
-    hold.settled();
-    for (let frame = 0; frame < 5; frame += 1) expect(hold.allows("body", "panel", "a", "568")).toBe(false);
-  });
-
-  it("follows content that goes there and back, but not without end", () => {
-    const hold = createLayoutHold();
-    const follow = (now: string, next: string, reading: string) => {
-      hold.contentChanged();
-      return hold.allows(now, next, reading, "568");
-    };
-    const followed = Array.from({ length: 40 }, (_, index) => (index % 2 === 0 ? follow("body", "panel", "long title") : follow("panel", "body", "short title")));
-    expect(followed.filter(Boolean)).toHaveLength(12);
-    expect(followed.slice(0, 12)).not.toContain(false);
-    hold.settled();
-    expect(follow("body", "panel", "long title")).toBe(true);
-  });
-
-  it("follows sizes that really change, however fast", () => {
-    const hold = createLayoutHold();
-    for (const [now, next, reading] of [["body", "panel", "200"], ["panel", "body", "300"], ["body", "panel", "250"], ["panel", "body", "275"]] as const) {
-      expect(hold.allows(now, next, reading, "568")).toBe(true);
+  it("ends right when the changes go on just after the pause", () => {
+    for (const more of [1, 2, 3, 5]) {
+      const it = overlay();
+      pressed(it, 13, 2);
+      it.rest(32, false);
+      expect(it.state.now).toBe("panel");
+      for (let index = 0; index < more; index += 1) {
+        it.content(index % 2 === 0 ? closed : open);
+        it.rest(4, it.measure());
+      }
+      it.rest(31, false);
+      expect(it.state.now, `${more} more`).toBe(more % 2 === 1 ? "none" : "panel");
     }
   });
 
-  it("follows another reading once settled, and another window at once", () => {
-    const hold = createLayoutHold();
-    expect(hold.allows("body", "panel", "a", "568")).toBe(true);
-    expect(hold.allows("panel", "body", "b", "568")).toBe(true);
-    expect(hold.allows("body", "panel", "a", "568")).toBe(false);
-    expect(hold.allows("body", "panel", "a", "500")).toBe(true);
-    expect(hold.allows("panel", "body", "b", "500")).toBe(true);
-    expect(hold.allows("body", "panel", "a", "500")).toBe(false);
-    hold.settled();
-    expect(hold.allows("body", "panel", "a", "500")).toBe(false);
-    expect(hold.allows("body", "panel", "c", "500")).toBe(true);
+  /** Each layout asks for the other one. */
+  const loop = (reading: (now: string) => string) => {
+    const it = overlay();
+    it.content(() => [it.state.now === "none" ? "panel" : "none", reading(it.state.now)]);
+    it.rest(600, it.measure());
+    return it;
+  };
+
+  it("brings a loop to rest", () => {
+    const it = loop((now) => now);
+    expect(it.state.changes).toBe(24);
+    for (let index = 0; index < 5; index += 1) expect(it.measure()).toBe(false);
+    it.rest(100, false);
+    expect(it.state.changes).toBe(24);
   });
 
-  it("lets content grow, shrink and grow again", () => {
-    const hold = createLayoutHold();
-    for (const [now, next, reading] of [["body", "panel", "tall"], ["panel", "body", "low"], ["body", "panel", "tall"]] as const) {
-      expect(hold.allows(now, next, reading, "568")).toBe(true);
-      hold.settled();
-    }
+  it("brings a loop to rest whose readings never repeat", () => {
+    let count = 0;
+    expect(loop(() => String((count += 1))).state.changes).toBe(24);
+  });
+
+  it("follows another reading, window or content after a loop", () => {
+    const reading = loop((now) => now);
+    reading.content(() => ["panel", "taller"]);
+    expect(reading.measure()).toBe(true);
+    const size = loop((now) => now);
+    expect(size.measure("500")).toBe(true);
+    const content = loop((now) => now);
+    content.hold.contentChanged();
+    expect(content.measure()).toBe(true);
   });
 });
