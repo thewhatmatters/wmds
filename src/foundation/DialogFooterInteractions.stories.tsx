@@ -277,8 +277,8 @@ const savesInPlace = (expectAlone: boolean) => async () => {
 /** Two spans, one of them shown: a shorter label on a phone, as an app writes it. */
 const twoSpans = (
   <>
-    <span className="max-sm:hidden">Create and copy link</span>
-    <span className="sm:hidden">Create link</span>
+    <span className="max-md:hidden">Create and copy link</span>
+    <span className="md:hidden">Create link</span>
   </>
 );
 

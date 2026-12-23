@@ -87,9 +87,11 @@ const keepsItsBox = (size: NonNullable<ButtonProps["size"]>, wrap: boolean): Sto
         ))}
         <div className="flex flex-wrap gap-2">
           {buttonRoles.map((role) => (
-            <Button key={role} role={role} {...status}>
-              Save rates
-            </Button>
+            <div key={role} className={role.startsWith("inverse") ? "bg-brand p-2" : "p-2"}>
+              <Button role={role} {...status}>
+                Save rates
+              </Button>
+            </div>
           ))}
         </div>
       </div>
