@@ -680,6 +680,30 @@ export const Sizes: Story = {
   ),
 };
 
+export const WrapInNarrowButton: Story = {
+  name: "Reference — a label that wraps in a narrow button",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`wrap`: in a narrow button (a phone at 200% text) the side padding gives way and the label wraps between words, centred, instead of breaking inside a word or being cut, in balanced lines. The size's height stays the least height. Both at 176px. At 200% text the default's side padding grows with the text and leaves a word too little room, so it breaks inside the word; `wrap` gives up the padding first (the interaction test at 320px checks it).",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex flex-wrap items-start gap-4">
+      <div className="w-44">
+        <Button size="lg">Work with Demo Studio</Button>
+      </div>
+      <div className="w-44">
+        <Button size="lg" wrap>
+          Work with Demo Studio
+        </Button>
+      </div>
+    </div>
+  ),
+};
+
 export const Disabled: Story = {
   name: "Reference — disabled",
   render: () => (

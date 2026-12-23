@@ -28,6 +28,8 @@ import {
   buttonRowBaseClasses,
   buttonRowLayoutClasses,
   buttonSizeClasses,
+  buttonWrapLabelClasses,
+  buttonWrapSizeClasses,
   type ButtonAlign,
   type ButtonEmphasis,
   type ButtonLayout,
@@ -78,6 +80,12 @@ export interface ButtonProps
    */
   emphasis?: ButtonEmphasis;
   size?: ButtonSize;
+  /**
+   * A button that may be narrow (a phone at 200% text): the side padding gives way and the label wraps between
+   * words, centred, instead of breaking inside a word or being cut. The pill keeps its height as a least height.
+   * Pill action buttons only (not `icon`-only, `status`, `count` or `layout="row"`).
+   */
+  wrap?: boolean;
   /**
    * Disabled (Buttons rule U6): stays in the tab order (`aria-disabled`), ignores presses, dims to 70%
    * with no hover or press feedback. Prefer an enabled button that explains the error on submit.
@@ -276,6 +284,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     align,
     emphasis,
     size = "md",
+    wrap = false,
     disabled,
     disabledReason,
     type = "button",
@@ -436,13 +445,14 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         buttonBaseClasses,
         buttonAlignClasses[align ?? "center"],
         role === "outline" && emphasis === "quiet" ? buttonOutlineQuietClasses : buttonRoleClasses[role],
-        buttonSizeClasses[size],
+        wrap ? buttonWrapSizeClasses[size] : buttonSizeClasses[size],
         buttonPillClass,
         "gap-2",
         className,
       )}
       data-role={role}
       data-size={size}
+      data-wrap={wrap ? "" : undefined}
       data-align={align}
       data-emphasis={role === "outline" ? (emphasis ?? "strong") : undefined}
       data-mono={mono ? "" : undefined}
@@ -450,7 +460,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       data-external={isExternal ? "" : undefined}
     >
       {icon ? <ButtonIcon size={size}>{icon}</ButtonIcon> : null}
-      <span className={mono ? buttonMonoLabelClasses : undefined}>
+      <span className={cn(mono && buttonMonoLabelClasses, wrap && buttonWrapLabelClasses) || undefined}>
         {children}
         {opensNewTab ? <span className="sr-only"> (opens in a new tab)</span> : null}
       </span>

@@ -31,21 +31,32 @@ export const switchHitTargetSizeClasses: Record<SwitchSize, string> = {
   md: "h-9 w-10",
 };
 
-/** Pill track — [Astryx Switch](https://astryx.atmeta.com/components/Switch). */
+/**
+ * Pill track — 32 × 18px (`sm`) and 40 × 22px (`md`) at 100% text. The track, the knob and its travel are all in
+ * rem, so at a larger text size the whole switch grows together (only the 1px border stays a pixel).
+ */
 export const switchTrackSizeClasses: Record<SwitchSize, string> = {
-  sm: "h-[18px] w-8 rounded-full p-0.5",
-  md: "h-[22px] w-10 rounded-full p-0.5",
+  sm: "h-[1.125rem] w-8 rounded-full p-0.5",
+  md: "h-[1.375rem] w-10 rounded-full p-0.5",
 };
 
+/** The knob: 14px (`sm`) and 18px (`md`) at 100% text. */
 export const switchThumbSizeClasses: Record<SwitchSize, string> = {
   sm: "size-3.5",
-  md: "size-[18px]",
+  md: "size-[1.125rem]",
 };
 
-export const switchThumbOffsetPx: Record<SwitchSize, number> = {
-  sm: 14,
-  md: 18,
+/**
+ * The knob's travel when on: the track's width less its padding, the knob and 2px (the start border and 1px of
+ * room at the end), so the on knob ends 1px from the track's end at any text size — 14px (`sm`) and 18px (`md`) at
+ * 100%. Off is the same expression at zero, so the slide interpolates between the two.
+ */
+export const switchThumbTravel: Record<SwitchSize, string> = {
+  sm: "calc(1rem - 2px)",
+  md: "calc(1.25rem - 2px)",
 };
+
+export const switchThumbRest = "calc(0rem - 0px)";
 
 /**
  * The knob slides by a positive offset. Right to left, the track is laid out left to right and mirrored, so the
@@ -112,14 +123,18 @@ export const switchHiddenInputClasses =
   "peer absolute inset-0 z-10 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed";
 
 /**
- * Touch screens (`pointer: coarse`): the invisible input reaches past the hit box to 44 × 44px, centred on
- * the track — 28 + 2 × 8 tall and 32 + 2 × 6 wide (`sm`), 36 + 2 × 4 tall and 40 + 2 × 2 wide (`md`) — so a tap beside the track toggles it, with or without
- * a visible label. The track, the box and the row keep their size; nothing changes with a mouse. The same
- * 44px rule as IconButton's `iconButtonCoarseTapAreaClasses` (atoms don't import each other).
+ * Touch screens (`pointer: coarse`): the invisible input is at least 44 × 44px, centred on the track (the box's
+ * own size when that is larger — 200% text), so a tap beside the track toggles it, with or without a visible label.
+ * An explicit size, not insets: WebKit does not stretch a checkbox between its insets (it stays 12 × 12px). The
+ * track, the box and the row keep their size; nothing changes with a mouse. The same 44px rule as IconButton's
+ * `iconButtonCoarseTapAreaClasses` (atoms don't import each other).
  */
+const switchCoarseTapArea =
+  "pointer-coarse:inset-auto pointer-coarse:left-1/2 pointer-coarse:top-1/2 pointer-coarse:h-[max(44px,100%)] pointer-coarse:w-[max(44px,100%)] pointer-coarse:-translate-1/2";
+
 export const switchCoarseTapAreaClasses: Record<SwitchSize, string> = {
-  sm: "pointer-coarse:-inset-y-2 pointer-coarse:-inset-x-1.5 pointer-coarse:size-auto",
-  md: "pointer-coarse:-inset-y-1 pointer-coarse:-inset-x-0.5 pointer-coarse:size-auto",
+  sm: switchCoarseTapArea,
+  md: switchCoarseTapArea,
 };
 
 export const switchFocusRingClasses =

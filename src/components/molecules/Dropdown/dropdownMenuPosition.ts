@@ -136,8 +136,13 @@ export function measureDropdownMenuStyle(
   const boundary = findDropdownMenuBoundary(trigger);
   const triggerWidth = rect.width;
   const contentWidth = measureDropdownMenuContentWidth(rows);
-  const menuWidth =
-    widthMode === "content" ? contentWidth : Math.max(contentWidth, triggerWidth);
+  // Never wider than the window less 8px a side (a phone at 200% text): the labels wrap instead.
+  const windowWidth = document.documentElement.clientWidth;
+  const room = Math.max(0, windowWidth - 2 * menuViewportMarginPx);
+  const menuWidth = Math.min(
+    room,
+    widthMode === "content" ? contentWidth : Math.max(contentWidth, triggerWidth),
+  );
 
   let left = rect.left;
   if (align === "end") {
@@ -151,13 +156,15 @@ export function measureDropdownMenuStyle(
   }
 
   left = clampMenuLeft(left, menuWidth, boundary);
+  // Whatever the shell allows, the menu stays inside the window, 8px from each side.
+  left = Math.min(Math.max(left, menuViewportMarginPx), windowWidth - menuViewportMarginPx - menuWidth);
 
   return {
     position: "fixed",
     top: rect.bottom + dropdownMenuOffsetPx,
     left,
     width: menuWidth,
-    minWidth: widthMode === "content" ? contentWidth : triggerWidth,
+    minWidth: Math.min(room, widthMode === "content" ? contentWidth : triggerWidth),
   };
 }
 

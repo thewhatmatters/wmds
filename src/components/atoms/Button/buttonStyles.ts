@@ -1,8 +1,5 @@
 import { motionTransition, pressScaleClass } from "../../../lib/motion";
-import {
-  clusterHeightClasses,
-  clusterSquareClasses,
-} from "../../../lib/clusterScale";
+import { clusterMinHeightClasses, clusterSquareClasses } from "../../../lib/clusterScale";
 
 /** Prescribed action roles — not a semantic color picker. ADR-0004. */
 export const buttonRoles = [
@@ -109,13 +106,31 @@ export const buttonHorizontalPadding: Record<ButtonSize, string> = {
   lg: "px-7",
 };
 
-/** Touch-friendly heights — xs/sm/md align to cluster sm/md/lg (ADR-0011); lg is extended. */
+/**
+ * Touch-friendly heights — xs/sm/md align to cluster sm/md/lg (ADR-0011); lg is extended. Every size is a least
+ * height: a label that wraps (a narrow notice at 200% text) makes the button taller instead of spilling out of it.
+ */
 export const buttonSizeClasses: Record<ButtonSize, string> = {
-  xs: `${clusterHeightClasses.sm} ${buttonHorizontalPadding.xs} py-1 text-sm leading-none`,
-  sm: `${clusterHeightClasses.md} ${buttonHorizontalPadding.sm} py-1.5 text-sm leading-none`,
-  md: `${clusterHeightClasses.lg} ${buttonHorizontalPadding.md} py-2.5 text-sm leading-none`,
+  xs: `${clusterMinHeightClasses.sm} ${buttonHorizontalPadding.xs} py-1 text-sm leading-none`,
+  sm: `${clusterMinHeightClasses.md} ${buttonHorizontalPadding.sm} py-1.5 text-sm leading-none`,
+  md: `${clusterMinHeightClasses.lg} ${buttonHorizontalPadding.md} py-2.5 text-sm leading-none`,
   lg: `min-h-12 ${buttonHorizontalPadding.lg} py-3 text-base leading-none`,
 };
+
+/**
+ * `wrap`: a narrow button (a phone at 200% text) — the side padding gives way (12 / 12 / 14 / 16px) and the label
+ * wraps between words onto a second line, centred, instead of breaking inside a word or being cut. Each size keeps
+ * its height as a least height and grows with the lines.
+ */
+export const buttonWrapSizeClasses: Record<ButtonSize, string> = {
+  xs: "min-h-7 px-3 py-1 text-sm leading-tight",
+  sm: "min-h-9 px-3 py-1.5 text-sm leading-tight",
+  md: "min-h-11 px-3.5 py-2.5 text-sm leading-tight",
+  lg: "min-h-12 px-4 py-3 text-base leading-tight",
+};
+
+/** `wrap`: the label may shrink below its one-line width and breaks only between words (a too-long word still wraps). */
+export const buttonWrapLabelClasses = "min-w-0 text-center text-balance [overflow-wrap:break-word]";
 
 export const buttonIconSizeClasses: Record<ButtonSize, string> = {
   xs: "size-3.5",

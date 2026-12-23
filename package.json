@@ -1,7 +1,7 @@
 {
   "name": "@thewhatmatters/wmds",
   "description": "WhatMatters Design System — React components and a Tailwind v4 theme for marketing sites and apps: 70+ accessible components, a brand kit, copy-ready patterns, dark mode and a CI check (wmds-check).",
-  "version": "0.9.11",
+  "version": "0.9.12",
   "type": "module",
   "license": "MIT",
   "keywords": [
@@ -97,6 +97,7 @@
     "check:show-code": "node scripts/check-show-code.mjs",
     "check:overlays-webkit": "node scripts/check-overlay-keyboard-webkit.mjs",
     "check:toast-browsers": "node scripts/check-toast-browsers.mjs",
+    "check:toast-list-browsers": "node scripts/check-toast-list-browsers.mjs",
     "check:menus-webkit": "node scripts/check-menus-webkit.mjs",
     "check:touch-targets": "node scripts/check-touch-targets.mjs",
     "check:tab-resize": "node scripts/check-tab-resize.mjs",

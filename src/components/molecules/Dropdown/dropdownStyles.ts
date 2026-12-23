@@ -74,8 +74,11 @@ export const dropdownItemStartClasses =
 /** Primary row copy — truncates when start/end are present. */
 export const dropdownItemLabelClasses = "min-w-0 flex-1 truncate text-left";
 
-/** Listbox labels — full copy; width comes from menu measurement (**Select**, **MoreMenu**). */
-export const dropdownItemLabelFullClasses = "min-w-0 flex-1 whitespace-nowrap text-left";
+/**
+ * Listbox labels — full copy; width comes from menu measurement (**Select**, **MoreMenu**), so a label is one line.
+ * When the window is narrower than the widest row (a phone at 200% text) the menu stops 8px inside it and labels wrap.
+ */
+export const dropdownItemLabelFullClasses = "min-w-0 flex-1 text-left [overflow-wrap:break-word]";
 
 /** Off-DOM menu measure — no flex shrink so labels size to full copy. */
 export const dropdownItemMeasureLabelClasses = cn(typographyClass("body"), "whitespace-nowrap text-left");

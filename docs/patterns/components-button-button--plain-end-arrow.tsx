@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.11 · Pattern — plain end arrow
+// @thewhatmatters/wmds@0.9.12 · Pattern — plain end arrow
 // Storybook: Components/Button/Button → Pattern — plain end arrow (?path=/story/components-button-button--plain-end-arrow)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

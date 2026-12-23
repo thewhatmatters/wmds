@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.11 · Pattern — share popover
+// @thewhatmatters/wmds@0.9.12 · Pattern — share popover
 // Storybook: Components/Popover → Pattern — share popover (?path=/story/components-popover--share-pattern)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

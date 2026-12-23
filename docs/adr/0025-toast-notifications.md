@@ -52,6 +52,15 @@ PitchKit's editing bar (thewhatmatters/pitchkit#170) needs its messages as a sma
 
 Not chosen: a `position: fixed` region in `document.body` with focus guards. It would need its own exceptions to the modal's inert page and focus trap.
 
+## Amendment (2026-12-22): the action under the words, and a list
+
+PitchKit shows a failed save on pages other than the one it happened on (thewhatmatters/pitchkit#175). The message stays until someone acts on it, while others come and go.
+
+- **Action.** `actionPlacement: "below"` per toast: a filled **Button** under the words, the dismiss button on the title's line. The dismiss button comes first in the Tab order, as it is seen first; `toast.focus(id)` still goes to the action.
+- **List.** `layout="list"` on the Toaster, as the deck hides the words of an older message. A message that is there never moves for a new one, so the newest is furthest from the edge: on top at the bottom of the window, under the others at the top.
+- **Room.** Three at most, and as many as fit, measured oldest first. The next one waits. It was read out already, so its time runs on and a timed one closes unseen once that has passed: old news must not appear later. One without a time keeps waiting, and one that gets its room in time shows for its full time. Pushing out the oldest, as the deck does, was the alternative; it would hide the message that has to stay, and move the others. A message taller than the window scrolls inside itself.
+- **Announcements** in a list come from the live region apart from the toasts, so each is read once, a waiting one at once.
+
 ## References
 
 - [shadcn Base UI Toast](https://ui.shadcn.com/docs/components/base/toast)

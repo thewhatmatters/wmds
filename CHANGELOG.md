@@ -7,6 +7,54 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.9.12
+
+**Larger text: Switch, Notice, Button, the Toast pill and the calendar heatmap ring.**
+
+- **Switch**: the track's height, the knob and its travel follow the text size like the track's width, so an on switch reads as on at 130% and 200% text (the knob ends 1px from the track's end, also right to left). At 100% nothing moves. The touch tap area is 44 × 44px in Safari as well: WebKit did not stretch the hidden checkbox, so it took 36px (`md`) and 28px (`sm`).
+- **Notice** with a close: under 9rem (a 288px space at 200% text) the words go under the icon and the close, so a word such as "Beekeeping" stays whole. Without a close nothing changes.
+- **Button**: `xs` and `sm` are least heights like `md` and `lg`, so a label that wraps (a narrow notice at 200% text) makes the button taller instead of spilling out of it. One-line buttons keep their height.
+- **Toast** pill: when the buttons go under the words (very large text, a narrow window) they end as far in from the edge as the words start, not 5px from it.
+- **Chart.CalendarHeatmap**: the chosen week's ring is placed again when the grid changes size (the text size, a face that loads late), so it stays on its column at 130% and 200% text.
+
+**Select, MoreMenu and Breadcrumb menus stay inside the window.**
+
+- A menu wider than the window allows (a phone at 200% text) is now at most the window less 8px a side, and its labels wrap. Before, a **Select** list at the end of a row at 320px with 200% text ran 37px past the right edge.
+- A menu that fits keeps its width and stays 8px or more from the window's sides.
+
+**PillGroup: the chosen pill takes the primary colour.**
+
+- **PillGroup**: the chosen pill is filled with `--color-primary` (8.9:1 with its label in light, 5.1:1 in dark), like a primary **Button**. It was the WhatMatters navy (`--color-brand`), which stood beside a slate button in the same card.
+- **PillGroup.Item** sets its own label size, 14px (`text-sm`). It took the page's, usually 16px.
+
+**At 320px with 200% text: Stat, PriceList, RankedBars, chart labels and a Button `wrap` reflow instead of cutting or overlapping (issue 163).**
+
+- **Stat.Group** `variant="divided"`: when a cell would be under about 7rem (the row under 14rem), the row goes to one column with a rule between rows, so labels, figures and info buttons stay in their cell.
+- **Stat** at larger text: a `divided` cell in that one-column form, and a tile narrower than 14rem, keep their padding in px (16px; a 20px `md` tile goes to 16px from 120% text), as **Notice** does, so a label word breaks only when it is wider than the cell itself. At normal text nothing changes.
+- **Stat** with an info `action` (standalone, and `divided` cells): the button follows the label's last word, or moves to the next line, when the label is too narrow beside it — the label no longer runs under it. The room it needs is measured in rem, so it holds at 200% text. A word wider than the whole line (a wide face at 200% text) breaks inside it rather than run out of the cell.
+- **PriceList**: under 14rem the price goes on its own line under the name and note, and names break only between words.
+- **PriceList** and a `divided` **Stat.Group** now take their width from their parent: in a parent sized by its content (`inline-flex`, `w-max`, a flex row item with no width) they have none of their own and collapse.
+- **Chart.RankedBars**: a long label wraps instead of ending in an ellipsis.
+- **Chart.Cartesian** and **Chart.CalendarHeatmap**: an axis or month label that would touch one already shown is hidden in place (nothing moves); a Cartesian chart keeps its latest tick. The labels are measured again when only their size changes (the text size, a face that loads late).
+- **Button** `wrap` (new, opt-in): in a narrow pill the side padding gives way and the label wraps between words, centred, in balanced lines; the size's height stays the least height.
+
+**Toast: the action under the words, and messages in a list.**
+
+- `toast.add({ actionPlacement: "below" })`: a card's action goes under the words, in line with them, as a filled **Button** (36px, 44px on touch), with the dismiss button on the title's line. `beside` stays the default and looks the same. A pill keeps its action beside the words.
+- **Toaster** `layout="list"`: every message in full, one above the other, the newest on top. One that is there never moves for a new one. Three at most (`maxVisible`), and as many as fit in the window; the next one is read out at once and waits for room: a timed one closes unseen once its own time has passed, one with `duration: null` keeps waiting. At a top `position` the newest comes under the others. `stack` stays the default.
+- A card's dismiss button takes taps on 44 × 44px on a touch screen. Nothing moves.
+- A card with a title and no second line: the title is centred on the status mark and the dismiss button (it sat 3 to 4px higher). Cards with a second line look the same.
+- In React StrictMode (`next dev`) a message that is there when the **Toaster** mounts is read out too.
+- New pattern: **Components/Toast → Pattern — message that stays, in a list**. New types: `ToastActionPlacement`, `ToastLayout`.
+
+### Consumer actions
+
+None.
+None.
+- Remove a text size set on **PillGroup** only to get 14px labels.
+- If a **PriceList** or a `divided` **Stat.Group** sits in a parent sized by its content (`inline-flex`, `w-max`, a flex row item with no width), give it or that parent a width.
+- Otherwise none. Optional: set **Button** `wrap` on a pill that can get narrow (a bar on a phone, a card's call to action) — **Reference — a label that wraps in a narrow button**.
+
 ## 0.9.11
 
 **MoreMenu inside a Dialog takes presses again.**

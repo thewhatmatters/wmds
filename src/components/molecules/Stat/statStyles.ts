@@ -37,8 +37,19 @@ export const statShellVariantClasses: Record<StatVariant, string> = {
   ruled: "border-t border-border",
 };
 
+/**
+ * `tile` padding: 16px (`sm`) / 20px at normal text. A tile narrower than 14rem (a phone at large text; the width
+ * its parent gives it — a percentage padding reads the parent's width) keeps its padding in px, as **Notice** does:
+ * 16px at 120% text and larger (20px − the text's growth, never under 16px), so the label keeps the room the larger
+ * text needs. At normal text nothing changes, at any width.
+ */
 export const statShellSizeClasses: Record<StatVariant, Record<StatSize, string>> = {
-  tile: { sm: "gap-2 p-4", md: "gap-3 p-5", lg: "gap-3 p-5", xl: "gap-3 p-5" },
+  tile: {
+    sm: "gap-2 p-[clamp(16px,calc((100%_-_14rem)*999),1rem)]",
+    md: "gap-3 p-[clamp(max(16px,calc(36px_-_1rem)),calc((100%_-_14rem)*999),1.25rem)]",
+    lg: "gap-3 p-[clamp(max(16px,calc(36px_-_1rem)),calc((100%_-_14rem)*999),1.25rem)]",
+    xl: "gap-3 p-[clamp(max(16px,calc(36px_-_1rem)),calc((100%_-_14rem)*999),1.25rem)]",
+  },
   plain: { sm: "gap-2", md: "gap-3", lg: "gap-3", xl: "gap-3" },
   ruled: { sm: "gap-2 pt-4", md: "gap-3 pt-5", lg: "gap-3 pt-5", xl: "gap-3 pt-5" },
 };
@@ -280,7 +291,11 @@ export const statDividedTabReserveClasses = "max-sm:pe-5";
 /** Inline: the label row and the label are plain text flow (no clamp), so the button can follow the last word. */
 export const statDividedInlineRowClasses = "block";
 
-export const statDividedInlineLabelClasses = "block";
+/**
+ * Inline: no floor at the longest word — a word wider than the whole line (a wide face at 200% text, a one-column
+ * phone row) breaks inside it rather than run out of its cell. Every word that fits stays whole.
+ */
+export const statDividedInlineLabelClasses = "block [overflow-wrap:break-word]";
 
 /** Inline: the button's room after the last word (16px glyph, 4px gap), one line tall; a tab's placed button moves onto it. */
 export const statDividedInlineAnchorClasses = "ms-1 inline-block h-[1lh] w-4 align-top";
@@ -371,8 +386,25 @@ export function statGroupDividedGridClasses(columns: StatGroupColumns): string {
     4: "lg:grid-cols-4",
   };
 
-  return cn("grid grid-cols-2 border-b border-border", lgCols[columns]);
+  return cn("@container/stat-row grid grid-cols-2 border-b border-border", lgCols[columns]);
 }
+
+/**
+ * `divided`, narrow: when the row is under 14rem (a cell under about 7rem — a phone at 200% text) every cell takes a
+ * row of its own, with the rule between rows, so a label, its info button and a figure never break or get cut. The
+ * width is in rem, so it follows the text size. It wins over the two-across and `lg` placements.
+ */
+export const statDividedNarrowCellClasses = cn(
+  "@max-[14rem]/stat-row:[grid-column:1/-1] @max-[14rem]/stat-row:[grid-row:var(--stat-cell-row-1)]",
+  "@max-[14rem]/stat-row:border-s-0",
+);
+
+/** `divided`, narrow: the tablist spans one row per cell. */
+export const statDividedNarrowTabListClasses = "@max-[14rem]/stat-row:[grid-row:1/span_var(--stat-rows-1)]";
+
+/** `divided`, narrow: a tab's info action over its own row. */
+export const statDividedNarrowActionClasses =
+  "@max-[14rem]/stat-row:[grid-column:1/-1] @max-[14rem]/stat-row:[grid-row:var(--stat-tab-row-1)]";
 
 /**
  * `divided`: the tablist spans the whole grid (a subgrid), so each tab takes the cell of its place among
@@ -384,6 +416,23 @@ export const statDividedTabListClasses = cn(
 );
 
 /**
+ * The `divided` cell inset as three variables on the cell (and a tab's action, which sits over it): `--stat-cell-pad`
+ * (sides), `--stat-cell-pad-block` (bottom), `--stat-cell-pad-top`, from the knobs. In the narrow one-column form
+ * (the row under 14rem — a phone at large text) each is held in px, as **Notice** does: the knob less the text's
+ * growth (16px for the default 1rem inset at any text size), never more than the knob and never under 16px, so a
+ * label has the room the larger text needs and breaks inside a word only when that word is wider than the cell.
+ * At normal text nothing changes.
+ */
+export const statDividedPadVarClasses = cn(
+  "[--stat-cell-pad:var(--stat-divided-inset,var(--card-media-inset,1rem))]",
+  "[--stat-cell-pad-block:var(--stat-divided-inset-block,var(--stat-divided-inset,var(--card-media-inset,1rem)))]",
+  "[--stat-cell-pad-top:var(--stat-divided-inset-top,var(--stat-divided-inset-block,var(--stat-divided-inset,var(--card-media-inset,1rem))))]",
+  "@max-[14rem]/stat-row:[--stat-cell-pad:min(var(--stat-divided-inset,var(--card-media-inset,1rem)),max(16px,calc(var(--stat-divided-inset,var(--card-media-inset,1rem))_+_16px_-_1rem)))]",
+  "@max-[14rem]/stat-row:[--stat-cell-pad-block:min(var(--stat-divided-inset-block,var(--stat-divided-inset,var(--card-media-inset,1rem))),max(16px,calc(var(--stat-divided-inset-block,var(--stat-divided-inset,var(--card-media-inset,1rem)))_+_16px_-_1rem)))]",
+  "@max-[14rem]/stat-row:[--stat-cell-pad-top:min(var(--stat-divided-inset-top,var(--stat-divided-inset-block,var(--stat-divided-inset,var(--card-media-inset,1rem)))),max(16px,calc(var(--stat-divided-inset-top,var(--stat-divided-inset-block,var(--stat-divided-inset,var(--card-media-inset,1rem))))_+_16px_-_1rem)))]",
+);
+
+/**
  * `divided`: a cell at its place (`--stat-cell-*`), padded by `--stat-divided-inset` — default the card inset
  * (`--card-media-inset`, 16px in a layout **Card**). Set the knob on the group (`lg:[--stat-divided-inset:1.5rem]`)
  * for a wider inset; the hairlines, the bar, the focus ring and the loading lines follow the cell.
@@ -391,7 +440,8 @@ export const statDividedTabListClasses = cn(
  * block inset) — `xl:[--stat-divided-inset-top:1.25rem]`; the info button follows it.
  */
 export const statDividedCellClasses = cn(
-  "border-border px-[var(--stat-divided-inset,var(--card-media-inset,1rem))] pt-[var(--stat-divided-inset-top,var(--stat-divided-inset-block,var(--stat-divided-inset,var(--card-media-inset,1rem))))] pb-[var(--stat-divided-inset-block,var(--stat-divided-inset,var(--card-media-inset,1rem)))]",
+  statDividedPadVarClasses,
+  "border-border px-[var(--stat-cell-pad)] pt-[var(--stat-cell-pad-top)] pb-[var(--stat-cell-pad-block)]",
   "[grid-column:var(--stat-cell-col)] [grid-row:var(--stat-cell-row)]",
   "lg:[grid-column:var(--stat-cell-col-lg)] lg:[grid-row:var(--stat-cell-row-lg)]",
 );
@@ -441,7 +491,23 @@ export function statDividedCell(index: number, count: number, columns: StatGroup
     base.topEnd && "before:rounded-se-[var(--stat-group-corner)]",
     lg.topEnd ? "lg:before:rounded-se-[var(--stat-group-corner)]" : base.topEnd && "lg:before:rounded-se-none",
   );
-  return { base, lg, className, ringClassName };
+  // Narrow (one column): a rule under every cell but the last; only the first meets the card's top corners.
+  const last = index === count - 1;
+  const narrowClassName = cn(
+    statDividedNarrowCellClasses,
+    last ? "@max-[14rem]/stat-row:border-b-0" : "@max-[14rem]/stat-row:border-b",
+  );
+  const narrowRingClassName =
+    index === 0
+      ? "@max-[14rem]/stat-row:before:rounded-se-[var(--stat-group-corner)]"
+      : "@max-[14rem]/stat-row:before:rounded-ss-none @max-[14rem]/stat-row:before:rounded-se-none";
+  return {
+    base,
+    lg,
+    narrowRow: index + 1,
+    className: cn(className, narrowClassName),
+    ringClassName: cn(ringClassName, narrowRingClassName),
+  };
 }
 
 /**
@@ -485,8 +551,10 @@ export const statDividedActionTapAreaClasses =
   "[&>button]:relative pointer-coarse:[&>button]:after:absolute pointer-coarse:[&>button]:after:-inset-1 pointer-coarse:[&>button]:after:rounded-full pointer-coarse:[&>button]:after:content-['']";
 
 /** A tab's info action in a `divided` cell: the cell inset less the overhang (8px up, 10px toward the end). */
-export const statDividedTabActionPadClasses =
-  "pe-[calc(var(--stat-divided-inset,var(--card-media-inset,1rem))_-_10px)] pt-[calc(var(--stat-divided-inset-top,var(--stat-divided-inset-block,var(--stat-divided-inset,var(--card-media-inset,1rem))))_-_8px)]";
+export const statDividedTabActionPadClasses = cn(
+  statDividedPadVarClasses,
+  "pe-[calc(var(--stat-cell-pad)_-_10px)] pt-[calc(var(--stat-cell-pad-top)_-_8px)]",
+);
 
 /**
  * Plain tiles side by side, before the script measures (the server render and the first paint): a tile next to

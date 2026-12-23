@@ -37,11 +37,24 @@ function Pair({ align, first = "Reach" }: { align: "stretch" | "start"; first?: 
 const valueOf = (tile: Element, text: string) =>
   [...tile.querySelectorAll("*")].find((node) => node.childElementCount === 0 && node.textContent === text)!;
 const rowOf = (tile: Element) => tile.querySelector<HTMLElement>("[data-stat-level-row]")!;
-const labelLines = (tile: Element, text: string) => {
-  const range = document.createRange();
-  range.selectNodeContents(valueOf(tile, text));
-  return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+/** The label's text nodes (not the button's); inline, the button sits inside the label after its last word. */
+const labelTexts = (tile: Element, text: string) => {
+  const label = [...rowOf(tile).querySelectorAll("span")].find((span) => span.textContent?.trim().startsWith(text.split(" ")[0]!))!;
+  const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+  const nodes: Text[] = [];
+  for (let node = walker.nextNode(); node != null; node = walker.nextNode()) {
+    if (node.parentElement?.closest("button") == null && (node.textContent ?? "").trim() !== "") nodes.push(node as Text);
+  }
+  return nodes;
 };
+const labelRects = (tile: Element, text: string) =>
+  labelTexts(tile, text).flatMap((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return [...range.getClientRects()].filter((rect) => rect.width > 0);
+  });
+const labelLines = (tile: Element, text: string) =>
+  new Set(labelRects(tile, text).map((rect) => Math.round(rect.top))).size;
 
 export const LevelFigures: Story = {
   name: "Stretched tiles: one label wraps, the figures stay level; the info buttons sit on the first line",
@@ -75,9 +88,7 @@ export const LevelFigures: Story = {
     // Each info glyph's centre is on its label's first line, so the two buttons are level too.
     const glyphs = stretched.map((tile) => tile.querySelector("button svg")!.getBoundingClientRect());
     expect(Math.abs(glyphs[0]!.top - glyphs[1]!.top)).toBeLessThanOrEqual(0.5);
-    const range = document.createRange();
-    range.selectNodeContents(valueOf(stretched[1]!, "Engagement rate"));
-    const firstLine = range.getClientRects()[0]!;
+    const firstLine = labelRects(stretched[1]!, "Engagement rate")[0]!;
     const glyphCentre = glyphs[1]!.top + glyphs[1]!.height / 2;
     expect(Math.abs(glyphCentre - (firstLine.top + firstLine.height / 2))).toBeLessThanOrEqual(1);
     // Different lines under the figures: the first paint can't know, the measured margin levels them after mount.

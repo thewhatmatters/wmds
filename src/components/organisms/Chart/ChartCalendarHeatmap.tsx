@@ -25,6 +25,7 @@ import {
   chartCalendarTooltipClasses,
   chartCalendarWeekRingClasses,
 } from "./chartCalendarHeatmapStyles";
+import { hideOverlappingLabels } from "./chartLabelFit";
 import { chartExplorationEmptyClasses, chartTooltipLabelClasses } from "./chartStyles";
 
 export {
@@ -215,6 +216,7 @@ export function ChartCalendarHeatmap({
   const [hovered, setHovered] = useState<string | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
+  const monthsRef = useRef<HTMLDivElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
   // A tap (touch or pen) focuses the day too, but on touch nothing may cover the grid: the tap
   // picks the week and the line under the grid says it. Keyboard and mouse focus show the label.
@@ -237,26 +239,59 @@ export function ChartCalendarHeatmap({
   useLayoutEffect(() => {
     const frame = frameRef.current;
     const grid = gridRef.current;
-    if (!frame || !grid) return;
-    const frameBox = frame.getBoundingClientRect();
-    if (shown != null) {
-      const cell = grid.querySelector<HTMLElement>(`[data-date="${shown}"]`);
-      if (cell) {
-        setTip(placeTip(cell, frame, grid, tooltipRef.current));
-      }
-    } else setTip(null);
-    if (selectedIndex >= 0) {
-      const column = [...grid.querySelectorAll<HTMLElement>(`[data-week="${selectedIndex}"]`)];
-      if (column.length) {
-        const boxes = column.map((cell) => cell.getBoundingClientRect());
-        const left = Math.min(...boxes.map((box) => box.left)) - frameBox.left - 2;
-        const top = Math.min(...boxes.map((box) => box.top)) - frameBox.top - 2;
-        const right = Math.max(...boxes.map((box) => box.right)) - frameBox.left + 2;
-        const bottom = Math.max(...boxes.map((box) => box.bottom)) - frameBox.top + 2;
-        setRing({ left, top, width: right - left, height: bottom - top });
-      }
-    } else setRing(null);
+    if (!frame || !grid) return undefined;
+    const place = () => {
+      const frameBox = frame.getBoundingClientRect();
+      if (shown != null) {
+        const cell = grid.querySelector<HTMLElement>(`[data-date="${shown}"]`);
+        if (cell) {
+          setTip(placeTip(cell, frame, grid, tooltipRef.current));
+        }
+      } else setTip(null);
+      if (selectedIndex >= 0) {
+        const column = [...grid.querySelectorAll<HTMLElement>(`[data-week="${selectedIndex}"]`)];
+        if (column.length) {
+          const boxes = column.map((cell) => cell.getBoundingClientRect());
+          const left = Math.min(...boxes.map((box) => box.left)) - frameBox.left - 2;
+          const top = Math.min(...boxes.map((box) => box.top)) - frameBox.top - 2;
+          const right = Math.max(...boxes.map((box) => box.right)) - frameBox.left + 2;
+          const bottom = Math.max(...boxes.map((box) => box.bottom)) - frameBox.top + 2;
+          const next = { left, top, width: right - left, height: bottom - top };
+          setRing((current) =>
+            current != null &&
+            current.left === next.left &&
+            current.top === next.top &&
+            current.width === next.width &&
+            current.height === next.height
+              ? current
+              : next,
+          );
+        }
+      } else setRing(null);
+    };
+    place();
+    // Again when the grid changes size without a new week or day: the text size changes or the face loads late.
+    // The ring and the label sit over the grid, outside its layout, so placing them never resizes it.
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(place);
+    observer.observe(grid);
+    observer.observe(frame);
+    void document.fonts?.ready.then(place);
+    return () => observer.disconnect();
   }, [shown, selectedIndex, model]);
+
+  // Month names that would touch one already shown are hidden (a narrow card or large text), never printed over it.
+  useLayoutEffect(() => {
+    const row = monthsRef.current;
+    if (row == null) return undefined;
+    const fit = () => hideOverlappingLabels(row.children);
+    fit();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(fit);
+    observer.observe(row);
+    void document.fonts?.ready.then(fit);
+    return () => observer.disconnect();
+  }, [model.months, locale]);
 
   if (model.cells.length === 0) {
     return <div className={cn(chartExplorationEmptyClasses, className)}>{empty}</div>;
@@ -324,7 +359,7 @@ export function ChartCalendarHeatmap({
   return (
     <div className={cn(chartCalendarRootClasses, className)} style={style} data-slot="chart-calendar-heatmap">
       <div ref={frameRef} className={chartCalendarFrameClasses}>
-        <div className={chartCalendarMonthsClasses} aria-hidden>
+        <div ref={monthsRef} className={chartCalendarMonthsClasses} aria-hidden>
           {model.months.map((month) => (
             <span key={month.month} className={chartCalendarMonthLabelClasses} style={{ left: `${(month.week / weekCount) * 100}%` }}>
               {monthFormat.format(new Date(`${month.month}T00:00:00Z`))}

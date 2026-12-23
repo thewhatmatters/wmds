@@ -779,3 +779,226 @@ export const PlacedBrowserFixture: Story = {
   name: "Toast — fixture for the browser check",
   render: () => <PlacedFixture />,
 };
+
+function FailedPillFixture() {
+  useEffect(() => {
+    toast.dismiss();
+    toast.add({ title: "Couldn’t save", tone: "error", duration: null, dismissible: true, action: { label: "Try again", onClick: () => {} } });
+    return () => toast.dismiss();
+  }, []);
+  return <Toaster shape="pill" />;
+}
+
+export const PillButtonsUnderTheWords: Story = {
+  name: "pill at 320px: on one line the buttons sit 6px from the edge; at 200% text, under the words, as far in as the glyph",
+  parameters: {
+    viewport: { options: { phone320: { name: "320", styles: { width: "320px", height: "640px" }, type: "mobile" as const } } },
+  },
+  globals: { viewport: { value: "phone320", isRotated: false } },
+  render: () => <FailedPillFixture />,
+  play: async () => {
+    const button = await within(document.body).findByRole("button", { name: "Try again" });
+    const pill = button.closest("li")!.querySelector<HTMLElement>("[class*='rounded-[24px]']") ?? button.closest("li")!;
+    const gaps = () => {
+      const box = pill.getBoundingClientRect();
+      const glyph = pill.querySelector("svg")!.getBoundingClientRect();
+      const close = within(pill).getByRole("button", { name: "Dismiss notification" }).getBoundingClientRect();
+      return { start: glyph.left - box.left, end: box.right - Math.max(button.getBoundingClientRect().right, close.right) };
+    };
+    // After the pill has come in (it grows from its centre).
+    await waitFor(() => expect(gaps().end).toBeCloseTo(6, 0), { timeout: 3000 });
+    const root = document.documentElement;
+    const before = root.style.fontSize;
+    root.style.fontSize = "200%";
+    try {
+      await waitFor(() => {
+        const { start, end } = gaps();
+        expect(Math.abs(end - start)).toBeLessThanOrEqual(1);
+      }, { timeout: 3000 });
+    } finally {
+      root.style.fontSize = before;
+    }
+    // Back on one line, back to the edge.
+    await waitFor(() => expect(gaps().end).toBeCloseTo(6, 0), { timeout: 3000 });
+    // The accessibility check runs after this: let the words finish fading in.
+    await waitFor(
+      () => {
+        for (let node: Element | null = button; node != null; node = node.parentElement)
+          expect(getComputedStyle(node).opacity).toBe("1");
+        for (const node of pill.querySelectorAll("*")) expect(getComputedStyle(node).opacity).toBe("1");
+      },
+      { timeout: 3000 },
+    );
+  },
+};
+
+/** Corner toasts with every option; the play functions and `scripts/check-toast-list-browsers.mjs` drive it. */
+function CornerFixture({ layout }: { layout?: "stack" | "list" }) {
+  useEffect(() => {
+    (window as unknown as { __wmdsToast?: typeof toast }).__wmdsToast = toast;
+    toast.dismiss();
+    return () => toast.dismiss();
+  }, []);
+  return (
+    <main className="h-[1600px] w-full">
+      <Button>Before</Button>
+      <Toaster layout={layout} />
+    </main>
+  );
+}
+
+const listItems = () =>
+  [...document.querySelectorAll<HTMLElement>("section[data-position] li:not([data-waiting]):not([data-leaving])")];
+
+async function listShows(...titles: string[]) {
+  await waitFor(() => {
+    expect(listItems().map((item) => item.querySelector("p")!.textContent)).toEqual(titles);
+    expect(document.querySelectorAll("section[data-position] [data-leaving]")).toHaveLength(0);
+    for (const item of listItems()) expect(getComputedStyle(item).opacity).toBe("1");
+  }, { timeout: 3000 });
+}
+
+const kept = {
+  id: "kept",
+  title: "Not saved",
+  tone: "error",
+  duration: null,
+  actionPlacement: "below",
+  action: { label: "Open Kit", onClick: () => undefined },
+} as const;
+
+export const ListOrderAndWaiting: Story = {
+  name: "Toast — list: the older one stays put, over the maximum a timed one closes unseen, one without a time keeps waiting",
+  render: () => <CornerFixture layout="list" />,
+  play: async () => {
+    const heard: string[] = [];
+    const watch = new MutationObserver((changes) =>
+      changes.forEach((change) =>
+        change.addedNodes.forEach((node) => {
+          if (node instanceof HTMLElement && node.closest("[data-toast-announcer]") != null) heard.push(node.textContent);
+        }),
+      ),
+    );
+    watch.observe(document.body, { childList: true, subtree: true });
+    toast.add(kept);
+    await listShows("Not saved");
+    const top = listItems()[0]!.getBoundingClientRect().top;
+    toast.add({ id: "second", title: "Second", duration: null });
+    toast.add({ id: "third", title: "Third", duration: null });
+    const closed: string[] = [];
+    toast.add({ id: "fourth", title: "Fourth", duration: 600, onClose: (id) => closed.push(id) });
+    toast.add({ id: "fifth", title: "Fifth", duration: null });
+    toast.add({ id: "sixth", title: "Sixth", duration: 2000 });
+    await listShows("Third", "Second", "Not saved");
+    expect(listItems()[2]!.getBoundingClientRect().top).toBe(top);
+    // No live region of its own, and every one that shows can be reached.
+    expect(document.querySelectorAll("section[data-position] :is([role=alert], [role=status], [inert], [aria-hidden=true]:is(li))")).toHaveLength(0);
+    await waitFor(() => expect(heard).toHaveLength(6));
+    // Its time passed while it waited: it never shows.
+    await waitFor(() => expect(closed).toEqual(["fourth"]));
+    toast.dismiss("second");
+    await listShows("Fifth", "Third", "Not saved");
+    // This one gets its room in time, and then shows for its full time.
+    toast.dismiss("third");
+    const shownAt = performance.now();
+    await listShows("Sixth", "Fifth", "Not saved");
+    await waitFor(() => expect(document.querySelector('[data-toast-id="sixth"]:not([data-leaving])')).toBeNull(), { timeout: 4000 });
+    expect(performance.now() - shownAt).toBeGreaterThan(1900);
+    await listShows("Fifth", "Not saved");
+    expect(heard.toSorted()).toEqual(["Fifth", "Fourth", "Not saved", "Second", "Sixth", "Third"]);
+    watch.disconnect();
+  },
+};
+
+export const ListFocus: Story = {
+  name: "Toast — list: Tab from the top down, the action by toast.focus, and focus back after the dismiss",
+  render: () => <CornerFixture layout="list" />,
+  play: async ({ canvas }) => {
+    toast.add(kept);
+    toast.add({ id: "copied", title: "Link copied", duration: null });
+    await listShows("Link copied", "Not saved");
+    const [newest, older] = listItems();
+    const before = canvas.getByRole("button", { name: "Before" });
+    before.focus();
+    await userEvent.tab();
+    expect(within(newest!).getByRole("button", { name: "Dismiss notification" })).toHaveFocus();
+    await userEvent.tab();
+    expect(within(older!).getByRole("button", { name: "Dismiss notification" })).toHaveFocus();
+    await userEvent.tab();
+    expect(within(older!).getByRole("button", { name: "Open Kit" })).toHaveFocus();
+    before.focus();
+    toast.focus("kept");
+    await waitFor(() => expect(within(older!).getByRole("button", { name: "Open Kit" })).toHaveFocus());
+    // The older one closes with focus inside: its own `returnFocus`, not the newest one's.
+    await userEvent.keyboard("{Escape}");
+    await listShows("Link copied");
+    await waitFor(() => expect(before).toHaveFocus());
+  },
+};
+
+export const ActionBelowLayout: Story = {
+  name: "Toast — action below: 12px under the words, in line with them, the dismiss button on the title's line",
+  render: () => <CornerFixture />,
+  play: async () => {
+    toast.add({ ...kept, description: "Brands still see your kit as it was." });
+    await listShows("Not saved");
+    const item = listItems()[0]!;
+    const [title, description] = [...item.querySelectorAll("p")].map((node) => node.getBoundingClientRect());
+    const action = within(item).getByRole("button", { name: "Open Kit" }).getBoundingClientRect();
+    const dismiss = within(item).getByRole("button", { name: "Dismiss notification" }).getBoundingClientRect();
+    expect(action.top - description!.bottom).toBe(12);
+    expect(action.left).toBe(title!.left);
+    expect(action.height).toBe(matchMedia("(pointer: coarse)").matches ? 44 : 36);
+    expect(dismiss.top + dismiss.height / 2).toBe(title!.top + title!.height / 2);
+    expect(dismiss.right).toBe(item.getBoundingClientRect().right - 13);
+    // Without an action it is the plain card.
+    toast.update("kept", { action: undefined });
+    await waitFor(() => expect(within(item).queryByRole("button", { name: "Open Kit" })).toBeNull());
+    expect(within(item).getByRole("button", { name: "Dismiss notification" })).toBeVisible();
+  },
+};
+
+const undo = { label: "Undo", onClick: () => undefined };
+
+export const TitleOnlyCentred: Story = {
+  name: "Toast — title alone: centred on the status mark and the dismiss button; with a second line, as before",
+  render: () => <CornerFixture />,
+  play: async () => {
+    const measured = async (options: Omit<Parameters<typeof toast.add>[0], "title">) => {
+      toast.dismiss();
+      await listShows();
+      toast.add({ title: "Rates saved", duration: null, ...options });
+      await listShows("Rates saved");
+      const item = listItems()[0]!;
+      const top = item.getBoundingClientRect().top + 13;
+      const centre = (node: Element | null | undefined) => {
+        if (node == null) return null;
+        const box = node.getBoundingClientRect();
+        return Math.round((box.top + box.height / 2 - top) * 10) / 10;
+      };
+      return {
+        title: centre(item.querySelector("p")),
+        // The glyph or the spinner inside the mark before the words.
+        status: centre(item.querySelector("p")!.parentElement!.previousElementSibling?.firstElementChild),
+        dismiss: centre(item.querySelector('[aria-label="Dismiss notification"]')),
+        height: item.getBoundingClientRect().height - 26,
+      };
+    };
+    for (const tone of ["success", "error", "loading"] as const) {
+      expect(await measured({ tone })).toEqual({ title: 14, status: 14, dismiss: 14, height: 28 });
+      expect(await measured({ tone, action: undo })).toEqual({ title: 14, status: 14, dismiss: 14, height: 28 });
+      expect(await measured({ tone, dismissible: false })).toEqual({ title: 12, status: 12, dismiss: null, height: 24 });
+      expect(await measured({ tone, action: undo, actionPlacement: "below" })).toMatchObject({ title: 10, status: 10, dismiss: 10 });
+    }
+    expect(await measured({})).toEqual({ title: 14, status: null, dismiss: 14, height: 28 });
+    // With a second line: the title at the top (20px line), the mark 2px down (22px), the button in the middle.
+    const two = await measured({ tone: "success", description: "Brands see them now." });
+    expect(two).toMatchObject({ title: 10, status: 13, dismiss: two.height / 2 });
+  },
+};
+
+/** For `scripts/check-toast-list-browsers.mjs`. */
+export const CornerBrowserFixture: Story = {
+  name: "Toast — corner fixture for the browser check",
+  render: () => <CornerFixture layout={new URLSearchParams(location.search).has("stack") ? "stack" : "list"} />,
+};

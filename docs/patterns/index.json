@@ -1,6 +1,6 @@
 {
   "package": "@thewhatmatters/wmds",
-  "version": "0.9.11",
+  "version": "0.9.12",
   "patterns": [
     {
       "id": "components-accordion--faq-reading",
@@ -1800,6 +1800,14 @@
       "name": "Pattern — editing bar",
       "file": "patterns/components-toast--editing-bar-pattern.tsx",
       "storybook": "?path=/story/components-toast--editing-bar-pattern",
+      "source": "src/components/organisms/Toast/Toast.stories.tsx"
+    },
+    {
+      "id": "components-toast--save-failed-pattern",
+      "title": "Components/Toast",
+      "name": "Pattern — message that stays, in a list",
+      "file": "patterns/components-toast--save-failed-pattern.tsx",
+      "storybook": "?path=/story/components-toast--save-failed-pattern",
       "source": "src/components/organisms/Toast/Toast.stories.tsx"
     },
     {

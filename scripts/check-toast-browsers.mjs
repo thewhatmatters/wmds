@@ -149,7 +149,9 @@ async function checks(engine, type, width) {
           top: box.top,
           inside: [...item.querySelectorAll("button, p")].every((node) => {
             const inner = node.getBoundingClientRect();
-            return inner.left >= box.left - 0.5 && inner.right <= box.right + 0.5 && node.scrollWidth <= node.clientWidth + 1;
+            // The dismiss button's own tap layer is wider than its circle on purpose.
+            const fits = node.getAttribute("aria-label") === "Dismiss notification" || node.scrollWidth <= node.clientWidth + 1;
+            return inner.left >= box.left - 0.5 && inner.right <= box.right + 0.5 && fits;
           }),
         };
       });

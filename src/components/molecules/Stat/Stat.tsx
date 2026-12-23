@@ -59,6 +59,8 @@ import {
   statDividedCell,
   statDividedCellClasses,
   statDividedGroupCornerClasses,
+  statDividedNarrowActionClasses,
+  statDividedNarrowTabListClasses,
   statDividedLabelClasses,
   statDividedLabelRowGapClasses,
   statDividedTabReserveClasses,
@@ -470,7 +472,9 @@ function widestWord(element: HTMLElement): { widest: number; last: number } {
       const range = document.createRange();
       range.setStart(text, match.index);
       range.setEnd(text, match.index + match[0].length);
-      const width = Math.max(0, ...Array.from(range.getClientRects(), (rect) => rect.width));
+      // Summed: a word broken over two lines (inline, wider than the line) still measures whole, so the layout
+      // never flips back to `corner` on a part of it.
+      const width = Array.from(range.getClientRects(), (rect) => rect.width).reduce((sum, w) => sum + w, 0);
       widest = Math.max(widest, width);
       last = width;
     }
@@ -478,10 +482,16 @@ function widestWord(element: HTMLElement): { widest: number; last: number } {
   return { widest, last };
 }
 
+/** One rem in px: the glyph, the gap and the circle are rem sizes, so they grow with the browser's text size. */
+function rootRem() {
+  return Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+}
+
 /** The info button's room beside a `divided` label: its 16px glyph and the gap (8px, 4px below `sm`). */
 function dividedActionRoom(gapOnly = false) {
-  const gap = window.matchMedia("(width < 40rem)").matches ? 4 : 8;
-  return gapOnly ? gap : 16 + gap;
+  const rem = rootRem();
+  const gap = (window.matchMedia("(width < 40rem)").matches ? 0.25 : 0.5) * rem;
+  return gapOnly ? gap : rem + gap;
 }
 
 type DividedLabelMode = "corner" | "inline" | "inline-break";
@@ -496,6 +506,8 @@ function useDividedLabelLayout(enabled: boolean) {
   const labelRef = useRef<HTMLSpanElement>(null);
   const anchorRef = useRef<HTMLSpanElement>(null);
   const [mode, setMode] = useState<DividedLabelMode>("corner");
+  /** Whether the label has been measured at least once (false in the server render and the first paint). */
+  const [measured, setMeasured] = useState(false);
 
   useLayoutEffect(() => {
     const row = rowRef.current;
@@ -505,6 +517,7 @@ function useDividedLabelLayout(enabled: boolean) {
       return undefined;
     }
     const measure = () => {
+      setMeasured(true);
       const box = row.getBoundingClientRect();
       const { widest, last } = widestWord(label);
       if (widest + dividedActionRoom() <= box.width + 0.5) {
@@ -512,11 +525,12 @@ function useDividedLabelLayout(enabled: boolean) {
         return;
       }
       // The last word and the button share a line while the button's 36px circle (10px past its glyph) stays
-      // inside the cell's padding.
+      // inside the cell's padding. Sizes in rem: at 200% text the glyph is 32px.
       const cellBox = row.closest("article, [role='tab']")?.getBoundingClientRect() ?? box;
       const rtl = getComputedStyle(row).direction === "rtl";
-      const spare = Math.max(0, (rtl ? box.left - cellBox.left : cellBox.right - box.right) - 10);
-      setMode(last + 4 + 16 <= box.width + spare + 0.5 ? "inline" : "inline-break");
+      const rem = rootRem();
+      const spare = Math.max(0, (rtl ? box.left - cellBox.left : cellBox.right - box.right) - 0.625 * rem);
+      setMode(last + 1.25 * rem <= box.width + spare + 0.5 ? "inline" : "inline-break");
     };
     measure();
     // Next frame: a mode change resizes the row, so measuring inside the observer would loop.
@@ -571,7 +585,7 @@ function useDividedLabelLayout(enabled: boolean) {
     };
   }, [mode]);
 
-  return { rowRef, labelRef, anchorRef, mode };
+  return { rowRef, labelRef, anchorRef, mode, measured };
 }
 
 /**
@@ -659,7 +673,10 @@ function StatBody({
   const trail = end != null || action != null;
   // A `divided` cell with an info button (no icon or `start`): when its longest word doesn't fit beside the
   // button, the button follows the label's last word instead (`inline`), so a word never splits.
-  const inlineCapable = cell && icon == null && start == null && (tab != null ? tab.reserveAction : action != null);
+  // A standalone tile (no group, no tab) takes the same layout: its label never runs under the button.
+  const standalone = !grouped && !cell && tab == null;
+  const inlineCapable =
+    (cell || standalone) && icon == null && start == null && (tab != null ? tab.reserveAction : action != null);
   const labelLayout = useDividedLabelLayout(inlineCapable && !loading);
   const inline = labelLayout.mode !== "corner";
   const sep = tab != null ? <StatTabSeparator /> : null;
@@ -709,7 +726,10 @@ function StatBody({
               className={cn(
                 statLabelClassesFor(size, labelTone),
                 grouped && !inline && statGroupedLabelClasses,
-                cell && statDividedLabelClasses,
+                // A standalone label takes the longest-word floor once measured: before that (the server render, the
+                // first paint) it shrinks beside the button as it always has, so its height is the one measuring keeps
+                // and figures levelled in the first paint don't move after mount.
+                (cell || (standalone && action != null && labelLayout.measured)) && !inline && statDividedLabelClasses,
                 inline && statDividedInlineLabelClasses,
               )}
             >
@@ -1100,7 +1120,12 @@ function StatGroup({
   const dividedStyle = { ...statLoadingLineVars(loadingLines), ...style };
   /** `divided`: each child gets the cell of its place among the children, tabs and plain tiles alike. */
   const cellAt = (index: number): StatCell => {
-    const { base, lg, className: cellClassName, ringClassName } = statDividedCell(index, items.length, columns, lead);
+    const { base, lg, narrowRow, className: cellClassName, ringClassName } = statDividedCell(
+      index,
+      items.length,
+      columns,
+      lead,
+    );
     return {
       className: cellClassName,
       ringClassName,
@@ -1109,6 +1134,7 @@ function StatGroup({
         "--stat-cell-row": base.row,
         "--stat-cell-col-lg": lg.col,
         "--stat-cell-row-lg": lg.row,
+        "--stat-cell-row-1": narrowRow,
       } as CSSProperties,
     };
   };
@@ -1205,6 +1231,7 @@ function StatGroup({
     const rows = {
       "--stat-rows": lead === "full" ? 1 + Math.ceil((items.length - 1) / 2) : Math.ceil(items.length / 2),
       "--stat-rows-lg": Math.ceil(items.length / columns),
+      "--stat-rows-1": items.length,
     } as CSSProperties;
     return (
       <StatGroupContext.Provider value={context}>
@@ -1221,7 +1248,7 @@ function StatGroup({
             role="tablist"
             aria-label={ariaLabel}
             aria-orientation="horizontal"
-            className={statDividedTabListClasses}
+            className={cn(statDividedTabListClasses, statDividedNarrowTabListClasses)}
             style={rows}
           >
             {items.map((child, index) => (isStatTab(child) ? inCell(child, index) : null))}
@@ -1231,8 +1258,9 @@ function StatGroup({
           {items.map((child, index) => {
             if (!isStatTab(child)) return inCell(child, index);
             if (child.props.action == null || child.props.loading) return null;
-            const { base, lg } = statDividedCell(index, items.length, columns, lead);
+            const { base, lg, narrowRow } = statDividedCell(index, items.length, columns, lead);
             const cell = {
+              "--stat-tab-row-1": narrowRow,
               "--stat-tab-col": base.col,
               "--stat-tab-row": base.row,
               "--stat-tab-col-lg": lg.col,
@@ -1241,7 +1269,12 @@ function StatGroup({
             return (
               <div
                 key={child.props.tabValue}
-                className={cn(statTabActionClasses, statDividedTabActionPadClasses, statDividedActionTapAreaClasses)}
+                className={cn(
+                  statTabActionClasses,
+                  statDividedNarrowActionClasses,
+                  statDividedTabActionPadClasses,
+                  statDividedActionTapAreaClasses,
+                )}
                 style={cell}
                 data-stat-tab-action={child.props.tabValue}
               >

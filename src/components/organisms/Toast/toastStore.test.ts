@@ -140,4 +140,13 @@ describe("toast manager", () => {
     toast.update(id, { shape: "pill" });
     expect(getToastSnapshot()[0]).toMatchObject({ shape: "pill", wait: false, revision });
   });
+
+  it("keeps the place of the action through an update, and it is no new message", () => {
+    const id = toast.add({ title: "Not saved", actionPlacement: "below", duration: null });
+    const { revision } = getToastSnapshot()[0]!;
+    toast.update(id, { duration: 3000 });
+    expect(getToastSnapshot()[0]).toMatchObject({ actionPlacement: "below", revision });
+    toast.update(id, { actionPlacement: "beside" });
+    expect(getToastSnapshot()[0]).toMatchObject({ actionPlacement: "beside", revision });
+  });
 });

@@ -13,6 +13,7 @@ import { IconButton } from "../../atoms/IconButton/IconButton";
 import { cn } from "../../../lib/cn";
 import {
   noticeActionClasses,
+  noticeActionDismissClasses,
   noticeBodyClasses,
   noticeClasses,
   noticeContentClasses,
@@ -208,7 +209,7 @@ export function Notice({
         {title != null ? <p className={noticeTitleClasses}>{title}</p> : null}
         {children != null ? <div className={noticeBodyClasses}>{children}</div> : null}
       </div>
-      {action != null ? <div className={cn(noticeActionClasses, noticeStartClasses[iconElement != null ? "icon" : "none"])}>
+      {action != null ? <div className={cn(noticeActionClasses, noticeStartClasses[iconElement != null ? "icon" : "none"], dismissible && noticeActionDismissClasses)}>
           {action}
         </div> : null}
       {dismissible ? (

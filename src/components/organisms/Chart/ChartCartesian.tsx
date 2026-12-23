@@ -1,4 +1,5 @@
 import { AxisBottom, AxisLeft } from "@visx/axis";
+import { hideOverlappingLabels } from "./chartLabelFit";
 import { curveLinear, curveMonotoneX } from "@visx/curve";
 import { localPoint } from "@visx/event";
 import { GridColumns, GridRows } from "@visx/grid";
@@ -785,39 +786,59 @@ export function ChartCartesianAxisBottom() {
   const lastPoint = data[data.length - 1];
   const lastTime = lastPoint != null ? xAccessor(lastPoint).getTime() : Number.NaN;
   const isLastPointDate = (value: Date | { valueOf(): number }) => value.valueOf() === lastTime;
+  const axisRef = useRef<SVGGElement>(null);
+  // Tick labels that would touch the one before are hidden (every month passed as a tick, a narrow plot, large
+  // text); the last — the latest point — always shows.
+  const fitTickLabels = useCallback(() => {
+    const axis = axisRef.current;
+    if (axis != null) hideOverlappingLabels(axis.querySelectorAll(".visx-axis-tick text"), { keepLast: true });
+  }, []);
+  // On every render (new ticks), and when the labels change size without one: the text size changes or the face
+  // loads late. Hiding a label keeps its box, so the observer never fires again from the fit itself.
+  useLayoutEffect(fitTickLabels);
+  useLayoutEffect(() => {
+    const axis = axisRef.current;
+    if (axis == null || typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(fitTickLabels);
+    observer.observe(axis);
+    void document.fonts?.ready.then(fitTickLabels);
+    return () => observer.disconnect();
+  }, [fitTickLabels]);
 
   return (
-    <AxisBottom
-      top={innerHeight}
-      scale={xScale}
-      numTicks={CARTESIAN_X_TICK_COUNT}
-      tickValues={tickValues}
-      stroke={chartUiTokens.axis}
-      tickStroke={chartUiTokens.axis}
-      hideTicks
-      hideAxisLine
-      tickFormat={(value) => {
-        const date = value instanceof Date ? value : new Date(value.valueOf());
-        return xTickFormat ? xTickFormat(date) : chartFormatAxisDateLabel(date, periodKind);
-      }}
-      tickLabelProps={(value, index, ticks) => ({
-        fill: chartUiTokens.tooltipMuted,
-        fontSize: 11,
-        // Bar charts: labels centre on their day; the last, when it is the latest point (at the plot's end), ends on
-        // it. A last label on an earlier slot (a row padded with empty slots) stays centred on its bar.
-        textAnchor: hasBars
-          ? index === ticks.length - 1 && isLastPointDate(value)
-            ? "end"
-            : "middle"
-          : index === 0
-            ? "start"
-            : index === ticks.length - 1
+    <g ref={axisRef}>
+      <AxisBottom
+        top={innerHeight}
+        scale={xScale}
+        numTicks={CARTESIAN_X_TICK_COUNT}
+        tickValues={tickValues}
+        stroke={chartUiTokens.axis}
+        tickStroke={chartUiTokens.axis}
+        hideTicks
+        hideAxisLine
+        tickFormat={(value) => {
+          const date = value instanceof Date ? value : new Date(value.valueOf());
+          return xTickFormat ? xTickFormat(date) : chartFormatAxisDateLabel(date, periodKind);
+        }}
+        tickLabelProps={(value, index, ticks) => ({
+          fill: chartUiTokens.tooltipMuted,
+          fontSize: 11,
+          // Bar charts: labels centre on their day; the last, when it is the latest point (at the plot's end), ends on
+          // it. A last label on an earlier slot (a row padded with empty slots) stays centred on its bar.
+          textAnchor: hasBars
+            ? index === ticks.length - 1 && isLastPointDate(value)
               ? "end"
-              : "middle",
-        dy: 4,
-        className: tickFont === "mono" ? chartCartesianAxisTickLabelMonoClasses : chartCartesianAxisTickLabelClasses,
-      })}
-    />
+              : "middle"
+            : index === 0
+              ? "start"
+              : index === ticks.length - 1
+                ? "end"
+                : "middle",
+          dy: 4,
+          className: tickFont === "mono" ? chartCartesianAxisTickLabelMonoClasses : chartCartesianAxisTickLabelClasses,
+        })}
+      />
+    </g>
   );
 }
 

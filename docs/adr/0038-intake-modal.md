@@ -24,7 +24,7 @@ Ship the intake as exported components. The composed flow is **Sites/WhatMatters
 - **IntakeModal** portals to `document.body`. It uses the shared focus trap and scroll lock. Escape closes. `aria-modal="true"`. The header is the typographic **WM** mark and the **WhatMatters** wordmark. There is no separate logo asset. Close is **IconButton**. The footer is **Button** `secondary` and `primary`, pinned while the step body scrolls. `hideContinue` omits Continue. `hideFooter` centers the body.
 - **StepProgress** is a muted **Badge** pill plus N segments. Filled segments use `--color-brand` (#011272).
 - **SelectableCard** is a checkbox card. The grid is 2 columns, 3 from `lg`. The checked mark is **Badge** `iconOnly`. The `toggle` slot is a hugged **SegmentedControl**.
-- **PillGroup** is a wrapping radio group. Idle pills use existing **Badge** neutral solid and muted surfaces. Selected pills use brand navy. That fill is not a Badge variant. **Not sure yet** uses `emphasis="muted"`.
+- **PillGroup** is a wrapping radio group. Idle pills use existing **Badge** neutral solid and muted surfaces. Selected pills use the primary fill (2026-12-22; brand navy before). That fill is not a Badge variant. **Not sure yet** uses `emphasis="muted"`.
 - **IntakeForm** composes **Field**, **Input**, and **TextArea**. The character counter is the details description. **TextArea** gains no new prop.
 - **CalEmbed** is a token-themed placeholder. Skip is **TextLink** (`CalEmbed.Skip`). In a **Card** gate the skip lives in **Card.Footer** and the in-body skip is omitted.
 - **IntakeConfirmation** calls `useConfettiOnMount` on mount. Colors are `intakeConfettiColors`, including `--color-brand`. Reduced motion does not burst.

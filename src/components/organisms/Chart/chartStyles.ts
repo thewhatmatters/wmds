@@ -53,7 +53,8 @@ export const chartRankedBarRowClasses = "flex min-w-0 flex-col gap-1.5";
 export const chartRankedBarHeaderClasses =
   "flex min-w-0 items-baseline justify-between gap-3";
 
-export const chartRankedBarLabelClasses = `${typographyClass("caption")} min-w-0 truncate text-fg`;
+/** The label wraps between words (a long place name at 200% text) rather than being cut with an ellipsis. */
+export const chartRankedBarLabelClasses = `${typographyClass("caption")} min-w-0 [overflow-wrap:break-word] text-fg`;
 
 export const chartRankedBarValueClasses =
   "shrink-0 font-mono text-xs tabular-nums leading-none text-muted";
