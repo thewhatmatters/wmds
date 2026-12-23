@@ -18,9 +18,8 @@ export const tapAreaSpanClasses =
   "absolute inset-x-0 not-pointer-coarse:hidden pointer-coarse:inset-y-[min(0px,calc((100%-44px)/2))]";
 
 /**
- * **IconButton** `xs` and `sm`: 44px on all sides, and in height only with another **IconButton** right beside it (also
- * one in a wrapper of its own, as **MoreMenu**'s), where two layers would overlap.
+ * **IconButton** `xs` and `sm`: 44px on all sides, except the side where another control is right beside it. There the
+ * area stops at the button's own edge, so it never takes a neighbour's taps. `tap-area-icon` (`theme/cluster.css`) sets
+ * the sides and says which neighbours it sees; what it can't see keeps 8px of distance (IconButton's docs).
  */
-export const tapAreaIconClasses =
-  `${tapLayerClasses} pointer-coarse:[:where(&)]:after:inset-x-[min(0px,calc((100%-44px)/2))] ` +
-  "pointer-coarse:[:where([data-pattern=icon]+&,[data-pattern=icon]+*>&,&:has(+[data-pattern=icon]),&:has(+*>[data-pattern=icon]))]:after:inset-x-0";
+export const tapAreaIconClasses = `${tapLayerClasses} tap-area-icon`;

@@ -328,7 +328,7 @@ Controls are 28, 36, 44 or 48px high. Choose by where they sit, then take the `s
 | 44px | A dialog, a phone | `md` | `md` | `lg` |
 | 48px | The one main action | `lg` | `lg` | none |
 
-- **Touch:** `Button` and `IconButton` at 28 and 36px take taps in an unseen area 44px high. Don't add your own. Keep rows of 28px buttons 16px apart and rows of 36px buttons 8px apart, so the areas don't overlap.
+- **Touch:** `Button` and `IconButton` at 28 and 36px take taps in an unseen area 44px high. Don't add your own. Keep rows of 28px buttons 16px apart and rows of 36px buttons 8px apart, so the areas don't overlap. Leave 8px between a small `IconButton` and a control that is not right beside it in the markup (in a labelled field, or two or more wrappers deep).
 - **Search:** `sm` 36, `md` 44, `lg` 48px, the same as `Input`. `MoreMenu` with an `avatar` is 44px.
 - **Phone:** `phone="md"` on a small `Button` or `IconButton` inside a card draws it at 44px below 640px. Not in a card's header.
 

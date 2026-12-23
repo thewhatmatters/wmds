@@ -19,13 +19,14 @@ What looks different after the upgrade:
 
 New:
 
-- **Button** and **IconButton** at `xs` and `sm` take taps in an unseen area 44px high on a touch screen. They are drawn the same, and nothing changes with a mouse. **IconButton**'s area is 44px wide too, unless another **IconButton** is right beside it. **Notice**, **Toast**, **SiteNav**, **Carousel**, **Card**'s info button and the **Sheet** and **Popover** close had an area of their own and now use this one.
+- **Button** and **IconButton** at `xs` and `sm` take taps in an unseen area 44px high on a touch screen. They are drawn the same, and nothing changes with a mouse. **IconButton**'s area is 44px wide too. On a side with a button, link, field or **Chip** right beside it, the area stops at the button's edge. **Notice**, **Toast**, **SiteNav**, **Carousel**, **Card**'s info button and the **Sheet** and **Popover** close had an area of their own and now use this one.
 - **Button** and **IconButton** take `phone="md"`: below 640px the control is the whole `md` size (44px high, 18px side padding, 14px text). Off by default. Use it for a small button inside a card, not in a card's header.
 
 ### Consumer actions
 
 - **Buttons you pass to Dialog.Footer** (`children`, `start`): remove `size="sm"`, or they stay 36px beside 44px ones. Do the same for buttons in the deprecated `footer` prop.
 - **Rows of small buttons:** leave 16px between rows of 28px buttons and 8px between rows of 36px buttons. Closer, the areas overlap on touch and the later button takes the tap.
+- **A small IconButton or MoreMenu close to another control:** leave at least 8px when the other control is not right beside it in the markup (in a labelled field, or two or more wrappers deep). Closer, the button takes up to 8px of the other's taps on touch.
 - **Your own touch area** on an `xs` or `sm` **Button** or **IconButton** (an `after:` layer, or a height set only for phones): remove it. For a full-height button on a phone use `phone="md"`.
 - **A small button cut by `overflow: hidden`** close to its edge: the area is cut there too. Leave 8px of room at 28px and 4px at 36px, or accept a smaller area on that side.
 - **Negative margins that line a ghost button up with text** (`-ml-4`, `-ml-5`): use the new padding, `-ml-3` for `xs`, `-ml-3.5` for `sm`, `-ml-4.5` for `md`.

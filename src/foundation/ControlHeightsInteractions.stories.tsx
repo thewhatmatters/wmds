@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Check, Pencil, Plus, Search as SearchIcon, Share2, Trash2 } from "lucide-react";
+import type { ReactNode } from "react";
 import { expect, userEvent, waitFor } from "storybook/test";
 import { Button, type ButtonSize } from "../components/atoms/Button/Button";
 import { IconButton } from "../components/atoms/IconButton/IconButton";
 import { Input } from "../components/atoms/Input/Input";
 import { TextArea } from "../components/atoms/TextArea/TextArea";
+import { Chip } from "../components/molecules/Chip/Chip";
 import { LogView } from "../components/molecules/LogView/LogView";
 import { Combobox } from "../components/molecules/Combobox/Combobox";
 import { ReorderList } from "../components/molecules/ReorderList/ReorderList";
@@ -201,8 +203,119 @@ export const TapArea: Story = {
         expect(area.height, name).toBeGreaterThanOrEqual(43);
         expect(area.height, name).toBeLessThanOrEqual(45);
         if (name.startsWith("Alone")) expect(area.width, name).toBeGreaterThanOrEqual(43);
+        // One of two: 44px less what is missing on the side of the other.
+        else if (/^(First|Second)/.test(name)) expect(Math.abs(area.width - (drawn[index][0] + 44) / 2), name).toBeLessThanOrEqual(1);
         else expect(area.width, name).toBeLessThanOrEqual(drawn[index][0] + 2);
       });
+    });
+  },
+};
+
+const more = [{ id: "edit", label: "Edit" }];
+const towns = [{ value: "a", label: "Austin" }];
+
+/** Two controls touching each other, one an IconButton (or a MoreMenu): what stands before it, and what after. */
+const besides = (size: "xs" | "sm"): Array<[name: string, before: ReactNode, after: ReactNode]> => {
+  const icon = <IconButton size={size} icon={<Plus />} aria-label="Add" />;
+  const menu = <MoreMenu size={size} aria-label="More" items={more} onAction={() => {}} />;
+  const field = (node: ReactNode) => <div className="w-32 shrink-0">{node}</div>;
+  const chip = size === "xs" ? "sm" : "md";
+  return [
+    ["menu, menu", menu, menu],
+    ["menu, icon", menu, icon],
+    ["icon, menu", icon, menu],
+    ["button, icon", <Button size={size}>Save</Button>, icon],
+    ["icon, button", icon, <Button size={size}>Save</Button>],
+    ["button 44, icon", <Button>Save</Button>, icon],
+    ["icon, button 44", icon, <Button>Save</Button>],
+    ["button, menu", <Button size={size}>Save</Button>, menu],
+    ["menu, button", menu, <Button size={size}>Save</Button>],
+    ["chip, icon", <Chip size={chip} selected={false} onSelectedChange={() => {}}>Food</Chip>, icon],
+    ["icon, chip", icon, <Chip size={chip} selected={false} onSelectedChange={() => {}}>Food</Chip>],
+    ["picked chip, icon", <Chip size={chip} onRemove={() => {}}>Food</Chip>, icon],
+    ["input, icon", <Input className="w-32" aria-label="Name" size="sm" />, icon],
+    ["icon, input", icon, <Input className="w-32" aria-label="Name" size="sm" />],
+    ["select, icon", <Select aria-label="State" size="sm" options={towns} defaultValue="a" />, icon],
+    ["icon, select", icon, <Select aria-label="State" size="sm" options={towns} defaultValue="a" />],
+    ["combobox, icon", <Combobox className="w-32" aria-label="Town" size="sm" options={towns} defaultValue="a" />, icon],
+    ["icon, combobox", icon, <Combobox className="w-32" aria-label="Town" size="sm" options={towns} defaultValue="a" />],
+    ["input in a box, icon", field(<Input aria-label="Name" size="sm" />), <span className="ms-2 flex">{icon}</span>],
+  ];
+};
+
+export const TapAreaNeighbours: Story = {
+  name: "touch: an IconButton or MoreMenu touching another control never takes its taps, before or after it",
+  render: () => (
+    <div className="flex flex-wrap gap-4">
+      {(["xs", "sm"] as const).flatMap((size) =>
+        besides(size).map(([name, before, after]) => (
+          <div key={`${size} ${name}`} data-pair={`${size}: ${name}`} className="flex w-60 items-center py-2">
+            {before}
+            {after}
+          </div>
+        )),
+      )}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const pairs = [...canvasElement.querySelectorAll<HTMLElement>("[data-pair]")];
+    expect(pairs).toHaveLength(38);
+    const taken: string[] = [];
+    await onTouch(() => {
+      for (const pair of pairs) {
+        pair.scrollIntoView({ block: "center" });
+        const [before, after] = [pair.firstElementChild!, pair.lastElementChild!];
+        const y = (box(pair).top + box(pair).bottom) / 2;
+        for (const inset of [1, 2, 4, 7]) {
+          if (!before.contains(document.elementFromPoint(box(before).right - inset, y))) taken.push(`${pair.dataset.pair}: ${inset}px before`);
+          if (!after.contains(document.elementFromPoint(box(after).left + inset, y))) taken.push(`${pair.dataset.pair}: ${inset}px after`);
+        }
+      }
+    });
+    expect(taken).toEqual([]);
+  },
+};
+
+export const TapAreaKept: Story = {
+  name: "touch: an IconButton keeps 44px beside text, and a close button over a form keeps it too",
+  render: () => (
+    <div className="flex w-72 flex-col gap-4">
+      <div className="flex items-center gap-4">
+        <h3 className="m-0">Posts</h3>
+        <IconButton size="xs" icon={<Plus />} aria-label="After a title" />
+        <span>12</span>
+      </div>
+      <section>
+        <header className="flex items-center justify-between">
+          <h3 className="m-0">Rates</h3>
+          <IconButton size="sm" icon={<Plus />} aria-label="Over a form" className="me-2" />
+        </header>
+        <div className="mt-2">
+          <Input label="Rate" />
+          <Button>Save</Button>
+        </div>
+      </section>
+      <section>
+        <header className="flex items-center justify-between">
+          <h3 className="m-0">Share</h3>
+          <IconButton size="sm" icon={<Plus />} aria-label="Over a button" className="me-2" />
+        </header>
+        <div className="mt-2">
+          <Button>Copy link</Button>
+        </div>
+      </section>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await onTouch(() => {
+      for (const name of ["After a title", "Over a form", "Over a button"]) {
+        const node = canvas.getByRole("button", { name });
+        const { left, right, top, bottom, width } = box(node);
+        const reach = (44 - width) / 2 - 0.5;
+        for (const x of [left - reach, right + reach]) {
+          expect(node.contains(document.elementFromPoint(x, (top + bottom) / 2)), `${name} at ${x - left}`).toBe(true);
+        }
+      }
     });
   },
 };

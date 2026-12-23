@@ -53,6 +53,7 @@ Circular icon-only hit target; \`md\` = cluster lg (44×44px, ADR-0003). \`xs\` 
 - **Do** make \`aria-label\` specific — "Delete conversation", not just "Delete".
 - **Do** set \`title\` when the icon alone is ambiguous for sighted users.
 - **Do** set \`phone="md"\` on a small one inside a card: below 640px it is 44px. Not in a card's header.
+- **Do** leave at least 8px between an \`xs\` or \`sm\` one and a control that is not its direct neighbour (inside a labelled field, or two or more wrappers deep). On touch its area is up to 8px larger than the button on each side. It stops at the button's edge only beside a control right next to it, or one in a single wrapper.
 - **Do** use \`ghost\` in dense toolbars.
 - **Do** use \`tone="muted"\` for an edit control that is always on screen beside the content it edits, so it doesn't outweigh it. Keep \`size="md"\` (44px) where it is the only way in.
 - **Do** keep a toggle's \`aria-label\` the same when it is pressed — \`aria-pressed\` carries the state.
@@ -333,7 +334,7 @@ export const Sizes: Story = {
   parameters: {
     docs: {
       description: {
-        story: "`xs` / `sm` / `md` align to cluster sm (28px) / md (36px) / lg (44px). `lg` is extended (FAB). On touch `xs` and `sm` take taps in 44 × 44px, or 44px in height only beside another **IconButton**. `phone=\"md\"` draws the 44px size below 640px.",
+        story: "`xs` / `sm` / `md` align to cluster sm (28px) / md (36px) / lg (44px). `lg` is extended (FAB). On touch `xs` and `sm` take taps in 44 × 44px, less on a side with another control right beside it. `phone=\"md\"` draws the 44px size below 640px.",
       },
     },
   },
@@ -353,7 +354,7 @@ export const TapArea: Story = {
     docs: {
       description: {
         story:
-          "On a touch screen `xs` (28px) and `sm` (36px) are drawn the same and take taps in an unseen 44 × 44px area. Two side by side take taps 44px high and only as wide as they are drawn, so neither takes the other's. Keep rows of `xs` 16px apart and rows of `sm` 8px apart.",
+          "On a touch screen `xs` (28px) and `sm` (36px) are drawn the same and take taps in an unseen 44 × 44px area. On a side with a button, link, field or **Chip** right beside it the area stops at the button's edge, so neither takes the other's taps. Leave 8px to a control that is deeper in the page than that. Keep rows of `xs` 16px apart and rows of `sm` 8px apart.",
       },
     },
   },
