@@ -1,11 +1,12 @@
 import { useLayoutEffect, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Info } from "lucide-react";
-import { expect, waitFor } from "storybook/test";
+import { expect, screen, userEvent, waitFor } from "storybook/test";
 import { Button } from "../components/atoms/Button/Button";
 import { IconButton } from "../components/atoms/IconButton/IconButton";
 import { Card } from "../components/molecules/Card/Card";
 import { PriceList } from "../components/molecules/PriceList/PriceList";
+import { Select } from "../components/molecules/Select/Select";
 import { Stat } from "../components/molecules/Stat/Stat";
 import { Chart } from "../components/organisms/Chart/Chart";
 import { chartSeriesConfigFromTone } from "../lib/chartTheme";
@@ -36,7 +37,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-function RootFont32({ children }: { children: ReactNode }) {
+/**
+ * 200% text: a 32px root. `wide` sets 0.16em of letter spacing on every span (a caption label already has 0.08em),
+ * standing in for a face that draws wider than the test font (Linux CI, a phone's own font): the longest word of a
+ * one-column label is then wider than its line here too.
+ */
+function RootFont32({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   useLayoutEffect(() => {
     const root = document.documentElement;
     const before = root.style.fontSize;
@@ -45,7 +51,13 @@ function RootFont32({ children }: { children: ReactNode }) {
       root.style.fontSize = before;
     };
   }, []);
-  return <>{children}</>;
+  if (!wide) return <>{children}</>;
+  return (
+    <div data-reflow-wide="">
+      <style>{"[data-reflow-wide] span { letter-spacing: 0.16em !important; }"}</style>
+      {children}
+    </div>
+  );
 }
 
 /** Each line box of the text in `host` (text nodes only, not element boxes), as rects. */
@@ -95,7 +107,7 @@ const info = (name: string) => <IconButton size="sm" role="ghost" icon={<Info />
 export const StatDividedNarrow: Story = {
   name: "Stat.Group divided: one column when a cell is too narrow; labels, figures and buttons stay in their cell",
   render: () => (
-    <RootFont32>
+    <RootFont32 wide>
       <Card padding="none" className="w-full">
         <Card.Media>
           <Stat.Group variant="divided" aria-label="Insights">
@@ -139,7 +151,7 @@ export const StatDividedNarrow: Story = {
 export const StatStandaloneLabel: Story = {
   name: "Stat with an info button: the label never runs under the button",
   render: () => (
-    <RootFont32>
+    <RootFont32 wide>
       <div className="w-full">
         <Stat label="Engagement" value="9.5%" action={info("engagement")} />
       </div>
@@ -150,9 +162,11 @@ export const StatStandaloneLabel: Story = {
     await waitFor(() => {
       const button = canvasElement.querySelector("article button");
       expect(button).not.toBeNull();
-      const area = button!.getBoundingClientRect();
-      const label = [...canvasElement.querySelectorAll("article *")].find(
-        (element) => element.childElementCount === 0 && element.textContent === "Engagement",
+      // The glyph: an inline button's 36px circle overhangs the word by design; its glyph starts after it.
+      const area = button!.querySelector("svg")!.getBoundingClientRect();
+      // The label: the span whose own text starts with the word (inline, the button sits inside it, after the word).
+      const label = [...canvasElement.querySelectorAll("article span")].find((element) =>
+        (element.firstChild?.nodeType === Node.TEXT_NODE ? element.firstChild.textContent : "")?.startsWith("Engagement"),
       );
       expect(label).toBeDefined();
       for (const rect of textRects(label!)) expect(overlaps(rect, area)).toBe(false);
@@ -301,5 +315,72 @@ export const CartesianTicksNoOverlap: Story = {
       expectNoOverlap(ticks, "months");
       expect(getComputedStyle(ticks.at(-1)!).visibility).not.toBe("hidden");
     });
+  },
+};
+
+export const CartesianTicksTextResize: Story = {
+  name: "Chart.Cartesian: the tick labels fit again when only their size changes (no new render)",
+  render: () => (
+    <Chart.Cartesian
+      aria-label="Follower history"
+      data={history}
+      config={historyConfig}
+      seriesKeys={["followers"]}
+      animate="none"
+      minHeight={200}
+      xTickValues={history.map((point) => point.date)}
+      xTickFormat={(date) => date.toLocaleString("en-US", { month: "short" })}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const ticks = await waitFor(() => {
+      const found = [...canvasElement.querySelectorAll(".visx-axis-bottom .visx-axis-tick text")];
+      expect(found).toHaveLength(12);
+      return found;
+    });
+    const shownBefore = ticks.filter((tick) => getComputedStyle(tick).visibility !== "hidden").length;
+    // Only the labels grow (as when the face loads late or a user stylesheet sets the text size): nothing renders again.
+    const style = document.createElement("style");
+    style.textContent = ".visx-axis-bottom .visx-axis-tick text { font-size: 32px !important; }";
+    document.head.append(style);
+    try {
+      await waitFor(() => {
+        expectNoOverlap(ticks, "months");
+        expect(getComputedStyle(ticks.at(-1)!).visibility).not.toBe("hidden");
+        expect(ticks.filter((tick) => getComputedStyle(tick).visibility !== "hidden").length).toBeLessThan(shownBefore);
+      });
+    } finally {
+      style.remove();
+    }
+  },
+};
+
+const themes = [
+  { value: "pitchkit", label: "PitchKit (default)" },
+  { value: "paper", label: "Paper with a serif display" },
+  { value: "studio", label: "Studio, deep ink and amber" },
+];
+
+export const SelectListInWindow: Story = {
+  name: "Select at the end of a row: the list stays inside the window, 8px from its edges, and its labels wrap",
+  render: () => (
+    <RootFont32>
+      <div className="flex justify-end">
+        <Select label="Theme" options={themes} defaultValue="pitchkit" fieldWidth="6rem" />
+      </div>
+    </RootFont32>
+  ),
+  play: async () => {
+    await userEvent.click(await screen.findByRole("combobox", { name: "Theme" }));
+    const list = await screen.findByRole("listbox");
+    await waitFor(() => {
+      const box = list.getBoundingClientRect();
+      const windowWidth = document.documentElement.clientWidth;
+      expect(box.width).toBeGreaterThan(0);
+      expect(box.left, "list: left").toBeGreaterThanOrEqual(8 - 0.5);
+      expect(box.right, "list: right").toBeLessThanOrEqual(windowWidth - 8 + 0.5);
+      for (const option of screen.getAllByRole("option")) expectTextInside(list, option, option.textContent ?? "option");
+    });
+    await userEvent.keyboard("{Escape}");
   },
 };

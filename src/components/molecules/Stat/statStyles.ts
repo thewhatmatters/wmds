@@ -280,7 +280,11 @@ export const statDividedTabReserveClasses = "max-sm:pe-5";
 /** Inline: the label row and the label are plain text flow (no clamp), so the button can follow the last word. */
 export const statDividedInlineRowClasses = "block";
 
-export const statDividedInlineLabelClasses = "block";
+/**
+ * Inline: no floor at the longest word — a word wider than the whole line (a wide face at 200% text, a one-column
+ * phone row) breaks inside it rather than run out of its cell. Every word that fits stays whole.
+ */
+export const statDividedInlineLabelClasses = "block [overflow-wrap:break-word]";
 
 /** Inline: the button's room after the last word (16px glyph, 4px gap), one line tall; a tab's placed button moves onto it. */
 export const statDividedInlineAnchorClasses = "ms-1 inline-block h-[1lh] w-4 align-top";

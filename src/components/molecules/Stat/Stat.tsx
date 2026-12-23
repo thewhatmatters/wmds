@@ -471,7 +471,9 @@ function widestWord(element: HTMLElement): { widest: number; last: number } {
       const range = document.createRange();
       range.setStart(text, match.index);
       range.setEnd(text, match.index + match[0].length);
-      const width = Math.max(0, ...Array.from(range.getClientRects(), (rect) => rect.width));
+      // Summed: a word broken over two lines (inline, wider than the line) still measures whole, so the layout
+      // never flips back to `corner` on a part of it.
+      const width = Array.from(range.getClientRects(), (rect) => rect.width).reduce((sum, w) => sum + w, 0);
       widest = Math.max(widest, width);
       last = width;
     }
@@ -479,12 +481,12 @@ function widestWord(element: HTMLElement): { widest: number; last: number } {
   return { widest, last };
 }
 
-/** The info button's room beside a `divided` label: its 16px glyph and the gap (8px, 4px below `sm`). */
 /** One rem in px: the glyph, the gap and the circle are rem sizes, so they grow with the browser's text size. */
 function rootRem() {
   return Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 }
 
+/** The info button's room beside a `divided` label: its 16px glyph and the gap (8px, 4px below `sm`). */
 function dividedActionRoom(gapOnly = false) {
   const rem = rootRem();
   const gap = (window.matchMedia("(width < 40rem)").matches ? 0.25 : 0.5) * rem;
@@ -659,7 +661,7 @@ function StatBody({
               className={cn(
                 statLabelClassesFor(size, labelTone),
                 grouped && !inline && statGroupedLabelClasses,
-                (cell || (standalone && action != null)) && statDividedLabelClasses,
+                (cell || (standalone && action != null)) && !inline && statDividedLabelClasses,
                 inline && statDividedInlineLabelClasses,
               )}
             >

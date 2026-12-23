@@ -311,7 +311,6 @@ export function ChartCalendarHeatmap({
     focusDate(next);
   }
 
-
   const rows = Array.from({ length: 7 }, (_, weekday) => model.cells.filter((cell) => cell.weekday === weekday));
   const monthFormat = new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" });
 
