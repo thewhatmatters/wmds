@@ -17,7 +17,7 @@
  * The sides of an IconButton's touch area (`src/lib/tapArea.ts`): as far out as 44px needs, and at the button's own edge
  * on a side with a control right beside it. CSS can't read the distance, so it stops there at any distance. A neighbour
  * is a button, a link, a field or a removable Chip, next to the button or in a wrapper; two that each have a wrapper of
- * their own (MoreMenu) see each other too. A field is found as deep as Input, Select and Combobox put it without a label,
+ * their own (MoreMenu) see each other too, unless they are placed `absolute` (Carousel's arrows, at opposite edges). A field is found as deep as Input, Select and Combobox put it without a label,
  * no deeper: a close button over a form is not beside a field. Zero specificity, as the rest of the layer.
  */
 @utility tap-area-icon {
@@ -30,7 +30,7 @@
         :is(button, a, input, textarea, [data-pattern="removable"]) + &,
         :is(button, a, input, textarea, [data-pattern="removable"]) + * > &:first-child,
         :has(> :is(button, a, input, textarea, [data-pattern="removable"]):last-child) + &,
-        :has(> :is(button, a):only-child) + * > &:only-child,
+        :not(.absolute):has(> :is(button, a):only-child) + * > &:only-child,
         :has(> * > :is(input, textarea, [role="combobox"]), > * > * > [role="combobox"]) + &
       )::after {
       inset-inline-start: 0;
@@ -40,7 +40,7 @@
         &:has(+ :is(button, a, input, textarea, [data-pattern="removable"])),
         :has(+ :is(button, a, input, textarea, [data-pattern="removable"])) > &:last-child,
         &:has(+ * > :is(button, a, input, textarea, [data-pattern="removable"]):first-child),
-        :has(+ * > :is(button, a):only-child) > &:only-child,
+        :has(+ :not(.absolute) > :is(button, a):only-child) > &:only-child,
         &:has(+ * > * > :is(input, textarea, [role="combobox"]), + * > * > * > [role="combobox"])
       )::after {
       inset-inline-end: 0;

@@ -277,7 +277,7 @@ export const TapAreaNeighbours: Story = {
 };
 
 export const TapAreaKept: Story = {
-  name: "touch: an IconButton keeps 44px beside text, and a close button over a form keeps it too",
+  name: "touch: an IconButton keeps 44px beside text, and a close button over a form or arrows on a picture keep it too",
   render: () => (
     <div className="flex w-72 flex-col gap-4">
       <div className="flex items-center gap-4">
@@ -304,11 +304,18 @@ export const TapAreaKept: Story = {
           <Button>Copy link</Button>
         </div>
       </section>
+      <div className="relative h-14">
+        {["start-2", "end-2"].map((side) => (
+          <span key={side} className={`absolute top-2 ${side}`}>
+            <IconButton size="sm" icon={<Plus />} aria-label={`On a picture, ${side}`} />
+          </span>
+        ))}
+      </div>
     </div>
   ),
   play: async ({ canvas }) => {
     await onTouch(() => {
-      for (const name of ["After a title", "Over a form", "Over a button"]) {
+      for (const name of ["After a title", "Over a form", "Over a button", "On a picture, start-2", "On a picture, end-2"]) {
         const node = canvas.getByRole("button", { name });
         const { left, right, top, bottom, width } = box(node);
         const reach = (44 - width) / 2 - 0.5;
