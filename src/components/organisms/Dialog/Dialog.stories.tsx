@@ -43,6 +43,7 @@ Modal overlay system — **Dialog** for general modals, **AlertDialog** for bloc
 | **Confirm as a sheet on phones** | \`AlertDialog placement="sheet-on-mobile"\` | A bottom sheet below \`md\`, the centred panel from \`md\` |
 | **Confirm button size** | \`AlertDialog buttonSize\` | \`md\` (default, 44px); \`sm\` (36px) only in a desktop-only tool. Below 640px the two share the row |
 | **Destructive confirm** | \`AlertDialog confirmRole="destructive"\` | Irreversible actions |
+| **Confirm in progress** | \`AlertDialog confirmStatus="loading"\` | The confirm shows a spinner and \`confirmLoadingLabel\` ("Deleting…"; default "Sending…"); Cancel is off |
 | **Typed confirmation** | \`AlertDialog\` + \`children\` (an **Input**) + \`confirmDisabled\` | \`children\` renders between the description and the actions |
 | **Confirm failed** | \`AlertDialog notice\` (a **Notice** \`tone="error"\` \`live\`) | Above the description; the dialog stays open |
 | **Links outside the panel** | \`Dialog.Outside\` beside \`Dialog.Content\` | A pill over the bottom of the window — Privacy, Support, Delete your data under a dialog that can't be closed |

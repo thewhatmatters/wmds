@@ -68,6 +68,8 @@ export interface AlertDialogProps {
   onConfirm: () => void;
   onCancel?: () => void;
   confirmStatus?: "loading";
+  /** The confirm button's words while `confirmStatus` is `loading` ("Deleting…"). Default: "Sending…". */
+  confirmLoadingLabel?: string;
   confirmDisabled?: boolean;
   cancelDisabled?: boolean;
   /** Scrim click — default `false` (blocking). */
@@ -112,6 +114,7 @@ export function AlertDialog({
   onConfirm,
   onCancel,
   confirmStatus,
+  confirmLoadingLabel,
   confirmDisabled = false,
   cancelDisabled = false,
   dismissOnBackdrop = false,
@@ -232,6 +235,7 @@ export function AlertDialog({
                 size={buttonSize}
                 role={confirmRole}
                 status={confirmStatus}
+                statusLabels={confirmLoadingLabel != null ? { loading: confirmLoadingLabel } : undefined}
                 disabled={confirmDisabled}
                 onClick={handleConfirm}
               >

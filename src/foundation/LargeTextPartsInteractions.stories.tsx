@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { renderToString } from "react-dom/server";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Badge } from "../components/atoms/Badge/Badge";
 import { Card } from "../components/molecules/Card/Card";
 import { CodeInput } from "../components/molecules/CodeInput/CodeInput";
@@ -16,6 +16,7 @@ import {
   type SegmentedControlLayout,
   type SegmentedControlSize,
 } from "../components/molecules/SegmentedControl/SegmentedControl";
+import { AlertDialog } from "../components/organisms/Dialog/AlertDialog";
 import { ChartCalendarHeatmap } from "../components/organisms/Chart/ChartCalendarHeatmap";
 
 /**
@@ -645,4 +646,53 @@ export const CalendarMonths390: Story = {
   globals: at390,
   render: () => <Calendars />,
   play: monthsApart,
+};
+
+function DeleteDialog({ loadingLabel }: { loadingLabel?: string }) {
+  return (
+    <LargeText>
+      <AlertDialog
+        open
+        onOpenChange={() => {}}
+        title="Delete this version?"
+        description="You can't get it back."
+        confirmLabel="Delete"
+        confirmRole="destructive"
+        confirmStatus="loading"
+        confirmLoadingLabel={loadingLabel}
+        onConfirm={() => {}}
+      />
+    </LargeText>
+  );
+}
+
+const confirmSays = (words: string): Story["play"] => async () => {
+  await waitFor(() => {
+    const dialog = document.querySelector<HTMLElement>("[role='alertdialog']")!;
+    const confirm = within(dialog).getByRole("button", { name: words });
+    expectInside(dialog, confirm.getBoundingClientRect(), "confirm");
+    // Settled, so the contrast check reads the dialog and not its fade.
+    for (let node: HTMLElement | null = confirm; node != null; node = node.parentElement) {
+      expect(getComputedStyle(node).opacity).toBe("1");
+    }
+  });
+};
+
+export const ConfirmLoading320: Story = {
+  name: "AlertDialog at 320: the confirm says what it is doing",
+  render: () => <DeleteDialog loadingLabel="Deleting…" />,
+  play: confirmSays("Deleting…"),
+};
+
+export const ConfirmLoading390: Story = {
+  name: "AlertDialog at 390: the confirm says what it is doing",
+  globals: at390,
+  render: () => <DeleteDialog loadingLabel="Deleting…" />,
+  play: confirmSays("Deleting…"),
+};
+
+export const ConfirmLoadingDefault: Story = {
+  name: "AlertDialog without a loading label: Sending…, as before",
+  render: () => <DeleteDialog />,
+  play: confirmSays("Sending…"),
 };
