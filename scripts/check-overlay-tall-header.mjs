@@ -104,6 +104,21 @@ const reached = async (page, engine, { name, width, height, text }) => {
       await page.getByRole("button", { name: "Connect", exact: true }).tap({ timeout: 2000 }).catch(() => undefined);
       check(`${label} touch: it is pressed`, (await state(page)).pressed === "1");
 
+      // What holds the scroller has nothing to scroll (visually hidden text low in the body), so scrollIntoView leaves it.
+      const card = await page.evaluate(() => {
+        const box = document.querySelector("[data-sheet-scroll], [data-dialog-scroll]").parentElement;
+        const [height, room] = [box.scrollHeight, box.clientHeight];
+        const connect = [...box.querySelectorAll("button")].find((node) => node.textContent === "Connect");
+        connect.scrollIntoView({ block: "center" });
+        return { height, room, top: box.scrollTop };
+      });
+      const stays = await state(page);
+      check(
+        `${label} only the inner box scrolls`,
+        card.height === card.room && card.top === 0 && stays.closeOnTop && String(stays.close) === String(start.close),
+        JSON.stringify(card),
+      );
+
       // By keyboard: Tab to it, Enter.
       await open(page, { kind, text, dir });
       for (let tabs = 0; tabs < 8 && (await state(page)).focus !== "Connect"; tabs += 1) {
@@ -127,8 +142,10 @@ const openedLarge = async (page, engine, { name, height, text }) => {
   }, text || "100%");
   for (const kind of ["sheet", "sheet-end", "dialog", "dialog-full", "alert"]) {
     if (kind === "dialog-full" && height === 256) continue;
-    for (const focus of ["none", "auto", "call", ...(kind.startsWith("dialog") ? ["prop"] : [])]) {
-      for (const by of ["tap", "key"]) {
+    const plain = ["sheet", "dialog", "alert"].includes(kind);
+    const moves = plain ? ["button-now", "button-1", "button-2", "notice-now", "notice-1", "notice-2"] : [];
+    for (const focus of ["none", "auto", "call", ...(kind.startsWith("dialog") ? ["prop"] : []), ...moves]) {
+      for (const by of moves.includes(focus) ? ["key"] : ["tap", "key"]) {
         const label = `${engine} ${name} ${kind} opened by ${by}, app focus ${focus}`;
         const tab = engine === "webkit" ? "Alt+Tab" : "Tab";
         await page.goto(`${base}/iframe.html?id=${id}&viewMode=story&args=kind:${kind};closed:!true;appFocus:${focus}`, { waitUntil: "load" });
@@ -141,6 +158,22 @@ const openedLarge = async (page, engine, { name, height, text }) => {
         }
         await page.locator("[role=dialog], [role=alertdialog]").waitFor();
         await page.waitForTimeout(250);
+        // A notice the app focuses (not in the tab order) keeps the focus and is in view; a control gives way to the title.
+        if (focus.startsWith("notice")) {
+          const read = () => page.evaluate(() => {
+            const overlay = document.querySelector("[role=dialog], [role=alertdialog]");
+            const notice = overlay.querySelector("[data-notice]");
+            const box = notice.getBoundingClientRect();
+            const seen = [box.top + 4, box.bottom - 4].every((y) => notice.contains(document.elementFromPoint(box.left + 4, y)));
+            const mode = overlay.querySelector("[data-sheet-scroll], [data-dialog-scroll]");
+            return { mode: mode.dataset.sheetScroll ?? mode.dataset.dialogScroll, seen, focused: document.activeElement === notice };
+          });
+          const early = await read();
+          await page.waitForTimeout(400);
+          const late = await read();
+          check(`${label}: the notice keeps the focus, in view`, [early, late].every((at) => at.mode === "panel" && at.seen && at.focused), JSON.stringify([early, late]));
+          continue;
+        }
         const at = await page.evaluate(() => {
           const overlay = document.querySelector("[role=dialog], [role=alertdialog]");
           const scroller = overlay.querySelector("[data-sheet-scroll], [data-dialog-scroll]");
@@ -170,9 +203,9 @@ const openedLarge = async (page, engine, { name, height, text }) => {
         check(`${label}: Shift+Tab goes round to the last stop`, round.index === round.last, JSON.stringify(round));
         await page.keyboard.press("Escape");
         await page.waitForTimeout(80);
-        // autoFocus moves focus before an overlay with no trigger part can read where it was.
+        // autoFocus (and a focus() at once) moves focus before an overlay with no trigger part can read where it was.
         // Safari doesn't focus a button that is tapped, so there is no opener to know there either.
-        if (focus !== "auto" && !(engine === "webkit" && by === "tap")) check(`${label}: closed, focus is back on the opener`, await opener.evaluate((node) => node === document.activeElement));
+        if (focus !== "auto" && focus !== "button-now" && !(engine === "webkit" && by === "tap")) check(`${label}: closed, focus is back on the opener`, await opener.evaluate((node) => node === document.activeElement));
       }
     }
   }

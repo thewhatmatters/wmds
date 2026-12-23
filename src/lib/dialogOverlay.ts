@@ -211,14 +211,38 @@ export interface OverlayStart {
 const openingMs = 500;
 
 /**
+ * A place in the panel the app sends focus to on purpose, to be read from there: not in the tab order (a notice with
+ * `tabindex="-1"`), so not a control. The title and the panel are the overlay's own.
+ */
+function isReadingPlace(node: Element | null, panel: HTMLElement, title: HTMLElement): node is HTMLElement {
+  return node instanceof HTMLElement && node !== panel && node !== title && panel.contains(node) && node.tabIndex < 0;
+}
+
+/** Scroll `node` into view now and after the next two frames: Chromium lays the opening panel out once more in between. */
+function keepInView(node: HTMLElement): void {
+  let frames = 2;
+  const show = () => {
+    if (document.activeElement !== node) return;
+    node.scrollIntoView?.({ block: "nearest" });
+    frames -= 1;
+    if (frames >= 0) window.requestAnimationFrame(show);
+  };
+  show();
+}
+
+/**
  * Put focus on the title with the scroller at its top, and keep both while the overlay opens: a control that asks for
- * focus then (`autoFocus`, an app's own `focus()`) would scroll the title out of sight. The first press, key or scroll
- * ends it. The title is a place to start from, not a control: no ring, and its `tabindex` goes when focus leaves.
+ * focus then (`autoFocus`, an app's own `focus()`) would scroll the title out of sight. A notice the app focuses keeps
+ * the focus, before this or during it ({@link isReadingPlace}), and that ends it, as the first press, key or scroll does. The title is a place to start from, not a control: no ring, and its `tabindex` goes when focus leaves.
  */
 function startOnTitle(panel: HTMLElement, find: () => OverlayStart | null): () => void {
   const start = find();
   if (start == null) return noop;
   const { title } = start;
+  if (isReadingPlace(document.activeElement, panel, title)) {
+    keepInView(document.activeElement);
+    return noop;
+  }
   const hadTabIndex = title.hasAttribute("tabindex");
   const outline = title.style.outline;
 
@@ -226,6 +250,7 @@ function startOnTitle(panel: HTMLElement, find: () => OverlayStart | null): () =
     if (!hadTabIndex) title.removeAttribute("tabindex");
     title.style.outline = outline;
   };
+  let ended = false;
   const place = () => {
     if (!hadTabIndex) title.setAttribute("tabindex", "-1");
     title.style.outline = "none";
@@ -238,6 +263,12 @@ function startOnTitle(panel: HTMLElement, find: () => OverlayStart | null): () =
   };
   const handleFocusIn = (event: FocusEvent) => {
     if (event.target === title) return;
+    const target = event.target as Element;
+    if (isReadingPlace(target, panel, title)) {
+      end();
+      keepInView(target);
+      return;
+    }
     // Room again since the open: the header is fixed, so the control may have the focus.
     if (find() == null) {
       end();
@@ -245,7 +276,7 @@ function startOnTitle(panel: HTMLElement, find: () => OverlayStart | null): () =
     }
     // Once the caller's focus() is over: it scrolls to its element after this event.
     queueMicrotask(() => {
-      if (panel.isConnected && find() != null) place();
+      if (!ended && panel.isConnected && find() != null) place();
     });
   };
   // WebKit scrolls to the control a frame after its focus() is over, when the title has the focus again.
@@ -253,6 +284,7 @@ function startOnTitle(panel: HTMLElement, find: () => OverlayStart | null): () =
     if (start.scroller.scrollTop !== 0 && document.activeElement === title && find() != null) start.scroller.scrollTop = 0;
   };
   const end = () => {
+    ended = true;
     window.clearTimeout(timer);
     start.scroller.removeEventListener("scroll", handleScroll);
     panel.removeEventListener("focusin", handleFocusIn);
@@ -290,7 +322,8 @@ export interface OverlayLifecycleOptions {
   initialFocus?: string;
   /**
    * Read once on open, when focus is placed: where to start when the whole panel scrolls (its title), whatever
-   * `initialFocus` says; `null` when the header is fixed. A stable function.
+   * `initialFocus` says and whatever control asks for focus while it opens; `null` when the header is fixed. A notice the
+   * app focuses (not in the tab order) keeps the focus. A stable function.
    */
   startAt?: (panel: HTMLElement) => OverlayStart | null;
   /** Where focus returns on close; else whatever had focus when the overlay opened. */

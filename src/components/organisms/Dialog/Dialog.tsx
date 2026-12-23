@@ -454,7 +454,7 @@ function DialogContent({
               )}
             >
               {headerStart != null ? <div className={dialogFrameHeaderSlotClasses}>{headerStart}</div> : null}
-              <div className={closeFloat ? dialogFrameHeaderTextFloatClasses : dialogFrameHeaderTextClasses}>
+              <div className={cn(closeFloat ? dialogFrameHeaderTextFloatClasses : dialogFrameHeaderTextClasses, together && "relative")}>
                 {closeFloat ? <span aria-hidden="true" className={dialogFrameClosePinnedFloatClasses} /> : null}
                 {hasTitle ? (
                   <h2

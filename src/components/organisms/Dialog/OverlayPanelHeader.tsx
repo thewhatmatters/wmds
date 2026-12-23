@@ -145,7 +145,7 @@ export function OverlayPanelHeader({
               <div className={overlayPanelHeaderStartSlotClasses}>{headerStart}</div>
             ) : null}
             {hasTitle ? (
-              <div className={pinnedCloseRoom != null ? "@container min-w-0 flex-1 [overflow-wrap:break-word]" : "flex min-w-0 flex-col gap-0"}>
+              <div className={cn(pinnedCloseRoom != null ? "@container min-w-0 flex-1 [overflow-wrap:break-word]" : "flex min-w-0 flex-col gap-0", (pinClose || pinnedCloseRoom != null) && "relative")}>
                 {pinnedCloseRoom != null ? <span aria-hidden="true" className={pinnedCloseRoom} /> : null}
                 <h2 id={titleId} className={cn(titleClassName, closeLine && overlayPanelTitleOnCloseLineClasses)}>
                   {title}

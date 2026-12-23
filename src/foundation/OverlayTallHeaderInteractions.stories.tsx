@@ -37,22 +37,26 @@ const lines = Array.from({ length: 6 }, (_, index) => `Line ${index + 1}: what t
 
 /**
  * How the app places focus on open: not at all, on its last button with `autoFocus`, with its own `focus()` two frames
- * after the open (after ours), or with **Dialog** `initialFocus`.
+ * after the open (after ours), or with **Dialog** `initialFocus`. `button-*` and `notice-*`: its own `focus()` on that
+ * button or on a notice (`tabindex="-1"`) at once, one frame or two frames after the open.
  */
-type AppFocus = "none" | "auto" | "call" | "prop";
+type AppFocus = "none" | "auto" | "call" | "prop" | "button-now" | "button-1" | "button-2" | "notice-now" | "notice-1" | "notice-2";
 
 function Content({ onLast, appFocus = "none" }: { onLast: () => void; appFocus?: AppFocus }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (appFocus !== "call") return undefined;
-    let second = 0;
-    const first = requestAnimationFrame(() => {
-      second = requestAnimationFrame(() => ref.current?.querySelector("button")?.focus());
-    });
-    return () => {
-      cancelAnimationFrame(first);
-      cancelAnimationFrame(second);
+    const [what, when] = (appFocus === "call" ? "button-2" : appFocus).split("-");
+    if (when == null) return undefined;
+    const move = () => ref.current?.querySelector<HTMLElement>(what === "notice" ? "[data-notice]" : "button")?.focus();
+    let left = when === "now" ? 0 : Number(when);
+    let frame = 0;
+    const step = () => {
+      if (left === 0) return move();
+      left -= 1;
+      frame = requestAnimationFrame(step);
     };
+    step();
+    return () => cancelAnimationFrame(frame);
   }, [appFocus]);
   return (
     <div ref={ref} className="flex flex-col items-start gap-4">
@@ -61,9 +65,15 @@ function Content({ onLast, appFocus = "none" }: { onLast: () => void; appFocus?:
           {line}
         </p>
       ))}
+      {appFocus.startsWith("notice") ? (
+        <p data-notice="" tabIndex={-1} className="m-0">
+          Instagram disconnected.
+        </p>
+      ) : null}
       <Button id="connect" autoFocus={appFocus === "auto"} onClick={onLast}>
         Connect
       </Button>
+      <span className="sr-only">Opens Instagram</span>
     </div>
   );
 }
@@ -188,7 +198,7 @@ export const Specimen: StoryObj<FixtureProps> = {
   argTypes: {
     kind: { control: "select", options: ["sheet", "sheet-end", "dialog", "dialog-full", "alert"] },
     title: { control: "text" },
-    appFocus: { control: "select", options: ["none", "auto", "call", "prop"] },
+    appFocus: { control: "select", options: ["none", "auto", "call", "prop", "button-now", "button-1", "button-2", "notice-now", "notice-1", "notice-2"] },
     closed: { control: "boolean" },
   },
   render: (args) => <Fixture {...args} footer />,
@@ -291,6 +301,72 @@ export const AlertDialogOpensOnTitle: Story = {
   name: "alert dialog opened at 200% text: at the top, on its title, not on Cancel",
   ...opensOnTitle({ kind: "alert" }),
 };
+
+/** What holds the scroller hides its overflow and must have none: `scrollIntoView` would scroll it, close and all. */
+const cardStays = (kind: FixtureProps["kind"]): Story => ({
+  render: () => <Fixture kind={kind} footer />,
+  play: async () => {
+    await settled();
+    await at200(async () => {
+      await waitFor(() => expect(mode()).toBe("panel"));
+      const card = scroller().parentElement!;
+      const close = within(overlay()).getByRole("button", { name: /^Close/ }).getBoundingClientRect().top;
+      expect(overlay().querySelector(".sr-only")).not.toBeNull();
+      expect(card.scrollHeight).toBe(card.clientHeight);
+      button("Connect").scrollIntoView({ block: "center" });
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      expect(card.scrollTop).toBe(0);
+      expect(within(overlay()).getByRole("button", { name: /^Close/ }).getBoundingClientRect().top).toBe(close);
+    });
+  },
+});
+export const SheetCardStays: Story = { name: "sheet with hidden text low in the body: only the inner box scrolls", ...cardStays("sheet") };
+export const DialogCardStays: Story = { name: "dialog with hidden text low in the body: only the inner box scrolls", ...cardStays("dialog") };
+export const AlertDialogCardStays: Story = { name: "alert dialog with hidden text low in the body: only the inner box scrolls", ...cardStays("alert") };
+
+/** The app moves focus itself: at once, one frame and two frames after the open. */
+const appMovesFocus = (kind: FixtureProps["kind"], what: "button" | "notice"): Story => ({
+  render: () => (
+    <>
+      {(["now", "1", "2"] as const).map((when) => (
+        <section key={when} aria-label={when}>
+          <Fixture kind={kind} closed appFocus={`${what}-${when}`} />
+        </section>
+      ))}
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    await at200(async () => {
+      for (const when of ["now", "1", "2"]) {
+        const section = within(canvasElement).getByRole("region", { name: when });
+        await userEvent.click(within(section).getByRole("button", { name: "Open" }));
+        await settled();
+        // Past the later scroll, and past the time the title is held.
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        expect(mode()).toBe("panel");
+        const title = within(overlay()).getByRole("heading");
+        if (what === "notice") {
+          const notice = overlay().querySelector<HTMLElement>("[data-notice]")!;
+          expect(notice, when).toHaveFocus();
+          expect(onTop(notice), when).toBe(true);
+          expect(title).not.toHaveAttribute("tabindex");
+        } else {
+          expect(title, when).toHaveFocus();
+          expect(scroller().scrollTop, when).toBe(0);
+        }
+        await userEvent.keyboard("{Escape}");
+        await waitFor(() => expect(document.querySelector("[role=dialog], [role=alertdialog]")).toBeNull());
+      }
+    });
+  },
+});
+
+export const SheetNoticeKeepsFocus: Story = { name: "sheet at 200% text: a notice the app focuses keeps the focus, in view", ...appMovesFocus("sheet", "notice") };
+export const DialogNoticeKeepsFocus: Story = { name: "dialog at 200% text: a notice the app focuses keeps the focus, in view", ...appMovesFocus("dialog", "notice") };
+export const AlertDialogNoticeKeepsFocus: Story = { name: "alert dialog at 200% text: a notice the app focuses keeps the focus, in view", ...appMovesFocus("alert", "notice") };
+export const SheetButtonGivesWay: Story = { name: "sheet at 200% text: a button the app focuses gives way to the title", ...appMovesFocus("sheet", "button") };
+export const DialogButtonGivesWay: Story = { name: "dialog at 200% text: a button the app focuses gives way to the title", ...appMovesFocus("dialog", "button") };
+export const AlertDialogButtonGivesWay: Story = { name: "alert dialog at 200% text: a button the app focuses gives way to the title", ...appMovesFocus("alert", "button") };
 
 export const FixedHeaderFocusAsBefore: Story = {
   name: "with a fixed header the first focus is the app's or ours, as before",

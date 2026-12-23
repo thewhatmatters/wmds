@@ -233,8 +233,6 @@ export const overlayPanelFooterClasses = cn(dialogFooterClasses, "shrink-0");
 
 /* ── The whole panel scrolls: header and footer leave the body too little room (`useOverlayScroll`) ── */
 
-/** **Sheet**'s column of header, body and footer when it scrolls as one. */
-export const overlayPanelStackScrollClasses = "overflow-y-auto overscroll-contain";
 
 /** **Sheet**'s panel, the box the pinned close is placed in. */
 export const overlayPanelPinBoxClasses = "relative";
@@ -248,13 +246,26 @@ export const overlayPanelBodyFlowClasses = cn(
 );
 
 /**
+ * In that mode the panel is positioned (it places the pinned close), so absolute content low in what scrolls (visually
+ * hidden text) would count for the panel: it hides its overflow but could still be scrolled, by `scrollIntoView`. Each
+ * part holds its own. Not the scroller, which would take the close with it; in the header only the title's column.
+ */
+export const overlayPartsHoldClasses =
+  "[&>:is([data-dialog-body],[data-alert-dialog-body],[data-sheet-body],footer)]:relative";
+
+/** **Sheet**'s column of header, body and footer when it scrolls as one. */
+export const overlayPanelStackScrollClasses = cn("overflow-y-auto overscroll-contain", overlayPartsHoldClasses);
+
+/**
  * **Dialog** / **AlertDialog** hold header, body and footer in one box inside the Card. It has no box of its own
  * (`contents`) until the panel scrolls as one; then it is the scroller. It is not positioned, so the pinned close is
  * placed in the Card and stays while the rest scrolls.
  */
 export const dialogScrollerClasses = "contents";
-export const dialogScrollerPanelClasses =
-  "flex min-h-0 flex-1 flex-col gap-[inherit] overflow-y-auto overscroll-contain";
+export const dialogScrollerPanelClasses = cn(
+  "flex min-h-0 flex-1 flex-col gap-[inherit] overflow-y-auto overscroll-contain",
+  overlayPartsHoldClasses,
+);
 
 /**
  * The close while the panel scrolls: where it is in the fixed header, on the panel's own fill, because text passes
