@@ -25,6 +25,8 @@ import {
   badgeWrapBaseClasses,
   badgeWrapIconLineClasses,
   badgeWrapLabelSizeClasses,
+  badgeWrapStatusLineClasses,
+  badgeWrapStatusSizeClasses,
   badgeWrapTextClasses,
   type BadgeEmphasis,
   type BadgeSize,
@@ -136,8 +138,9 @@ export interface BadgeProps extends BadgeDomProps {
    * Let a long label wrap instead of being clipped — a place name in a narrow tile. A label that fits stays one
    * line at the usual height; a longer one grows to more lines with the corners capped at 14px, and a word longer
    * than the line breaks anywhere. The height follows the content, so anchor the badge in its parent (pin it to
-   * the bottom to grow upward). Label and icon badges only (with `mono` and `render`); not `status`, `avatar`,
-   * `count`, or `iconOnly`.
+   * the bottom to grow upward). On a `status` pill the usual height is the least height, and the dot and the icon
+   * stay beside the first line. Label, icon and status badges (with `mono` and `render`); not `avatar`, `count`, or
+   * `iconOnly`.
    */
   wrap?: boolean;
   /** DOM id — section `aria-labelledby` targets this badge. */
@@ -171,8 +174,8 @@ function assertBadgePattern(
     console.warn("[WMDS Badge] `tooltip` shows the `label` of an `iconOnly` badge — set `iconOnly` and `label`.");
   }
 
-  if (props.wrap && (props.status || props.avatar || props.count != null || props.iconOnly)) {
-    console.warn("[WMDS Badge] `wrap` applies to label and icon badges — not `status`, `avatar`, `count`, or `iconOnly`.");
+  if (props.wrap && (props.avatar || props.count != null || props.iconOnly)) {
+    console.warn("[WMDS Badge] `wrap` applies to label, icon and status badges — not `avatar`, `count`, or `iconOnly`.");
   }
 
   if ((props.render != null || props.mono) && (props.count != null || props.iconOnly)) {
@@ -264,7 +267,8 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge({
   const isStatus = status != null && !isCount && !isIconOnly && !hasAvatar;
   const isIconLabel = icon != null && !isCount && !isIconOnly && !hasAvatar;
   const showDot = isStatus && dot;
-  const isWrap = wrap && !isStatus && !hasAvatar;
+  const isWrap = wrap && !hasAvatar;
+  const lineClasses = (isStatus ? badgeWrapStatusLineClasses : badgeWrapIconLineClasses)[size];
   const surface = isStatus ? badgeStatusSurfaceClasses[status] : badgeSurfaceClasses(variant, emphasis);
 
   if (isCount) {
@@ -325,6 +329,18 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge({
     );
   }
 
+  const statusDot = showDot ? (
+    <span
+      className={cn(
+        badgeStatusDotClasses,
+        badgeStatusDotToneClasses[status],
+        status === "active" && badgeStatusDotPulseClass,
+      )}
+      data-pulsing={status === "active" ? "" : undefined}
+      aria-hidden
+    />
+  ) : null;
+
   return (
     <BadgeLabel
       {...domProps}
@@ -335,7 +351,7 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge({
         isWrap ? badgeWrapBaseClasses : badgeBaseClasses,
         surface,
         isStatus
-          ? badgeStatusSizeClasses[size]
+          ? (isWrap ? badgeWrapStatusSizeClasses : badgeStatusSizeClasses)[size]
           : hasAvatar
             ? badgeAvatarLabelSizeClasses[size]
             : isWrap
@@ -360,19 +376,9 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge({
       {hasAvatar && avatar != null ? (
         <Avatar name={avatar.alt} src={avatar.src} size={badgeAvatarSize[size]} />
       ) : null}
-      {showDot ? (
-        <span
-          className={cn(
-            badgeStatusDotClasses,
-            badgeStatusDotToneClasses[status],
-            status === "active" && badgeStatusDotPulseClass,
-          )}
-          data-pulsing={status === "active" ? "" : undefined}
-          aria-hidden
-        />
-      ) : null}
+      {statusDot != null && isWrap ? <span className={lineClasses}>{statusDot}</span> : statusDot}
       {isIconLabel && isWrap ? (
-        <span className={badgeWrapIconLineClasses[size]}>
+        <span className={lineClasses}>
           <BadgeIcon size={size}>{icon}</BadgeIcon>
         </span>
       ) : isIconLabel ? (

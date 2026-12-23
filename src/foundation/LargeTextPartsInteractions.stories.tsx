@@ -2,6 +2,7 @@ import { useLayoutEffect, useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { renderToString } from "react-dom/server";
 import { expect, userEvent, waitFor } from "storybook/test";
+import { Badge } from "../components/atoms/Badge/Badge";
 import { Card } from "../components/molecules/Card/Card";
 import { CodeInput } from "../components/molecules/CodeInput/CodeInput";
 import { CopyField, copyFieldFallbackHint } from "../components/molecules/CopyField/CopyField";
@@ -520,4 +521,67 @@ export const PostRows390: Story = {
   globals: at390,
   render: () => <PostPickers />,
   play: postRowsWhole,
+};
+
+function StatusPills() {
+  return (
+    <LargeText>
+      <div className="flex w-full flex-col items-start gap-4">
+        {(["sm", "md"] as const).map((size) => (
+          <Badge key={size} status="active" dot size={size} wrap>
+            Live, updated 2 hours ago
+          </Badge>
+        ))}
+        <Badge status="idle" dot wrap>
+          Not connected yet, 14 days left
+        </Badge>
+        <Badge status="success" dot wrap>
+          Live
+        </Badge>
+        <Badge status="success" dot>
+          Live
+        </Badge>
+      </div>
+    </LargeText>
+  );
+}
+
+const statusPillsWhole: Story["play"] = async ({ canvasElement }) => {
+  const pills = [...canvasElement.querySelectorAll<HTMLElement>("[data-pattern='status']")];
+  await waitFor(() => {
+    for (const pill of pills.slice(0, 3)) {
+      const text = pill.lastElementChild!;
+      const lines = textRects(text);
+      const box = pill.getBoundingClientRect();
+      expectInside(pill.parentElement!, box, "pill");
+      expect(new Set(lines.map((line) => Math.round(line.top))).size).toBeGreaterThan(1);
+      for (const line of lines) {
+        expectInside(pill, line, "line");
+        expect(line.top).toBeGreaterThanOrEqual(box.top);
+        expect(line.bottom).toBeLessThanOrEqual(box.bottom);
+      }
+      // The dot is beside the first line, not the middle of the pill.
+      const dot = pill.querySelector("[aria-hidden]")!.getBoundingClientRect();
+      const first = lines[0];
+      expect(Math.abs(dot.top + dot.height / 2 - (first.top + first.height / 2))).toBeLessThanOrEqual(1.5);
+      expect(dot.right).toBeLessThanOrEqual(first.left);
+    }
+  });
+  // A label that fits is the same pill with and without `wrap`.
+  const [wrapped, plain] = pills.slice(3).map((pill) => pill.getBoundingClientRect());
+  expect([wrapped.width, wrapped.height]).toEqual([plain.width, plain.height]);
+  expect(parseFloat(getComputedStyle(pills[3]).borderTopLeftRadius)).toBeGreaterThanOrEqual(wrapped.height / 2);
+};
+
+export const StatusPill320: Story = {
+  name: "Badge status pill at 320: a long label wraps inside, the dot beside the first line",
+  render: () => <StatusPills />,
+  play: statusPillsWhole,
+};
+
+export const StatusPill390: Story = {
+  name: "Badge status pill at 390: a long label wraps inside, the dot beside the first line",
+  globals: at390,
+  render: () => <StatusPills />,
+  play: statusPillsWhole,
 };

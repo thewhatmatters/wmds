@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
-import { Calendar, Check, CircleCheck, Clapperboard, Copy, Image as ImageIcon, MapPin, Tag, Video, X } from "lucide-react";
+import { Calendar, Check, Clock, CircleCheck, Clapperboard, Copy, Image as ImageIcon, MapPin, Tag, Video, X } from "lucide-react";
 import type { ReactElement } from "react";
 import { withStoryCopySource } from "../../../lib/storyCopySource";
 import { lockedViewportStory } from "../../../lib/viewports";
@@ -56,7 +56,7 @@ const meta = {
 | **With avatar** | \`avatar={{ src, alt }}\` + \`variant\` + label — round **Avatar**, sized to the badge |
 | **Icon only** | \`iconOnly\` + \`icon\` + \`variant\` — **TaskRows** leading done/failed (22px, decorative) |
 | **Icon chip over a photo** | \`iconOnly\` \`size="md"\` \`emphasis="surface"\` + \`label\` + \`tooltip\` — a 24px chip with a 14px glyph, named by \`label\` (\`role="img"\`), the word in a tooltip for a mouse |
-| **Long label** | \`wrap\` — one line when it fits; a longer label wraps onto more lines (14px corners) instead of being clipped |
+| **Long label** | \`wrap\` — one line when it fits; a longer label wraps onto more lines (14px corners) instead of being clipped. On a \`status\` pill the usual height is the least height; the dot and the icon stay beside the first line |
 
 Solid semantic fills for status and category labels. **Variants:** \`neutral\` (categories), \`info\`, \`success\`, \`warning\`, \`destructive\` (errors and irreversible outcomes).
 
@@ -525,6 +525,39 @@ export function LocationTile({ image, location }: { image: string; location: str
   );
 }
 `,
+  ),
+};
+
+export const StatusWrapReference: Story = {
+  name: "Reference — status pill that wraps",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`wrap` on a status pill. A label that fits is the usual pill (28px, `md` 36px); in a narrow place, or at larger text, it takes more lines and the dot or the icon stays beside the first one.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex flex-col gap-6">
+      {(["sm", "md"] as const).map((size) => (
+        <div key={size} className="flex flex-wrap items-start gap-4">
+          <Badge status="active" dot size={size} wrap>
+            Live
+          </Badge>
+          <div className="w-40">
+            <Badge status="active" dot size={size} wrap>
+              Live, updated 2 hours ago
+            </Badge>
+          </div>
+          <div className="w-40">
+            <Badge status="idle" icon={<Clock />} size={size} wrap>
+              Last checked 3 days ago
+            </Badge>
+          </div>
+        </div>
+      ))}
+    </div>
   ),
 };
 
