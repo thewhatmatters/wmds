@@ -120,14 +120,19 @@ export const alertDialogTitleClasses = "type-heading-3 text-fg";
  */
 export const alertDialogCloseClasses = "-my-2.5 -me-3";
 
+/** On a phone at large text a status button is sized by its resting label: the hidden copies of the others have no width, and a status is laid out in the whole button. */
+const dialogStatusNoWidthClasses =
+  "max-sm:@max-[14rem]:[&_[data-button-status-copy]:not([data-button-status-copy=idle])]:w-0 max-sm:@max-[14rem]:[&_button[data-status]>span]:w-full";
+
 /** AlertDialog footer below 640px: Cancel and confirm share the row equally. */
 export const alertDialogFooterPhoneClasses = "max-sm:*:flex-1";
 
 /**
  * When the two buttons don't fit side by side (200% text, a long label) they wrap: the confirm goes onto a
- * line of its own and each button fills its line, never past the panel.
+ * line of its own and each button fills its line, never past the panel. On a phone at large text the resting labels
+ * alone decide it: a status label counts for no width, as in {@link dialogFrameFooterActionsClasses}.
  */
-export const alertDialogFooterWrapClasses = "flex-wrap *:max-w-full";
+export const alertDialogFooterWrapClasses = `@container flex-wrap *:max-w-full max-sm:@max-[14rem]:[&>button]:min-w-fit ${dialogStatusNoWidthClasses}`;
 
 /** @deprecated Prefer {@link dialogBodyCopyClasses} inside {@link overlayPanelBodyScrollClasses}. */
 export const dialogBodyClasses = cn(dialogBodyCopyClasses, "px-4");
@@ -532,12 +537,18 @@ export const dialogFrameFooterWithStartClasses = "max-sm:flex-wrap";
  * sides, so two that fit their halves stay side by side, and when one does not each takes a full row. `fit-content`
  * stops at the row's width: a label longer than that wraps inside its button. The half is 1px short, so rounding
  * never breaks a row that fits.
+ *
+ * Only the resting labels decide: the hidden copies that size a status button to its longest status ("Saving…") count
+ * for no width there, so the row and the button are the same from rest to saving to saved. Its resting label wraps as
+ * a plain button's does, so the height is the same too.
  */
 export const dialogFrameFooterActionsClasses = cn(
   "flex min-w-0 flex-1 items-center justify-end gap-2",
   "max-sm:grid max-sm:grid-flow-col max-sm:auto-cols-[minmax(0,1fr)] max-sm:[&_:is(a,button)]:min-h-11 max-sm:[&_:is(a,button)]:w-full",
   "max-sm:@max-[14rem]:flex max-sm:@max-[14rem]:basis-full max-sm:@max-[14rem]:flex-wrap max-sm:@max-[14rem]:text-center",
   "max-sm:@max-[14rem]:[&>:not(.sr-only)]:min-w-fit max-sm:@max-[14rem]:[&>:not(.sr-only)]:flex-[1_1_calc(50%-0.25rem-1px)] max-sm:@max-[14rem]:[&_:is(a,button)]:px-1.5",
+  "max-sm:@max-[14rem]:[&_button[data-status]]:h-auto max-sm:@max-[14rem]:[&_[data-button-status-copy=idle]]:whitespace-normal",
+  dialogStatusNoWidthClasses,
   dialogFrameFooterTapAreaClasses,
 );
 

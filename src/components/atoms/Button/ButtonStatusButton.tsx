@@ -8,7 +8,7 @@ import {
 import { motion } from "motion/react";
 import { cn } from "../../../lib/cn";
 import { ButtonStatusIcon, ButtonStatusLabel } from "./ButtonStatusContent";
-import { buttonIconSizeClasses, buttonWrapLabelClasses } from "./buttonStyles";
+import { buttonIconSizeClasses, buttonWrapLabelClasses, buttonWrapTextClasses } from "./buttonStyles";
 import {
   getStatusPaint,
   getStatusShellClass,
@@ -16,6 +16,11 @@ import {
 } from "./buttonStatusMotion";
 import {
   buttonStatusIconGapClasses,
+  buttonStatusLineClasses,
+  buttonStatusLineIconClasses,
+  buttonStatusLineLabelClasses,
+  buttonStatusLineLeadingClasses,
+  buttonStatusLineWrapLeadingClasses,
   buttonStatusSizeClasses,
   buttonStatusWrapSizeClasses,
   resolveStatusLabels,
@@ -94,6 +99,10 @@ export const ButtonStatusButton = forwardRef<
   const isBusyDisabled = !disabled && (status === "loading" || (status === "error" && disableOnError));
   const isDisabled = disabled || isBusyDisabled;
   const paint = getStatusPaint(status, role);
+  const lineLabelClasses = cn(
+    buttonStatusLineLabelClasses[size],
+    wrap ? buttonStatusLineWrapLeadingClasses : buttonStatusLineLeadingClasses,
+  );
 
   return (
     <>
@@ -141,15 +150,18 @@ export const ButtonStatusButton = forwardRef<
       >
         {/* Loading states Y8: the button keeps one width through idle, loading, success and error. Hidden
             copies of every state size one grid cell; the live state sits on top of them. With `wrap` they wrap
-            too, so the height is the tallest state's in every state. */}
-        <span className={cn("inline-grid items-center justify-items-center", wrap && "min-w-0")}>
+            too, so the height is the tallest state's in every state: a status whose words don't fit beside its
+            glyph is the glyph alone, and counts as that. */}
+        <span className="inline-grid min-w-0 items-center justify-items-center">
           {buttonStatusOrder.map((each) => (
             <span
               key={each}
               aria-hidden
+              data-button-status-copy={each}
               className={cn(
-                "invisible col-start-1 row-start-1 inline-flex items-center",
-                wrap ? "min-w-0 max-w-full" : "whitespace-nowrap",
+                "invisible col-start-1 row-start-1 inline-flex min-w-0 items-center",
+                wrap ? "max-w-full" : "whitespace-nowrap",
+                wrap && each !== "idle" && "h-0",
                 (each !== "idle" || icon != null) && buttonStatusIconGapClasses[size],
               )}
             >
@@ -158,15 +170,33 @@ export const ButtonStatusButton = forwardRef<
               <span data-label={labels[each]} className={cn("before:content-[attr(data-label)]", wrap && buttonWrapLabelClasses)} />
             </span>
           ))}
+          {/* With `wrap`, the heights: each status as it is drawn at this width. */}
+          {wrap
+            ? buttonStatusOrder.slice(1).map((each) => (
+                <span key={each} aria-hidden className={cn("invisible col-start-1 row-start-1", buttonStatusLineClasses)}>
+                  <span className={cn(buttonStatusLineIconClasses, buttonIconSizeClasses[size])} />
+                  <span
+                    data-label={labels[each]}
+                    className={cn("inline-block before:content-[attr(data-label)]", buttonWrapTextClasses, lineLabelClasses)}
+                  />
+                </span>
+              ))
+            : null}
           <span
             className={cn(
-              "col-start-1 row-start-1 inline-flex items-center",
-              wrap && "min-w-0 max-w-full",
-              (status !== "idle" || icon != null) && buttonStatusIconGapClasses[size],
+              "col-start-1 row-start-1",
+              status === "idle"
+                ? cn("inline-flex min-w-0 items-center", wrap && "max-w-full", icon != null && buttonStatusIconGapClasses[size])
+                : buttonStatusLineClasses,
             )}
           >
-            <ButtonStatusIcon status={status} size={size} icon={icon} />
-            <ButtonStatusLabel label={label} wrap={wrap} />
+            <ButtonStatusIcon
+              status={status}
+              size={size}
+              icon={icon}
+              className={status === "idle" ? undefined : "align-middle"}
+            />
+            <ButtonStatusLabel label={label} wrap={wrap} className={status === "idle" ? undefined : lineLabelClasses} />
           </span>
         </span>
       </motion.button>

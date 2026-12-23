@@ -68,6 +68,29 @@ export const buttonStatusWrapSizeClasses = {
   lg: `${buttonStatusWrapBaseClasses} min-h-12 px-4 py-3 text-base before:w-3 after:w-3`,
 } as const satisfies Record<ButtonSize, string>;
 
+/**
+ * A status (spinner, check or cross, then its words) in a button that may be too narrow for both. One line of two
+ * inline boxes, cut after its first line: when the longest word (without `wrap`, the whole label) does not fit beside
+ * the glyph, the label falls to the second line, out of sight, and the glyph is alone and centred. The words stay in
+ * the button's name. Zero type size on the line, so nothing but the two boxes gives it height.
+ * It never gives the button its width (`w-0`, and size containment for Safari); it is 1px wider than its cell, so rounding never drops a label that fits.
+ */
+export const buttonStatusLineClasses =
+  "-mx-[0.5px] w-0 [contain:inline-size] min-w-[calc(100%+1px)] justify-self-start text-center text-[0px] leading-[0] whitespace-normal line-clamp-1";
+
+export const buttonStatusLineIconClasses = "inline-flex align-middle";
+
+/** The label on that line: the gap goes with it, and it is as wide as its words, up to the room beside the glyph. */
+export const buttonStatusLineLabelClasses = {
+  xs: "ms-1.5 min-w-min max-w-[calc(100%-1.25rem)] align-middle text-sm",
+  sm: "ms-1.5 min-w-min max-w-[calc(100%-1.375rem)] align-middle text-sm",
+  md: "ms-2 min-w-min max-w-[calc(100%-1.5rem)] align-middle text-sm",
+  lg: "ms-2 min-w-min max-w-[calc(100%-1.625rem)] align-middle text-base",
+} as const satisfies Record<ButtonSize, string>;
+
+export const buttonStatusLineLeadingClasses = "leading-none";
+export const buttonStatusLineWrapLeadingClasses = "leading-[calc(1em+0.25rem)]";
+
 export const buttonStatusIconGapClasses = {
   xs: "gap-1.5",
   sm: "gap-1.5",

@@ -130,7 +130,8 @@ export const buttonWrapSizeClasses: Record<ButtonSize, string> = {
 };
 
 /** `wrap`: the label may shrink below its one-line width and breaks only between words (a too-long word still wraps). */
-export const buttonWrapLabelClasses = "min-w-0 text-center text-balance [overflow-wrap:break-word]";
+export const buttonWrapTextClasses = "text-center text-balance [overflow-wrap:break-word]";
+export const buttonWrapLabelClasses = `min-w-0 ${buttonWrapTextClasses}`;
 
 export const buttonIconSizeClasses: Record<ButtonSize, string> = {
   xs: "size-3.5",

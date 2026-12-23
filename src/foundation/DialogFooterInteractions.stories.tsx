@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useState } from "react";
-import { expect, waitFor } from "storybook/test";
+import { useEffect, useState } from "react";
+import { expect, waitFor, within } from "storybook/test";
 import { Button } from "../components/atoms/Button/Button";
+import type { ButtonStatus } from "../components/atoms/Button/buttonStatusStyles";
 import { Field } from "../components/molecules/Field/Field";
 import { IconButton } from "../components/atoms/IconButton/IconButton";
 import { Input } from "../components/atoms/Input/Input";
@@ -24,6 +25,7 @@ const meta = {
       options: {
         small: { name: "320 × 568", styles: { width: "320px", height: "568px" }, type: "mobile" },
         phone: { name: "390 × 844", styles: { width: "390px", height: "844px" }, type: "mobile" },
+        large: { name: "430 × 932", styles: { width: "430px", height: "932px" }, type: "mobile" },
         wide: { name: "1024 × 768", styles: { width: "1024px", height: "768px" }, type: "desktop" },
       },
     },
@@ -44,12 +46,20 @@ interface FixtureProps {
   cancel?: boolean;
   /** A third action before Cancel. */
   extra?: string;
+  /** The save goes through its phases: as the footer's `primary`, or a **Button** `status` of the app's own. */
+  saves?: "primary" | "status";
 }
 
 type Story = StoryObj<FixtureProps>;
 
-function Fixture({ alert = false, start = false, disabled = false, label = "Save", full = false, fields = 0, cancel = true, extra }: FixtureProps) {
+function Fixture({ alert = false, start = false, disabled = false, label = "Save", full = false, fields = 0, cancel = true, extra, saves }: FixtureProps) {
   const [open, setOpen] = useState(true);
+  const [phase, setPhase] = useState<ButtonStatus>("idle");
+  useEffect(() => {
+    const onPhase = (event: Event) => setPhase((event as CustomEvent<ButtonStatus>).detail);
+    window.addEventListener("wmds-save-phase", onPhase);
+    return () => window.removeEventListener("wmds-save-phase", onPhase);
+  }, []);
   if (alert) {
     return (
       <AlertDialog
@@ -57,7 +67,8 @@ function Fixture({ alert = false, start = false, disabled = false, label = "Save
         onOpenChange={setOpen}
         title="Connect Instagram again?"
         description="Your kit keeps the numbers it has until then."
-        confirmLabel="Disconnect"
+        confirmLabel={saves != null ? "Save" : "Disconnect"}
+        confirmStatus={saves != null && phase === "loading" ? "loading" : undefined}
         showClose
         onConfirm={() => setOpen(false)}
       />
@@ -84,8 +95,22 @@ function Fixture({ alert = false, start = false, disabled = false, label = "Save
             ) : undefined
           }
           cancel={cancel}
-          primary={{ label, disabled, disabledReason: disabled ? "Add a rate first" : undefined }}
+          primary={
+            saves === "status"
+              ? undefined
+              : {
+                  label,
+                  disabled,
+                  disabledReason: disabled ? "Add a rate first" : undefined,
+                  status: saves != null && phase === "loading" ? "loading" : undefined,
+                }
+          }
         >
+          {saves === "status" ? (
+            <Button size="sm" status={phase} statusLabels={{ loading: "Saving…", error: "Not saved", success: "Saved" }}>
+              {label}
+            </Button>
+          ) : null}
           {extra != null ? (
             <Button size="sm" role="ghost">
               {extra}
@@ -154,7 +179,7 @@ async function at200(run: () => Promise<void> | void) {
   }
 }
 
-const story = (name: string, viewport: "small" | "phone" | "wide", args: FixtureProps, play: () => Promise<void>): Story => ({
+const story = (name: string, viewport: "small" | "phone" | "large" | "wide", args: FixtureProps, play: () => Promise<void>): Story => ({
   name,
   args,
   globals: { viewport: { value: viewport, isRotated: false } },
@@ -204,6 +229,79 @@ export const Large390 = story("card at 390, 200%: Cancel and Save fit their halv
 export const LargeFull320 = story("full screen at 320, 200%: side by side, and Save stays in view under a long form", "small", { full: true, fields: 12 }, sideBySide("Save"));
 export const LargeFull320Long = story("full screen at 320, 200%: a longer label does not fit its half, so they stack", "small", { full: true, label: "Disconnect Instagram" }, stacked("Disconnect Instagram"));
 export const LargeFull320Disabled = story("full screen at 320, 200%: a disabled primary with a reason takes the same half", "small", { full: true, disabled: true }, sideBySide("Save"));
+const PHASES = ["idle", "loading", "error", "loading", "success"] as const;
+
+/** From rest to saving to failed, again, and saved: both buttons keep place and size, and the form its scroll height. */
+const savesInPlace = (expectAlone: boolean) => async () => {
+  await at200(async () => {
+    const body = overlay().querySelector<HTMLElement>("[data-dialog-body], [data-alert-dialog-body]")!;
+    const alert = overlay().getAttribute("role") === "alertdialog";
+    const measure = () => ({
+      buttons: [...footer().querySelectorAll("button")].map((node) => {
+        const box = node.getBoundingClientRect();
+        return [box.left, box.top, box.width, box.height].map((value) => Math.round(value * 10) / 10);
+      }),
+      form: [body.clientHeight, body.scrollHeight],
+      panel: [body.parentElement!.scrollHeight, body.parentElement!.clientHeight],
+    });
+    const rest = measure();
+    expect(rest.buttons).toHaveLength(2);
+    for (const phase of PHASES) {
+      window.dispatchEvent(new CustomEvent("wmds-save-phase", { detail: phase }));
+      // On the way as well as at the end.
+      const end = performance.now() + 600;
+      while (performance.now() < end) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        expect(measure().buttons, phase).toEqual(rest.buttons);
+      }
+      expect(measure(), phase).toEqual(rest);
+      const save = footer().querySelector<HTMLElement>("button[data-status]");
+      if (save == null || save.dataset.status === "idle") continue;
+      const words = { loading: alert ? "Sending…" : "Saving…", error: "Not saved", success: "Saved", idle: "" }[phase];
+      // Named and announced by its words, drawn or not.
+      expect(within(footer()).getByRole("button", { name: words })).toBe(save);
+      expect(footer().querySelector("[role=status]")).toHaveTextContent(words);
+      const glyph = save.querySelector("svg")!.getBoundingClientRect();
+      const box = save.getBoundingClientRect();
+      const alone = Math.abs(glyph.left + glyph.width / 2 - (box.left + box.width / 2)) < 1;
+      if (phase === "loading") expect(alone, "spinner alone, centred").toBe(expectAlone);
+      expect(Math.abs(glyph.top + glyph.height / 2 - (box.top + box.height / 2))).toBeLessThan(1);
+      if (!alone) labelWhole(save, words);
+    }
+  });
+};
+
+function labelWhole(save: HTMLElement, words: string) {
+  const label = [...save.querySelectorAll<HTMLElement>("span")].find((node) => node.childElementCount === 0 && node.textContent === words)!;
+  const [text, box] = [label.getBoundingClientRect(), save.getBoundingClientRect()];
+  expect(text.left).toBeGreaterThanOrEqual(box.left);
+  expect(text.right).toBeLessThanOrEqual(box.right);
+  expect(text.bottom).toBeLessThanOrEqual(box.bottom);
+}
+
+export const SavingFull320 = story("full screen at 320, 200%: saving moves nothing, the spinner is alone", "small", { full: true, fields: 12, saves: "primary" }, savesInPlace(true));
+export const SavingFull390 = story("full screen at 390, 200%: saving moves nothing", "phone", { full: true, fields: 12, saves: "primary" }, savesInPlace(true));
+export const SavingCard390 = story("card at 390, 200%: saving moves nothing", "phone", { fields: 12, saves: "primary" }, savesInPlace(true));
+export const SavingCard320 = story("card at 320, 200%, stacked: saving moves nothing, the words fit", "small", { fields: 12, saves: "primary" }, savesInPlace(false));
+export const SavingLongLabel = story("full screen at 320, 200%, a long label: saving moves nothing, the words fit", "small", { full: true, fields: 12, saves: "primary", label: "Disconnect Instagram" }, savesInPlace(false));
+export const SavingAlert320 = story("alert dialog at 320, 200%: the confirm keeps its place and size", "small", { alert: true, saves: "primary" }, savesInPlace(true));
+export const SavingAlert390 = story("alert dialog at 390, 200%: the confirm keeps its place and size", "phone", { alert: true, saves: "primary" }, savesInPlace(false));
+export const SavingAlert430 = story("alert dialog at 430, 200%: the confirm keeps its place and size", "large", { alert: true, saves: "primary" }, savesInPlace(false));
+export const StatusFull320 = story("full screen at 320, 200%: a Button with status keeps its place and size", "small", { full: true, fields: 12, saves: "status" }, savesInPlace(true));
+export const StatusFull390 = story("full screen at 390, 200%: a Button with status keeps its place and size", "phone", { full: true, fields: 12, saves: "status" }, savesInPlace(true));
+
+/** At 100% the words show beside the spinner, as before. */
+export const SavingNormal = story("320 at 100%: Saving… beside the spinner, as before", "small", { full: true, fields: 12, saves: "primary" }, async () => {
+  window.dispatchEvent(new CustomEvent("wmds-save-phase", { detail: "loading" }));
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  const save = footer().querySelector<HTMLElement>("button[data-status=loading]")!;
+  const label = [...save.querySelectorAll<HTMLElement>("span")].find((node) => node.childElementCount === 0 && node.textContent === "Saving…")!;
+  const [glyph, text] = [save.querySelector("svg")!.getBoundingClientRect(), label.getBoundingClientRect()];
+  // From the middle of the spinner: it turns, so its box grows and shrinks. 8px of glyph, 6px of gap.
+  expect(text.left - glyph.left - glyph.width / 2).toBeCloseTo(14, 0);
+  expect(Math.abs(text.top + text.height / 2 - glyph.top - glyph.height / 2)).toBeLessThan(1);
+});
+
 export const LargeOne = story("full screen at 320, 200%: one action takes the row", "small", { full: true, cancel: false }, () =>
   at200(() => {
     labelInside(button("Save"));
