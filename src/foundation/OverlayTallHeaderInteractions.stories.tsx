@@ -42,7 +42,10 @@ const lines = Array.from({ length: 6 }, (_, index) => `Line ${index + 1}: what t
  */
 type AppFocus = "none" | "auto" | "call" | "prop" | "button-now" | "button-1" | "button-2" | "notice-now" | "notice-1" | "notice-2";
 
-function Content({ onLast, appFocus = "none" }: { onLast: () => void; appFocus?: AppFocus }) {
+const LONG_NOTICE =
+  "Instagram said no. Your account has to be a professional account, and the Facebook page it is linked to has to be one you manage. Open Instagram, go to Settings, then Account type, switch to a professional account and link the page. Come back here and connect again. Your kit keeps the numbers it has until then, and brands still see them. If you run the account with someone else, ask them to connect it from their own phone.";
+
+function Content({ onLast, appFocus = "none", longNotice = false }: { onLast: () => void; appFocus?: AppFocus; longNotice?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const [what, when] = (appFocus === "call" ? "button-2" : appFocus).split("-");
@@ -67,7 +70,7 @@ function Content({ onLast, appFocus = "none" }: { onLast: () => void; appFocus?:
       ))}
       {appFocus.startsWith("notice") ? (
         <p data-notice="" tabIndex={-1} className="m-0">
-          Instagram disconnected.
+          {longNotice ? LONG_NOTICE : "Instagram disconnected."}
         </p>
       ) : null}
       <Button id="connect" autoFocus={appFocus === "auto"} onClick={onLast}>
@@ -86,14 +89,16 @@ interface FixtureProps {
   showClose?: boolean;
   headerRule?: "always" | "scrolled";
   appFocus?: AppFocus;
+  /** The notice is taller than the panel. */
+  longNotice?: boolean;
   /** Starts closed, with a button that opens it. */
   closed?: boolean;
 }
 
-function Fixture({ kind, title = TITLE, description = DESCRIPTION, footer = false, showClose = true, headerRule, appFocus, closed = false }: FixtureProps) {
+function Fixture({ kind, title = TITLE, description = DESCRIPTION, footer = false, showClose = true, headerRule, appFocus, longNotice, closed = false }: FixtureProps) {
   const [open, setOpen] = useState(!closed);
   const [pressed, setPressed] = useState(0);
-  const content = <Content appFocus={appFocus} onLast={() => setPressed((count) => count + 1)} />;
+  const content = <Content appFocus={appFocus} longNotice={longNotice} onLast={() => setPressed((count) => count + 1)} />;
   return (
     <>
       <Button onClick={() => setOpen(true)}>Open</Button>
@@ -198,6 +203,7 @@ export const Specimen: StoryObj<FixtureProps> = {
   argTypes: {
     kind: { control: "select", options: ["sheet", "sheet-end", "dialog", "dialog-full", "alert"] },
     title: { control: "text" },
+    longNotice: { control: "boolean" },
     appFocus: { control: "select", options: ["none", "auto", "call", "prop", "button-now", "button-1", "button-2", "notice-now", "notice-1", "notice-2"] },
     closed: { control: "boolean" },
   },
@@ -325,12 +331,12 @@ export const DialogCardStays: Story = { name: "dialog with hidden text low in th
 export const AlertDialogCardStays: Story = { name: "alert dialog with hidden text low in the body: only the inner box scrolls", ...cardStays("alert") };
 
 /** The app moves focus itself: at once, one frame and two frames after the open. */
-const appMovesFocus = (kind: FixtureProps["kind"], what: "button" | "notice"): Story => ({
+const appMovesFocus = (kind: FixtureProps["kind"], what: "button" | "notice", longNotice = false): Story => ({
   render: () => (
     <>
       {(["now", "1", "2"] as const).map((when) => (
         <section key={when} aria-label={when}>
-          <Fixture kind={kind} closed appFocus={`${what}-${when}`} />
+          <Fixture kind={kind} closed appFocus={`${what}-${when}`} longNotice={longNotice} />
         </section>
       ))}
     </>
@@ -348,7 +354,14 @@ const appMovesFocus = (kind: FixtureProps["kind"], what: "button" | "notice"): S
         if (what === "notice") {
           const notice = overlay().querySelector<HTMLElement>("[data-notice]")!;
           expect(notice, when).toHaveFocus();
-          expect(onTop(notice), when).toBe(true);
+          if (longNotice) {
+            expect(notice.offsetHeight).toBeGreaterThan(scroller().clientHeight);
+            // The panel is still scaling in when it is placed, so a few px either way.
+            const close = overlay().querySelector("[data-overlay-close]")!.getBoundingClientRect().bottom;
+            expect(Math.abs(notice.getBoundingClientRect().top - close), `${when}: starts under the close`).toBeLessThan(4);
+            const first = notice.getBoundingClientRect();
+            expect(notice.contains(document.elementFromPoint(first.left + 4, first.top + 8)), `${when}: its first line is in view`).toBe(true);
+          } else expect(onTop(notice), when).toBe(true);
           expect(title).not.toHaveAttribute("tabindex");
         } else {
           expect(title, when).toHaveFocus();
@@ -526,3 +539,40 @@ export const AppInsets: Story = {
     });
   },
 };
+export const SheetLongNotice: Story = { name: "sheet at 200% text: a notice taller than the panel opens at its first line", ...appMovesFocus("sheet", "notice", true) };
+export const DialogLongNotice: Story = { name: "dialog at 200% text: a notice taller than the panel opens at its first line", ...appMovesFocus("dialog", "notice", true) };
+export const AlertDialogLongNotice: Story = { name: "alert dialog at 200% text: a notice taller than the panel opens at its first line", ...appMovesFocus("alert", "notice", true) };
+
+/** Fixed header, only the body scrolls. */
+const longNoticeInBody = (kind: FixtureProps["kind"]): Story => ({
+  globals: { viewport: { value: "phone", isRotated: false } },
+  parameters: { viewport: { options: { phone: { name: "390 × 844", styles: { width: "390px", height: "844px" }, type: "mobile" } } } },
+  render: () => (
+    <>
+      {(["now", "1", "2"] as const).map((when) => (
+        <section key={when} aria-label={when}>
+          <Fixture kind={kind} title="Connect" footer closed longNotice appFocus={`notice-${when}`} />
+        </section>
+      ))}
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    await at200(async () => {
+      for (const when of ["now", "1", "2"]) {
+        await userEvent.click(within(within(canvasElement).getByRole("region", { name: when })).getByRole("button", { name: "Open" }));
+        await settled();
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        expect(mode()).toBe("body");
+        const notice = overlay().querySelector<HTMLElement>("[data-notice]")!;
+        expect(notice, when).toHaveFocus();
+        expect(notice.offsetHeight).toBeGreaterThan(bodyPart().clientHeight);
+        expect(Math.abs(notice.getBoundingClientRect().top - bodyPart().getBoundingClientRect().top), when).toBeLessThan(2);
+        await userEvent.keyboard("{Escape}");
+        await waitFor(() => expect(document.querySelector("[role=dialog], [role=alertdialog]")).toBeNull());
+      }
+    });
+  },
+});
+export const SheetLongNoticeInBody: Story = { name: "sheet with a fixed header: a notice taller than the body opens at its first line", ...longNoticeInBody("sheet") };
+export const DialogLongNoticeInBody: Story = { name: "dialog with a fixed header: a notice taller than the body opens at its first line", ...longNoticeInBody("dialog") };
+export const AlertDialogLongNoticeInBody: Story = { name: "alert dialog with a fixed header: a notice taller than the body opens at its first line", ...longNoticeInBody("alert") };

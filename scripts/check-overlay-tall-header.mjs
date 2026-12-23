@@ -134,6 +134,37 @@ const reached = async (page, engine, { name, width, height, text }) => {
 };
 
 // Opened with the text already large: at the top, on the title, whatever asks for focus.
+// A fixed header, the body scrolls: a notice taller than the body starts at the body's top, and keeps the focus.
+const longNoticeInBody = async (page, engine, { name, text }) => {
+  if (text !== "200%") return;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    const set = () => document.documentElement && (document.documentElement.style.fontSize = "200%");
+    if (!set()) document.addEventListener("readystatechange", set, { once: true });
+  });
+  for (const kind of ["sheet", "dialog", "alert"]) {
+    for (const when of ["now", "1", "2"]) {
+      await page.goto(`${base}/iframe.html?id=${id}&viewMode=story&args=kind:${kind};title:Connect;closed:!true;longNotice:!true;appFocus:notice-${when}`, { waitUntil: "load" });
+      await page.getByRole("button", { name: "Open", exact: true }).focus();
+      await page.keyboard.press("Enter");
+      await page.locator("[role=dialog], [role=alertdialog]").waitFor();
+      await page.waitForTimeout(600);
+      const at = await page.evaluate(() => {
+        const scroller = document.querySelector("[data-sheet-scroll], [data-dialog-scroll]");
+        const notice = document.querySelector("[data-notice]");
+        const body = notice.closest("[data-sheet-body], [data-dialog-body], [data-alert-dialog-body]");
+        return {
+          mode: scroller.dataset.sheetScroll ?? scroller.dataset.dialogScroll,
+          tall: notice.offsetHeight > body.clientHeight,
+          top: Math.round(notice.getBoundingClientRect().top - body.getBoundingClientRect().top),
+          focused: document.activeElement === notice,
+        };
+      });
+      check(`${engine} ${name} ${kind} fixed header, notice focused at ${when}: starts at its first line`, at.mode === "body" && at.tall && Math.abs(at.top) <= 2 && at.focused, JSON.stringify(at));
+    }
+  }
+};
+
 const openedLarge = async (page, engine, { name, height, text }) => {
   // Before the page draws, as a visitor's own setting is.
   await page.addInitScript((size) => {
@@ -172,6 +203,27 @@ const openedLarge = async (page, engine, { name, height, text }) => {
           await page.waitForTimeout(400);
           const late = await read();
           check(`${label}: the notice keeps the focus, in view`, [early, late].every((at) => at.mode === "panel" && at.seen && at.focused), JSON.stringify([early, late]));
+          // One taller than the panel starts at its first line, clear of the pinned close.
+          if (plain && height !== 256) {
+            await page.goto(`${base}/iframe.html?id=${id}&viewMode=story&args=kind:${kind};closed:!true;longNotice:!true;appFocus:${focus}`, { waitUntil: "load" });
+            await opener.focus();
+            await page.keyboard.press("Enter");
+            await page.locator("[role=dialog], [role=alertdialog]").waitFor();
+            await page.waitForTimeout(600);
+            const long = await page.evaluate(() => {
+              const notice = document.querySelector("[data-notice]");
+              const box = notice.getBoundingClientRect();
+              const scroller = document.querySelector("[data-sheet-scroll], [data-dialog-scroll]");
+              const close = document.querySelector("[data-overlay-close]")?.getBoundingClientRect().bottom ?? scroller.getBoundingClientRect().top;
+              return {
+                tall: box.height > scroller.clientHeight,
+                below: Math.round(box.top - close),
+                seen: notice.contains(document.elementFromPoint(box.left + 4, box.top + 8)),
+                focused: document.activeElement === notice,
+              };
+            });
+            check(`${label}: a notice taller than the panel starts at its first line`, long.tall && Math.abs(long.below) < 4 && long.seen && long.focused, JSON.stringify(long));
+          }
           continue;
         }
         const at = await page.evaluate(() => {
@@ -269,7 +321,7 @@ for (const [engine, type] of [["chromium", chromium], ["webkit", webkit]]) {
   const browser = await type.launch();
   await Promise.all(
     cases.flatMap((at) =>
-      [reached, openedLarge, changedOpen].map(async (part) => {
+      [reached, openedLarge, longNoticeInBody, changedOpen].map(async (part) => {
         const context = await browser.newContext({
           viewport: { width: at.width, height: at.height },
           hasTouch: true,

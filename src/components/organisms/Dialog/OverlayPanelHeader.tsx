@@ -92,6 +92,7 @@ export function OverlayPanelCloseButton({
       icon={<X strokeWidth={2} />}
       aria-label={label}
       onClick={() => onClose?.()}
+      data-overlay-close=""
     />
   );
 }

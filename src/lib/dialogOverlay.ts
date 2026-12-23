@@ -214,20 +214,59 @@ const openingMs = 500;
  * A place in the panel the app sends focus to on purpose, to be read from there: not in the tab order (a notice with
  * `tabindex="-1"`), so not a control. The title and the panel are the overlay's own.
  */
-function isReadingPlace(node: Element | null, panel: HTMLElement, title: HTMLElement): node is HTMLElement {
+function isReadingPlace(node: Element | null, panel: HTMLElement, title?: HTMLElement): node is HTMLElement {
   return node instanceof HTMLElement && node !== panel && node !== title && panel.contains(node) && node.tabIndex < 0;
 }
 
-/** Scroll `node` into view now and after the next two frames: Chromium lays the opening panel out once more in between. */
-function keepInView(node: HTMLElement): void {
+/** What scrolls `node` inside the panel: the whole panel's scroller, or the body under a fixed header. */
+function scrollerOf(node: HTMLElement, panel: HTMLElement): HTMLElement | null {
+  for (let box = node.parentElement; box != null; box = box === panel ? null : box.parentElement) {
+    if (box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY)) return box;
+  }
+  return null;
+}
+
+/**
+ * Scroll `node` into view now and after the next two frames: Chromium lays the opening panel out once more in between.
+ * One taller than what scrolls starts at its first line (`nearest`, and the browser's own scroll on focus, can rest on
+ * its last), clear of a close pinned over the scroller's corner. `tallOnly`: any other is left where the browser put it.
+ */
+function keepInView(node: HTMLElement, panel: HTMLElement, tallOnly = false): void {
   let frames = 2;
   const show = () => {
     if (document.activeElement !== node) return;
-    node.scrollIntoView?.({ block: "nearest" });
+    const scroller = scrollerOf(node, panel);
+    if (scroller != null && node.offsetHeight > scroller.clientHeight) {
+      node.scrollIntoView?.({ block: "start" });
+      const close = scroller.querySelector("[data-overlay-close]");
+      if (close != null) {
+        scroller.scrollTop -= Math.max(0, close.getBoundingClientRect().bottom - node.getBoundingClientRect().top);
+      }
+    } else if (!tallOnly) {
+      node.scrollIntoView?.({ block: "nearest" });
+    }
     frames -= 1;
     if (frames >= 0) window.requestAnimationFrame(show);
   };
   show();
+}
+
+/** The header is fixed and the body scrolls: a notice the app focuses while the overlay opens starts at its first line. */
+function startOnTallNotice(panel: HTMLElement): () => void {
+  const show = (node: Element | null) => {
+    if (isReadingPlace(node, panel)) keepInView(node, panel, true);
+  };
+  const handleFocusIn = (event: FocusEvent) => show(event.target as Element);
+  const end = () => {
+    window.clearTimeout(timer);
+    panel.removeEventListener("focusin", handleFocusIn);
+    for (const type of userInputs) document.removeEventListener(type, end, true);
+  };
+  const timer = window.setTimeout(() => end(), openingMs);
+  panel.addEventListener("focusin", handleFocusIn);
+  for (const type of userInputs) document.addEventListener(type, end, true);
+  show(document.activeElement);
+  return end;
 }
 
 /**
@@ -240,7 +279,7 @@ function startOnTitle(panel: HTMLElement, find: () => OverlayStart | null): () =
   if (start == null) return noop;
   const { title } = start;
   if (isReadingPlace(document.activeElement, panel, title)) {
-    keepInView(document.activeElement);
+    keepInView(document.activeElement, panel);
     return noop;
   }
   const hadTabIndex = title.hasAttribute("tabindex");
@@ -266,7 +305,7 @@ function startOnTitle(panel: HTMLElement, find: () => OverlayStart | null): () =
     const target = event.target as Element;
     if (isReadingPlace(target, panel, title)) {
       end();
-      keepInView(target);
+      keepInView(target, panel);
       return;
     }
     // Room again since the open: the header is fixed, so the control may have the focus.
@@ -373,9 +412,11 @@ export function useOverlayLifecycle(
         releaseStart = startOnTitle(panel, () => startAt(panel));
         return;
       }
-      if (free) {
+      // A notice the app focused in the same effect pass reads as the opener here: it keeps the focus.
+      if (free && !(startAt != null && isReadingPlace(active, panel))) {
         focusInitialElement(panel, initialFocus);
       }
+      if (startAt != null) releaseStart = startOnTallNotice(panel);
     });
 
     function handleKeyDown(event: KeyboardEvent) {
