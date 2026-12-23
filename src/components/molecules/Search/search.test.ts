@@ -59,12 +59,15 @@ describe("Search", () => {
     expect(shell.className).not.toContain("border-elevation-edge");
   });
 
-  it("lg: a 56px pill with a 40px inset action", () => {
-    const { shell, action } = mount({ size: "lg" });
-    expect(shell.className).toContain("h-14");
-    expect(action.className).toContain("h-10");
-    expect(action.className).toContain("!min-h-10");
-    expect(action.className).not.toContain("h-8");
+  it("Input's heights, with a real Button size inside and no forced height", () => {
+    for (const [size, height, button] of [["sm", "h-9", "xs"], ["md", "h-11", "sm"], ["lg", "h-12", "sm"]] as const) {
+      const { shell, action } = mount({ size });
+      expect(shell.className.split(/\s+/)).toContain(height);
+      expect(action.dataset.size).toBe(button);
+      expect(action.className).not.toMatch(/max-h-|!min-h|\bh-8\b/);
+      act(() => root?.unmount());
+      container?.remove();
+    }
   });
 
   it("actionType submit makes the inset action the form's submit button", () => {
@@ -83,8 +86,9 @@ describe("Search", () => {
     expect(action.textContent).toBe("Subscribe");
     expect(action.getAttribute("aria-busy")).toBeNull();
     const classes = action.className.split(/\s+/);
-    expect(classes).toContain("!overflow-visible");
-    expect(classes).toContain("pointer-coarse:after:-inset-1.5");
+    // Button's own: the box is open above and below on touch.
+    expect(classes).not.toContain("!overflow-visible");
+    expect(action.className).toContain("pointer-coarse:overflow-y-visible");
   });
 
   it("actionStatus loading: busy, still focusable, and a press does nothing", () => {
@@ -137,11 +141,9 @@ describe("Search", () => {
     expect(sends).toBe(0);
   });
 
-  it("actionStatus in lg keeps the 40px track height", () => {
+  it("actionStatus in lg keeps the action's size", () => {
     const { action } = mount({ size: "lg", actionStatus: "success", actionStatusLabels: { success: "Sent" } });
-    const classes = action.className.split(/\s+/);
     expect(action.textContent).toBe("Sent");
-    expect(classes).toContain("!min-h-10");
-    expect(classes).toContain("!overflow-visible");
+    expect(action.dataset.size).toBe("sm");
   });
 });

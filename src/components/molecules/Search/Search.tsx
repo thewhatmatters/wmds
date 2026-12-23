@@ -11,7 +11,6 @@ import {
   searchInlineInputClasses,
   searchInlineInputVariantClasses,
   searchInsetButtonClasses,
-  searchInsetButtonStatusClasses,
   searchShellClasses,
   searchShellFillClasses,
   searchShellRestBorderClasses,
@@ -120,7 +119,7 @@ export const Search = forwardRef<HTMLInputElement, SearchProps>(function Search(
           aria-invalid={status === "error" || inputProps["aria-invalid"] || undefined}
           ref={ref}
           inline
-          size="sm"
+          size={size}
           disabled={disabled}
           icon={icon}
           className={cn(searchInlineInputClasses[size], searchInlineInputVariantClasses[variant])}
@@ -132,7 +131,7 @@ export const Search = forwardRef<HTMLInputElement, SearchProps>(function Search(
           disabled={disabled || actionDisabled}
           status={actionStatus}
           statusLabels={actionStatus != null ? actionStatusLabels : undefined}
-          className={cn(searchInsetButtonClasses[size], actionStatus != null && searchInsetButtonStatusClasses)}
+          className={searchInsetButtonClasses}
           onClick={onAction}
         >
           {actionLabel}

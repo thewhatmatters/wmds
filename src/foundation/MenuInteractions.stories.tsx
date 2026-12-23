@@ -450,7 +450,9 @@ export const AccountMenu: Story = {
   play: async ({ canvas }) => {
     const trigger = canvas.getByRole("button", { name: "Account menu" });
     expect(trigger).toHaveAttribute("aria-haspopup", "menu");
-    expect(Math.round(trigger.getBoundingClientRect().height)).toBe(40);
+    expect(Math.round(trigger.getBoundingClientRect().height)).toBe(44);
+    // The picture fills the button.
+    expect(trigger.querySelector("[data-size]")!.getBoundingClientRect().width).toBe(44);
 
     trigger.focus();
     await userEvent.keyboard("{Enter}");

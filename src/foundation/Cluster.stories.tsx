@@ -40,7 +40,7 @@ The \`size\` names differ, so choose by height. For a row of 28, 36 or 44px cont
 - **Touch:** a **Button** or **IconButton** drawn at 28 or 36px takes taps in an unseen area 44px high. Nothing to set. Keep rows of 28px buttons 16px apart and rows of 36px buttons 8px apart, or the areas overlap. **IconButton**'s area is 44px wide too, and only 44px high when another **IconButton** is right beside it.
 - **Phone:** \`phone="md"\` on **Button** and **IconButton** draws the whole 44px size below 640px. Use it for a button inside a card; not in a card's header.
 
-**Follow the four heights too, in a later step:** Search, the MoreMenu avatar, the Carousel buttons on a picture, the ReorderList arrows and the FilterPanel footer on a phone. Until then they keep their size.
+**Search** is 36, 44 and 48px (\`sm\`, \`md\`, \`lg\`), the same as **Input**. The **MoreMenu** avatar and the **FilterPanel** sheet's buttons are 44px. The **Carousel** buttons on a picture are 36px, and so are the **ReorderList** arrows (44px on touch).
 
 **Smaller parts:** IconButton \`inset\` (a chip's dismiss) sits inside another control.
         `.trim(),
@@ -69,11 +69,11 @@ const heightRows: HeightRow[] = [
 
 const heightColumns = [
   ["Size", "w-34"],
-  ["Segmented control", "w-64"],
+  ["Segmented control", "w-60"],
   ["Save", "w-29"],
   ["Cancel", "w-33"],
-  ["Working", "w-39"],
-  ["With an icon", "w-43"],
+  ["Working", "w-41"],
+  ["With an icon", "w-45"],
   ["Input", "w-49"],
   ["Select", "w-40"],
 ] as const;
@@ -180,11 +180,11 @@ export const PhoneSize: Story = {
         <Card.Inset>
           <dl className="m-0 mb-4 grid grid-cols-[1fr_auto] gap-y-3 text-sm">
             <dt>Sunday market haul</dt>
-            <dd className="m-0 tabular-nums">12,480</dd>
+            <dd className="m-0 text-right tabular-nums">12,480</dd>
             <dt>Three quick lunches</dt>
-            <dd className="m-0 tabular-nums">9,215</dd>
+            <dd className="m-0 text-right tabular-nums">9,215</dd>
           </dl>
-          <Button size="sm" phone="md" role="secondary">
+          <Button size="sm" phone="md" role="secondary" className="self-start">
             Show all 24 posts
           </Button>
         </Card.Inset>

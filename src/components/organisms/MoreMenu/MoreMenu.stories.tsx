@@ -35,7 +35,7 @@ Kebab **IconButton** + floating **Dropdown** action menu — **Card.Header** \`e
 |---------|--------|
 | **Action menu** | \`items\` + \`onAction\` — stable \`id\` per row |
 | **With icons** | \`items[].start\` — **ButtonIcon** + Lucide from stories |
-| **Account menu** | \`avatar\` (the trigger is the person's **Avatar** in a 40px circle, 44px tap area on touch) + \`header\` (name and handle above the rows, not focusable) + link rows (\`href\`, \`newTab\`, or \`render\` for a router link) |
+| **Account menu** | \`avatar\` (the trigger is the person's **Avatar**, 44px) + \`header\` (name and handle above the rows, not focusable) + link rows (\`href\`, \`newTab\`, or \`render\` for a router link) |
 | **Card header cluster** | \`size="xs"\` beside **SegmentedControl** \`sm\`; \`size="sm"\` beside **Select** \`md\` |
 
 Menu **right-aligns** to the trigger (\`align="end"\`) and clamps to the nearest **Card** shell (\`data-layout="shell"\`).
@@ -46,7 +46,7 @@ Menu **right-aligns** to the trigger (\`align="end"\`) and clamps to the nearest
 - **Menu** — **Dropdown.Menu** \`role="menu"\` — fixed position, **4px** below trigger
 - **Row** — **Dropdown.Item** \`role="menuitem"\` — \`start\` | label | \`end\`; hover/keyboard \`active\` fill only (no selection check); a \`button\`, or a link with \`href\` / \`render\`
 - **Header** (optional) — \`header.title\` and \`header.description\` above the rows under a hairline; one line each, truncated (the full text in \`title\`); the menu's \`aria-describedby\`, never a row
-- **Avatar trigger** (optional) — \`avatar\` replaces the kebab: **Avatar** \`md\` (36px) in a 40px circle with the ghost hover halo; named by \`aria-label\` ("Account menu")
+- **Avatar trigger** (optional) — \`avatar\` replaces the kebab: the **Avatar** fills a 44px circle and darkens a little on hover and while the menu is open; named by \`aria-label\` ("Account menu")
 
 Keyboard: Enter, Space or ↓ opens on the first row, ↑ on the last; ↑ / ↓ / Home / End move; typing a letter jumps to the next row starting with it; Escape closes and returns focus to the trigger; Tab closes. Choosing a link row closes the menu and leaves focus to the navigation.
 
@@ -500,7 +500,7 @@ export const AccountMenu: Story = {
       docs: {
         description: {
           story:
-            "`avatar` makes the trigger the person's **Avatar** (photo or initials) in a 40px circle — 44px tap area on touch screens — named by `aria-label` (\"Account menu\"). `header` puts the name and handle above the rows: not focusable, not a row, read as the menu's description, truncated when long. Rows with `href` are links (`newTab` opens a new tab and says so; `render` takes the app's router link); a row without one is an action for `onAction`.",
+            "`avatar` makes the trigger the person's **Avatar** (photo or initials), 44px — named by `aria-label` (\"Account menu\"). `header` puts the name and handle above the rows: not focusable, not a row, read as the menu's description, truncated when long. Rows with `href` are links (`newTab` opens a new tab and says so; `render` takes the app's router link); a row without one is an action for `onAction`.",
         },
       },
     },

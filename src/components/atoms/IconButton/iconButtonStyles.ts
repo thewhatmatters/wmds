@@ -4,13 +4,12 @@ import type { CSSProperties } from "react";
 export const iconButtonShapeClass = "shrink-0 rounded-[var(--radius-control)]";
 
 /**
- * A 32px button on a picture (**Carousel** `controls="overlay"`), for `size="sm"`: the surface fill and ink of **Badge**
- * `emphasis="surface"`, so a rank, a count and the arrows match in every theme; an invisible layer makes the
- * press area 44px. Disabled dims the glyph and keeps the circle. The focus ring is two-tone, ink then surface: one of
+ * A 36px button on a picture (**Carousel** `controls="overlay"`), for `size="sm"`: the surface fill and ink of **Badge**
+ * `emphasis="surface"`, so a rank, a count and the arrows match in every theme. Disabled dims the glyph and keeps the circle. The focus ring is two-tone, ink then surface: one of
  * them stands out on any picture. Forced colors drop shadows, so there the ring is an outline.
  */
 export const iconButtonOnPictureClasses =
-  "relative !size-8 !bg-surface !text-fg after:absolute after:-inset-1.5 after:rounded-full after:content-[''] " +
+  "!bg-surface !text-fg " +
   "not-aria-disabled:hover:bg-[image:linear-gradient(var(--color-overlay-hover),var(--color-overlay-hover))] " +
   "not-aria-disabled:active:bg-[image:linear-gradient(var(--color-overlay-pressed),var(--color-overlay-pressed))] " +
   "aria-disabled:!opacity-100 aria-disabled:[&_svg]:opacity-40 " +

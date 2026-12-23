@@ -45,8 +45,8 @@ for (const [engine, type] of [["chromium", chromium], ["webkit", webkit]].filter
     await open(page, "slides-on-a-picture");
     check(`${name}: arrows visible`, (await arrowOpacity(page)).every((value) => value === "1"));
     const corners = [];
-    for (const part of ["previous", "next"]) for (const [x, y] of [[-21, 0], [21, 0], [0, -21], [0, 21]]) corners.push(await reach(page, part, x, y));
-    check(`${name}: 44px press area`, corners.every(Boolean), corners);
+    for (const part of ["previous", "next"]) for (const [x, y] of [[-17, 0], [17, 0], [0, -17], [0, 17]]) corners.push(await reach(page, part, x, y));
+    check(`${name}: the whole 36px circle takes a press`, corners.every(Boolean), corners);
     const next = page.locator("[data-carousel-next]");
     const rest = await next.evaluate((el) => getComputedStyle(el).backgroundImage);
     await next.hover();
@@ -102,6 +102,11 @@ for (const [engine, type] of [["chromium", chromium], ["webkit", webkit]].filter
     await open(page, "overlay-posts-390");
     const shown = width >= 640;
     check(`${name}: arrows ${shown ? "visible" : "hidden"}`, (await arrowOpacity(page)).every((value) => value === (shown ? "1" : "0")), await arrowOpacity(page));
+    if (shown) {
+      const corners = [];
+      for (const [x, y] of [[-21, 0], [21, 0], [0, -21], [0, 21]]) corners.push(await reach(page, "next", x, y));
+      check(`${name}: 44px press area`, corners.every(Boolean), corners);
+    }
     check(`${name}: arrows ${shown ? "take" : "let through"} a touch`, (await reach(page, "next", 0, 0)) === shown);
     await page.locator("[data-carousel-next]").focus();
     check(`${name}: focused arrow shows`, (await arrowOpacity(page))[1] === "1");

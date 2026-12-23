@@ -15,11 +15,14 @@ const searchShellBaseClasses =
   "has-[input:focus-visible]:outline-none has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-focus-ring has-[input:focus-visible]:ring-offset-2 has-[input:focus-visible]:ring-offset-body " +
   focusRingTransitionClasses;
 
-/** Hero search pill — fixed outer height; `p-*` insets the trailing button evenly; `pl-*` extra for the input track. */
+/**
+ * The pill at **Input**'s heights: 36, 44 and 48px. The action inside is a **Button** `xs`, `sm` or `sm` with the same
+ * space above, below and at its end: 4px, or 6px in `lg`, the 1px border included.
+ */
 export const searchShellClasses: Record<SearchSize, string> = {
-  sm: `${searchShellBaseClasses} h-10 gap-1.5 p-1 pl-2`,
-  md: `${searchShellBaseClasses} h-11 gap-2 p-1 pl-2`,
-  lg: `${searchShellBaseClasses} h-14 gap-2 p-1.5 pl-3`,
+  sm: `${searchShellBaseClasses} h-9 gap-1.5 pe-[calc(0.25rem-1px)]`,
+  md: `${searchShellBaseClasses} h-11 gap-2 pe-[calc(0.25rem-1px)]`,
+  lg: `${searchShellBaseClasses} h-12 gap-2 pe-[calc(0.375rem-1px)]`,
 };
 
 /**
@@ -50,11 +53,14 @@ export const searchShellStatusBorderClasses = {
 /** The band under the pill tucks up under its lower half, as on Input. */
 export const searchBannerSizes: Record<SearchSize, "sm" | "md" | "lg"> = { sm: "sm", md: "md", lg: "lg" };
 
-/** Inline input track — shorter than solo Input md so the inset button can breathe. */
+/**
+ * The field inside: **Input**'s text and side padding, and the pill's whole height, so a press beside the words lands in
+ * it. On touch it is 44px high in every size; in `sm` that passes the 36px pill by 4px above and below, unseen.
+ */
 export const searchInlineInputClasses: Record<SearchSize, string> = {
-  sm: "h-7 min-h-0 px-2.5 text-xs pointer-coarse:text-base leading-none",
-  md: "h-8 min-h-0 pl-4 pr-1 text-sm pointer-coarse:text-base leading-none",
-  lg: "h-10 min-h-0 pl-4 pr-1 text-base leading-none",
+  sm: "h-8.5 min-h-0 px-3 pr-1 text-sm pointer-coarse:-my-1.25 pointer-coarse:h-11 pointer-coarse:text-base leading-none",
+  md: "h-10.5 min-h-0 px-3 pr-1 text-sm pointer-coarse:-my-px pointer-coarse:h-11 pointer-coarse:text-base leading-none",
+  lg: "h-11.5 min-h-0 px-4 pr-1 text-base leading-none",
 };
 
 /** On glass the placeholder steps up to the text colour at 80%, as in PromptBar, so it reads over a bright backdrop. */
@@ -63,28 +69,11 @@ export const searchInlineInputVariantClasses: Record<SearchVariant, string> = {
   glass: "placeholder:!text-[color-mix(in_srgb,var(--color-text-primary)_80%,transparent)]",
 };
 
-/**
- * The inset action, locked to the inner track: 32px to look at (40px in `lg`), a 44px tap area on touch
- * screens (F10). Its focus ring hugs the button (no offset, as in PromptBar), so it never runs over the pill's edge.
- */
-const searchInsetButtonBaseClasses =
-  "relative focus-visible:!ring-offset-0 shrink-0 self-center py-0 leading-none pointer-coarse:after:absolute pointer-coarse:after:content-['']";
+/** The action's focus ring hugs the button (no offset, as in **PromptBar**), so it never runs over the pill's edge. */
+export const searchInsetButtonClasses = "shrink-0 focus-visible:!ring-offset-0";
 
-export const searchInsetButtonClasses: Record<SearchSize, string> = {
-  sm: `${searchInsetButtonBaseClasses} h-8 min-h-8 max-h-8 pointer-coarse:after:-inset-1.5`,
-  md: `${searchInsetButtonBaseClasses} h-8 min-h-8 max-h-8 pointer-coarse:after:-inset-1.5`,
-  // Button md is min-h-11; the important min-height brings it down to the 40px track.
-  lg: `${searchInsetButtonBaseClasses} h-10 !min-h-10 max-h-10 pointer-coarse:after:-inset-0.5`,
-};
-
-/**
- * With `actionStatus` the action is Button's status pill, which clips its own box. Here the box stays open,
- * or the touch layer above is cut back to the button's own height. The label and glyph clip themselves.
- */
-export const searchInsetButtonStatusClasses = "!overflow-visible";
-
-export const searchButtonSizeClasses: Record<SearchSize, "xs" | "sm" | "md"> = {
+export const searchButtonSizeClasses: Record<SearchSize, "xs" | "sm"> = {
   sm: "xs",
   md: "sm",
-  lg: "md",
+  lg: "sm",
 };

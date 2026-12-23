@@ -1,12 +1,17 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Check, Pencil, Plus, Trash2 } from "lucide-react";
-import { expect } from "storybook/test";
+import { Check, Pencil, Plus, Search as SearchIcon, Share2, Trash2 } from "lucide-react";
+import { expect, userEvent, waitFor } from "storybook/test";
 import { Button, type ButtonSize } from "../components/atoms/Button/Button";
 import { IconButton } from "../components/atoms/IconButton/IconButton";
 import { Input } from "../components/atoms/Input/Input";
 import { TextArea } from "../components/atoms/TextArea/TextArea";
 import { Combobox } from "../components/molecules/Combobox/Combobox";
+import { ReorderList } from "../components/molecules/ReorderList/ReorderList";
+import { Search } from "../components/molecules/Search/Search";
 import { Select } from "../components/molecules/Select/Select";
+import { FilterPanel } from "../components/organisms/FilterPanel/FilterPanel";
+import { MoreMenu } from "../components/organisms/MoreMenu/MoreMenu";
+import { Switch } from "../components/atoms/Switch/Switch";
 import { onTouch } from "../storybook/onTouch";
 
 /**
@@ -211,5 +216,125 @@ export const PhoneFrom640: Story = {
     expect(parseFloat(css(show).paddingLeft)).toBe(14);
     expect(box(canvas.getByRole("button", { name: "Save" })).height).toBe(28);
     expect(box(canvas.getByRole("button", { name: "Add" })).width).toBe(36);
+  },
+};
+
+const widgets = ["Audience", "Past brands", "Everything about how your followers grew last year"];
+
+const photo = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88"><rect width="88" height="88" fill="#e3a857"/><circle cx="44" cy="36" r="17" fill="#7a4a2b"/><path d="M10 88c2-22 16-32 34-32s32 10 34 32z" fill="#2f6f73"/></svg>',
+)}`;
+
+export const FiveMore: Story = {
+  name: "Search 36, 44, 48; the avatar menu 44; reorder arrows 36, 44 on touch, rows the same height",
+  render: () => (
+    <div className="flex w-100 max-w-full flex-col gap-6">
+      {(["sm", "md", "lg"] as const).map((size) => (
+        <Search key={size} size={size} aria-label={`Email ${size}`} placeholder="name@example.com" actionLabel="Subscribe" />
+      ))}
+      {(["sm", "md", "lg"] as const).map((size) => (
+        <Search key={size} size={size} icon={<SearchIcon />} aria-label={`Find ${size}`} placeholder="City or state" actionLabel="Find" />
+      ))}
+      <div className="flex flex-wrap gap-2">
+        <Button role="outline" icon={<Share2 />}>
+          Share kit
+        </Button>
+        <MoreMenu aria-label="Account menu" avatar={{ name: "Ava Moss" }} items={[{ id: "settings", label: "Settings" }]} onAction={() => {}} />
+        <MoreMenu aria-label="Photo menu" avatar={{ name: "Ava Moss", src: photo }} items={[{ id: "settings", label: "Settings" }]} onAction={() => {}} />
+      </div>
+      <ReorderList aria-label="Widgets" order={widgets} onOrderChange={() => {}}>
+        {widgets.map((name) => (
+          <ReorderList.Item key={name} value={name} name={name} end={<Switch size="sm" label="" labelHidden aria-label={name} checked onChange={() => {}} />}>
+            {name}
+          </ReorderList.Item>
+        ))}
+      </ReorderList>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    /** The pill round a field and the button inside it. */
+    const search = (name: string) => {
+      let pill = canvas.getByRole("textbox", { name }).parentElement!;
+      while (pill.querySelector("button") == null) pill = pill.parentElement!;
+      return { pill, button: pill.querySelector("button")! };
+    };
+    const check = (touch: boolean) => {
+      for (const [size, height, action, gap, text, start] of [
+        ["sm", 36, 28, 4, 14, 12],
+        ["md", 44, 36, 4, 14, 12],
+        ["lg", 48, 36, 6, 16, 16],
+      ] as const) {
+        const field = canvas.getByRole("textbox", { name: `Email ${size}` });
+        const { button, pill } = search(`Email ${size}`);
+        const shape = box(pill);
+        const inside = box(button);
+        expect([shape.height, inside.height], size).toEqual([height, action]);
+        for (const space of [inside.top - shape.top, shape.bottom - inside.bottom, shape.right - inside.right]) {
+          expect(space, `${size}: the space round the button`).toBeCloseTo(gap, 0);
+        }
+        expect(Number.parseFloat(css(field).fontSize), size).toBe(touch ? 16 : text);
+        // The text starts where Input's does, 1px border included, and a press beside it lands in the field.
+        expect(box(field).left + Number.parseFloat(css(field).paddingLeft) - shape.left, size).toBeCloseTo(start + 1, 0);
+        expect(box(field).left - shape.left, size).toBeLessThanOrEqual(1);
+        if (touch) expect(box(field).height, `${size}: the field takes taps 44px high`).toBeGreaterThanOrEqual(44);
+        expect(box(search(`Find ${size}`).pill).height).toBe(height);
+      }
+      const avatar = box(canvas.getByRole("button", { name: "Account menu" }));
+      expect([avatar.width, avatar.height]).toEqual([44, 44]);
+      const picture = box(canvas.getByRole("button", { name: "Photo menu" }).querySelector("img")!);
+      expect([picture.width, picture.height], "the photo fills the button").toEqual([44, 44]);
+      expect(avatar.height).toBe(box(canvas.getByRole("button", { name: "Share kit" })).height);
+      const arrows = canvas.getAllByRole("button", { name: /^Move / });
+      for (const arrow of arrows) expect([box(arrow).width, box(arrow).height]).toEqual(touch ? [44, 44] : [36, 36]);
+      return canvas.getAllByRole("listitem").map((row) => box(row).height);
+    };
+    const rows = check(false);
+    expect(Math.round(rows[1]!)).toBeGreaterThanOrEqual(52);
+    expect(Math.round(rows[1]!)).toBeLessThanOrEqual(53);
+    await onTouch(() => {
+      check(true);
+    });
+  },
+};
+
+const filterGroups = [{ id: "kind", label: "Kind", options: [{ value: "a", label: "Branding" }, { value: "b", label: "Websites" }] }];
+
+export const FilterFooter: Story = {
+  name: "320 at 200% text: the filter sheet's two buttons go under each other, inside the sheet",
+  parameters: {
+    viewport: { options: { small: { name: "320", styles: { width: "320px", height: "700px" }, type: "mobile" } } },
+  },
+  globals: { viewport: { value: "small", isRotated: false } },
+  render: () => (
+    <FilterPanel groups={filterGroups} selection={{ kind: ["a"] }} onSelectionChange={() => {}} resultsLabel="12 posts">
+      <FilterPanel.Trigger />
+      <FilterPanel.Sheet />
+    </FilterPanel>
+  ),
+  play: async ({ canvas }) => {
+    const root = document.documentElement;
+    const before = root.style.fontSize;
+    try {
+      await userEvent.click(canvas.getByRole("button", { name: /Filters/ }));
+      const sheet = await waitFor(() => {
+        const node = document.querySelector<HTMLElement>("[role=dialog]");
+        expect(node).not.toBeNull();
+        return node!;
+      });
+      const named = (name: RegExp) => [...sheet.querySelectorAll("button")].find((node) => name.test(node.textContent ?? ""))!;
+      const clear = named(/^Clear all/);
+      const show = named(/^Show/);
+      expect([box(clear).height, box(show).height]).toEqual([44, 44]);
+      expect(box(clear).top).toBe(box(show).top);
+      root.style.fontSize = "200%";
+      expect(box(show).top).toBeGreaterThanOrEqual(box(clear).bottom);
+      for (const button of [clear, show]) {
+        expect(box(button).left).toBeGreaterThanOrEqual(box(sheet).left);
+        expect(box(button).right).toBeLessThanOrEqual(box(sheet).right);
+        expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth + 1);
+      }
+    } finally {
+      root.style.fontSize = before;
+    }
   },
 };

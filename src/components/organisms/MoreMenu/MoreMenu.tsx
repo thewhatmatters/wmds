@@ -17,6 +17,7 @@ import { useDropdownMenu } from "../../molecules/Dropdown/useDropdownMenu";
 import { cn } from "../../../lib/cn";
 import { useFloatingLayer } from "../../../lib/floatingLayer";
 import {
+  moreMenuAvatarFillClasses,
   moreMenuAvatarTriggerClasses,
   moreMenuHeaderClasses,
   moreMenuHeaderDescriptionClasses,
@@ -58,7 +59,7 @@ export type MoreMenuItem = {
   selected?: boolean;
 };
 
-/** `avatar` — the trigger is the person's **Avatar** (photo or initials) in a 40px circle. */
+/** `avatar` — the trigger is the person's **Avatar** (photo or initials) filling a 44px circle. */
 export interface MoreMenuAvatar {
   name: string;
   src?: string;
@@ -87,7 +88,7 @@ export interface MoreMenuProps {
   size?: IconButtonSize;
   disabled?: boolean;
   /**
-   * The trigger is this person's **Avatar** in a 40px circle (a 44px tap area on touch screens) in place
+   * The trigger is this person's **Avatar**, filling a 44px circle, in place
    * of the kebab — an account menu in a top bar. `size` is ignored.
    */
   avatar?: MoreMenuAvatar;
@@ -239,13 +240,12 @@ export function MoreMenu({
           {...triggerAria}
           aria-disabled={disabled || undefined}
           className={moreMenuAvatarTriggerClasses}
-          style={menu.open ? iconButtonExpandedStyle : undefined}
           onClick={() => {
             if (!disabled) menu.toggle();
           }}
         >
           {/* The button's name is `aria-label`; the picture would only repeat the person's name. */}
-          <span aria-hidden className="contents">
+          <span aria-hidden className={moreMenuAvatarFillClasses}>
             <Avatar name={avatar.name} src={avatar.src} size="md" />
           </span>
         </button>

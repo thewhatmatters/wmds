@@ -37,7 +37,7 @@ ReorderList — ul, rows with a hairline over each
 ├── ReorderList.Item — li
 │   ├── handle — six dots, mouse and trackpad only, aria-hidden, not a tab stop
 │   ├── children — your content; gets at least 90px, else the controls go under it
-│   ├── up, down — IconButton, 32px (44px on touch); aria-disabled at the ends, still focusable
+│   ├── up, down — IconButton, 36px (44px on touch); aria-disabled at the ends, still focusable
 │   └── end — your controls
 └── ReorderList.Fixed — li, muted fill to the panel's edges
 \`\`\`

@@ -77,7 +77,6 @@ for (const [engine, type] of [["chromium", chromium], ["webkit", webkit]]) {
     }
 
     await page.goto(story("components-moremenu--account-menu"), { waitUntil: "networkidle" });
-    // A 40px avatar: the invisible layer brings it to 44px on a touch screen.
     report(`${engine} ${width} MoreMenu avatar "Account menu"`, await hitBox(page, page.getByRole("button", { name: "Account menu" })));
     await page.getByRole("button", { name: "Account menu" }).click();
     await page.getByRole("menu").waitFor();

@@ -214,12 +214,13 @@ function FilterPanelSheet() {
     <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
       <Sheet.Content
         title={labels.title}
+        // At large text on a small phone the buttons go under each other and a long label wraps.
         footer={
-          <div className="flex items-center justify-end gap-2">
-            <Button role="secondary" size="sm" disabled={activeCount === 0} onClick={clearAll}>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
+            <Button role="secondary" wrap disabled={activeCount === 0} onClick={clearAll}>
               {labels.clear}
             </Button>
-            <Button ref={showRef} role="primary" size="sm" onClick={() => setSheetOpen(false)}>
+            <Button ref={showRef} role="primary" wrap onClick={() => setSheetOpen(false)}>
               {labels.show(resultsLabel)}
             </Button>
           </div>
