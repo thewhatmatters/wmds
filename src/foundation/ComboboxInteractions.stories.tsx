@@ -1060,6 +1060,102 @@ export const PhoneMoreLine: Story = {
   },
 };
 
+/** Stands in for `window.visualViewport`: a phone keyboard or Safari's bar changes its height. */
+function fakeViewportHeight() {
+  const fake = Object.assign(new EventTarget(), {
+    height: window.innerHeight,
+    width: window.innerWidth,
+    offsetTop: 0,
+    offsetLeft: 0,
+    scale: 1,
+  });
+  Object.defineProperty(window, "visualViewport", { configurable: true, get: () => fake });
+  return {
+    set(height: number) {
+      fake.height = height;
+      fake.dispatchEvent(new Event("resize"));
+    },
+    restore() {
+      delete (window as { visualViewport?: unknown }).visualViewport;
+    },
+  };
+}
+
+export const PhoneScrolledByHand: Story = {
+  name: "390: a list scrolled by hand stays there when the visible screen changes; an arrow key and a new search bring the active row back",
+  ...phone,
+  render: () => (
+    <div style={{ paddingBottom: 420 }}>
+      <FontPicker options={manyFonts.slice(0, 40)} initial={manyFonts[30]!.value} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const viewport = fakeViewportHeight();
+    const full = window.innerHeight;
+    try {
+      const field = canvas.getByRole("combobox", { name: "Headings font" });
+      await userEvent.click(field);
+      const list = await waitFor(() => within(document.body).getByRole("listbox", { name: "Headings font" }));
+      const scroller = list.closest<HTMLElement>("[data-dropdown-panel]")!.firstElementChild as HTMLElement;
+      const frames = () => new Promise((resolve) => setTimeout(resolve, 80));
+      const activeInView = () => {
+        const row = list.querySelector("[data-active]")!.getBoundingClientRect();
+        const box = scroller.getBoundingClientRect();
+        expect(row.top).toBeGreaterThanOrEqual(box.top - 1);
+        expect(row.bottom).toBeLessThanOrEqual(box.bottom + 1);
+      };
+      const byHand = async (press: "wheel" | "pointerdown", to: number) => {
+        scroller.dispatchEvent(press === "wheel" ? new WheelEvent("wheel", { bubbles: true }) : new PointerEvent("pointerdown", { bubbles: true }));
+        scroller.scrollTop = to;
+        await frames();
+      };
+      await frames();
+      activeInView();
+      const tall = scroller.clientHeight;
+
+      // Not touched: the picked row stays in view at every height.
+      viewport.set(300);
+      await waitFor(() => expect(scroller.clientHeight).toBeLessThan(tall));
+      activeInView();
+      viewport.set(full);
+      await waitFor(() => expect(scroller.clientHeight).toBe(tall));
+
+      for (const press of ["wheel", "pointerdown"] as const) {
+        await byHand(press, 200);
+        viewport.set(300);
+        await waitFor(() => expect(scroller.clientHeight).toBeLessThan(tall));
+        await frames();
+        expect(scroller.scrollTop, `${press}: a smaller screen`).toBe(200);
+        viewport.set(full);
+        await waitFor(() => expect(scroller.clientHeight).toBe(tall));
+        await frames();
+        expect(scroller.scrollTop, `${press}: the full screen again`).toBe(200);
+
+        await userEvent.keyboard("{ArrowDown}");
+        await frames();
+        activeInView();
+        viewport.set(300);
+        await waitFor(() => expect(scroller.clientHeight).toBeLessThan(tall));
+        activeInView();
+        viewport.set(full);
+        await waitFor(() => expect(scroller.clientHeight).toBe(tall));
+      }
+
+      // Every row matches "f", then "fa": the active row stays the first, so only the search can bring it back.
+      await userEvent.clear(field);
+      await userEvent.keyboard("f");
+      await byHand("wheel", 300);
+      await userEvent.keyboard("a");
+      await frames();
+      expect(list.querySelectorAll("[role=option]").length).toBe(40);
+      activeInView();
+      await userEvent.keyboard("{Escape}");
+    } finally {
+      viewport.restore();
+    }
+  },
+};
+
 export const PhoneAllFit: Story = {
   name: "390: when every row fits the list shows them all",
   ...phone,

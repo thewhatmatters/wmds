@@ -521,7 +521,22 @@ export function Combobox({
     }
   }
 
+  /**
+   * The person moved the list since it opened, since the last arrow key and since the last search. A press or the wheel
+   * alone is not it: the list must scroll after it (`handOnList`), which its own scrolling into view does not follow.
+   */
+  const scrolledByHand = useRef(false);
+  const handOnList = useRef(false);
+  const followActiveRow = () => {
+    scrolledByHand.current = false;
+    handOnList.current = false;
+  };
+  const takeHand = () => {
+    handOnList.current = true;
+  };
+
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
+    followActiveRow();
     const next = event.target.value;
     setText(next);
     if (filter === false) {
@@ -560,6 +575,8 @@ export function Combobox({
   const drawn = useRef(false);
   useLayoutEffect(() => {
     drawn.current = false;
+    scrolledByHand.current = false;
+    handOnList.current = false;
     const frame = window.requestAnimationFrame(() => {
       drawn.current = true;
     });
@@ -571,13 +588,16 @@ export function Combobox({
     const node = menuNode.current;
     if (!menuOpen || node == null || !isPhone()) return;
     node.style.scrollPaddingBottom = `${node.querySelector<HTMLElement>("[data-combobox-more]")?.offsetHeight ?? 0}px`;
+    // The person moved the list: a new height (a phone keyboard, Safari's bar, the phone turned) leaves it there.
+    if (scrolledByHand.current) return;
     // Not drawn yet: from the top again, so the row lands where this height puts it.
     if (!drawn.current) node.scrollTop = 0;
     node.querySelector('[role="option"][data-active]')?.scrollIntoView({ block: "nearest" });
-  }, [menuOpen, maxHeight, hasMoreLine]);
+  }, [menuOpen, maxHeight, hasMoreLine, query]);
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.nativeEvent.isComposing || unavailable) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") followActiveRow();
     if (event.key === "Escape" && !menu.open && text !== "") {
       // APG: a second Escape clears the field.
       event.preventDefault();
@@ -736,6 +756,12 @@ export function Combobox({
               menuNode.current = node;
             }}
             className={dropdownMenuScrollerClasses}
+            // A finger or the scroll bar (press), or the wheel.
+            onPointerDown={takeHand}
+            onWheel={takeHand}
+            onScroll={() => {
+              if (handOnList.current) scrolledByHand.current = true;
+            }}
           >
             {showListLine && lineAboveRows ? listLineNode : null}
             {shown.length > 0 ? (
