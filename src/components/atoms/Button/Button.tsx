@@ -114,6 +114,8 @@ export interface ButtonProps
    * [Motion multi-state badge](https://motion.dev/examples/react-multi-state-badge).
    * With `icon`, the status glyphs morph out of the icon (a copy button's Copy glyph turns into the
    * check). Mutually exclusive with `count`, `endIcon`, `mono`, and `render`.
+   * Leave it out at rest and pass it while saving: the button is the same element throughout, keeps the focus, and is
+   * never smaller than at rest.
    */
   status?: ButtonStatus;
   statusLabels?: Partial<Record<ButtonStatus, string>>;

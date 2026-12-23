@@ -170,7 +170,7 @@ export interface DialogFooterAction {
   disabled?: boolean;
   /** Why it's disabled ("Nothing has changed yet") — a **Tooltip** on hover and focus, and its description. */
   disabledReason?: ReactNode;
-  /** `loading` while it saves — busy, focus kept, the label reads `loadingLabel`. */
+  /** `loading` while it saves — busy, the same button with the focus kept, its label `loadingLabel` ("Saving…"). */
   status?: "loading";
   /** Default "Saving…". */
   loadingLabel?: string;
