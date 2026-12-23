@@ -93,10 +93,26 @@ export const toastCornerCardClasses = "w-full";
 export const toastItemContentRowClasses =
   "flex min-w-0 flex-wrap items-start gap-3";
 
-export const toastStatusClasses = "mt-0.5 shrink-0";
+const toastStatusClasses = "mt-0.5 shrink-0";
+
+/**
+ * The 22px status mark. In a card with a title alone it is centred on the title's line: beside 28px buttons,
+ * without buttons (a 24px row), or with the action below (the title's own 20px).
+ */
+export function toastStatusPlaceClasses(titleOnly: boolean, row: "buttons" | "plain" | "below"): string {
+  if (!titleOnly) return toastStatusClasses;
+  if (row === "buttons") return "mt-[0.1875rem] shrink-0";
+  return row === "plain" ? "my-[0.0625rem] shrink-0" : "-my-[0.0625rem] shrink-0";
+}
+
+/** The spinner takes the mark's height, so it is centred the same way. */
+export const toastSpinnerTitleOnlyClasses = "h-[1.375rem] items-center";
 
 /** At least about 8 letters a line. On the row's basis of 0, so the buttons wrap only when that does not fit. */
 export const toastContentClasses = "min-w-[8ch] flex-1 break-words";
+
+/** A title alone is centred on the status mark and the buttons. */
+export const toastContentTitleOnlyClasses = "self-center";
 
 export const toastTitleClasses = `${typographyClass("ui-label")} text-fg`;
 

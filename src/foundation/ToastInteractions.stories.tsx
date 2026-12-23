@@ -816,7 +816,7 @@ const kept = {
 } as const;
 
 export const ListOrderAndWaiting: Story = {
-  name: "Toast — list: the older one stays put, the next one over the maximum waits with its full time",
+  name: "Toast — list: the older one stays put, over the maximum a timed one closes unseen, one without a time keeps waiting",
   render: () => <CornerFixture layout="list" />,
   play: async () => {
     const heard: string[] = [];
@@ -833,17 +833,27 @@ export const ListOrderAndWaiting: Story = {
     const top = listItems()[0]!.getBoundingClientRect().top;
     toast.add({ id: "second", title: "Second", duration: null });
     toast.add({ id: "third", title: "Third", duration: null });
-    toast.add({ id: "fourth", title: "Fourth", duration: 600 });
+    const closed: string[] = [];
+    toast.add({ id: "fourth", title: "Fourth", duration: 600, onClose: (id) => closed.push(id) });
+    toast.add({ id: "fifth", title: "Fifth", duration: null });
+    toast.add({ id: "sixth", title: "Sixth", duration: 2000 });
     await listShows("Third", "Second", "Not saved");
     expect(listItems()[2]!.getBoundingClientRect().top).toBe(top);
     // No live region of its own, and every one that shows can be reached.
     expect(document.querySelectorAll("section[data-position] :is([role=alert], [role=status], [inert], [aria-hidden=true]:is(li))")).toHaveLength(0);
-    await waitFor(() => expect(heard).toHaveLength(4));
-    await pause(800);
+    await waitFor(() => expect(heard).toHaveLength(6));
+    // Its time passed while it waited: it never shows.
+    await waitFor(() => expect(closed).toEqual(["fourth"]));
     toast.dismiss("second");
-    await listShows("Fourth", "Third", "Not saved");
-    await listShows("Third", "Not saved");
-    expect(heard.toSorted()).toEqual(["Fourth", "Not saved", "Second", "Third"]);
+    await listShows("Fifth", "Third", "Not saved");
+    // This one gets its room in time, and then shows for its full time.
+    toast.dismiss("third");
+    const shownAt = performance.now();
+    await listShows("Sixth", "Fifth", "Not saved");
+    await waitFor(() => expect(document.querySelector('[data-toast-id="sixth"]:not([data-leaving])')).toBeNull(), { timeout: 4000 });
+    expect(performance.now() - shownAt).toBeGreaterThan(1900);
+    await listShows("Fifth", "Not saved");
+    expect(heard.toSorted()).toEqual(["Fifth", "Fourth", "Not saved", "Second", "Sixth", "Third"]);
     watch.disconnect();
   },
 };
@@ -893,6 +903,45 @@ export const ActionBelowLayout: Story = {
     toast.update("kept", { action: undefined });
     await waitFor(() => expect(within(item).queryByRole("button", { name: "Open Kit" })).toBeNull());
     expect(within(item).getByRole("button", { name: "Dismiss notification" })).toBeVisible();
+  },
+};
+
+const undo = { label: "Undo", onClick: () => undefined };
+
+export const TitleOnlyCentred: Story = {
+  name: "Toast — title alone: centred on the status mark and the dismiss button; with a second line, as before",
+  render: () => <CornerFixture />,
+  play: async () => {
+    const measured = async (options: Omit<Parameters<typeof toast.add>[0], "title">) => {
+      toast.dismiss();
+      await listShows();
+      toast.add({ title: "Rates saved", duration: null, ...options });
+      await listShows("Rates saved");
+      const item = listItems()[0]!;
+      const top = item.getBoundingClientRect().top + 13;
+      const centre = (node: Element | null | undefined) => {
+        if (node == null) return null;
+        const box = node.getBoundingClientRect();
+        return Math.round((box.top + box.height / 2 - top) * 10) / 10;
+      };
+      return {
+        title: centre(item.querySelector("p")),
+        // The glyph or the spinner inside the mark before the words.
+        status: centre(item.querySelector("p")!.parentElement!.previousElementSibling?.firstElementChild),
+        dismiss: centre(item.querySelector('[aria-label="Dismiss notification"]')),
+        height: item.getBoundingClientRect().height - 26,
+      };
+    };
+    for (const tone of ["success", "error", "loading"] as const) {
+      expect(await measured({ tone })).toEqual({ title: 14, status: 14, dismiss: 14, height: 28 });
+      expect(await measured({ tone, action: undo })).toEqual({ title: 14, status: 14, dismiss: 14, height: 28 });
+      expect(await measured({ tone, dismissible: false })).toEqual({ title: 12, status: 12, dismiss: null, height: 24 });
+      expect(await measured({ tone, action: undo, actionPlacement: "below" })).toMatchObject({ title: 10, status: 10, dismiss: 10 });
+    }
+    expect(await measured({})).toEqual({ title: 14, status: null, dismiss: 14, height: 28 });
+    // With a second line: the title at the top (20px line), the mark 2px down (22px), the button in the middle.
+    const two = await measured({ tone: "success", description: "Brands see them now." });
+    expect(two).toMatchObject({ title: 10, status: 13, dismiss: two.height / 2 });
   },
 };
 

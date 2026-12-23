@@ -68,6 +68,7 @@ import {
   toastBelowWordsClasses,
   toastCardDismissClasses,
   toastContentClasses,
+  toastContentTitleOnlyClasses,
   toastCornerCardClasses,
   toastDescriptionClasses,
   toastEnterSeconds,
@@ -87,7 +88,8 @@ import {
   toastPillLongTextClasses,
   toastPillTextClasses,
   toastPillWordsClasses,
-  toastStatusClasses,
+  toastSpinnerTitleOnlyClasses,
+  toastStatusPlaceClasses,
   toastListClasses,
   toastListItemClasses,
   toastListWaitingClasses,
@@ -119,7 +121,8 @@ export interface ToasterProps
    * At an edge of the window. `stack` (default): the newest lies over the older ones, whose words are hidden
    * until it goes. `list`: every message in full, one above the other. The newest is furthest from the edge
    * (on top at the bottom of the window, under the others at the top), so one that is there never moves for
-   * it. A message with no room, or over `maxVisible`, is read out at once and waits with its full time.
+   * it. A message with no room, or over `maxVisible`, is read out at once and waits; its
+   * time runs on, so a timed one may close unseen, and one with `duration: null` keeps waiting.
    */
   layout?: ToastLayout;
   /** Maximum simultaneously rendered notifications. Default `5`, or `3` in a list. */
@@ -304,16 +307,21 @@ function actionBelow(record: ToastRecord): boolean {
 function CardContent({ record, onAction, onDismiss }: ToastPartsProps) {
   const presentation =
     record.tone === "neutral" || record.tone === "loading" ? null : toastTonePresentation[record.tone];
+  const titleOnly = record.description == null;
+  const statusClasses = toastStatusPlaceClasses(
+    titleOnly,
+    actionBelow(record) ? "below" : record.action != null || record.dismissible ? "buttons" : "plain",
+  );
   const status =
     presentation != null ? (
       <Badge
         iconOnly
         icon={presentation.icon}
         variant={presentation.badge}
-        className={toastStatusClasses}
+        className={statusClasses}
       />
     ) : record.tone === "loading" ? (
-      <span className={cn(toastStatusClasses, toastPillGlyphClasses.loading)}>
+      <span className={cn(statusClasses, toastPillGlyphClasses.loading, titleOnly && toastSpinnerTitleOnlyClasses)}>
         <ButtonSpinner size="sm" />
       </span>
     ) : null;
@@ -355,7 +363,7 @@ function CardContent({ record, onAction, onDismiss }: ToastPartsProps) {
   return (
     <>
       {status}
-      <div className={toastContentClasses}>
+      <div className={cn(toastContentClasses, titleOnly && toastContentTitleOnlyClasses)}>
         <p className={toastTitleClasses}>{record.title}</p>
         {record.description != null ? (
           <p className={toastDescriptionClasses}>{record.description}</p>

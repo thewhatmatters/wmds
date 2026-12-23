@@ -30,6 +30,8 @@ export function ToastAnnouncer({ records }: { records: ToastRecord[] }) {
   const hostRef = useRef(host);
   const [messages, setMessages] = useState<Announcement[]>([]);
   const lastRevision = useRef(0);
+  /** The newest one whose words were put in the region. */
+  const lastRead = useRef(0);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
 
   useEffect(() => {
@@ -65,8 +67,10 @@ export function ToastAnnouncer({ records }: { records: ToastRecord[] }) {
     const keys = new Set(added.map((message) => message.key));
     // Twice: the modal that is open now may be closing in this same moment.
     later(moveHost, 0);
+    const newest = lastRevision.current;
     later(() => {
       moveHost();
+      lastRead.current = newest;
       setMessages((current) => [...current, ...added]);
     }, regionFirstMs);
     later(() => setMessages((current) => current.filter((message) => !keys.has(message.key))), clearMs);
@@ -74,7 +78,12 @@ export function ToastAnnouncer({ records }: { records: ToastRecord[] }) {
 
   useEffect(() => {
     const running = timers.current;
-    return () => running.forEach((timer) => clearTimeout(timer));
+    return () => {
+      running.forEach((timer) => clearTimeout(timer));
+      running.clear();
+      // React StrictMode runs the effects a second time: what was not read out yet starts again there.
+      lastRevision.current = lastRead.current;
+    };
   }, []);
 
   const read = (assertive: boolean) =>

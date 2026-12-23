@@ -131,6 +131,23 @@ async function checks(engine, type, { width, height, text = 1, touch = false, re
       );
     }
 
+    // A title alone: centred on the status mark and the dismiss button.
+    if (width / text > 300) {
+      for (const actionPlacement of [undefined, "below"]) {
+        await add(page, { id: "beside", title: "Rates saved", tone: "success", action: actionPlacement && "Undo", actionPlacement });
+        await rest(page, 1);
+        const centres = await page.evaluate(
+          (selector) =>
+            [...document.querySelector(selector).querySelectorAll('p, svg, [aria-label="Dismiss notification"]')].map((node) => {
+              const { top, height } = node.getBoundingClientRect();
+              return top + height / 2;
+            }),
+          live,
+        );
+        check(`title alone, action ${actionPlacement ?? "none"}: centred on the mark and the dismiss button`, Math.max(...centres) - Math.min(...centres) <= 0.6, centres);
+      }
+    }
+
     await open();
     // Sample every frame from here: where the first toast is, and each toast's movement and opacity.
     await page.evaluate(() => {

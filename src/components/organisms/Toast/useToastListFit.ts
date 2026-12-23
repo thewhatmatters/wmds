@@ -23,7 +23,8 @@ function keyOf(records: ToastRecord[]): string {
 
 /**
  * How many messages of a list fit in the window, oldest first, so one that shows is never pushed out by a new
- * one. The oldest always shows. The others wait, with their full time, until there is room.
+ * one. The oldest always shows. The others wait until there is room. They were read out already, so the time of
+ * one that waits runs on, and it closes unseen when that has passed; one without a time keeps waiting.
  */
 export function useToastListFit({
   enabled,
@@ -92,10 +93,13 @@ export function useToastListFit({
   const waiting = settled ? records.filter((record) => !fit.shown.includes(record.id)) : [];
   const waitingKey = keyOf(waiting);
 
+  // One that gets its room before its time has passed is seen for its full time.
+  const waited = useRef<ToastId[]>([]);
   useEffect(() => {
-    const releases = (JSON.parse(waitingKey) as ToastId[]).map((id) => holdToast(id));
-    return () => releases.forEach((release) => release());
-  }, [waitingKey]);
+    if (!settled) return;
+    waited.current.filter((id) => fit.shown.includes(id)).forEach((id) => holdToast(id)());
+    waited.current = JSON.parse(waitingKey) as ToastId[];
+  }, [settled, waitingKey, fit.shown]);
 
   // Focus asked for a toast with no room now is dropped: it must not jump there later.
   useEffect(() => {

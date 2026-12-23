@@ -45,7 +45,7 @@ Temporary layered notification stack with optional semantic tone, description, a
 | **Status** | \`tone="success" | "info" | "warning" | "error"\` — icon via **Badge iconOnly** |
 | **Action** | \`action={{ label, onClick, dismiss? }}\` — composed **Button** |
 | **Action under the words** | \`actionPlacement: "below"\` — a filled **Button** \`sm\` (36px, 44px on touch) 12px under the words, the dismiss button on the title's line. For a card that stays until someone acts on it |
-| **List** | \`layout="list"\` on the **Toaster** — every message in full, one above the other, the newest on top; one that is there never moves for a new one. Three at most (\`maxVisible\`), and as many as fit in the window; the next one is read out at once and waits with its full time. At a top \`position\` the newest comes under the others |
+| **List** | \`layout="list"\` on the **Toaster** — every message in full, one above the other, the newest on top; one that is there never moves for a new one. Three at most (\`maxVisible\`), and as many as fit in the window; the next one is read out at once and waits for room: a timed one closes unseen once its own time has passed, one with \`duration: null\` keeps waiting. At a top \`position\` the newest comes under the others |
 | **Placement** | Six \`position\` values: top/bottom × left/center/right |
 | **Above an element** | \`above={bar}\` — centred, 12px over a bar, an open **Popover** or a **Sheet**; \`null\` holds the toast until there is a place |
 | **Pill** | \`shape="pill"\` — as wide as its words, 48px high |
