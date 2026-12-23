@@ -704,6 +704,35 @@ export const WrapInNarrowButton: Story = {
   ),
 };
 
+export const WrapStatusInNarrowButton: Story = {
+  name: "Reference — a status label that wraps in a narrow button",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`wrap` with `status`: every status label wraps between words, and the button keeps one size through all of them (the tallest label's). A status with a word that does not fit beside its spinner, check or cross shows that glyph alone, centred; the button is still named by the words, and they are announced. All at 128px. In a button wide enough for its labels, `wrap` changes nothing.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex flex-wrap items-start gap-4">
+      {(["idle", "loading", "success", "error"] as const).map((status) => (
+        <div key={status} className="w-32">
+          <Button
+            size="lg"
+            wrap
+            status={status}
+            statusLabels={{ loading: "Sending your code…", success: "Code sent", error: "Try again" }}
+            className="w-full"
+          >
+            Email me a code
+          </Button>
+        </div>
+      ))}
+    </div>
+  ),
+};
+
 export const Disabled: Story = {
   name: "Reference — disabled",
   render: () => (

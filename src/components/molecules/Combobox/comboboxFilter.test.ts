@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comboboxFirstPickableIndex, comboboxPeekHeightFor, comboboxPinnedActiveIndex, comboboxResultsMessage, filterComboboxOptions } from "./comboboxFilter";
+import { comboboxFirstPickableIndex, comboboxPeekHeightFor, comboboxPhoneHeightFor, comboboxPinnedActiveIndex, comboboxResultsMessage, filterComboboxOptions } from "./comboboxFilter";
 
 const fonts = [
   { label: "Open Sans" },
@@ -78,5 +78,25 @@ describe("comboboxPeekHeightFor", () => {
   it("ends halfway through the last row that shows", () => {
     // Row 7 (top 296) would pass 310; row 6's middle is 254 + 20 + 1.
     expect(comboboxPeekHeightFor(rows, 310, 508, 1)).toBe(275);
+  });
+});
+
+describe("comboboxPhoneHeightFor", () => {
+  const rows = Array.from({ length: 12 }, (_, index) => ({ top: 2 + index * 46, height: 44 }));
+  it("shows six and a half rows when there is room", () => {
+    // Row 7's middle: 278 + 22 + 1.
+    expect(comboboxPhoneHeightFor(rows, 500, 556, 1)).toBe(301);
+  });
+  it("ends halfway through an earlier row with less room", () => {
+    expect(comboboxPhoneHeightFor(rows, 200, 556, 1)).toBe(163);
+  });
+  it("shows everything when it fits", () => {
+    expect(comboboxPhoneHeightFor(rows.slice(0, 6), 500, 280, 1)).toBe(280);
+  });
+  it("never cuts the first row", () => {
+    expect(comboboxPhoneHeightFor([{ top: 2, height: 120 }, { top: 124, height: 120 }], 150, 556, 1)).toBe(150);
+  });
+  it("keeps the cut clear of a line over the list's end", () => {
+    expect(comboboxPhoneHeightFor(rows, 500, 592, 37)).toBe(337);
   });
 });

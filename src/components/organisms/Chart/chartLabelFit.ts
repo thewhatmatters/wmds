@@ -11,7 +11,7 @@ function touches(a: DOMRect, b: DOMRect): boolean {
  * label keeps its place (`visibility: hidden`), so nothing moves. Boxes are compared, not positions, so labels
  * anchored at their start or end (a chart's first and last tick) and right-to-left rows work the same. Labels a
  * screen reader skips only (`aria-hidden` rows, SVG tick text): the data is named elsewhere. `keepLast` keeps the
- * last label too (a chart's latest point), hiding the shown labels it would touch, except the first.
+ * last label (a chart's latest point), hiding every shown label it would touch, the first included.
  */
 export function hideOverlappingLabels(labels: Iterable<Element>, { keepLast = false }: { keepLast?: boolean } = {}): void {
   const items = [...labels] as (HTMLElement | SVGElement)[];
@@ -25,5 +25,5 @@ export function hideOverlappingLabels(labels: Iterable<Element>, { keepLast = fa
   const last = measured[measured.length - 1];
   if (!keepLast || last == null || last.label.style.visibility !== "hidden") return;
   last.label.style.visibility = "";
-  for (const item of shown.slice(1)) if (touches(item.box, last.box)) item.label.style.visibility = "hidden";
+  for (const item of shown) if (touches(item.box, last.box)) item.label.style.visibility = "hidden";
 }

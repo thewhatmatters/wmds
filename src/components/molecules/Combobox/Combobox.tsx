@@ -24,6 +24,7 @@ import {
   readDropdownViewport,
 } from "../Dropdown/dropdownMenuPosition";
 import {
+  dropdownItemEndClasses,
   dropdownMenuClasses,
   dropdownMenuFloatingClasses,
   dropdownMenuListClasses,
@@ -33,6 +34,7 @@ import { useDropdownMenu } from "../Dropdown/useDropdownMenu";
 import {
   comboboxFirstPickableIndex,
   comboboxPeekHeightFor,
+  comboboxPhoneHeightFor,
   comboboxPinnedActiveIndex,
   comboboxResultsMessage,
   filterComboboxOptions,
@@ -41,6 +43,8 @@ import {
   comboboxClearTapAreaClasses,
   comboboxListMaxHeightPx,
   comboboxListOffsetPx,
+  comboboxNarrowWrapClasses,
+  comboboxPhoneRowScrollClasses,
   comboboxStartRowClasses,
   comboboxUnavailableRowClasses,
   comboboxWrapTextClasses,
@@ -160,7 +164,8 @@ export interface ComboboxProps {
   closeOnSelect?: boolean;
   /**
    * The list's height: `md` (default) up to 240px; `lg` up to about 310px, and when more rows match than
-   * fit it ends halfway through a row, so it plainly scrolls. Either way it stays inside the visible
+   * fit it ends halfway through a row, so it plainly scrolls. Below 640px both show six and a half rows when
+   * there is room, or end halfway through an earlier row. Either way it stays inside the visible
    * screen and, in a **Dialog**, above the dialog's footer.
    */
   listHeight?: "md" | "lg";
@@ -218,15 +223,32 @@ export interface ComboboxProps {
  */
 export const comboboxMenuPlacement = dropdownMenuPlacement;
 
-/** `listHeight="lg"`: measure the drawn rows and end the list halfway through the last one that shows. */
-function comboboxPeekHeight(scroller: HTMLElement, maxHeight: number, contentHeight: number): number {
+/** The drawn rows' tops and heights from the top of the scrolling content. */
+function readRows(scroller: HTMLElement) {
   const top = scroller.getBoundingClientRect().top - scroller.scrollTop;
-  const rows = [...scroller.querySelectorAll<HTMLElement>('[role="option"]')].map((row) => {
+  return [...scroller.querySelectorAll<HTMLElement>('[role="option"]')].map((row) => {
     const box = row.getBoundingClientRect();
     return { top: box.top - top, height: box.height };
   });
+}
+
+/** `listHeight="lg"`: measure the drawn rows and end the list halfway through the last one that shows. */
+function comboboxPeekHeight(scroller: HTMLElement, maxHeight: number, contentHeight: number): number {
   // The panel's border (1px a side) and the scroller's bottom padding sit outside the rows.
-  return comboboxPeekHeightFor(rows, maxHeight, contentHeight, 1);
+  return comboboxPeekHeightFor(readRows(scroller), maxHeight, contentHeight, 1);
+}
+
+const isPhone = () => window.matchMedia?.("(max-width: 639.98px)").matches === true;
+
+/** A row's words with its `end` beside them; in a narrow list the `end` goes under them when both don't fit. */
+function ComboboxRowEnd({ end, children }: { end?: ReactNode; children: ReactNode }) {
+  if (end == null) return children;
+  return (
+    <span className={cn("flex items-center gap-x-2", comboboxNarrowWrapClasses)}>
+      <span className="min-w-0 flex-1 @max-[12rem]:flex-auto">{children}</span>
+      <span className={cn(dropdownItemEndClasses, "@max-[12rem]:shrink")}>{end}</span>
+    </span>
+  );
 }
 
 /**
@@ -432,15 +454,33 @@ export function Combobox({
         footer != null &&
         footer.top > rect.bottom &&
         footer.top - rect.bottom - offset - dropdownMenuViewportMarginPx >= dropdownMenuMinHeightPx;
+      const visible = aboveFooter ? { ...viewport, bottom: Math.min(viewport.bottom, footer.top) } : viewport;
       const placement = dropdownMenuPlacement(
         rect,
-        aboveFooter ? { ...viewport, bottom: Math.min(viewport.bottom, footer.top) } : viewport,
+        visible,
         content,
         "bottom",
         dialog != null ? dropdownMenuMinHeightPx : undefined,
         comboboxListMaxHeightPx[listHeight],
         offset,
       );
+      const node = menuNode.current;
+      if (node != null && content != null && isPhone()) {
+        // A phone: six and a half rows, on the side chosen above, in the room there.
+        const room = placement.bottom == null ? visible.bottom - rect.bottom : rect.top - visible.top;
+        const moreLine = node.querySelector<HTMLElement>("[data-combobox-more]")?.offsetHeight ?? 0;
+        return {
+          ...style,
+          ...(placement.bottom == null ? { top: rect.bottom + offset } : null),
+          ...placement,
+          maxHeight: comboboxPhoneHeightFor(
+            readRows(node),
+            Math.max(dropdownMenuMinHeightPx, Math.floor(room - offset - dropdownMenuViewportMarginPx)),
+            content,
+            1 + moreLine,
+          ),
+        };
+      }
       const maxHeight =
         listHeight === "lg" && typeof placement.maxHeight === "number" && menuNode.current != null && content != null
           ? comboboxPeekHeight(menuNode.current, placement.maxHeight, content)
@@ -481,7 +521,22 @@ export function Combobox({
     }
   }
 
+  /**
+   * The person moved the list since it opened, since the last arrow key and since the last search. A press or the wheel
+   * alone is not it: the list must scroll after it (`handOnList`), which its own scrolling into view does not follow.
+   */
+  const scrolledByHand = useRef(false);
+  const handOnList = useRef(false);
+  const followActiveRow = () => {
+    scrolledByHand.current = false;
+    handOnList.current = false;
+  };
+  const takeHand = () => {
+    handOnList.current = true;
+  };
+
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
+    followActiveRow();
     const next = event.target.value;
     setText(next);
     if (filter === false) {
@@ -515,8 +570,34 @@ export function Combobox({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- re-measure when the content changes, not on every render
   }, [menuOpen, listState, shown.length, total, menu.menuStyle != null]);
 
+  // A phone: the list opened on a picked row far down, at its first height, so bring the row into view at this one,
+  // clear of the "N more" line that covers the list's end.
+  const drawn = useRef(false);
+  useLayoutEffect(() => {
+    drawn.current = false;
+    scrolledByHand.current = false;
+    handOnList.current = false;
+    const frame = window.requestAnimationFrame(() => {
+      drawn.current = true;
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [menuOpen]);
+  const maxHeight = menu.menuStyle?.maxHeight;
+  const hasMoreLine = results.length < total;
+  useLayoutEffect(() => {
+    const node = menuNode.current;
+    if (!menuOpen || node == null || !isPhone()) return;
+    node.style.scrollPaddingBottom = `${node.querySelector<HTMLElement>("[data-combobox-more]")?.offsetHeight ?? 0}px`;
+    // The person moved the list: a new height (a phone keyboard, Safari's bar, the phone turned) leaves it there.
+    if (scrolledByHand.current) return;
+    // Not drawn yet: from the top again, so the row lands where this height puts it.
+    if (!drawn.current) node.scrollTop = 0;
+    node.querySelector('[role="option"][data-active]')?.scrollIntoView({ block: "nearest" });
+  }, [menuOpen, maxHeight, hasMoreLine, query]);
+
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.nativeEvent.isComposing || unavailable) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") followActiveRow();
     if (event.key === "Escape" && !menu.open && text !== "") {
       // APG: a second Escape clears the field.
       event.preventDefault();
@@ -675,6 +756,12 @@ export function Combobox({
               menuNode.current = node;
             }}
             className={dropdownMenuScrollerClasses}
+            // A finger or the scroll bar (press), or the wheel.
+            onPointerDown={takeHand}
+            onWheel={takeHand}
+            onScroll={() => {
+              if (handOnList.current) scrolledByHand.current = true;
+            }}
           >
             {showListLine && lineAboveRows ? listLineNode : null}
             {shown.length > 0 ? (
@@ -684,7 +771,7 @@ export function Combobox({
                 aria-label={label ?? ariaLabel}
                 // Results are on the way: the rows shown are from the text before.
                 aria-busy={loading || undefined}
-                className={dropdownMenuListClasses}
+                className={cn("@container", dropdownMenuListClasses)}
               >
                 {shown.map((option, index) => {
                   const isSelected = option.value === value;
@@ -705,9 +792,9 @@ export function Combobox({
                         disabled={option.disabled}
                         truncate={false}
                         start={option.start}
-                        end={option.end}
                         className={cn(
                           "pointer-coarse:min-h-11",
+                          comboboxPhoneRowScrollClasses,
                           option.start != null && comboboxStartRowClasses,
                           option.unavailable && comboboxUnavailableRowClasses,
                         )}
@@ -715,27 +802,31 @@ export function Combobox({
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={() => pick(option)}
                       >
-                        {option.description != null ? (
-                          <span
-                            className={cn(
-                              "flex min-w-0 whitespace-normal [overflow-wrap:anywhere]",
-                              descriptionPlacement === "end" ? "items-baseline justify-between gap-3" : "flex-col",
-                            )}
-                          >
-                            <span className="min-w-0">{option.label}</span>
+                        <ComboboxRowEnd end={isSelected ? undefined : option.end}>
+                          {option.description != null ? (
                             <span
                               className={cn(
-                                typographyClass("caption"),
-                                "text-muted",
-                                descriptionPlacement === "end" && "min-w-0 shrink text-end",
+                                "flex min-w-0 whitespace-normal [overflow-wrap:anywhere]",
+                                descriptionPlacement === "end"
+                                  ? cn("items-baseline justify-between gap-x-3", comboboxNarrowWrapClasses)
+                                  : "flex-col",
                               )}
                             >
-                              {option.description}
+                              <span className="min-w-0">{option.label}</span>
+                              <span
+                                className={cn(
+                                  typographyClass("caption"),
+                                  "text-muted",
+                                  descriptionPlacement === "end" && "min-w-0 shrink text-end @max-[12rem]:text-start",
+                                )}
+                              >
+                                {option.description}
+                              </span>
                             </span>
-                          </span>
-                        ) : (
-                          <span className={comboboxWrapTextClasses}>{option.label}</span>
-                        )}
+                          ) : (
+                            <span className={comboboxWrapTextClasses}>{option.label}</span>
+                          )}
+                        </ComboboxRowEnd>
                       </Dropdown.Item>
                     </li>
                   );
@@ -745,7 +836,7 @@ export function Combobox({
             {showListLine && !lineAboveRows ? listLineNode : null}
             {listState === "results" && results.length < total ? (
               // Not a row and not focusable; the live region already said it.
-              <p aria-hidden className={cn(typographyClass("caption"), "sticky bottom-0 m-0 bg-surface px-3.5 py-2 text-muted")}>
+              <p aria-hidden data-combobox-more="" className={cn(typographyClass("caption"), "sticky bottom-0 m-0 bg-surface px-3.5 py-2 text-muted")}>
                 {moreText != null
                   ? moreText(results.length, total)
                   : `${(total - results.length).toLocaleString("en-US")} more. Keep typing to narrow.`}

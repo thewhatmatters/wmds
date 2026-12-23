@@ -1,7 +1,7 @@
 import { useLayoutEffect, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Info } from "lucide-react";
-import { expect, screen, userEvent, waitFor } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../components/atoms/Button/Button";
 import { IconButton } from "../components/atoms/IconButton/IconButton";
 import { Card } from "../components/molecules/Card/Card";
@@ -353,6 +353,105 @@ export const ButtonWrap: Story = {
     expectTextInside(button, button, "label");
     expectWholeWords(button, "label");
     expect(button.getBoundingClientRect().height).toBeGreaterThanOrEqual(48);
+  },
+};
+
+const signInLabels = { loading: "Sending your code…", success: "Code sent", error: "Try again" };
+const statuses = ["idle", "loading", "success", "error"] as const;
+
+export const ButtonStatusWrap: Story = {
+  name: "Button wrap with statusLabels: every status label wraps between words, and the button keeps one size",
+  render: () => (
+    <RootFont32>
+      <div className="flex w-[224px] flex-col gap-2">
+        {statuses.map((status) => (
+          <Button key={status} size="lg" wrap status={status} statusLabels={signInLabels} className="w-full">
+            Email me a code
+          </Button>
+        ))}
+      </div>
+    </RootFont32>
+  ),
+  play: async ({ canvasElement }) => {
+    const buttons = await waitFor(() => {
+      const found = [...canvasElement.querySelectorAll("button")];
+      expect(found).toHaveLength(4);
+      return found;
+    });
+    await document.fonts.ready;
+    for (const button of buttons) {
+      const text = button.textContent!;
+      expect(button.scrollWidth, text).toBeLessThanOrEqual(button.clientWidth);
+      const label = [...button.querySelectorAll("span")].find((node) => node.childElementCount === 0 && node.textContent === text)!;
+      expectTextInside(button, label, text);
+      // The box that clips the morph does not clip the label.
+      expectTextInside(label.parentElement!, label, text);
+      expectWholeWords(label, text);
+    }
+    const heights = new Set(buttons.map((button) => button.getBoundingClientRect().height));
+    expect(heights.size, [...heights].join()).toBe(1);
+  },
+};
+
+export const ButtonStatusWrapAlone: Story = {
+  name: "Button wrap with statusLabels: a word that does not fit beside the glyph leaves the glyph alone",
+  render: () => (
+    <RootFont32>
+      <div className="flex w-[160px] flex-col gap-2">
+        {statuses.map((status) => (
+          <Button key={status} size="lg" wrap status={status} statusLabels={signInLabels} className="w-full">
+            Email me a code
+          </Button>
+        ))}
+        <Button size="lg" wrap className="w-full">
+          Email me a code
+        </Button>
+      </div>
+    </RootFont32>
+  ),
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    const [idle, loading, success, error, plain] = [...canvasElement.querySelectorAll("button")];
+    const glyph = loading.querySelector("svg")!.getBoundingClientRect();
+    const box = loading.getBoundingClientRect();
+    expect(glyph.left + glyph.width / 2).toBeCloseTo(box.left + box.width / 2, 0);
+    expect(glyph.top + glyph.height / 2).toBeCloseTo(box.top + box.height / 2, 0);
+    expect(within(canvasElement).getByRole("button", { name: signInLabels.loading })).toBe(loading);
+    // The words are out of sight, not cut in half.
+    const label = [...loading.querySelectorAll("span")].find((node) => node.childElementCount === 0 && node.textContent === signInLabels.loading)!;
+    const line = label.parentElement!.parentElement!.getBoundingClientRect();
+    expect(label.getBoundingClientRect().top).toBeGreaterThanOrEqual(line.bottom - 0.5);
+    // One size through all four, and the resting label alone sets it: the height of a plain button.
+    const height = Math.round(plain.getBoundingClientRect().height);
+    for (const button of [idle, loading, success, error]) {
+      expect(Math.abs(button.getBoundingClientRect().height - height)).toBeLessThanOrEqual(1);
+    }
+  },
+};
+
+export const ButtonStatusWrapNormal: Story = {
+  name: "Button wrap with statusLabels: at normal text size the same box as without wrap, in every size",
+  render: () => (
+    <div className="flex flex-col items-start gap-2">
+      {(["xs", "sm", "md", "lg"] as const).map((size) =>
+        [false, true].map((wrap) => (
+          <Button key={`${size}-${wrap}`} size={size} wrap={wrap} status="idle" statusLabels={signInLabels}>
+            Email me a code
+          </Button>
+        )),
+      )}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    const boxes = [...canvasElement.querySelectorAll("button")].map((button) => {
+      const box = button.getBoundingClientRect();
+      const label = [...button.querySelectorAll("span")].find((node) => node.childElementCount === 0 && node.textContent !== "")!;
+      return [box.width, box.height, label.getBoundingClientRect().left - box.left];
+    });
+    for (let index = 0; index < boxes.length; index += 2) {
+      boxes[index].forEach((value, part) => expect(boxes[index + 1][part]).toBeCloseTo(value, 1));
+    }
   },
 };
 

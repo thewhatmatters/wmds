@@ -29,16 +29,27 @@ export function getNextButtonStatus(current: ButtonStatus): ButtonStatus {
   return buttonStatusCycle[(index + 1) % buttonStatusCycle.length]!;
 }
 
-export function resolveStatusLabels(
-  children: ReactNode,
-  overrides?: Partial<Record<ButtonStatus, string>>,
-): Record<ButtonStatus, string> {
-  const idleLabel =
-    overrides?.idle ??
-    (typeof children === "string" || typeof children === "number" ? String(children) : defaultStatusLabels.idle);
+/**
+ * A label that is text alone, as one string (`Add {count} posts` is an array of three); `null` for elements. No label at
+ * all is the default for a send.
+ */
+export function restingLabelText(children: ReactNode): string | null {
+  const text = plainText(children);
+  return text === "" ? defaultStatusLabels.idle : text;
+}
 
+function plainText(children: ReactNode): string | null {
+  if (typeof children === "string" || typeof children === "number" || typeof children === "bigint") return String(children);
+  if (children == null || typeof children === "boolean") return "";
+  if (!Array.isArray(children)) return null;
+  const parts = children.map(plainText);
+  return parts.includes(null) ? null : parts.join("");
+}
+
+export type ButtonStatusLabels = Record<Exclude<ButtonStatus, "idle">, string>;
+
+export function resolveStatusLabels(overrides?: Partial<ButtonStatusLabels>): ButtonStatusLabels {
   return {
-    idle: idleLabel,
     loading: overrides?.loading ?? defaultStatusLabels.loading,
     success: overrides?.success ?? defaultStatusLabels.success,
     error: overrides?.error ?? defaultStatusLabels.error,
@@ -52,6 +63,44 @@ export const buttonStatusSizeClasses = {
   md: `${clusterHeightClasses.lg} ${buttonHorizontalPadding.md} py-2.5 text-sm leading-none`,
   lg: `min-h-12 ${buttonHorizontalPadding.lg} py-3 text-base leading-none`,
 } as const satisfies Record<ButtonSize, string>;
+
+/**
+ * `status` with `wrap`: at rest the same pill as without it. The part of the side padding that `wrap` gives up is a
+ * spacer on each side that shrinks before the label does, so the padding only gives way when the button is narrow.
+ * The line is 4px over the text size, a whole number, so one line is drawn where it is without `wrap`.
+ */
+const buttonStatusWrapBaseClasses =
+  "max-w-full leading-[calc(1em+0.25rem)] before:shrink-[9999] before:content-[''] after:shrink-[9999] after:content-['']";
+
+export const buttonStatusWrapSizeClasses = {
+  xs: `${buttonStatusWrapBaseClasses} min-h-7 px-3 py-1 text-sm before:w-0.5 after:w-0.5`,
+  sm: `${buttonStatusWrapBaseClasses} min-h-9 px-3 py-1.5 text-sm before:w-1 after:w-1`,
+  md: `${buttonStatusWrapBaseClasses} min-h-11 px-3.5 py-2.5 text-sm before:w-1.5 after:w-1.5`,
+  lg: `${buttonStatusWrapBaseClasses} min-h-12 px-4 py-3 text-base before:w-3 after:w-3`,
+} as const satisfies Record<ButtonSize, string>;
+
+/**
+ * A status (spinner, check or cross, then its words) in a button that may be too narrow for both. One line of two
+ * inline boxes, cut after its first line: when the longest word (without `wrap`, the whole label) does not fit beside
+ * the glyph, the label falls to the second line, out of sight, and the glyph is alone and centred. The words stay in
+ * the button's name. Zero type size on the line, so nothing but the two boxes gives it height.
+ * It never gives the button its width (`w-0`, and size containment for Safari); it is 1px wider than its cell, so rounding never drops a label that fits.
+ */
+export const buttonStatusLineClasses =
+  "-mx-[0.5px] w-0 [contain:inline-size] min-w-[calc(100%+1px)] justify-self-start text-center text-[0px] leading-[0] whitespace-normal line-clamp-1";
+
+export const buttonStatusLineIconClasses = "inline-flex align-middle";
+
+/** The label on that line: the gap goes with it, and it is as wide as its words, up to the room beside the glyph. */
+export const buttonStatusLineLabelClasses = {
+  xs: "ms-1.5 min-w-min max-w-[calc(100%-1.25rem)] align-middle text-sm",
+  sm: "ms-1.5 min-w-min max-w-[calc(100%-1.375rem)] align-middle text-sm",
+  md: "ms-2 min-w-min max-w-[calc(100%-1.5rem)] align-middle text-sm",
+  lg: "ms-2 min-w-min max-w-[calc(100%-1.625rem)] align-middle text-base",
+} as const satisfies Record<ButtonSize, string>;
+
+export const buttonStatusLineLeadingClasses = "leading-none";
+export const buttonStatusLineWrapLeadingClasses = "leading-[calc(1em+0.25rem)]";
 
 export const buttonStatusIconGapClasses = {
   xs: "gap-1.5",

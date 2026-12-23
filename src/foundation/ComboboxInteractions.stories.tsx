@@ -991,3 +991,250 @@ export const StartRowsPeek: Story = {
     }
   },
 };
+
+const phone = {
+  globals: { viewport: { value: "phone390", isRotated: false } },
+  parameters: {
+    viewport: { options: { phone390: { name: "Phone 390", styles: { width: "390px", height: "844px" }, type: "mobile" as const } } },
+  },
+};
+
+/** How far down its row the list's visible end cuts (0.5: the middle), and that row's place; `null` at the content's end. */
+function phoneCut(name: string) {
+  const list = within(document.body).getByRole("listbox", { name });
+  const scroller = list.closest<HTMLElement>("[data-dropdown-panel]")!.firstElementChild as HTMLElement;
+  if (scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 1) return null;
+  const end = scroller.querySelector("p[aria-hidden]")?.getBoundingClientRect().top ?? scroller.getBoundingClientRect().bottom;
+  const rows = within(list).getAllByRole("option").map((row) => row.getBoundingClientRect());
+  const index = rows.findIndex((row) => row.bottom > end + 1);
+  return { row: index, part: (end - rows[index]!.top) / rows[index]!.height };
+}
+
+async function expectHalfRow(name: string, row?: number) {
+  await waitFor(() => {
+    const cut = phoneCut(name);
+    expect(cut).not.toBeNull();
+    expect(cut!.part, JSON.stringify(cut)).toBeGreaterThan(0.4);
+    expect(cut!.part, JSON.stringify(cut)).toBeLessThan(0.6);
+    if (row != null) expect(cut!.row).toBe(row);
+  });
+}
+
+export const PhoneHalfRow: Story = {
+  name: "390: six and a half rows show; the arrow keys and a picked row far down also leave half a row",
+  ...phone,
+  render: () => (
+    <div style={{ paddingBottom: 420 }}>
+      <FontPicker options={manyFonts.slice(0, 40)} initial="" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const name = "Headings font";
+    const field = canvas.getByRole("combobox", { name });
+    await userEvent.click(field);
+    await expectHalfRow(name, 6);
+    await userEvent.keyboard("{ArrowDown>12/}");
+    await expectHalfRow(name);
+    await userEvent.keyboard("{Enter}");
+    await userEvent.click(field);
+    await expectHalfRow(name);
+    await userEvent.keyboard("{Escape}");
+  },
+};
+
+export const PhoneMoreLine: Story = {
+  name: "390: the half row shows above the \"N more\" line",
+  ...phone,
+  render: () => (
+    <div style={{ paddingBottom: 420 }}>
+      <FontPicker options={manyFonts} initial="" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const name = "Headings font";
+    await userEvent.click(canvas.getByRole("combobox", { name }));
+    await expectHalfRow(name, 6);
+    await userEvent.keyboard("{ArrowDown>12/}");
+    await expectHalfRow(name);
+    await userEvent.keyboard("{Escape}");
+  },
+};
+
+/** Stands in for `window.visualViewport`: a phone keyboard or Safari's bar changes its height. */
+function fakeViewportHeight() {
+  const fake = Object.assign(new EventTarget(), {
+    height: window.innerHeight,
+    width: window.innerWidth,
+    offsetTop: 0,
+    offsetLeft: 0,
+    scale: 1,
+  });
+  Object.defineProperty(window, "visualViewport", { configurable: true, get: () => fake });
+  return {
+    set(height: number) {
+      fake.height = height;
+      fake.dispatchEvent(new Event("resize"));
+    },
+    restore() {
+      delete (window as { visualViewport?: unknown }).visualViewport;
+    },
+  };
+}
+
+export const PhoneScrolledByHand: Story = {
+  name: "390: a list scrolled by hand stays there when the visible screen changes; an arrow key and a new search bring the active row back",
+  ...phone,
+  render: () => (
+    <div style={{ paddingBottom: 420 }}>
+      <FontPicker options={manyFonts.slice(0, 40)} initial={manyFonts[30]!.value} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const viewport = fakeViewportHeight();
+    const full = window.innerHeight;
+    try {
+      const field = canvas.getByRole("combobox", { name: "Headings font" });
+      await userEvent.click(field);
+      const list = await waitFor(() => within(document.body).getByRole("listbox", { name: "Headings font" }));
+      const scroller = list.closest<HTMLElement>("[data-dropdown-panel]")!.firstElementChild as HTMLElement;
+      const frames = () => new Promise((resolve) => setTimeout(resolve, 80));
+      const activeInView = () => {
+        const row = list.querySelector("[data-active]")!.getBoundingClientRect();
+        const box = scroller.getBoundingClientRect();
+        expect(row.top).toBeGreaterThanOrEqual(box.top - 1);
+        expect(row.bottom).toBeLessThanOrEqual(box.bottom + 1);
+      };
+      const byHand = async (press: "wheel" | "pointerdown", to: number) => {
+        scroller.dispatchEvent(press === "wheel" ? new WheelEvent("wheel", { bubbles: true }) : new PointerEvent("pointerdown", { bubbles: true }));
+        scroller.scrollTop = to;
+        await frames();
+      };
+      await frames();
+      activeInView();
+      const tall = scroller.clientHeight;
+
+      // Not touched: the picked row stays in view at every height.
+      viewport.set(300);
+      await waitFor(() => expect(scroller.clientHeight).toBeLessThan(tall));
+      activeInView();
+      viewport.set(full);
+      await waitFor(() => expect(scroller.clientHeight).toBe(tall));
+
+      for (const press of ["wheel", "pointerdown"] as const) {
+        await byHand(press, 200);
+        viewport.set(300);
+        await waitFor(() => expect(scroller.clientHeight).toBeLessThan(tall));
+        await frames();
+        expect(scroller.scrollTop, `${press}: a smaller screen`).toBe(200);
+        viewport.set(full);
+        await waitFor(() => expect(scroller.clientHeight).toBe(tall));
+        await frames();
+        expect(scroller.scrollTop, `${press}: the full screen again`).toBe(200);
+
+        await userEvent.keyboard("{ArrowDown}");
+        await frames();
+        activeInView();
+        viewport.set(300);
+        await waitFor(() => expect(scroller.clientHeight).toBeLessThan(tall));
+        activeInView();
+        viewport.set(full);
+        await waitFor(() => expect(scroller.clientHeight).toBe(tall));
+      }
+
+      // Every row matches "f", then "fa": the active row stays the first, so only the search can bring it back.
+      await userEvent.clear(field);
+      await userEvent.keyboard("f");
+      await byHand("wheel", 300);
+      await userEvent.keyboard("a");
+      await frames();
+      expect(list.querySelectorAll("[role=option]").length).toBe(40);
+      activeInView();
+      await userEvent.keyboard("{Escape}");
+    } finally {
+      viewport.restore();
+    }
+  },
+};
+
+export const PhoneAllFit: Story = {
+  name: "390: when every row fits the list shows them all",
+  ...phone,
+  render: () => (
+    <div style={{ paddingBottom: 420 }}>
+      <FontPicker options={fonts.slice(0, 6)} initial="" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const name = "Headings font";
+    await userEvent.click(canvas.getByRole("combobox", { name }));
+    const list = await waitFor(() => within(document.body).getByRole("listbox", { name }));
+    await expect(within(list).getAllByRole("option")).toHaveLength(6);
+    await expect(phoneCut(name)).toBeNull();
+    await userEvent.keyboard("{Escape}");
+  },
+};
+
+const grouped: ComboboxOption[] = [
+  { value: "baking", label: "Baking", end: "Food & drink" },
+  { value: "restaurants", label: "Restaurants", end: "Food & drink" },
+  { value: "san-francisco", label: "San Francisco", end: "Travel" },
+];
+
+/** Every word of every option's name is drawn on one line, and the end text is under the name or clear of it. */
+function expectNamesWhole() {
+  for (const row of document.querySelectorAll<HTMLElement>("[data-dropdown-panel] [role=option]")) {
+    const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+    const name = walker.nextNode() as Text;
+    const range = document.createRange();
+    for (const match of name.data.matchAll(/\S+/g)) {
+      range.setStart(name, match.index);
+      range.setEnd(name, match.index + match[0].length);
+      expect(range.getClientRects(), `${match[0]} is on one line`).toHaveLength(1);
+    }
+    range.selectNodeContents(name);
+    const label = range.getBoundingClientRect();
+    range.selectNodeContents(walker.nextNode()!);
+    const end = range.getBoundingClientRect();
+    expect(end.top >= label.bottom - 1 || end.left >= label.right, `${name.data}: the end text is clear of the name`).toBe(true);
+    expect(end.right).toBeLessThanOrEqual(row.getBoundingClientRect().right);
+  }
+}
+
+export const LargeTextGroupNames: Story = {
+  name: "320 at 200% text: a group name goes under the option's name; at 100% it stays beside it",
+  ...phone,
+  render: () => (
+    <div className="flex flex-col gap-4 pb-96" style={{ width: 224 }}>
+      <Combobox label="Tags" options={grouped} value="" onValueChange={() => {}} />
+      <Combobox
+        label="City"
+        descriptionPlacement="end"
+        options={grouped.map(({ value, label, end }) => ({ value, label, description: String(end) }))}
+        value=""
+        onValueChange={() => {}}
+      />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const root = document.documentElement;
+    const before = root.style.fontSize;
+    try {
+      for (const size of ["200%", "100%"]) {
+        root.style.fontSize = size;
+        for (const name of ["Tags", "City"]) {
+          const box = canvas.getByRole("combobox", { name });
+          await userEvent.click(box);
+          await waitFor(() => expect(document.querySelectorAll("[data-dropdown-panel] [role=option]")).toHaveLength(3));
+          expectNamesWhole();
+          if (size === "100%") {
+            const row = document.querySelector<HTMLElement>("[data-dropdown-panel] [role=option]")!;
+            expect(row.getBoundingClientRect().height).toBeLessThan(48);
+          }
+          await userEvent.keyboard("{Escape}");
+        }
+      }
+    } finally {
+      root.style.fontSize = before;
+    }
+  },
+};

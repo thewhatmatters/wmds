@@ -38,7 +38,7 @@ const shortDate = (date: string) =>
   new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 const posts = (count: number) => `${count} ${count === 1 ? "post" : "posts"}`;
 
-export function PostingActivityDemo({ tone }: { tone?: "neutral" | "primary" } = {}) {
+export function PostingActivityDemo({ tone, legendStart }: { tone?: "neutral" | "primary"; legendStart?: string } = {}) {
   const [week, setWeek] = useState<ChartCalendarHeatmapWeek | null>(null);
   const total = postingActivityDays.reduce((sum, day) => sum + day.value, 0);
   return (
@@ -60,6 +60,7 @@ export function PostingActivityDemo({ tone }: { tone?: "neutral" | "primary" } =
           levelLabels={["No posts", "1 post a day", "2 posts a day", "3 posts a day", "4 or more a day"]}
           weekLabel={(item) => `Week of ${shortDate(item.start)}`}
           weekTotalLabel={(item) => posts(item.total)}
+          legendStart={legendStart}
           labels={{ tableWeek: "Week", tableTotal: "Posts" }}
           selectedWeek={week?.start ?? null}
           onWeekSelect={setWeek}

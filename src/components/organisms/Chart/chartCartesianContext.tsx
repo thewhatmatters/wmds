@@ -23,6 +23,9 @@ export type ChartCartesianTooltipDatum = {
   index: number;
 };
 
+/** Px the left tick labels ask for: beside the plot (the widest) and above it (half of the top one). */
+export type ChartCartesianLabelsRoom = { left: number; top: number };
+
 export type ChartCartesianContextValue = {
   data: ChartCartesianPoint[];
   config: ChartSeriesConfig;
@@ -32,6 +35,8 @@ export type ChartCartesianContextValue = {
   width: number;
   height: number;
   margin: { top: number; right: number; bottom: number; left: number };
+  /** The left axis reports the room its labels ask for at larger text (0 while they fit). */
+  setLeftLabelsRoom: (room: ChartCartesianLabelsRoom) => void;
   innerWidth: number;
   innerHeight: number;
   xScale: ScaleTime<number, number>;

@@ -247,6 +247,7 @@ function PopoverContent({
               descriptionId={descriptionId}
               title={title}
               description={description}
+              descriptionGap
               showClose={showClose}
               closeLabel={closeLabel}
               onClose={() => setOpen(false)}

@@ -120,14 +120,19 @@ export const alertDialogTitleClasses = "type-heading-3 text-fg";
  */
 export const alertDialogCloseClasses = "-my-2.5 -me-3";
 
+/** On a phone at large text a status button is sized by its resting label: the hidden copies of the others have no width, and a status is laid out in the whole button. */
+const dialogStatusNoWidthClasses =
+  "max-sm:@max-[14rem]:[&_[data-button-status-copy]:not([data-button-status-copy=idle])]:w-0 max-sm:@max-[14rem]:[&_[data-button-status-face]]:w-full max-sm:@max-[14rem]:[&_button[data-status]]:h-auto max-sm:@max-[14rem]:[&_[data-button-status-copy=idle]]:whitespace-normal max-sm:@max-[14rem]:[&_[data-button-status-live=idle]_span]:whitespace-normal";
+
 /** AlertDialog footer below 640px: Cancel and confirm share the row equally. */
 export const alertDialogFooterPhoneClasses = "max-sm:*:flex-1";
 
 /**
  * When the two buttons don't fit side by side (200% text, a long label) they wrap: the confirm goes onto a
- * line of its own and each button fills its line, never past the panel.
+ * line of its own and each button fills its line, never past the panel. On a phone at large text the resting labels
+ * alone decide it: a status label counts for no width, as in {@link dialogFrameFooterActionsClasses}.
  */
-export const alertDialogFooterWrapClasses = "flex-wrap *:max-w-full";
+export const alertDialogFooterWrapClasses = `@container flex-wrap *:max-w-full ${dialogStatusNoWidthClasses}`;
 
 /** @deprecated Prefer {@link dialogBodyCopyClasses} inside {@link overlayPanelBodyScrollClasses}. */
 export const dialogBodyClasses = cn(dialogBodyCopyClasses, "px-4");
@@ -288,8 +293,8 @@ export const overlayPanelClosePinnedRoomAfterActionsClasses = "min-h-9 pe-10";
  */
 const dialogClosePinnedRowClasses = "@max-[7rem]:float-none @max-[7rem]:block @max-[7rem]:h-10";
 
-/** **AlertDialog** `showClose`: 24px − 10px down, 24px − 12px in. */
-export const alertDialogClosePinnedClasses = cn(overlayClosePinnedClasses, "top-3.5 end-3");
+/** **AlertDialog** `showClose`: 24px − 10px down, 12px less than the side in (see {@link alertDialogPanelInsetXClasses}). */
+export const alertDialogClosePinnedClasses = cn(overlayClosePinnedClasses, "top-3.5 end-[calc(0.25rem+clamp(0px,100vw-14rem,0.5rem))]");
 export const alertDialogClosePinnedFloatClasses = cn("float-end h-8 w-10", dialogClosePinnedRowClasses);
 
 /** **Dialog**: 10px down and 12px in; 6px and 6px below 640px (under the notch when it fills the screen). */
@@ -323,6 +328,12 @@ export const overlayPanelDialogBodyFlowClasses = cn(overlayPanelBodyFlowClasses,
  * add the remaining 8px, so a pill action clears the 16px shell radius. **Sheet** / **Panel** keep 16px.
  */
 export const dialogPanelInsetXClasses = "px-2";
+
+/**
+ * **AlertDialog**: that 8px goes when the window is under 14rem wide in the reader's text size (a phone at 150% text and
+ * up), so the sides are the 16px **Dialog** has on a phone and a long word ("Instagram") keeps its line.
+ */
+export const alertDialogPanelInsetXClasses = "px-[clamp(0px,100vw-14rem,0.5rem)]";
 
 /** Header top — 16px shell pad + 8px = 24px. */
 export const dialogHeaderInsetTopClasses = "pt-2";
@@ -479,10 +490,10 @@ export const dialogFrameBodyLastFullOnMobileClasses = "max-sm:pb-[calc(1rem+env(
  * Footer — pinned under the body. From 640px: actions at the end, 8px apart, 24px at the sides and bottom,
  * 8px on top, **Button** `sm` (36px). Below 640px: the actions share the width equally and grow to 44px,
  * 16px at the sides and bottom, 8px on top. The top hairline is transparent until the body has content
- * below its fold.
+ * below its fold. A container: at large text on a phone the actions stack when a label does not fit (see {@link dialogFrameFooterActionsClasses}).
  */
 export const dialogFrameFooterClasses =
-  "flex shrink-0 items-center gap-2 border-t px-6 pt-2 pb-6 max-sm:px-4";
+  "@container flex shrink-0 items-center gap-2 border-t px-6 pt-2 pb-6 max-sm:px-4";
 
 /** With a `notice`: the notice takes a full-width row of its own, 12px above the buttons. */
 export const dialogFrameFooterWithNoticeClasses = "flex-wrap gap-y-3";
@@ -503,17 +514,42 @@ export const dialogFrameFooterUnruledClasses = "border-transparent";
 export const dialogFrameFooterCardOnMobileClasses = "max-sm:pb-4";
 export const dialogFrameFooterFullOnMobileClasses = "max-sm:pt-3 max-sm:pb-[calc(1rem+env(safe-area-inset-bottom))]";
 
+/**
+ * On touch a 36px button takes taps 4px past its box: 44px, drawn the same. The buttons are 8px apart, so two layers
+ * meet and never overlap.
+ */
+const dialogFrameFooterTapAreaClasses =
+  "[&_:is(a,button)]:relative pointer-coarse:[&_:is(a,button)]:after:absolute pointer-coarse:[&_:is(a,button)]:after:-inset-1 pointer-coarse:[&_:is(a,button)]:after:content-['']";
+
 /** `start` — content at the start of the footer (a position, previous / next), before the actions. */
-export const dialogFrameFooterStartClasses = "flex min-w-0 items-center gap-2 max-sm:shrink-0";
+export const dialogFrameFooterStartClasses = cn("flex min-w-0 items-center gap-2 max-sm:shrink-0", dialogFrameFooterTapAreaClasses);
+/** With a `start`: at large text the actions take a row of their own under it. */
+export const dialogFrameFooterWithStartClasses = "max-sm:flex-wrap";
 
 /**
  * The actions: Cancel, then the primary. Below 640px each takes an equal share of the row and is 44px
  * tall (the **Button** `sm` grows to the touch height); from 640px they sit at the end at 36px. The phone
  * row is a grid of equal `minmax(0, 1fr)` columns, not `flex-1`: a flex item never shrinks below its own
  * padding, so a padded Button beside the primary's tooltip wrapper (a `span` with none) took 32px more.
+ *
+ * When the row is under 14rem (a phone at 200% text) the words decide. It is a wrapping flex row there: each action
+ * starts at half of the row and is never narrower than its own label with 6px (in the reader's text size) on both
+ * sides, so two that fit their halves stay side by side, and when one does not each takes a full row. `fit-content`
+ * stops at the row's width: a label longer than that wraps inside its button. The half is 1px short, so rounding
+ * never breaks a row that fits.
+ *
+ * Only the resting labels decide: the hidden copies that size a status button to its longest status ("Saving…") count
+ * for no width there, so the row and the button are the same from rest to saving to saved. Its resting label wraps as
+ * a plain button's does, so the height is the same too.
  */
-export const dialogFrameFooterActionsClasses =
-  "flex min-w-0 flex-1 items-center justify-end gap-2 max-sm:grid max-sm:grid-flow-col max-sm:auto-cols-[minmax(0,1fr)] max-sm:[&_:is(a,button)]:h-11 max-sm:[&_:is(a,button)]:min-h-11 max-sm:[&_:is(a,button)]:w-full";
+export const dialogFrameFooterActionsClasses = cn(
+  "flex min-w-0 flex-1 items-center justify-end gap-2",
+  "max-sm:grid max-sm:grid-flow-col max-sm:auto-cols-[minmax(0,1fr)] max-sm:[&_:is(a,button)]:min-h-11 max-sm:[&_:is(a,button)]:w-full",
+  "max-sm:@max-[14rem]:flex max-sm:@max-[14rem]:basis-full max-sm:@max-[14rem]:flex-wrap max-sm:@max-[14rem]:text-center",
+  "max-sm:@max-[14rem]:[&>:not(.sr-only)]:min-w-fit max-sm:@max-[14rem]:[&>:not(.sr-only)]:flex-[1_1_calc(50%-0.25rem-1px)] max-sm:@max-[14rem]:[&_:is(a,button)]:px-1.5",
+  dialogStatusNoWidthClasses,
+  dialogFrameFooterTapAreaClasses,
+);
 
 /**
  * A dialog opened by a pointer: the first field takes focus without the keyboard ring, until focus

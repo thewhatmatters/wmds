@@ -2,7 +2,7 @@ import { useId, type ReactElement } from "react";
 import { Check, Loader2, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion, useTime, useTransform } from "motion/react";
 import { cn } from "../../../lib/cn";
-import { buttonIconSizeClasses, type ButtonSize } from "./buttonStyles";
+import { buttonIconSizeClasses, buttonWrapLabelClasses, type ButtonSize } from "./buttonStyles";
 import {
   statusIconSpring,
   statusLabelSpring,
@@ -59,10 +59,12 @@ export function ButtonStatusIcon({
   status,
   size,
   icon,
+  className,
 }: {
   status: ButtonStatus;
   size: ButtonSize;
   icon?: ReactElement;
+  className?: string;
 }) {
   // One layout id per button: a shared one made two status buttons on a page trade (and lose) the glyph.
   const layoutId = `status-icon-${useId()}`;
@@ -76,7 +78,7 @@ export function ButtonStatusIcon({
         key={status}
         layout
         layoutId={layoutId}
-        className="inline-flex shrink-0 items-center justify-center"
+        className={cn("inline-flex shrink-0 items-center justify-center", className)}
         initial={{ opacity: 0, scale: 0.5, filter: "blur(4px)" }}
         animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
         exit={{ opacity: 0, scale: 0.5, filter: "blur(4px)" }}
@@ -100,14 +102,14 @@ export function ButtonStatusIcon({
   );
 }
 
-export function ButtonStatusLabel({ label }: { label: string }) {
+export function ButtonStatusLabel({ label, wrap = false, className }: { label: string; wrap?: boolean; className?: string }) {
   return (
-    <span className="relative inline-flex items-center justify-center overflow-hidden">
+    <span className={cn("relative inline-flex items-center justify-center overflow-hidden", className ?? (wrap && "min-w-0"))}>
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span
           key={label}
           layout
-          className="inline-block whitespace-nowrap"
+          className={cn("inline-block", wrap ? buttonWrapLabelClasses : "whitespace-nowrap")}
           initial={{ opacity: 0, y: 8, filter: "blur(6px)" }}
           animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
           exit={{ opacity: 0, y: -8, filter: "blur(6px)" }}

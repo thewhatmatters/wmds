@@ -40,8 +40,8 @@ export const buttonEmphases = ["strong", "quiet"] as const;
 
 export type ButtonEmphasis = (typeof buttonEmphases)[number];
 
-export const buttonBaseClasses =
-  "inline-flex cursor-pointer items-center font-sans font-medium normal-case tracking-normal " +
+const buttonShellClasses =
+  "cursor-pointer items-center font-sans font-medium normal-case tracking-normal " +
   "transition-[color,transform,box-shadow,border-color,outline-color,background-color] " +
   motionTransition("fast") +
   " " +
@@ -52,6 +52,10 @@ export const buttonBaseClasses =
   "disabled:cursor-not-allowed disabled:pointer-events-none disabled:opacity-70 " +
   "aria-disabled:cursor-not-allowed aria-disabled:opacity-70 " +
   "no-underline";
+
+export const buttonBaseClasses = `inline-flex ${buttonShellClasses}`;
+/** Under a `status` the resting label and the status share one cell, so the button is as large as the larger one. */
+export const buttonLayeredClasses = `inline-grid justify-normal justify-items-center ${buttonShellClasses}`;
 
 export const buttonRoleClasses: Record<ButtonRole, string> = {
   primary:
@@ -130,13 +134,22 @@ export const buttonWrapSizeClasses: Record<ButtonSize, string> = {
 };
 
 /** `wrap`: the label may shrink below its one-line width and breaks only between words (a too-long word still wraps). */
-export const buttonWrapLabelClasses = "min-w-0 text-center text-balance [overflow-wrap:break-word]";
+export const buttonWrapTextClasses = "text-center text-balance [overflow-wrap:break-word]";
+export const buttonWrapLabelClasses = `min-w-0 ${buttonWrapTextClasses}`;
 
 export const buttonIconSizeClasses: Record<ButtonSize, string> = {
   xs: "size-3.5",
   sm: "size-4",
   md: "size-4",
   lg: "size-[1.125rem]",
+};
+
+/** The leading icon's column under a `status`: the sizes in {@link buttonIconSizeClasses}, so a status only widens the label's. */
+export const buttonLayeredIconColumnClasses: Record<ButtonSize, string> = {
+  xs: "grid-cols-[0.875rem_auto]",
+  sm: "grid-cols-[1rem_auto]",
+  md: "grid-cols-[1rem_auto]",
+  lg: "grid-cols-[1.125rem_auto]",
 };
 
 /** Square hit targets — xs/sm/md align to cluster sm/md/lg; lg is FAB extended (48px). */

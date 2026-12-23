@@ -48,6 +48,9 @@ async function expectTitleOnCloseLine(name: string, fontSize: string) {
   const heading = within(dialog).getByRole("heading", { name });
   const close = within(dialog).getAllByRole("button", { name: /^Close/ })[0]!.getBoundingClientRect();
   await expect(getComputedStyle(heading).fontSize).toBe(fontSize);
+  // 4px between the title and the description, in the popover and in the sheet.
+  const description = within(dialog).getByText("Anyone with the link sees your live kit.");
+  await expect(description.getBoundingClientRect().top - heading.getBoundingClientRect().bottom).toBeCloseTo(4, 1);
   await expect(Math.abs(firstLineMiddle(heading) - (close.top + close.bottom) / 2)).toBeLessThanOrEqual(1);
 }
 

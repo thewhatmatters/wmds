@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
 import { useLayoutEffect } from "react";
+import { ChartCartesian } from "../components/organisms/Chart/ChartCartesian";
 import { ChartCalendarHeatmap } from "../components/organisms/Chart/ChartCalendarHeatmap";
 
 /** Charts at 320px with 200% text (a 32px root): nothing widens the page. Run via `npm run test:interactions`. */
@@ -119,5 +120,61 @@ export const CalendarHeatmapRingAtLargerText: Story = {
       root.style.fontSize = before;
     }
     await waitFor(ringOnColumn);
+  },
+};
+
+const points = Array.from({ length: 10 }, (_, index) => ({
+  date: new Date(2026, 10, 1 + index),
+  reach: 1200 + index * 13_400,
+}));
+
+const leftLabels = (root: HTMLElement) => [...root.querySelectorAll<SVGTextElement>(".visx-axis-left .visx-axis-tick text")];
+
+export const CartesianLeftAxisAt200: Story = {
+  name: "Cartesian at 320px: the left numbers are whole at 200% text, the plot gives the room; the default margin at 100%",
+  globals: { viewport: { value: "phone320", isRotated: false } },
+  parameters: { viewport: { options: viewports }, wmdsLayout: "fullscreen" },
+  render: () => (
+    <div className="overflow-hidden" data-testid="card">
+      <ChartCartesian
+        aria-label="Reach per day"
+        data={points}
+        config={{ reach: { label: "Reach", color: "var(--color-primary)" } }}
+        yTickFormat={(value) => value.toLocaleString("en-US")}
+      />
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    await waitFor(() => expect(leftLabels(canvasElement).length).toBeGreaterThan(2));
+    const card = canvas.getByTestId("card");
+    const grid = () => canvasElement.querySelector(".visx-rows line")!.getBoundingClientRect();
+    const left = card.getBoundingClientRect().left;
+    const atRest = grid().left - left;
+    expect(Math.round(atRest)).toBe(44);
+    const root = document.documentElement;
+    const before = root.style.fontSize;
+    try {
+      root.style.fontSize = "32px";
+      await waitFor(() => {
+        for (const label of leftLabels(canvasElement)) {
+          const box = label.getBoundingClientRect();
+          expect(box.left).toBeGreaterThanOrEqual(left);
+          expect(box.right).toBeLessThanOrEqual(grid().left);
+        }
+      });
+      expect(grid().right).toBeLessThanOrEqual(card.getBoundingClientRect().right);
+      // The top number isn't cut by the chart's upper edge, and no two dates print over each other.
+      const top = canvasElement.querySelector(".visx-axis-left")!.closest("svg")!.getBoundingClientRect().top;
+      for (const label of leftLabels(canvasElement)) expect(label.getBoundingClientRect().top).toBeGreaterThanOrEqual(top - 4);
+      const dates = [...canvasElement.querySelectorAll<SVGTextElement>(".visx-axis-bottom .visx-axis-tick text")]
+        .filter((label) => label.style.visibility !== "hidden")
+        .map((label) => label.getBoundingClientRect());
+      expect(dates.length).toBeGreaterThan(0);
+      for (const [index, box] of dates.entries()) if (index > 0) expect(box.left).toBeGreaterThanOrEqual(dates[index - 1]!.right);
+      expect(grid().width).toBeGreaterThan(100);
+    } finally {
+      root.style.fontSize = before;
+    }
+    await waitFor(() => expect(grid().left - left).toBeCloseTo(atRest, 0));
   },
 };

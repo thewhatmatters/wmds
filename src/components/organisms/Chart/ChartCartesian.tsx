@@ -59,6 +59,7 @@ import {
   ChartCartesianProvider,
   useChartCartesian,
   type ChartCartesianCurve,
+  type ChartCartesianLabelsRoom,
   type ChartCartesianPoint,
   type ChartCartesianTooltipDatum,
   type ChartCartesianTooltipLines,
@@ -195,6 +196,15 @@ export type ChartCartesianAxes = (typeof chartCartesianAxesModes)[number];
 
 /** Plot margins with `axes="none"` — the bars run edge to edge, the 1px baseline sits in the bottom margin. */
 const CARTESIAN_NO_AXES_MARGIN = { top: 0, right: 0, bottom: 1, left: 0 };
+
+/** The left tick labels end this far from the plot (the axis' tick length and the label's own offset). */
+const CARTESIAN_LEFT_LABEL_GAP = 12;
+/** The share of a tick label's line that sits above its gridline. */
+const CARTESIAN_TOP_LABEL_SHARE = 0.75;
+/** No label asks for more room than the default margins give. */
+const CARTESIAN_NO_LABELS_ROOM: ChartCartesianLabelsRoom = { left: 0, top: 0 };
+/** However long the labels, the plot keeps two fifths of the chart. */
+const CARTESIAN_LEFT_MARGIN_MAX_SHARE = 0.6;
 
 /** `tickFont` on **Chart.Cartesian**: `sans` (the caption face) or `mono` (the mono face at 11px). */
 export const chartCartesianTickFonts = ["sans", "mono"] as const;
@@ -409,7 +419,18 @@ function ChartCartesianInner({
   TooltipInPortal: ReturnType<typeof useTooltipInPortal>["TooltipInPortal"];
 }) {
   const keys = seriesKeys ?? Object.keys(config);
-  const margin = axes === "none" ? CARTESIAN_NO_AXES_MARGIN : chartCartesianMargins[variant ?? "hero"];
+  // What the left tick labels ask for at larger text; the plot gives up the room.
+  const [leftLabelsRoom, setRoom] = useState(CARTESIAN_NO_LABELS_ROOM);
+  const setLeftLabelsRoom = useCallback((next: ChartCartesianLabelsRoom) => {
+    setRoom((room) => (room.left === next.left && room.top === next.top ? room : next));
+  }, []);
+  const margin = useMemo(() => {
+    if (axes === "none") return CARTESIAN_NO_AXES_MARGIN;
+    const base = chartCartesianMargins[variant ?? "hero"];
+    const left = Math.max(base.left, Math.min(leftLabelsRoom.left, Math.floor(width * CARTESIAN_LEFT_MARGIN_MAX_SHARE)));
+    const top = Math.max(base.top, leftLabelsRoom.top);
+    return left === base.left && top === base.top ? base : { ...base, left, top };
+  }, [axes, leftLabelsRoom, variant, width]);
   const innerWidth = Math.max(0, width - margin.left - margin.right);
   const innerHeight = Math.max(0, height - margin.top - margin.bottom);
   const noDataResolved = resolveChartCartesianNoData(noData);
@@ -498,6 +519,7 @@ function ChartCartesianInner({
       width,
       height,
       margin,
+      setLeftLabelsRoom,
       innerWidth,
       innerHeight,
       xScale,
@@ -557,6 +579,7 @@ function ChartCartesianInner({
       innerWidth,
       keys,
       margin,
+      setLeftLabelsRoom,
       noDataResolved.label,
       periodKind,
       variant,
@@ -843,30 +866,69 @@ export function ChartCartesianAxisBottom() {
 }
 
 export function ChartCartesianAxisLeft() {
-  const { yScale, yTickFormat, tickFont } = useChartCartesian();
+  const { yScale, yTickFormat, tickFont, setLeftLabelsRoom } = useChartCartesian();
+  const axisRef = useRef<SVGGElement>(null);
+  // Larger text: the plot starts far enough in for the widest label. At the default text size the margin is fixed.
+  const fitLabels = useCallback(() => {
+    const axis = axisRef.current;
+    if (axis == null) return;
+    const larger = parseFloat(getComputedStyle(document.documentElement).fontSize) > 16;
+    let widest = 0;
+    let tallest = 0;
+    if (larger) {
+      for (const label of axis.querySelectorAll<SVGTextElement>(".visx-axis-tick text")) {
+        const box = label.getBBox();
+        widest = Math.max(widest, box.width);
+        tallest = Math.max(tallest, box.height);
+      }
+    }
+    setLeftLabelsRoom(
+      widest === 0
+        ? CARTESIAN_NO_LABELS_ROOM
+        : {
+            left: Math.ceil(widest) + CARTESIAN_LEFT_LABEL_GAP,
+            top: Math.ceil(tallest * CARTESIAN_TOP_LABEL_SHARE),
+          },
+    );
+  }, [setLeftLabelsRoom]);
+  // On every render (new ticks), and when the labels change size without one: the text size, a face that loads late.
+  useLayoutEffect(fitLabels);
+  useLayoutEffect(() => {
+    const axis = axisRef.current;
+    if (axis == null || typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(fitLabels);
+    observer.observe(axis);
+    void document.fonts?.ready.then(fitLabels);
+    return () => {
+      observer.disconnect();
+      setLeftLabelsRoom(CARTESIAN_NO_LABELS_ROOM);
+    };
+  }, [fitLabels, setLeftLabelsRoom]);
 
   return (
-    <AxisLeft
-      scale={yScale}
-      numTicks={5}
-      stroke={chartUiTokens.axis}
-      tickStroke={chartUiTokens.axis}
-      hideTicks
-      hideAxisLine
-      tickFormat={(value) => {
-        const numeric = typeof value === "number" ? value : Number(value);
-        const format = yTickFormat ?? chartFormatAxisValue;
-        return format(numeric);
-      }}
-      tickLabelProps={() => ({
-        fill: chartUiTokens.tooltipMuted,
-        fontSize: 11,
-        textAnchor: "end",
-        dx: -4,
-        dy: 3,
-        className: tickFont === "mono" ? chartCartesianAxisTickLabelMonoClasses : chartCartesianAxisTickLabelClasses,
-      })}
-    />
+    <g ref={axisRef}>
+      <AxisLeft
+        scale={yScale}
+        numTicks={5}
+        stroke={chartUiTokens.axis}
+        tickStroke={chartUiTokens.axis}
+        hideTicks
+        hideAxisLine
+        tickFormat={(value) => {
+          const numeric = typeof value === "number" ? value : Number(value);
+          const format = yTickFormat ?? chartFormatAxisValue;
+          return format(numeric);
+        }}
+        tickLabelProps={() => ({
+          fill: chartUiTokens.tooltipMuted,
+          fontSize: 11,
+          textAnchor: "end",
+          dx: -4,
+          dy: 3,
+          className: tickFont === "mono" ? chartCartesianAxisTickLabelMonoClasses : chartCartesianAxisTickLabelClasses,
+        })}
+      />
+    </g>
   );
 }
 
