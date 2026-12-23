@@ -25,7 +25,6 @@ import {
   cardBandShellClasses,
   cardBandTitleClasses,
   cardBandInfoClasses,
-  cardHeaderInfoTapAreaClasses,
   cardBandMetaRowClasses,
   cardBandTitleControlRowClasses,
   cardBandTitleFlowClasses,
@@ -421,7 +420,6 @@ function CardHeaderInfo({ info, label }: { info: ReactNode; label: string }) {
               role="ghost"
               tone="muted"
               size="xs"
-              className={cardHeaderInfoTapAreaClasses}
               title=""
               icon={<IconButtonInfoGlyph />}
               aria-label={label}

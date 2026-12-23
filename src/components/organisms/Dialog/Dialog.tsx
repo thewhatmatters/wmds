@@ -189,7 +189,7 @@ export interface DialogFooterProps {
    * ("Couldn't save your rates. Try again."), so it sits by the action it is about.
    */
   notice?: ReactNode;
-  /** One-off actions in place of `primary` / `cancel` — a single **Button** `size="sm"` such as Done. */
+  /** One-off actions in place of `primary` / `cancel` — a single **Button** such as Done, at its default size (44px). */
   children?: ReactNode;
 }
 
@@ -572,7 +572,6 @@ function DialogFooter({ primary, cancel, start, notice, children }: DialogFooter
   const primaryButton =
     primary != null ? (
       <Button
-        size="sm"
         role={primary.role ?? "primary"}
         type={primary.type ?? "button"}
         form={primary.form}
@@ -608,7 +607,6 @@ function DialogFooter({ primary, cancel, start, notice, children }: DialogFooter
         {children}
         {cancel != null && cancel !== false ? (
           <Button
-            size="sm"
             role="secondary"
             onClick={() => {
               if (typeof cancel === "object") cancel.onClick?.();

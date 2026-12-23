@@ -4,13 +4,6 @@ import type { CSSProperties } from "react";
 export const iconButtonShapeClass = "shrink-0 rounded-[var(--radius-control)]";
 
 /**
- * A 36px (`sm`) button on a touch screen: an invisible layer brings the tap area to 44px without
- * changing the circle (the same layer PromptBar's send button has).
- */
-export const iconButtonCoarseTapAreaClasses =
-  "relative pointer-coarse:after:absolute pointer-coarse:after:-inset-1 pointer-coarse:after:content-['']";
-
-/**
  * A 32px button on a picture (**Carousel** `controls="overlay"`), for `size="sm"`: the surface fill and ink of **Badge**
  * `emphasis="surface"`, so a rank, a count and the arrows match in every theme; an invisible layer makes the
  * press area 44px. Disabled dims the glyph and keeps the circle. The focus ring is two-tone, ink then surface: one of

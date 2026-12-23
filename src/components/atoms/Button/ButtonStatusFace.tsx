@@ -5,7 +5,7 @@ import {
   buttonIconSizeClasses,
   buttonWrapLabelClasses,
   buttonWrapTextClasses,
-  type ButtonSize,
+  type ButtonScale,
 } from "./buttonStyles";
 import {
   buttonStatusIconGapClasses,
@@ -25,11 +25,11 @@ interface StatusPartProps {
   labels: ButtonStatusLabels;
   /** The label the app passes during the status, when it is another text than the resting one. */
   changed: string | null;
-  size: ButtonSize;
+  size: ButtonScale;
   wrap: boolean;
 }
 
-const lineLabelClasses = (size: ButtonSize, wrap: boolean) =>
+const lineLabelClasses = (size: ButtonScale, wrap: boolean) =>
   cn(buttonStatusLineLabelClasses[size], wrap ? buttonStatusLineWrapLeadingClasses : buttonStatusLineLeadingClasses);
 
 /** Counts for its width where there is room, and never keeps the button from narrowing. */

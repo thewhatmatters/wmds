@@ -66,6 +66,8 @@ Pill-shaped by default (\`layout="pill"\`). **Row layout** is flat full-width �
 - **Do** use \`status\` for every send, with real words (\`statusLabels={{ loading: "Sending…" }}\`). The pill keeps one width through every state, stays focusable, and ignores repeat presses while loading (Loading states Y8). In a form, success hands over to the confirmation screen and doesn't return to idle; errors go to the **ErrorSummary**.
 - **Do** use \`status\` for form submit and async feedback; with \`icon\`, the status glyph morphs out of the icon. A polite status beside the pill announces every label but idle, so a status button says nothing when it mounts or swaps in.
 - **Do** set \`external\` on a link to another site, and \`newTab\` only when leaving would lose the reader's work — never hand-write \`target\`, \`rel\`, or "(opens in a new tab)".
+- **Do** set \`phone="md"\` on a small button inside a card: below 640px it takes the whole 44px size. Not in a card's header.
+- **Do** keep rows of \`xs\` buttons 16px apart and rows of \`sm\` buttons 8px apart: on touch each takes taps in an unseen area 44px high.
 - **Do** use \`count\` only for numeric notification badges on nav actions.
 - **Don't** pass arbitrary nodes — no slots, no \`className\` for colors.
 - **Don't** invent new button looks in app code — extend WMDS via ADR.
@@ -666,7 +668,7 @@ export const Sizes: Story = {
   parameters: {
     docs: {
       description: {
-        story: "`md` = 44px min height (touch target). `xs` for dense UI / input adornments.",
+        story: "`xs` 28px (a card's header), `sm` 36px (inside a card), `md` 44px (a dialog, a phone), `lg` 48px (the one main action). Side padding 12, 14, 18 and 28px; text 12, 14, 14 and 16px. On touch `xs` and `sm` take taps 44px high. `phone=\"md\"` draws the whole 44px size below 640px. Beside other controls: **Foundations → Cluster**.",
       },
     },
   },

@@ -2,14 +2,14 @@ import { useId, type ReactElement } from "react";
 import { Check, Loader2, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion, useTime, useTransform } from "motion/react";
 import { cn } from "../../../lib/cn";
-import { buttonIconSizeClasses, buttonWrapLabelClasses, type ButtonSize } from "./buttonStyles";
+import { buttonIconSizeClasses, buttonWrapLabelClasses, type ButtonScale } from "./buttonStyles";
 import {
   statusIconSpring,
   statusLabelSpring,
 } from "./buttonStatusMotion";
 import type { ButtonStatus } from "./buttonStatusStyles";
 
-function StatusLoader({ size }: { size: ButtonSize }) {
+function StatusLoader({ size }: { size: ButtonScale }) {
   // Loading states Y6: under reduced motion the glyph stays still; the label carries the words.
   // The style is the same on the server and the client (rotate 0 at the first frame), so a reduced-motion reader's
   // hydration matches: the setting only stops the turn.
@@ -36,7 +36,7 @@ function StatusIconGlyph({
   size,
 }: {
   status: Exclude<ButtonStatus, "idle">;
-  size: ButtonSize;
+  size: ButtonScale;
 }) {
   const iconClass = cn("shrink-0 stroke-current", buttonIconSizeClasses[size]);
 
@@ -62,7 +62,7 @@ export function ButtonStatusIcon({
   className,
 }: {
   status: ButtonStatus;
-  size: ButtonSize;
+  size: ButtonScale;
   icon?: ReactElement;
   className?: string;
 }) {

@@ -209,22 +209,22 @@ function assertInputPattern(
 }
 
 /** Rem of shell around the characters, per size: side padding, insets for icons and badge, and the border. */
-const inputSidePaddingRem: Record<InputSize, number> = { sm: 0.625, md: 0.75, lg: 1 };
-const inputLeadingIconRem: Record<InputSize, number> = { sm: 2, md: 2.5, lg: 2.75 };
+const inputSidePaddingRem: Record<InputSize, number> = { sm: 0.75, md: 0.75, lg: 1 };
+const inputLeadingIconRem: Record<InputSize, number> = { sm: 2.125, md: 2.5, lg: 2.75 };
 const inputTrailingRem: Record<string, number> = {
-  [inputStatusGapClasses.sm]: 2,
+  [inputStatusGapClasses.sm]: 2.125,
   [inputStatusGapClasses.md]: 2.5,
   [inputStatusGapClasses.lg]: 2.75,
-  [inputEndBadgeGapClasses.sm]: 4.5,
+  [inputEndBadgeGapClasses.sm]: 4.625,
   [inputEndBadgeGapClasses.md]: 5,
   [inputEndBadgeGapClasses.lg]: 6,
-  [inputEndBadgeAndStatusGapClasses.sm]: 6.5,
+  [inputEndBadgeAndStatusGapClasses.sm]: 6.625,
   [inputEndBadgeAndStatusGapClasses.md]: 7,
   [inputEndBadgeAndStatusGapClasses.lg]: 8,
-  [inputEndActionGapClasses.sm]: 2.25,
+  [inputEndActionGapClasses.sm]: 2.375,
   [inputEndActionGapClasses.md]: 2.75,
   [inputEndActionGapClasses.lg]: 3,
-  [inputEndActionAndStatusGapClasses.sm]: 3.75,
+  [inputEndActionAndStatusGapClasses.sm]: 3.875,
   [inputEndActionAndStatusGapClasses.md]: 4.5,
   [inputEndActionAndStatusGapClasses.lg]: 5,
 };

@@ -30,7 +30,7 @@ import {
 } from "motion/react";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { IconButton } from "../../atoms/IconButton/IconButton";
-import { iconButtonCoarseTapAreaClasses, iconButtonOnPictureClasses } from "../../atoms/IconButton/iconButtonStyles";
+import { iconButtonOnPictureClasses } from "../../atoms/IconButton/iconButtonStyles";
 import { Badge } from "../../atoms/Badge/Badge";
 import { cn } from "../../../lib/cn";
 import { resolveReducedMotion } from "../../../lib/reducedMotion";
@@ -1266,7 +1266,6 @@ function CarouselRoot({
             <IconButton
               role="ghost"
               size="sm"
-              className={iconButtonCoarseTapAreaClasses}
               aria-label={driftPaused ? "Play" : "Pause"}
               icon={driftPaused ? <Play strokeWidth={2} /> : <Pause strokeWidth={2} />}
               onClick={() => setDriftPaused((paused) => !paused)}
@@ -1277,7 +1276,6 @@ function CarouselRoot({
           <IconButton
             role="ghost"
             size="sm"
-            className={iconButtonCoarseTapAreaClasses}
             aria-label={driftPaused ? "Play" : "Pause"}
             icon={driftPaused ? <Play strokeWidth={2} /> : <Pause strokeWidth={2} />}
             onClick={() => setDriftPaused((paused) => !paused)}
@@ -1358,7 +1356,6 @@ function CarouselRoot({
             <IconButton
               role="ghost"
               size="sm"
-              className={iconButtonCoarseTapAreaClasses}
               aria-label={driftPaused ? "Play" : "Pause"}
               icon={driftPaused ? <Play strokeWidth={2} /> : <Pause strokeWidth={2} />}
               onClick={() => setDriftPaused((paused) => !paused)}
@@ -1369,7 +1366,6 @@ function CarouselRoot({
           <IconButton
             role="ghost"
             size="sm"
-            className={iconButtonCoarseTapAreaClasses}
             aria-label={driftPaused ? "Play" : "Pause"}
             icon={driftPaused ? <Play strokeWidth={2} /> : <Pause strokeWidth={2} />}
             onClick={() => setDriftPaused((paused) => !paused)}

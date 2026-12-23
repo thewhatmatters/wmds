@@ -60,7 +60,7 @@ Dialog (open / onOpenChange / unsaved)
 │   │            64px from 640px (24px / 12px in), 56px below (16px / 6px)
 │   ├── Dialog.Body — scrolls between them (with less than 6rem left for it, the whole panel scrolls); 24px padding (16px on phones), fields 20px apart
 │   └── Dialog.Footer — start · Cancel · primary
-│                       from 640px: at the end, Button sm (36px), 8px apart; below: equal shares, 44px
+│                       Button md (44px); from 640px: at the end, 8px apart; below: equal shares
 │                       border-emphasized hairline above it only while the body has more below the fold
 └── Dialog.Outside — optional pill after the panel
 

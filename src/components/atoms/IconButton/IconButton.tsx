@@ -7,10 +7,13 @@ import { ButtonSpinner } from "../Button/ButtonSpinner";
 import {
   buttonBaseClasses,
   buttonRoleClasses,
+  buttonScale,
   iconButtonSizeClasses,
+  type ButtonPhoneSize,
   type ButtonRole,
   type IconButtonSize,
 } from "../Button/buttonStyles";
+import { tapAreaIconClasses } from "../../../lib/tapArea";
 import {
   iconButtonExpandedStyle,
   iconButtonFabClasses,
@@ -50,6 +53,11 @@ export interface IconButtonProps
   tone?: IconButtonTone;
   /** Toolbar / FAB size — or inset dismiss tier when `inset` is set. Default: `md`. */
   size?: IconButtonSize | IconButtonInsetSize;
+  /**
+   * The size below 640px, in place of `size`: `md` draws the whole 44px circle there. For a small button inside a
+   * card, which should be a full touch height on a phone. Not for a card's header, and not with `inset`.
+   */
+  phone?: ButtonPhoneSize;
   /** Inset dismiss — compact hit target for chip innards; `size` uses sm | md | lg inset scale. */
   inset?: boolean;
   /** Native tooltip for sighted users — defaults to `aria-label`. Pass `""` to suppress. */
@@ -116,6 +124,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
     role: roleProp,
     tone = "default",
     size = "md",
+    phone,
     inset = false,
     title,
     fab = false,
@@ -156,9 +165,10 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
     : onClick;
   const tooltip = title === undefined ? ariaLabel : title;
   const insetSize = inset ? (size as IconButtonInsetSize) : null;
+  const scale = buttonScale(size as IconButtonSize, inset ? undefined : phone);
   const hitClass = inset
     ? iconButtonInsetHitClasses[insetSize ?? "md"]
-    : iconButtonSizeClasses[size as IconButtonSize];
+    : iconButtonSizeClasses[scale];
 
   const classNameMerged = cn(
     buttonBaseClasses,
@@ -169,6 +179,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
         ? iconButtonMutedToneClasses
         : buttonRoleClasses[role],
     hitClass,
+    !inset && (size === "xs" || size === "sm") && tapAreaIconClasses,
     iconButtonShapeClass,
     inset && iconButtonInsetFocusClasses,
     fab && iconButtonFabClasses,
@@ -176,7 +187,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
   );
 
   const content = spinnerShown ? (
-    <ButtonSpinner size={inset ? "xs" : (size as IconButtonSize)} />
+    <ButtonSpinner size={inset ? "xs" : scale} />
   ) : inset ? (
     <span
       className={cn(
@@ -188,7 +199,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       {icon}
     </span>
   ) : (
-    <ButtonIcon size={size as IconButtonSize}>{icon}</ButtonIcon>
+    <ButtonIcon size={scale}>{icon}</ButtonIcon>
   );
 
   return useRender({
@@ -212,6 +223,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
           "data-role": role,
           "data-tone": tone === "muted" ? "muted" : undefined,
           "data-size": size,
+          "data-phone": inset ? undefined : phone,
           "data-pattern": fab ? "fab" : inset ? "inset" : "icon",
           "data-loading": loading || undefined,
           title: tooltip === "" ? undefined : tooltip,
@@ -247,6 +259,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
           "data-role": role,
           "data-tone": tone === "muted" ? "muted" : undefined,
           "data-size": size,
+          "data-phone": inset ? undefined : phone,
           "data-pattern": fab ? "fab" : inset ? "inset" : "icon",
           "data-loading": loading || undefined,
           children: content,

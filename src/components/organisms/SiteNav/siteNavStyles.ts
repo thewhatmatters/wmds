@@ -169,10 +169,10 @@ export const siteNavMobileTriggerClasses = "min-h-11 !px-4 md:!hidden in-data-[s
  */
 export const siteNavBrandClasses = "text-fg!";
 /**
- * A wordmark brand in the full bar: its 16px pill padding is pulled past the leading edge, so the wordmark
+ * A wordmark brand in the full bar: its 14px pill padding is pulled past the leading edge, so the wordmark
  * starts on the content edge like the page below it (the hit area stays). The compact pill keeps its padding.
  */
-export const siteNavWordmarkBrandClasses = "text-fg! in-data-[state=expanded]:-ml-4";
+export const siteNavWordmarkBrandClasses = "text-fg! in-data-[state=expanded]:-ml-3.5";
 
 /** Links cluster — full middle track width for overflow measure; cluster centered inside. */
 export const siteNavLinksRootClasses =
@@ -204,21 +204,13 @@ export const siteNavMoreIconClasses = cn(
 );
 
 export const siteNavMeasureItemClasses =
-  "inline-flex h-9 items-center px-4 text-sm leading-none";
+  "inline-flex h-9 items-center px-3.5 text-sm leading-none";
 
 export const siteNavMeasureMoreClasses =
-  "inline-flex h-9 items-center gap-1 px-4 text-sm leading-none";
-
-/**
- * Touch screens wide enough for the desktop bar (a tablet): the 36px links and menu triggers get an
- * invisible layer 4px above and below, so each answers a 44px tap without the bar growing.
- */
-export const siteNavCoarseTapAreaClasses =
-  "relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1 pointer-coarse:after:content-['']";
+  "inline-flex h-9 items-center gap-1 px-3.5 text-sm leading-none";
 
 /** Nav link — ghost pill; quiet ink until hover. Current page is the selected fill token. */
 export const siteNavLinkClasses = cn(
-  siteNavCoarseTapAreaClasses,
   "text-muted! hover:text-fg!",
   "data-[active]:bg-fill-selected! data-[active]:text-fg!",
   "aria-[current=page]:bg-fill-selected! aria-[current=page]:text-fg!",
@@ -226,7 +218,6 @@ export const siteNavLinkClasses = cn(
 
 /** Mega-menu trigger — keeps the hover surface while its panel is open. */
 export const siteNavTriggerClasses = cn(
-  siteNavCoarseTapAreaClasses,
   "text-muted! hover:text-fg!",
   "data-[popup-open]:bg-ghost-hover data-[popup-open]:text-fg!",
 );
@@ -274,8 +265,11 @@ export const siteNavMenuSectionSpanClasses: Record<1 | 2 | 3, string> = {
 
 export const siteNavMenuSectionLabelClasses = typographyClass("overline");
 
-/** Menu link row — ghost **Button** anchor pulled flush with the section edge (sm pill `px-4`). */
-export const siteNavMenuLinkClasses = "-mx-4 justify-start! self-start";
+/** Menu link row — ghost **Button** anchor pulled flush with the section edge by the pill's own padding. */
+export const siteNavMenuLinkClasses = {
+  xs: "-mx-3 justify-start! self-start",
+  sm: "-mx-3.5 justify-start! self-start",
+} as const;
 
 /** Menu link grid — single column below `md`; two quiet columns from `md` up. */
 export const siteNavMenuLinkGridClasses =

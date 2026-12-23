@@ -9,11 +9,11 @@ import { IconButton } from "../components/atoms/IconButton/IconButton";
 import { Input } from "../components/atoms/Input/Input";
 import { AlertDialog } from "../components/organisms/Dialog/AlertDialog";
 import { Dialog } from "../components/organisms/Dialog/Dialog";
+import { onTouch } from "../storybook/onTouch";
 
 /**
  * **Dialog.Footer** and **AlertDialog** on a small phone at 200% text: every label stays inside its button and every
- * word on its line. At 100% the row is as before. On touch the 36px buttons take taps 44px tall (real taps in both
- * browsers: `npm run check:touch-targets`).
+ * word on its line. At 100% the row is as before. The buttons are 44px high at every width.
  */
 const meta = {
   title: "Internal/Interactions/Dialog footer",
@@ -99,8 +99,8 @@ function Fixture({ alert = false, start = false, disabled = false, label = "Save
           start={
             start ? (
               <>
-                <IconButton size="sm" role="ghost" aria-label="Previous" icon={<ChevronLeft />} />
-                <IconButton size="sm" role="ghost" aria-label="Next" icon={<ChevronRight />} />
+                <IconButton role="ghost" aria-label="Previous" icon={<ChevronLeft />} />
+                <IconButton role="ghost" aria-label="Next" icon={<ChevronRight />} />
               </>
             ) : undefined
           }
@@ -119,12 +119,12 @@ function Fixture({ alert = false, start = false, disabled = false, label = "Save
           }
         >
           {saves === "status" ? (
-            <Button size="sm" status={phase} onClick={() => setPhase("loading")} statusLabels={{ loading: "Saving…", error: "Not saved", success: "Saved" }}>
+            <Button status={phase} onClick={() => setPhase("loading")} statusLabels={{ loading: "Saving…", error: "Not saved", success: "Saved" }}>
               {shownLabel}
             </Button>
           ) : null}
           {extra != null ? (
-            <Button size="sm" role="ghost">
+            <Button role="ghost">
               {extra}
             </Button>
           ) : null}
@@ -397,8 +397,8 @@ export const SavingNormal = story("320 at 100%: Saving… beside the spinner, as
   const save = footer().querySelector<HTMLElement>("button[data-status=loading]")!;
   const label = [...save.querySelectorAll<HTMLElement>("span")].find((node) => node.childElementCount === 0 && node.textContent === "Saving…")!;
   const [glyph, text] = [save.querySelector("svg")!.getBoundingClientRect(), label.getBoundingClientRect()];
-  // From the middle of the spinner: it turns, so its box grows and shrinks. 8px of glyph, 6px of gap.
-  expect(text.left - glyph.left - glyph.width / 2).toBeCloseTo(14, 0);
+  // From the middle of the spinner: it turns, so its box grows and shrinks. 8px of glyph, 8px of gap.
+  expect(text.left - glyph.left - glyph.width / 2).toBeCloseTo(16, 0);
   expect(Math.abs(text.top + text.height / 2 - glyph.top - glyph.height / 2)).toBeLessThan(1);
 });
 
@@ -454,45 +454,13 @@ export const AlertNormal = story("alert dialog, 320 at 100%: 24px sides, as befo
   expect(button("Cancel").getBoundingClientRect().left - panel.left).toBeCloseTo(24, 0);
 });
 
-/** Runs with every `(pointer: coarse)` rule on: the test browser has a mouse. */
-async function onTouch(run: () => void) {
-  const changed: Array<[MediaList, string]> = [];
-  const visit = (rules: CSSRuleList) => {
-    for (const rule of Array.from(rules)) {
-      if (rule instanceof CSSMediaRule && rule.media.mediaText.includes("pointer: coarse")) {
-        changed.push([rule.media, rule.media.mediaText]);
-        rule.media.mediaText = rule.media.mediaText.replace("(pointer: coarse)", "(min-width: 0px)");
-      }
-      if ("cssRules" in rule) visit((rule as CSSGroupingRule).cssRules);
-    }
-  };
-  for (const sheet of Array.from(document.styleSheets)) visit(sheet.cssRules);
-  try {
-    expect(changed.length).toBeGreaterThan(0);
-    run();
-  } finally {
-    for (const [media, text] of changed) media.mediaText = text;
-  }
-}
-
-export const Touch = story("1024 on touch: the 36px buttons take taps 44px tall, drawn the same", "wide", { start: true }, async () => {
+export const Touch = story("1024 on touch: the row is 44px high, as with a mouse, and no button carries a layer", "wide", { start: true }, async () => {
   const buttons = [...footer().querySelectorAll("button")];
   expect(buttons).toHaveLength(4);
-  const boxes = buttons.map((node) => node.getBoundingClientRect());
-  const above = (index: number, by: number) => {
-    const box = boxes[index];
-    return document.elementFromPoint(box.left + box.width / 2, by < 0 ? box.top + by : box.bottom + by);
-  };
-  buttons.forEach((node, index) => {
-    expect(boxes[index].height).toBe(36);
-    // With a mouse: only its own box.
-    expect(node.contains(above(index, -3))).toBe(false);
-  });
+  const heights = () => buttons.map((node) => node.getBoundingClientRect().height);
+  expect(heights()).toEqual([44, 44, 44, 44]);
   await onTouch(() => {
-    buttons.forEach((node, index) => {
-      expect(node.contains(above(index, -3))).toBe(true);
-      expect(node.contains(above(index, 3))).toBe(true);
-      expect(node.getBoundingClientRect().height).toBe(36);
-    });
+    expect(heights()).toEqual([44, 44, 44, 44]);
+    for (const node of buttons) expect(["none", "normal"]).toContain(getComputedStyle(node, "::after").content);
   });
 });

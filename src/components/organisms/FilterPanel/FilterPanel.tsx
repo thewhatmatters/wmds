@@ -161,7 +161,15 @@ function FilterPanelRail({ className }: FilterPanelRailProps) {
       <SectionCaption
         id={headingId}
         end={
-          <Button ref={clearRef} role="ghost" size="xs" disabled={activeCount === 0} onClick={clearAll}>
+          <Button
+            ref={clearRef}
+            role="ghost"
+            size="xs"
+            // On touch the 44px tap layer sits 1px higher, so it stops where the first group's row starts.
+            className="pointer-coarse:after:-top-[9px] pointer-coarse:after:-bottom-[7px]"
+            disabled={activeCount === 0}
+            onClick={clearAll}
+          >
             {labels.clear}
           </Button>
         }

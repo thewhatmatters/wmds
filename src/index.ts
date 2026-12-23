@@ -41,6 +41,7 @@ export {
   type ButtonWidth,
   type ButtonLayout,
   type ButtonLayoutClassName,
+  type ButtonPhoneSize,
   type ButtonProps,
   type ButtonRole,
   type ButtonSize,

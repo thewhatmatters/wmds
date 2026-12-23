@@ -7,6 +7,7 @@ import { IconButton } from "../components/atoms/IconButton/IconButton";
 import { Card } from "../components/molecules/Card/Card";
 import { SegmentedControl } from "../components/molecules/SegmentedControl/SegmentedControl";
 import { MoreMenu } from "../components/organisms/MoreMenu/MoreMenu";
+import { onTouch } from "../storybook/onTouch";
 
 /**
  * Card `variant="band"` alignment: every title sits at the same y whatever the band holds (info, aside, end, all of
@@ -671,34 +672,6 @@ export const InfoNeverAloneAnyWidth: Story = {
   },
 };
 
-/** The inset the stylesheet gives `pointer-coarse:after:-inset-2` under (pointer: coarse); this browser has a mouse. */
-function coarseTapInset(): string | null {
-  const visit = (rules: CSSRuleList, coarse: boolean): string | null => {
-    for (const rule of Array.from(rules)) {
-      if (
-        rule instanceof CSSStyleRule &&
-        coarse &&
-        rule.selectorText.includes("pointer-coarse\\:after\\:-inset-2")
-      )
-        return rule.style.getPropertyValue("inset").trim();
-      if (rule instanceof CSSGroupingRule) {
-        const inCoarse =
-          coarse ||
-          (rule instanceof CSSMediaRule &&
-            rule.conditionText.includes("pointer: coarse"));
-        const found = visit(rule.cssRules, inCoarse);
-        if (found != null) return found;
-      }
-    }
-    return null;
-  };
-  for (const sheet of Array.from(document.styleSheets)) {
-    const found = visit(sheet.cssRules, false);
-    if (found != null) return found;
-  }
-  return null;
-}
-
 const tooltip = () => document.querySelector<HTMLElement>("[role='tooltip']");
 
 /**
@@ -749,16 +722,13 @@ export const InfoOpensOnTouch: Story = {
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(tooltip()).toBeNull());
 
-    // 44px of tap area on a touch screen: the 28px button plus an 8px layer on every side.
+    // 44px of tap area on a touch screen (**IconButton**'s own layer), around the 28px button.
     await expect(box(button).width).toBeCloseTo(28, 0);
     await expect(box(button).height).toBeCloseTo(28, 0);
-    const inset = coarseTapInset();
-    await expect(inset).not.toBeNull();
-    const probe = document.createElement("div");
-    probe.style.width = inset!.replace(/^calc\((.*)\)$/, "calc(-1 * ($1))");
-    document.body.append(probe);
-    const layer = box(probe).width;
-    probe.remove();
-    await expect(28 + 2 * layer).toBeCloseTo(44, 0);
+    await onTouch(() => {
+      const layer = getComputedStyle(button, "::after");
+      expect(parseFloat(layer.width)).toBeCloseTo(44, 0);
+      expect(parseFloat(layer.height)).toBeCloseTo(44, 0);
+    });
   },
 };

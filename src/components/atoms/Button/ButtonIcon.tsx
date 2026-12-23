@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "../../../lib/cn";
-import { buttonIconSizeClasses, type ButtonSize } from "./buttonStyles";
+import { buttonIconSizeClasses, type ButtonScale } from "./buttonStyles";
 
 /** Sized icon wrapper for Button and IconButton — inherits foreground, scales SVG. */
 export function ButtonIcon({
@@ -8,7 +8,7 @@ export function ButtonIcon({
   className,
   children,
 }: {
-  size: ButtonSize;
+  size: ButtonScale;
   /** Layout-only: its cell, and out of sight under a **Button** `status`. */
   className?: string;
   children: ReactNode;

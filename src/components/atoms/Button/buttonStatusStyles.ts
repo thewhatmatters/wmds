@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { clusterHeightClasses } from "../../../lib/clusterScale";
-import { buttonHorizontalPadding, type ButtonSize } from "./buttonStyles";
+import { buttonHorizontalPadding, withPhoneSize } from "./buttonStyles";
 
 /** Multi-state pill cycle — inspired by [Motion multi-state badge](https://motion.dev/examples/react-multi-state-badge). */
 export type ButtonStatus = "idle" | "loading" | "success" | "error";
@@ -57,12 +57,19 @@ export function resolveStatusLabels(overrides?: Partial<ButtonStatusLabels>): Bu
 }
 
 /** Status morph sizing — aligns with cluster scale for xs/sm/md (ADR-0011). */
-export const buttonStatusSizeClasses = {
-  xs: `${clusterHeightClasses.sm} ${buttonHorizontalPadding.xs} py-1 text-sm leading-none`,
+export const buttonStatusSizeClasses = withPhoneSize({
+  xs: `${clusterHeightClasses.sm} ${buttonHorizontalPadding.xs} py-1 text-xs leading-none`,
   sm: `${clusterHeightClasses.md} ${buttonHorizontalPadding.sm} py-1.5 text-sm leading-none`,
   md: `${clusterHeightClasses.lg} ${buttonHorizontalPadding.md} py-2.5 text-sm leading-none`,
   lg: `min-h-12 ${buttonHorizontalPadding.lg} py-3 text-base leading-none`,
-} as const satisfies Record<ButtonSize, string>;
+}, "max-sm:h-auto max-sm:min-h-11 max-sm:px-4.5 max-sm:py-2.5 max-sm:text-sm");
+
+/**
+ * On touch an `xs` or `sm` status pill still cuts its label at the sides, and is open above and below for the touch
+ * layer. `clip` keeps a flex item from shrinking under its content, `hidden` does not, hence the `min-w-0`.
+ */
+export const buttonStatusTapOverflowClasses =
+  "pointer-coarse:overflow-x-clip pointer-coarse:overflow-y-visible pointer-coarse:[:where(&)]:min-w-0";
 
 /**
  * `status` with `wrap`: at rest the same pill as without it. The part of the side padding that `wrap` gives up is a
@@ -72,12 +79,12 @@ export const buttonStatusSizeClasses = {
 const buttonStatusWrapBaseClasses =
   "max-w-full leading-[calc(1em+0.25rem)] before:shrink-[9999] before:content-[''] after:shrink-[9999] after:content-['']";
 
-export const buttonStatusWrapSizeClasses = {
-  xs: `${buttonStatusWrapBaseClasses} min-h-7 px-3 py-1 text-sm before:w-0.5 after:w-0.5`,
-  sm: `${buttonStatusWrapBaseClasses} min-h-9 px-3 py-1.5 text-sm before:w-1 after:w-1`,
-  md: `${buttonStatusWrapBaseClasses} min-h-11 px-3.5 py-2.5 text-sm before:w-1.5 after:w-1.5`,
+export const buttonStatusWrapSizeClasses = withPhoneSize({
+  xs: `${buttonStatusWrapBaseClasses} min-h-7 px-3 py-1 text-xs before:w-0 after:w-0`,
+  sm: `${buttonStatusWrapBaseClasses} min-h-9 px-3 py-1.5 text-sm before:w-0.5 after:w-0.5`,
+  md: `${buttonStatusWrapBaseClasses} min-h-11 px-3.5 py-2.5 text-sm before:w-1 after:w-1`,
   lg: `${buttonStatusWrapBaseClasses} min-h-12 px-4 py-3 text-base before:w-3 after:w-3`,
-} as const satisfies Record<ButtonSize, string>;
+}, "max-sm:min-h-11 max-sm:px-3.5 max-sm:py-2.5 max-sm:text-sm max-sm:before:w-1 max-sm:after:w-1");
 
 /**
  * A status (spinner, check or cross, then its words) in a button that may be too narrow for both. One line of two
@@ -92,19 +99,19 @@ export const buttonStatusLineClasses =
 export const buttonStatusLineIconClasses = "inline-flex align-middle";
 
 /** The label on that line: the gap goes with it, and it is as wide as its words, up to the room beside the glyph. */
-export const buttonStatusLineLabelClasses = {
-  xs: "ms-1.5 min-w-min max-w-[calc(100%-1.25rem)] align-middle text-sm",
+export const buttonStatusLineLabelClasses = withPhoneSize({
+  xs: "ms-1.5 min-w-min max-w-[calc(100%-1.25rem)] align-middle text-xs",
   sm: "ms-1.5 min-w-min max-w-[calc(100%-1.375rem)] align-middle text-sm",
   md: "ms-2 min-w-min max-w-[calc(100%-1.5rem)] align-middle text-sm",
   lg: "ms-2 min-w-min max-w-[calc(100%-1.625rem)] align-middle text-base",
-} as const satisfies Record<ButtonSize, string>;
+}, "max-sm:ms-2 max-sm:max-w-[calc(100%-1.5rem)] max-sm:text-sm");
 
 export const buttonStatusLineLeadingClasses = "leading-none";
 export const buttonStatusLineWrapLeadingClasses = "leading-[calc(1em+0.25rem)]";
 
-export const buttonStatusIconGapClasses = {
+export const buttonStatusIconGapClasses = withPhoneSize({
   xs: "gap-1.5",
   sm: "gap-1.5",
   md: "gap-2",
   lg: "gap-2",
-} as const satisfies Record<ButtonSize, string>;
+}, "max-sm:gap-2");

@@ -10,6 +10,12 @@ export const logViewCountClasses = `${typographyClass("caption")} tabular-nums t
 
 export const logViewActionsClasses = "ml-auto flex items-center gap-2";
 
+/**
+ * On touch the 28px buttons' 44px tap layer: 4px up, to the frame's edge, and 12px down over the first line, so the
+ * frame's rounded clip does not cut it.
+ */
+export const logViewButtonClasses = "pointer-coarse:after:-top-1 pointer-coarse:after:-bottom-3";
+
 export const logViewScrollerClasses = "min-h-40 flex-1 overflow-auto scroll-fade-y";
 
 export const logViewLineClasses = "flex gap-3 px-3";

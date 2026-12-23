@@ -37,7 +37,6 @@ import { Button } from "../../atoms/Button/Button";
 import { ButtonIcon } from "../../atoms/Button/ButtonIcon";
 import { ButtonSpinner } from "../../atoms/Button/ButtonSpinner";
 import { IconButton } from "../../atoms/IconButton/IconButton";
-import { iconButtonCoarseTapAreaClasses } from "../../atoms/IconButton/iconButtonStyles";
 import { cn } from "../../../lib/cn";
 import { tabbablesIn } from "../../../lib/dialogOverlay";
 import { motionTransitionProp, readMotionEase } from "../../../lib/motion";
@@ -78,7 +77,6 @@ import {
   toastItemContentRowClasses,
   toastModalLayerClasses,
   toastPageLayerClasses,
-  toastPillActionClasses,
   toastPillButtonsClasses,
   toastPillButtonsUnderClasses,
   toastPillDescriptionClasses,
@@ -314,7 +312,7 @@ function PillContent({ record, onAction, onDismiss }: ToastPartsProps) {
         >
           {action != null ? (
             <FadeIn first={first} className="inline-flex shrink-0">
-              <Button size="sm" role="secondary" className={toastPillActionClasses} onClick={onAction}>
+              <Button size="sm" role="secondary" onClick={onAction}>
                 {action.label}
               </Button>
             </FadeIn>
@@ -327,7 +325,6 @@ function PillContent({ record, onAction, onDismiss }: ToastPartsProps) {
                 tone="muted"
                 icon={<X />}
                 aria-label="Dismiss notification"
-                className={iconButtonCoarseTapAreaClasses}
                 onClick={onDismiss}
               />
             </FadeIn>

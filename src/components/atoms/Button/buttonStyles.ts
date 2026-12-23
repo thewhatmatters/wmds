@@ -18,6 +18,27 @@ export type ButtonSize = "xs" | "sm" | "md" | "lg";
 
 export type IconButtonSize = ButtonSize;
 
+/** `phone`: the size a control takes below 640px, in place of its own. Only `md` (44px), the touch height. */
+export type ButtonPhoneSize = "md";
+
+/** A size, or that size with `phone="md"`. */
+export type ButtonScale = ButtonSize | `${ButtonSize}@phone-md`;
+
+export function buttonScale(size: ButtonSize, phone: ButtonPhoneSize | undefined): ButtonScale {
+  return phone === "md" ? `${size}@phone-md` : size;
+}
+
+/** One class per size, and the same with the `md` values below 640px for `phone="md"`. */
+export function withPhoneSize(sizes: Record<ButtonSize, string>, phoneMd: string): Record<ButtonScale, string> {
+  return {
+    ...sizes,
+    "xs@phone-md": `${sizes.xs} ${phoneMd}`,
+    "sm@phone-md": `${sizes.sm} ${phoneMd}`,
+    "md@phone-md": sizes.md,
+    "lg@phone-md": `${sizes.lg} ${phoneMd}`,
+  };
+}
+
 /** All action buttons are pills by default — `layout="row"` for flat full-width detail lines. */
 export const buttonPillClass = "rounded-[var(--radius-control)]";
 
@@ -102,11 +123,11 @@ export const buttonExternalIconClasses = "-ml-0.5 size-[0.85em] shrink-0 stroke-
 export const buttonEndIconSquareClasses =
   "inline-flex size-5 shrink-0 items-center justify-center rounded-none bg-accent text-on-accent";
 
-/** Horizontal padding per size — md = 20px (`px-5`). Shared by action and status modes. */
+/** Horizontal padding per size — 12 / 14 / 18 / 28px. Shared by action and status modes. */
 export const buttonHorizontalPadding: Record<ButtonSize, string> = {
-  xs: "px-3.5",
-  sm: "px-4",
-  md: "px-5",
+  xs: "px-3",
+  sm: "px-3.5",
+  md: "px-4.5",
   lg: "px-7",
 };
 
@@ -114,51 +135,51 @@ export const buttonHorizontalPadding: Record<ButtonSize, string> = {
  * Touch-friendly heights — xs/sm/md align to cluster sm/md/lg (ADR-0011); lg is extended. Every size is a least
  * height: a label that wraps (a narrow notice at 200% text) makes the button taller instead of spilling out of it.
  */
-export const buttonSizeClasses: Record<ButtonSize, string> = {
-  xs: `${clusterMinHeightClasses.sm} ${buttonHorizontalPadding.xs} py-1 text-sm leading-none`,
+export const buttonSizeClasses = withPhoneSize({
+  xs: `${clusterMinHeightClasses.sm} ${buttonHorizontalPadding.xs} py-1 text-xs leading-none`,
   sm: `${clusterMinHeightClasses.md} ${buttonHorizontalPadding.sm} py-1.5 text-sm leading-none`,
   md: `${clusterMinHeightClasses.lg} ${buttonHorizontalPadding.md} py-2.5 text-sm leading-none`,
   lg: `min-h-12 ${buttonHorizontalPadding.lg} py-3 text-base leading-none`,
-};
+}, "max-sm:min-h-11 max-sm:px-4.5 max-sm:py-2.5 max-sm:text-sm");
 
 /**
  * `wrap`: a narrow button (a phone at 200% text) — the side padding gives way (12 / 12 / 14 / 16px) and the label
  * wraps between words onto a second line, centred, instead of breaking inside a word or being cut. Each size keeps
  * its height as a least height and grows with the lines.
  */
-export const buttonWrapSizeClasses: Record<ButtonSize, string> = {
-  xs: "min-h-7 px-3 py-1 text-sm leading-tight",
+export const buttonWrapSizeClasses = withPhoneSize({
+  xs: "min-h-7 px-3 py-1 text-xs leading-tight",
   sm: "min-h-9 px-3 py-1.5 text-sm leading-tight",
   md: "min-h-11 px-3.5 py-2.5 text-sm leading-tight",
   lg: "min-h-12 px-4 py-3 text-base leading-tight",
-};
+}, "max-sm:min-h-11 max-sm:px-3.5 max-sm:py-2.5 max-sm:text-sm");
 
 /** `wrap`: the label may shrink below its one-line width and breaks only between words (a too-long word still wraps). */
 export const buttonWrapTextClasses = "text-center text-balance [overflow-wrap:break-word]";
 export const buttonWrapLabelClasses = `min-w-0 ${buttonWrapTextClasses}`;
 
-export const buttonIconSizeClasses: Record<ButtonSize, string> = {
+export const buttonIconSizeClasses = withPhoneSize({
   xs: "size-3.5",
   sm: "size-4",
   md: "size-4",
   lg: "size-[1.125rem]",
-};
+}, "max-sm:size-4");
 
 /** The leading icon's column under a `status`: the sizes in {@link buttonIconSizeClasses}, so a status only widens the label's. */
-export const buttonLayeredIconColumnClasses: Record<ButtonSize, string> = {
+export const buttonLayeredIconColumnClasses = withPhoneSize({
   xs: "grid-cols-[0.875rem_auto]",
   sm: "grid-cols-[1rem_auto]",
   md: "grid-cols-[1rem_auto]",
   lg: "grid-cols-[1.125rem_auto]",
-};
+}, "max-sm:grid-cols-[1rem_auto]");
 
 /** Square hit targets — xs/sm/md align to cluster sm/md/lg; lg is FAB extended (48px). */
-export const iconButtonSizeClasses: Record<IconButtonSize, string> = {
+export const iconButtonSizeClasses = withPhoneSize({
   xs: clusterSquareClasses.sm,
   sm: clusterSquareClasses.md,
   md: clusterSquareClasses.lg,
   lg: "size-12 shrink-0",
-};
+}, "max-sm:size-11");
 
 /** Flat row — TaskRows detail lines, settings rows (not a pill CTA). Width comes from `buttonRowWidthClasses`. */
 export const buttonRowBaseClasses =

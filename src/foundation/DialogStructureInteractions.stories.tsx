@@ -87,7 +87,7 @@ function borderTokenColor(token: "border-border" | "border-border-emphasized" = 
 const px = (value: string) => Math.round(parseFloat(value));
 
 export const DesktopFrame: Story = {
-  name: "1440: header 64px with a border hairline, 17px title, 44px close 12px in; body 6px under the header, 24px on the other sides; footer at the end, 36px",
+  name: "1440: header 64px with a border hairline, 17px title, 44px close 12px in; body 6px under the header, 24px on the other sides; footer at the end, 44px",
   ...at("desktop1440"),
   render: () => <Frame />,
   play: async () => {
@@ -130,9 +130,9 @@ export const DesktopFrame: Story = {
     expect(footerStyle.borderTopColor).toBe("rgba(0, 0, 0, 0)");
     const cancel = portal().getByRole("button", { name: "Cancel" }).getBoundingClientRect();
     const save = portal().getByRole("button", { name: "Save" }).getBoundingClientRect();
-    // Cancel, then the primary, at the end, 36px, 8px apart.
-    expect(Math.round(cancel.height)).toBe(36);
-    expect(Math.round(save.height)).toBe(36);
+    // Cancel, then the primary, at the end, 44px, 8px apart.
+    expect(Math.round(cancel.height)).toBe(44);
+    expect(Math.round(save.height)).toBe(44);
     expect(Math.round(save.left - cancel.right)).toBe(8);
     expect(Math.round(panel.getBoundingClientRect().right - save.right)).toBe(24);
   },

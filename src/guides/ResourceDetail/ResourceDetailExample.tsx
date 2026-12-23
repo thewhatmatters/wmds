@@ -136,9 +136,9 @@ function ResourceInfo({
   );
 }
 
-function VisitButton({ item, size = "md" }: { item: ResourceDetailItem; size?: "sm" | "md" }) {
+function VisitButton({ item }: { item: ResourceDetailItem }) {
   return (
-    <Button role="primary" size={size} external render={<a href={item.visitHref} />}>
+    <Button role="primary" external render={<a href={item.visitHref} />}>
       Visit {item.meta ?? "resource"}
     </Button>
   );
@@ -226,7 +226,7 @@ export function ResourceDetailDialog({
             </>
           }
         >
-          <VisitButton item={item} size="sm" />
+          <VisitButton item={item} />
         </Dialog.Footer>
       </Dialog.Content>
     </Dialog>

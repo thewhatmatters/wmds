@@ -1,7 +1,7 @@
 # ADR-0011: Cluster control scale
 
 **Status:** Accepted  
-**Date:** 2026-09-04
+**Date:** 2026-09-04 (amended 2026-12-23: four control heights)
 
 ## Context
 
@@ -39,11 +39,28 @@ Use **`iconButtonSizeForCluster()`** / **`buttonSizeForCluster()`** when composi
 - **IconButton `lg`** — 48px FAB / hero icon actions
 - **Button `lg`** — 48px extended actions
 - **IconButton `inset`** — dismiss inside Chip shell (smaller than cluster sm)
-- **Search** inner track — composite molecule recipe; not forced onto cluster tiers
 
 ### `--spacing` unchanged
 
 Cluster heights derive from **7 / 9 / 11 × `--spacing`** (4px base). **Component classes** use matching Tailwind utilities (`h-7`, `h-9`, `min-h-11`, `size-7`, …) via `clusterScale.ts` — not `length:var(--cluster-*)` in class strings.
+
+## Amendment: four control heights (2026-12-23)
+
+Controls that share a row had different heights, text sizes and side padding at the same place in the UI: a 32px field beside a 36px button, 14px text in a 28px button beside 12px in a segmented control. Every control now has one of four heights, chosen by where it sits.
+
+| Height | Where | Button, IconButton | Input, Select, Combobox | SegmentedControl, Chip, Tab | Button side padding | Text |
+|--------|-------|--------------------|-------------------------|-----------------------------|---------------------|------|
+| 28px | A card's header | `xs` | none | `sm` | 12px | 12px |
+| 36px | Inside a card | `sm` | `sm` | `md` | 14px | 14px |
+| 44px | A dialog, a phone | `md` | `md` | `lg` | 18px | 14px |
+| 48px | The one main action | `lg` | `lg` | none | 28px | 16px |
+
+- **Fields:** Input, Select and Combobox `sm` go from 32px to 36px, with 12px side padding and 14px text. Input keeps 16px text on touch, so iOS does not zoom.
+- **Dialog.Footer:** `md` (44px) at every width, for the actions and the `start` buttons.
+- **Touch:** Button and IconButton `xs` and `sm` own their 44px tap area (`pointer: coarse`). Button's grows in height only. IconButton's grows on all sides, and in height only beside another IconButton: CSS cannot read the gap between two, so any two side by side count as close. The layer has zero specificity, so a component that needs another shape (Toast's dismiss, Chip's ×, a Stat's info button) sets its own and there is never a second one. Rows of 28px buttons need 16px between them and rows of 36px buttons 8px.
+- **Phone:** `phone="md"` on Button and IconButton draws the whole `md` size below 640px. Off by default, and no WMDS component sets it: only the app knows whether a small button sits inside a card or in its header.
+- **Search, the MoreMenu avatar, the Carousel buttons on a picture, the ReorderList arrows and the FilterPanel footer on a phone follow the four heights too**, in a later step. The tap area lives in `src/lib/tapArea.ts` so they share it.
+- **Size names do not change here**, and the tier values in `clusterScale.ts` stay: Badge, PageHeader and Avatar read them too.
 
 ## Consequences
 

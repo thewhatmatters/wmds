@@ -5,6 +5,7 @@ import { Skeleton } from "../../atoms/Skeleton/Skeleton";
 import { cn } from "../../../lib/cn";
 import {
   logViewActionsClasses,
+  logViewButtonClasses,
   logViewCountClasses,
   logViewEmptyClasses,
   logViewLineClasses,
@@ -110,6 +111,7 @@ export function LogView({
           <Button
             role="secondary"
             size="xs"
+            className={logViewButtonClasses}
             type="button"
             disabled={loading || count === 0}
             onClick={() => {
@@ -121,6 +123,7 @@ export function LogView({
           <Button
             role="ghost"
             size="xs"
+            className={logViewButtonClasses}
             type="button"
             aria-pressed={follow}
             disabled={loading}
