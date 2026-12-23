@@ -7,6 +7,7 @@ import {
   samplePosts,
   type FilterSelection,
 } from "../guides/FilterPanel/FilterPanelExample";
+import { FilterPanel } from "../components/organisms/FilterPanel/FilterPanel";
 
 /**
  * Browser interaction tests for **Guides/Filter panel → Pattern — filtered index** — run via
@@ -195,4 +196,58 @@ export const RouterLinks: Story = {
     expect(links.map((link) => link.getAttribute("data-router"))).toEqual(samplePosts.map((post) => post.slug));
     expect(links[0]).toHaveAttribute("href", samplePosts[0].href);
   },
+};
+
+const phones = {
+  viewport: {
+    options: {
+      phone: { name: "390 × 844", styles: { width: "390px", height: "844px" }, type: "mobile" as const },
+      small: { name: "320 × 568", styles: { width: "320px", height: "568px" }, type: "mobile" as const },
+    },
+  },
+};
+
+function PhoneSheet({ title }: { title: string }) {
+  const [selection, setSelection] = useState<FilterSelection>({});
+  return (
+    <FilterPanel groups={sampleGroups} selection={selection} onSelectionChange={setSelection} resultsLabel="4 posts" labels={{ title }}>
+      <FilterPanel.Trigger />
+      <FilterPanel.Sheet />
+    </FilterPanel>
+  );
+}
+
+/** The title's first line and the close share one centre line, at any text size and however long the title is. */
+const titleOnTheCloseLine = (title: string, lines: number, text: string): Story => ({
+  parameters: phones,
+  globals: { viewport: { value: "phone", isRotated: false } },
+  render: () => <PhoneSheet title={title} />,
+  play: async ({ canvas }) => {
+    const root = document.documentElement;
+    root.style.fontSize = text;
+    try {
+      await userEvent.click(canvas.getByRole("button", { name: title }));
+      const sheet = await within(document.body).findByRole("dialog", { name: title });
+      const range = document.createRange();
+      range.selectNodeContents(within(sheet).getByRole("heading", { name: title }));
+      const close = within(sheet).getByRole("button", { name: "Close sheet" });
+      await waitFor(() => {
+        const rects = [...range.getClientRects()];
+        const box = close.getBoundingClientRect();
+        expect(new Set(rects.map((rect) => Math.round(rect.top))).size).toBeGreaterThanOrEqual(lines);
+        expect(Math.abs(rects[0]!.top + rects[0]!.height / 2 - (box.top + box.height / 2))).toBeLessThan(1);
+      });
+      // Faded in, so the accessibility pass reads the real colours.
+      await waitFor(() => {
+        for (let node: HTMLElement | null = sheet; node != null; node = node.parentElement) expect(getComputedStyle(node).opacity).toBe("1");
+      });
+    } finally {
+      root.style.fontSize = "";
+    }
+  },
+});
+export const SheetTitleLine: Story = { name: "390: the sheet's title is on the close button's line", ...titleOnTheCloseLine("Filters", 1, "100%") };
+export const SheetTitleLineWraps: Story = {
+  name: "390 at 200% text: a title that wraps has its first line on the close button's line",
+  ...titleOnTheCloseLine("Filter the posts by topic", 2, "200%"),
 };

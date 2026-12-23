@@ -1,9 +1,12 @@
 import { createContext, useContext, useId, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { SlidersHorizontal } from "lucide-react";
+import { cn } from "../../../lib/cn";
 import { Button } from "../../atoms/Button/Button";
 import { SectionCaption } from "../../atoms/SectionCaption/SectionCaption";
 import { Accordion } from "../../molecules/Accordion/Accordion";
+import { cardTitleClasses } from "../../molecules/Card/cardStyles";
 import { CheckboxGroup } from "../../molecules/CheckboxGroup/CheckboxGroup";
+import { OverlayPanelHeaderStyleContext } from "../Dialog/OverlayPanelHeader";
 import { Sheet } from "../Sheet/Sheet";
 import { filterSelectionCount, type FilterPanelGroup, type FilterSelection } from "./filterSelection";
 
@@ -201,6 +204,14 @@ function FilterPanelTrigger({ icon, className }: FilterPanelTriggerProps) {
 /** 18px at the sides, as in **Dialog.Footer**; `wrap`'s own 14px where the footer is under 14rem. */
 const sheetButtonClasses = "px-4.5! @max-[14rem]:px-3.5!";
 
+/**
+ * The Sheet's title: its first line centred on the 36px close. Not while the close has a strip of its own over the
+ * title (a small phone at large text), where they share no line.
+ */
+const sheetHeaderStyle = {
+  titleClassName: cn(cardTitleClasses, "not-group-data-[close-strip]/overlay:pt-[calc((2.25rem-1lh)/2)]"),
+};
+
 /** The same groups in a bottom Sheet, with Clear all and a button that closes it on the results. */
 function FilterPanelSheet() {
   const { labels, activeCount, onSelectionChange, resultsLabel, sheetOpen, setSheetOpen } =
@@ -214,26 +225,28 @@ function FilterPanelSheet() {
   }
 
   return (
-    <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-      <Sheet.Content
-        title={labels.title}
-        // At large text on a small phone the buttons go under each other, their sides give way and a long label wraps.
-        footer={
-          <div className="@container min-w-0 flex-1">
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <Button role="secondary" wrap className={sheetButtonClasses} disabled={activeCount === 0} onClick={clearAll}>
-                {labels.clear}
-              </Button>
-              <Button ref={showRef} role="primary" wrap className={sheetButtonClasses} onClick={() => setSheetOpen(false)}>
-                {labels.show(resultsLabel)}
-              </Button>
+    <OverlayPanelHeaderStyleContext.Provider value={sheetHeaderStyle}>
+      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+        <Sheet.Content
+          title={labels.title}
+          // At large text on a small phone the buttons go under each other, their sides give way and a long label wraps.
+          footer={
+            <div className="@container min-w-0 flex-1">
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <Button role="secondary" wrap className={sheetButtonClasses} disabled={activeCount === 0} onClick={clearAll}>
+                  {labels.clear}
+                </Button>
+                <Button ref={showRef} role="primary" wrap className={sheetButtonClasses} onClick={() => setSheetOpen(false)}>
+                  {labels.show(resultsLabel)}
+                </Button>
+              </div>
             </div>
-          </div>
-        }
-      >
-        <FilterPanelGroups />
-      </Sheet.Content>
-    </Sheet>
+          }
+        >
+          <FilterPanelGroups />
+        </Sheet.Content>
+      </Sheet>
+    </OverlayPanelHeaderStyleContext.Provider>
   );
 }
 
