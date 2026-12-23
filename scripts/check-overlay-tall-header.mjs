@@ -238,11 +238,11 @@ const changedOpen = async (page, engine, { text }) => {
   // Every height near the limit settles on one layout: no switching back and forth.
   if (text !== "") {
     for (const kind of ["sheet", "dialog", "alert"]) {
-      await page.setViewportSize({ width: 320, height: 1200 });
+      await page.setViewportSize({ width: 320, height: 1400 });
       await open(page, { kind, text });
       const unsettled = [];
       const seen = new Set();
-      for (let low = 1200; low >= 500; low -= 10) {
+      for (let low = 1400; low >= 500; low -= 10) {
         await page.setViewportSize({ width: 320, height: low });
         const modes = await page.evaluate(async () => {
           const scroller = document.querySelector("[data-sheet-scroll], [data-dialog-scroll]");
