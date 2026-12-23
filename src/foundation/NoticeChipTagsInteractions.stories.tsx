@@ -229,6 +229,78 @@ export const NoticeButtonGrows: Story = {
     }),
 };
 
+/** Every line of the button's label inside the button's box (half a pixel of rounding), and 8px in from its sides. */
+function expectLabelInside(button: HTMLElement) {
+  const box = button.getBoundingClientRect();
+  for (const rects of wordRects(button))
+    for (const rect of rects) {
+      expect(rect.left, `${button.textContent}: left`).toBeGreaterThanOrEqual(box.left + 8 - 0.5);
+      expect(rect.right, `${button.textContent}: right`).toBeLessThanOrEqual(box.right - 8 + 0.5);
+    }
+}
+
+export const NoticeButtonLabelInside: Story = {
+  name: "notice: 166px at 200% text — a word wider than its button takes the side padding down to 8px, then breaks; no label outside its button",
+  render: () => (
+    <div className="w-[166px]">
+      <BeekeepingNotice actions />
+    </div>
+  ),
+  play: async ({ canvas }) =>
+    at200(async () => {
+      await waitFor(() => {
+        for (const button of canvas.getAllByRole("button", { name: /^Add/ })) expectLabelInside(button);
+      });
+    }),
+};
+
+export const ButtonPaddingGivesWay: Story = {
+  name: "button: the side padding is the size's while the label fits, gives way to 8px before a word breaks, and breaks a word only when it is still too wide",
+  render: () => (
+    <div className="flex flex-col items-start gap-3">
+      {(["xs", "sm", "md", "lg"] as const).map((size) => (
+        <Button key={size} size={size} data-testid={`natural-${size}`}>
+          Add Gardening
+        </Button>
+      ))}
+      {/* "Gardening" (sm, 14px medium) is about 68px: it fits at 8px a side in 86px, not at 16px. */}
+      {/* A parent that sets the button's width (a stretched column, as a narrow notice's actions). */}
+      <div className="flex w-[86px] flex-col">
+        <Button size="sm" data-testid="tight">
+          Gardening
+        </Button>
+      </div>
+      <div className="flex w-[48px] flex-col">
+        <Button size="sm" data-testid="too-narrow">
+          Gardening
+        </Button>
+      </div>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const pad = { xs: 14, sm: 16, md: 20, lg: 28 } as const;
+    for (const size of ["xs", "sm", "md", "lg"] as const) {
+      const button = canvas.getByTestId(`natural-${size}`);
+      const box = button.getBoundingClientRect();
+      const words = wordRects(button).flat();
+      const left = Math.min(...words.map((rect) => rect.left));
+      const right = Math.max(...words.map((rect) => rect.right));
+      // The size's padding at both ends, and one line.
+      expect(left - box.left, `${size}: start padding`).toBeCloseTo(pad[size], 0);
+      expect(box.right - right, `${size}: end padding`).toBeCloseTo(pad[size], 0);
+      expect(new Set(words.map((rect) => Math.round(rect.top))).size, `${size}: one line`).toBe(1);
+    }
+    const tight = canvas.getByTestId("tight");
+    expectLabelInside(tight);
+    // The padding gave way, the word did not break.
+    for (const rects of wordRects(tight)) expect(new Set(rects.map((rect) => Math.round(rect.top))).size).toBe(1);
+    expect(tight.getBoundingClientRect().width).toBeLessThanOrEqual(86 + 0.5);
+    const narrow = canvas.getByTestId("too-narrow");
+    expectLabelInside(narrow);
+    expect(narrow.getBoundingClientRect().width).toBeLessThanOrEqual(48 + 0.5);
+  },
+};
+
 export const FilledTags: Story = {
   name: "chip: filled tags have the grey fill and no hairline; removeLabel names the ×; a wrapped label starts at the start",
   render: function FilledTagsRender() {
