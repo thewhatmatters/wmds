@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.9.9 · Pattern — bars per post
+// @thewhatmatters/wmds@0.9.10 · Pattern — bars per post
 // Storybook: Components/Chart → Pattern — bars per post (?path=/story/components-chart--post-reach-bars)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
