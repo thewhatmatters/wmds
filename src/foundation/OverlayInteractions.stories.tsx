@@ -421,7 +421,7 @@ export const AlertDialogSheetOnPhone: Story = {
   play: async () => {
     const dialog = await queryPortal().findByRole("alertdialog", { name: "Sign out?" });
     await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"));
-    const panel = dialog.querySelector("footer")!.parentElement as HTMLElement;
+    const panel = dialog.querySelector("[data-dialog-scroll]")!.parentElement as HTMLElement;
     await waitFor(() => {
       const rect = panel.getBoundingClientRect();
       expect(Math.round(rect.bottom)).toBe(window.innerHeight);
@@ -448,7 +448,7 @@ export const AlertDialogSheetOnDesktop: Story = {
   play: async () => {
     const dialog = await queryPortal().findByRole("alertdialog", { name: "Sign out?" });
     await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"));
-    const panel = dialog.querySelector("footer")!.parentElement as HTMLElement;
+    const panel = dialog.querySelector("[data-dialog-scroll]")!.parentElement as HTMLElement;
     const rect = panel.getBoundingClientRect();
     expect(rect.bottom).toBeLessThan(window.innerHeight - 16);
     expect(rect.width).toBeLessThan(window.innerWidth / 2);
@@ -521,7 +521,7 @@ async function settledEditProfile() {
   const dialog = await queryPortal().findByRole("dialog", { name: "Edit profile" });
   await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"));
   const header = dialog.querySelector<HTMLElement>("[data-dialog-header]")!;
-  const panel = header.parentElement as HTMLElement;
+  const panel = header.closest<HTMLElement>("[data-dialog-size]")!;
   const body = dialog.querySelector<HTMLElement>("[data-dialog-body]")!;
   return { dialog, header, panel, body };
 }
@@ -672,7 +672,7 @@ export const AlertDialogScrimBesidePanel: Story = {
   play: async ({ canvas }) => {
     const dialog = await queryPortal().findByRole("alertdialog", { name: "Discard your changes?" });
     await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"));
-    const panel = dialog.querySelector("footer")!.parentElement as HTMLElement;
+    const panel = dialog.querySelector("[data-dialog-scroll]")!.parentElement as HTMLElement;
     const box = panel.getBoundingClientRect();
     pressAt(box.left - 60, box.top + box.height / 2);
     await waitFor(() => expect(canvas.getByTestId("closes")).toHaveTextContent("1"));

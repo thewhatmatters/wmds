@@ -9,6 +9,9 @@ import {
 } from "../../molecules/Card/Card";
 import { cn } from "../../../lib/cn";
 import {
+  overlayPanelClosePinnedClasses,
+  overlayPanelClosePinnedFloatClasses,
+  overlayPanelClosePinnedRoomAfterActionsClasses,
   overlayPanelHeaderClasses,
   overlayPanelHeaderDelineatedInnerClasses,
   overlayPanelHeaderHairlineClasses,
@@ -46,6 +49,10 @@ export interface OverlayPanelHeaderProps {
   delineated?: boolean;
   /** Centre the title's first line on the close button (the close stays where it is). */
   closeLine?: boolean;
+  /** The whole panel scrolls, this header too: the close stays where it is, over what scrolls. */
+  pinClose?: boolean;
+  /** With no actions in the header: the pinned close's room, a float the title's lines run round. */
+  pinnedCloseRoom?: string;
   className?: string;
 }
 
@@ -102,6 +109,8 @@ export function OverlayPanelHeader({
   onClose,
   delineated = false,
   closeLine: closeLineProp = false,
+  pinClose = false,
+  pinnedCloseRoom = pinClose && showClose && headerEnd == null ? overlayPanelClosePinnedFloatClasses : undefined,
   className,
 }: OverlayPanelHeaderProps) {
   const style = useContext(OverlayPanelHeaderStyleContext);
@@ -125,6 +134,8 @@ export function OverlayPanelHeader({
         delineated && !scrollRule ? overlayPanelHeaderDelineatedInnerClasses : undefined,
         scrollRule && overlayPanelHeaderScrollInnerClasses,
         scrollRule && (showClose || headerEnd != null) && overlayPanelHeaderScrollInnerWithControlsClasses,
+        // The pinned close takes no room of its own.
+        pinnedCloseRoom != null && "!gap-0",
         className,
       )}
       start={
@@ -134,7 +145,8 @@ export function OverlayPanelHeader({
               <div className={overlayPanelHeaderStartSlotClasses}>{headerStart}</div>
             ) : null}
             {hasTitle ? (
-              <div className="flex min-w-0 flex-col gap-0">
+              <div className={pinnedCloseRoom != null ? "@container min-w-0 flex-1 [overflow-wrap:break-word]" : "flex min-w-0 flex-col gap-0"}>
+                {pinnedCloseRoom != null ? <span aria-hidden="true" className={pinnedCloseRoom} /> : null}
                 <h2 id={titleId} className={cn(titleClassName, closeLine && overlayPanelTitleOnCloseLineClasses)}>
                   {title}
                 </h2>
@@ -150,9 +162,20 @@ export function OverlayPanelHeader({
       }
       end={
         showClose || headerEnd != null ? (
-          <div className="flex items-center gap-1">
+          <div
+            className={cn(
+              "flex items-center gap-1",
+              pinClose && showClose && pinnedCloseRoom == null && overlayPanelClosePinnedRoomAfterActionsClasses,
+            )}
+          >
             {headerEnd}
-            {showClose ? <OverlayPanelCloseButton label={closeLabel} onClose={onClose} /> : null}
+            {showClose ? (
+              <OverlayPanelCloseButton
+                label={closeLabel}
+                onClose={onClose}
+                className={pinClose ? overlayPanelClosePinnedClasses : undefined}
+              />
+            ) : null}
           </div>
         ) : null
       }

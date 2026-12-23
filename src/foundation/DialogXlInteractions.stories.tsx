@@ -40,10 +40,7 @@ async function openPanel() {
 /** The Card shell: the element that holds the title and the footer. */
 function cardShell(body: ReturnType<typeof within>) {
   const title = body.getByRole("heading", { name: "Pick featured posts" });
-  const done = body.getByRole("button", { name: "Done" });
-  let node: HTMLElement | null = title.parentElement;
-  while (node && !node.contains(done)) node = node.parentElement;
-  return node!;
+  return title.closest("[data-dialog-scroll]")!.parentElement!;
 }
 
 export const XlOnDesktop: Story = {

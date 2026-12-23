@@ -13,14 +13,18 @@ import { NestedMenuContext, useNestedMenuCount } from "../../../lib/nestedMenu";
 import { useOverlayLifecycle } from "../../../lib/dialogOverlay";
 import { motionTransitionProp } from "../../../lib/motion";
 import {
+  overlayPanelBodyFlowClasses,
   overlayPanelBodyScrollClasses,
   overlayPanelChromeClasses,
   overlayPanelFooterClasses,
   overlayPanelFooterDelineatedInnerClasses,
   overlayPanelFooterDelineatedShellClasses,
   overlayPanelFooterHairlineClasses,
+  overlayPanelPinBoxClasses,
   overlayPanelSectionStackClasses,
+  overlayPanelStackScrollClasses,
 } from "../Dialog/dialogStyles";
+import { useOverlayScroll } from "../Dialog/overlayScroll";
 import { OverlayPanelHeader } from "../Dialog/OverlayPanelHeader";
 import { SheetProvider, useSheetContext, useSheetLabelIds } from "./SheetContext";
 import {
@@ -93,6 +97,7 @@ function SheetPortal({
   size,
   "aria-labelledby": ariaLabelledBy,
   "aria-describedby": ariaDescribedBy,
+  panelClassName,
   children,
 }: {
   id?: string;
@@ -100,6 +105,7 @@ function SheetPortal({
   size: SheetSize;
   "aria-labelledby"?: string;
   "aria-describedby"?: string;
+  panelClassName?: string;
   children: ReactNode;
 }) {
   const {
@@ -195,6 +201,7 @@ function SheetPortal({
                 sheetPanelPlacementClasses[side],
                 sheetPanelInColumnClasses[side][size],
                 overlayPanelChromeClasses,
+                panelClassName,
               )}
               variants={
                 reduceMotion === true
@@ -301,6 +308,9 @@ function SheetContent({
   const readScroll = useCallback((body: HTMLElement | null) => {
     if (body != null) setScrolledUnder(body.scrollTop > 0.5);
   }, []);
+  // A tall header (a long title at 200% text) can leave the body no room: then the column scrolls as one.
+  const { mode, setScroller } = useOverlayScroll("[data-sheet-body]");
+  const together = mode === "panel";
   const hasTitle = title != null;
   const hasDescription = description != null;
   const hasScrollBody = children != null || (!hasTitle && hasDescription);
@@ -314,10 +324,14 @@ function SheetContent({
       size={size}
       aria-labelledby={hasTitle ? titleId : undefined}
       aria-describedby={hasDescription ? descriptionId : undefined}
+      panelClassName={together ? overlayPanelPinBoxClasses : undefined}
     >
       <div
+        ref={setScroller}
+        data-sheet-scroll={mode}
         className={cn(
           overlayPanelSectionStackClasses,
+          together && overlayPanelStackScrollClasses,
           footer == null ? "pb-4" : undefined,
           footer == null ? safeArea : undefined,
           className,
@@ -334,13 +348,15 @@ function SheetContent({
           closeLabel="Close sheet"
           onClose={() => onOpenChange(false)}
           delineated={hasScrollBody || hasFooter}
-          scrolledUnder={headerRule === "scrolled" && hasScrollBody ? scrolledUnder : undefined}
+          scrolledUnder={headerRule === "scrolled" && hasScrollBody ? scrolledUnder && !together : undefined}
+          pinClose={together}
         />
 
         {hasScrollBody ? (
           <div
             ref={readScroll}
-            className={overlayPanelBodyScrollClasses}
+            data-sheet-body=""
+            className={together ? overlayPanelBodyFlowClasses : overlayPanelBodyScrollClasses}
             onScroll={(event) => readScroll(event.currentTarget)}
           >
             {!hasTitle && hasDescription ? (

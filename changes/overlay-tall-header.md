@@ -1,0 +1,14 @@
+---
+bump: patch
+---
+
+**Dialog**, **AlertDialog** and **Sheet**: a tall header no longer takes all the room.
+
+- When the header and the footer leave the body less than 6rem and the content doesn't fit (a long title on a phone at 200% text, a very short window), the title, the description, the body and the footer scroll together. The close stays in its corner, over what scrolls. Before, the body could shrink to nothing and its buttons could not be reached.
+- With enough room nothing changes: the header and the footer stay, the body scrolls between them. The panel changes over by itself when the text size or the window changes while it is open; the scroll position and the focus stay.
+- **Dialog**: a long title wraps, with the close on its first line. Before, it was cut to one line with an ellipsis.
+- **Dialog** and **AlertDialog** have one more element between the panel and its header, body and footer (`data-dialog-scroll`, no box of its own while the body scrolls).
+
+### Consumer actions
+
+None. An app that styles a **Dialog**'s parts as direct children of the panel (`[&>header]`) selects them by attribute instead: `[&_[data-dialog-header]]`, `[&_[data-dialog-body]]`, `[&_[data-dialog-footer]]`.

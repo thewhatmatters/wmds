@@ -1,0 +1,179 @@
+// A Sheet, Dialog and AlertDialog whose header takes the room (320 x 568 at 200% text, 320 x 256 at 100%), in Chromium
+// and WebKit with a real touch and a real keyboard: the last button in the body comes into view and is pressed, the
+// close stays reachable, and changing the window or the text while the panel is open moves neither focus nor scroll.
+// Usage: start Storybook, then `node scripts/check-overlay-tall-header.mjs http://localhost:6006 [picture folder]`.
+import { chromium, webkit } from "playwright";
+
+const base = process.argv[2] ?? "http://localhost:6006";
+const pictures = process.argv[3];
+const id = "internal-interactions-overlay-tall-header--specimen";
+const failures = [];
+
+function check(label, ok, detail = "") {
+  if (!ok) failures.push(label);
+  if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? `: ${detail}` : ""}`);
+}
+
+async function open(page, { kind, text, dir = "ltr", theme = "light" }) {
+  await page.goto(`${base}/iframe.html?id=${id}&viewMode=story&args=kind:${kind}`, { waitUntil: "load" });
+  await page.getByTestId("pressed").waitFor({ state: "attached" });
+  await page.evaluate(
+    ([size, direction, mode]) => {
+      document.documentElement.style.fontSize = size;
+      document.documentElement.dir = direction;
+      if (mode === "dark") document.documentElement.setAttribute("data-theme", "dark");
+    },
+    [text, dir, theme],
+  );
+  await page.locator("[role=dialog], [role=alertdialog]").waitFor();
+  await page.waitForTimeout(250);
+}
+
+const state = (page) =>
+  page.evaluate(() => {
+    const overlay = document.querySelector("[role=dialog], [role=alertdialog]");
+    const scroller = overlay.querySelector("[data-sheet-scroll], [data-dialog-scroll]");
+    const close = overlay.querySelector("button[aria-label^=Close]");
+    const connect = [...overlay.querySelectorAll("button")].find((button) => button.textContent === "Connect");
+    const onTop = (element) => {
+      const box = element.getBoundingClientRect();
+      const at = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return at != null && element.contains(at);
+    };
+    const box = close.getBoundingClientRect();
+    const title = overlay.querySelector("h2, h3, [id*=title]");
+    return {
+      mode: scroller.dataset.sheetScroll ?? scroller.dataset.dialogScroll,
+      closeOnTop: onTop(close),
+      close: [Math.round(box.left), Math.round(box.top)],
+      closeInside: box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight,
+      connectOnTop: onTop(connect),
+      connectTop: connect.getBoundingClientRect().top,
+      titleCut: title.scrollWidth > title.clientWidth + 1,
+      sideways: scroller.scrollWidth > scroller.clientWidth + 1 && getComputedStyle(scroller).display !== "contents",
+      focus: document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent?.slice(0, 20),
+      pressed: document.querySelector("[data-testid=pressed]").textContent,
+    };
+  });
+
+/** A finger drags the panel up. Chromium takes real touch input; Playwright's WebKit has none for drags, so it scrolls the box under the finger. */
+async function dragUp(page, engine, x, y, distance) {
+  if (engine === "chromium") {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.synthesizeScrollGesture", { x, y, yDistance: -distance, gestureSourceType: "touch", speed: 3000 });
+    await cdp.detach();
+    return;
+  }
+  await page.evaluate(
+    ([px, py, by]) => {
+      let node = document.elementFromPoint(px, py);
+      while (node && !(node.scrollHeight > node.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(node).overflowY))) node = node.parentElement;
+      node?.scrollBy(0, by);
+    },
+    [x, y, distance],
+  );
+}
+
+const cases = [
+  { name: "320x568 at 200%", width: 320, height: 568, text: "200%" },
+  { name: "320x256 at 100%", width: 320, height: 256, text: "" },
+];
+
+for (const [engine, type] of [["chromium", chromium], ["webkit", webkit]]) {
+  const browser = await type.launch();
+  for (const { name, width, height, text } of cases) {
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, reducedMotion: "reduce", isMobile: engine === "chromium" });
+    const page = await context.newPage();
+    for (const kind of ["sheet", "sheet-end", "dialog", "dialog-full", "alert"]) {
+      for (const dir of ["ltr", "rtl"]) {
+        const label = `${engine} ${name} ${kind} ${dir}`;
+        await open(page, { kind, text, dir, theme: dir === "rtl" ? "dark" : "light" });
+        const start = await state(page);
+        check(`${label} the panel scrolls as one (a full-screen dialog has room at 256px)`, start.mode === "panel" || (kind === "dialog-full" && height === 256), start.mode);
+        check(`${label} title whole`, !start.titleCut);
+        check(`${label} close reachable at the start`, start.closeOnTop && start.closeInside);
+        if (pictures) await page.screenshot({ path: `${pictures}/${engine}-${name.replace(/ at |%/g, "-")}${kind}-${dir}-1-top.png` });
+
+        // By touch: drag from over the title until the button is there, then tap it.
+        let now = start;
+        for (let drags = 0; drags < 40 && !now.connectOnTop; drags += 1) {
+          await dragUp(page, engine, width / 2, height * 0.7, 150);
+          await page.waitForTimeout(20);
+          now = await state(page);
+        }
+        check(`${label} touch: the last button comes into view`, now.connectOnTop);
+        check(`${label} close reachable at the end, where it was`, now.closeOnTop && String(now.close) === String(start.close), `${start.close} → ${now.close}`);
+        check(`${label} no sideways scroll`, !now.sideways);
+        if (pictures) await page.screenshot({ path: `${pictures}/${engine}-${name.replace(/ at |%/g, "-")}${kind}-${dir}-2-end.png` });
+        await page.getByRole("button", { name: "Connect", exact: true }).tap({ timeout: 2000 }).catch(() => undefined);
+        check(`${label} touch: it is pressed`, (await state(page)).pressed === "1");
+
+        // By keyboard: Tab to it, Enter.
+        await open(page, { kind, text, dir });
+        for (let tabs = 0; tabs < 8 && (await state(page)).focus !== "Connect"; tabs += 1) {
+          await page.keyboard.press(engine === "webkit" ? "Alt+Tab" : "Tab");
+        }
+        await page.waitForTimeout(80);
+        const tabbed = await state(page);
+        check(`${label} keyboard: Tab brings it into view`, tabbed.focus === "Connect" && tabbed.connectOnTop, tabbed.focus);
+        await page.keyboard.press("Enter");
+        check(`${label} keyboard: Enter presses it`, (await state(page)).pressed === "1");
+      }
+    }
+
+    // Changing the text size and the window while it is open.
+    for (const kind of ["sheet", "dialog"]) {
+      const label = `${engine} ${kind} changed while open`;
+      await page.setViewportSize({ width: 390, height: 844 });
+      await open(page, { kind, text: "" });
+      check(`${label}: enough room, the body scrolls or nothing does`, (await state(page)).mode !== "panel");
+      await page.getByRole("button", { name: "Connect", exact: true }).focus();
+      await page.setViewportSize({ width: 390, height: 256 });
+      await page.waitForTimeout(150);
+      const low = await state(page);
+      check(`${label}: a low window scrolls as one, focus kept`, low.mode === "panel" && low.focus === "Connect", `${low.mode} ${low.focus}`);
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+      await page.waitForTimeout(150);
+      const large = await state(page);
+      check(`${label}: 200% text scrolls as one, focus kept`, large.mode === "panel" && large.focus === "Connect", `${large.mode} ${large.focus}`);
+      await page.evaluate(() => (document.documentElement.style.fontSize = ""));
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(150);
+      const back = await state(page);
+      check(`${label}: room again, fixed header, focus kept`, back.mode !== "panel" && back.focus === "Connect", `${back.mode} ${back.focus}`);
+    }
+    // Every height near the limit settles on one layout: no switching back and forth.
+    if (text !== "") {
+      for (const kind of ["sheet", "dialog", "alert"]) {
+        await page.setViewportSize({ width: 320, height: 1200 });
+        await open(page, { kind, text });
+        const unsettled = [];
+        const seen = new Set();
+        for (let low = 1200; low >= 500; low -= 10) {
+          await page.setViewportSize({ width: 320, height: low });
+          const modes = await page.evaluate(async () => {
+            const scroller = document.querySelector("[data-sheet-scroll], [data-dialog-scroll]");
+            const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+            await frame();
+            await frame();
+            const read = [];
+            for (let i = 0; i < 4; i += 1) {
+              read.push(scroller.dataset.sheetScroll ?? scroller.dataset.dialogScroll);
+              await frame();
+            }
+            return read;
+          });
+          seen.add(modes[0]);
+          if (new Set(modes).size > 1) unsettled.push(`${low}: ${modes}`);
+        }
+        check(`${engine} ${kind} settles at every height`, unsettled.length === 0 && (kind === "alert" || seen.has("body")) && seen.has("panel"), `${unsettled.join("; ")} seen ${[...seen]}`);
+      }
+    }
+    await context.close();
+  }
+  await browser.close();
+}
+
+console.log(failures.length === 0 ? "All tall-header checks passed." : `${failures.length} failed.`);
+process.exit(failures.length === 0 ? 0 : 1);

@@ -396,6 +396,43 @@ export const HeaderRule: Story = {
   },
 };
 
+export const TallHeader: Story = {
+  name: "Reference — a tall header scrolls with the panel",
+  globals: { viewport: { value: "mobile", isRotated: false } },
+  render: function TallHeaderRender() {
+    const [open, setOpen] = useState(false);
+
+    return (
+      <>
+        <Button role="secondary" onClick={() => setOpen(true)}>
+          Connect an account
+        </Button>
+        <Sheet open={open} onOpenChange={setOpen}>
+          <Sheet.Content
+            size="lg"
+            title="Connect Instagram and your live media kit is ready to send"
+            description="Connect once and your kit keeps your numbers, audience and best posts up to date. It is public as soon as you connect."
+          >
+            <div className="flex flex-col items-start gap-4">
+              <p className="m-0">Works with a creator or business account.</p>
+              <Button>Connect Instagram</Button>
+              <Button role="secondary">Not now</Button>
+            </div>
+          </Sheet.Content>
+        </Sheet>
+      </>
+    );
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "The header stays while the body scrolls under it. When the header and the footer leave the body less than 6rem (about four lines of text: a phone at 200% text, a very short window) and the content doesn't fit, the title, the description, the body and the footer scroll together, and the close stays in its corner. It changes back when there is room again, at the same scroll position and with focus where it was. Nothing to set. To see it, open the sheet in a window 320px wide with the browser's text at 200%.",
+      },
+    },
+  },
+};
+
 export const SheetReference: Story = {
   name: "Reference — sides and sizes",
   parameters: { docs: { disable: true } },

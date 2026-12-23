@@ -16,11 +16,25 @@ import { OverlayPanelCloseButton } from "./OverlayPanelHeader";
 import { Tooltip } from "../../atoms/Tooltip/Tooltip";
 import { Card } from "../../molecules/Card/Card";
 import { cn } from "../../../lib/cn";
-import { useOverflowsY } from "../../../lib/useOverflowsY";
 import { AlertDialog } from "./AlertDialog";
 import { DialogProvider, useDialogContext, useDialogLabelIds } from "./DialogContext";
 import { DialogPortal } from "./DialogPortal";
+import { useOverlayScroll, type OverlayScrollMode } from "./overlayScroll";
 import {
+  dialogBodyFlowsClasses,
+  dialogBodyScrollsClasses,
+  dialogFrameCloseClasses,
+  dialogFrameClosePinnedClasses,
+  dialogFrameClosePinnedFloatClasses,
+  dialogFrameHeaderTextFloatClasses,
+  dialogFrameClosePinnedRoomClasses,
+  dialogFrameClosePinnedTopClasses,
+  dialogFrameClosePinnedTopFullOnMobileClasses,
+  dialogFrameHeaderPadYClasses,
+  dialogFrameHeaderPadYFullOnMobileClasses,
+  dialogScrollerClasses,
+  dialogScrollerPanelClasses,
+  overlayPanelPinBoxClasses,
   dialogFrameBodyClasses,
   dialogFrameBodyUnderHeaderClasses,
   dialogFrameBodyLastFullOnMobileClasses,
@@ -38,7 +52,6 @@ import {
   dialogFrameHeaderClasses,
   dialogFrameHeaderRuledClasses,
   dialogFrameHeaderUnruledClasses,
-  dialogFrameHeaderFullOnMobileClasses,
   dialogFrameHeaderSlotClasses,
   dialogFrameHeaderTextClasses,
   dialogFramePanelClasses,
@@ -100,7 +113,7 @@ export interface DialogProps {
 }
 
 export interface DialogContentProps {
-  /** The title in the header — one line, truncated; it names the dialog. */
+  /** The title in the header; it wraps, and it names the dialog. */
   title?: ReactNode;
   /** A line under the title (caption, muted) — wired to `aria-describedby`. The header grows to fit it. */
   description?: ReactNode;
@@ -189,6 +202,8 @@ interface DialogFrameState {
   /** The header row (title, close) is drawn: the body starts close under it. */
   hasHeader: boolean;
   hasFooter: boolean;
+  /** What scrolls: nothing, the body, or the whole panel (header and footer leave the body too little room). */
+  mode: OverlayScrollMode;
   moreBelow: boolean;
   setMoreBelow: (value: boolean) => void;
   setMoreAbove: (value: boolean) => void;
@@ -219,13 +234,19 @@ function warnDeprecated(prop: string, instead: string) {
  */
 function useScrollEdges(
   element: HTMLElement | null,
-  overflows: boolean,
+  mode: OverlayScrollMode,
   onBelow: (value: boolean) => void,
   onAbove: (value: boolean) => void,
 ) {
-  // Re-checked when overflow flips (a resize, new content) and on every scroll.
+  // Re-checked when what scrolls changes (a resize, new content) and on every scroll.
   useEffect(() => {
     if (element == null) return undefined;
+    if (mode === "panel") {
+      // Header and footer scroll with the body: no edge between them.
+      onBelow(false);
+      onAbove(false);
+      return undefined;
+    }
     const update = () => {
       onBelow(element.scrollTop + element.clientHeight < element.scrollHeight - 1);
       onAbove(element.scrollTop > 0.5);
@@ -233,7 +254,7 @@ function useScrollEdges(
     update();
     element.addEventListener("scroll", update, { passive: true });
     return () => element.removeEventListener("scroll", update);
-  }, [element, overflows, onBelow, onAbove]);
+  }, [element, mode, onBelow, onAbove]);
 }
 
 const DialogLabelsContext = createContext<string>(defaultLabels.close);
@@ -390,6 +411,9 @@ function DialogContent({
     ) : null;
   const leadIn: "loose" | "body" = loose.length > 0 || !hasBodyPart ? "loose" : "body";
 
+  const { mode, setScroller } = useOverlayScroll("[data-dialog-body]", { boundedByParent: true });
+  const together = mode === "panel";
+  const closeFloat = together && showClose && headerEnd == null;
   const [moreBelow, setMoreBelow] = useState(false);
   const [moreAbove, setMoreAbove] = useState(false);
 
@@ -414,59 +438,79 @@ function DialogContent({
           size === "full" ? undefined : overlayPanelMaxHeightClasses,
           fillOnMobile && dialogPanelFullOnMobileClasses,
           focusPanel && dialogFocusTargetClasses,
+          together && overlayPanelPinBoxClasses,
           className,
         )}
       >
-        {hasHeader ? (
-          <div
-            data-dialog-header=""
-            data-ruled={moreAbove ? "" : undefined}
-            className={cn(
-              dialogFrameHeaderClasses,
-              moreAbove ? dialogFrameHeaderRuledClasses : dialogFrameHeaderUnruledClasses,
-              phoneFull && dialogFrameHeaderFullOnMobileClasses,
-            )}
-          >
-            {headerStart != null ? <div className={dialogFrameHeaderSlotClasses}>{headerStart}</div> : null}
-            <div className={dialogFrameHeaderTextClasses}>
-              {hasTitle ? (
-                <h2
-                  id={titleId}
-                  className={cn(dialogFrameTitleClasses, focusTitle && dialogFocusTargetClasses)}
-                  data-dialog-initial-focus={focusTitle ? "" : undefined}
-                  tabIndex={focusTitle ? -1 : undefined}
-                >
-                  {title}
-                </h2>
+        <div ref={setScroller} data-dialog-scroll={mode} className={together ? dialogScrollerPanelClasses : dialogScrollerClasses}>
+          {hasHeader ? (
+            <div
+              data-dialog-header=""
+              data-ruled={moreAbove ? "" : undefined}
+              className={cn(
+                dialogFrameHeaderClasses,
+                moreAbove ? dialogFrameHeaderRuledClasses : dialogFrameHeaderUnruledClasses,
+                phoneFull ? dialogFrameHeaderPadYFullOnMobileClasses : dialogFrameHeaderPadYClasses,
+              )}
+            >
+              {headerStart != null ? <div className={dialogFrameHeaderSlotClasses}>{headerStart}</div> : null}
+              <div className={closeFloat ? dialogFrameHeaderTextFloatClasses : dialogFrameHeaderTextClasses}>
+                {closeFloat ? <span aria-hidden="true" className={dialogFrameClosePinnedFloatClasses} /> : null}
+                {hasTitle ? (
+                  <h2
+                    id={titleId}
+                    className={cn(dialogFrameTitleClasses, focusTitle && dialogFocusTargetClasses)}
+                    data-dialog-initial-focus={focusTitle ? "" : undefined}
+                    tabIndex={focusTitle ? -1 : undefined}
+                  >
+                    {title}
+                  </h2>
+                ) : null}
+              </div>
+              {headerEnd != null ? (
+                <div className={cn(dialogFrameHeaderSlotClasses, together && showClose && dialogFrameClosePinnedRoomClasses)}>
+                  {headerEnd}
+                </div>
+              ) : null}
+              {showClose ? (
+                <DialogClose
+                  className={
+                    together
+                      ? cn(
+                          dialogFrameClosePinnedClasses,
+                          phoneFull ? dialogFrameClosePinnedTopFullOnMobileClasses : dialogFrameClosePinnedTopClasses,
+                        )
+                      : dialogFrameCloseClasses
+                  }
+                />
               ) : null}
             </div>
-            {headerEnd != null ? <div className={dialogFrameHeaderSlotClasses}>{headerEnd}</div> : null}
-            {showClose ? <DialogClose /> : null}
-          </div>
-        ) : null}
-
-        <DialogFrameContext.Provider value={{ phoneFull, hasHeader, hasFooter, moreBelow, setMoreBelow, setMoreAbove, lead, leadIn }}>
-          {(lead != null && leadIn === "loose") || loose.length > 0 ? (
-            <DialogBodyRegion stack={loose.length === 0} lead={leadIn === "loose"}>
-              {loose}
-            </DialogBodyRegion>
           ) : null}
-          {hasBodyPart ? items.filter((child) => isValidElement(child) && child.type === DialogBody) : null}
-          {footers}
-          {legacyFooter}
-        </DialogFrameContext.Provider>
+
+          <DialogFrameContext.Provider value={{ phoneFull, hasHeader, hasFooter, mode, moreBelow, setMoreBelow, setMoreAbove, lead, leadIn }}>
+            {(lead != null && leadIn === "loose") || loose.length > 0 ? (
+              <DialogBodyRegion stack={loose.length === 0} lead={leadIn === "loose"}>
+                {loose}
+              </DialogBodyRegion>
+            ) : null}
+            {hasBodyPart ? items.filter((child) => isValidElement(child) && child.type === DialogBody) : null}
+            {footers}
+            {legacyFooter}
+          </DialogFrameContext.Provider>
+        </div>
       </Card>
     </DialogPortal>
   );
 }
 
-function DialogClose() {
+function DialogClose({ className }: { className?: string }) {
   const { requestClose, onOpenChange } = useDialogContext("Dialog.Content");
   const label = useContext(DialogLabelsContext);
   return (
     <OverlayPanelCloseButton
       size="md"
       label={label}
+      className={className}
       onClose={() => (requestClose != null ? requestClose() : onOpenChange(false))}
     />
   );
@@ -479,17 +523,17 @@ function DialogBodyRegion({
   children,
 }: DialogBodyProps & { stack: boolean; lead?: boolean }) {
   const frame = useDialogFrame("Dialog.Body");
-  /** A tall body scrolls; it takes the focus then so a keyboard can scroll it. State, not a ref: the portal mounts on open. */
+  /** While something scrolls the body takes the focus, so a keyboard can scroll it. State, not a ref: the portal mounts on open. */
   const [element, setElement] = useState<HTMLDivElement | null>(null);
-  const overflows = useOverflowsY(element);
-  useScrollEdges(element, overflows, frame.setMoreBelow, frame.setMoreAbove);
+  useScrollEdges(element, frame.mode, frame.setMoreBelow, frame.setMoreAbove);
   return (
     <div
       ref={setElement}
       data-dialog-body=""
-      tabIndex={overflows ? 0 : undefined}
+      tabIndex={frame.mode !== "none" ? 0 : undefined}
       className={cn(
         dialogFrameBodyClasses,
+        frame.mode === "panel" ? dialogBodyFlowsClasses : dialogBodyScrollsClasses,
         frame.hasHeader && dialogFrameBodyUnderHeaderClasses,
         stack && dialogFrameBodyStackClasses,
         frame.phoneFull && !frame.hasFooter && dialogFrameBodyLastFullOnMobileClasses,
