@@ -2465,3 +2465,17 @@ export function PostingActivity({ days, start, phoneStart, end }: PostingActivit
 `,
   ),
 };
+
+export const PostingActivityLegendStart: Story = {
+  name: "Reference — calendar heatmap with a line beside the legend",
+  render: () => <PostingActivityDemo legendStart="Only you see this until your first 30 days are in." />,
+  parameters: {
+    wmdsLayout: "padded",
+    docs: {
+      description: {
+        story:
+          "`legendStart` puts a short line of text at the start of the legend's line, with the legend at its end. The legend goes under the text when both don't fit; below 768px the text sits under the legend. Leave it out and the chart is as it was.",
+      },
+    },
+  },
+};

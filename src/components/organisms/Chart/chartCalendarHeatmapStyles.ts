@@ -65,6 +65,12 @@ export const chartCalendarWeekRingClasses = cn(
 
 export const chartCalendarLegendClasses = "flex flex-wrap items-center gap-2";
 
+/** `legendStart`: from `md` the text leads and the legend ends the line (or goes under it); below, the text is under the legend. */
+export const chartCalendarLegendRowClasses =
+  "flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between";
+
+export const chartCalendarLegendStartClasses = cn(typographyClass("caption"), "min-w-0 text-muted");
+
 export const chartCalendarLegendLabelClasses = cn(typographyClass("caption"), "text-muted");
 
 export const chartCalendarLegendScaleClasses = "flex items-center gap-[3px]";

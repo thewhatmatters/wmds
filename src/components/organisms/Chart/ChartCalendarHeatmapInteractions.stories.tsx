@@ -34,7 +34,7 @@ const days = [
 
 const short = (date: string) => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 
-function Harness({ phoneStart }: { phoneStart?: string }) {
+function Harness({ phoneStart, legendStart }: { phoneStart?: string; legendStart?: string }) {
   const [week, setWeek] = useState<ChartCalendarHeatmapWeek | null>(null);
   return (
     <div className="w-full max-w-3xl">
@@ -43,6 +43,7 @@ function Harness({ phoneStart }: { phoneStart?: string }) {
         days={days}
         start="2026-06-07"
         phoneStart={phoneStart}
+        legendStart={legendStart}
         end="2026-08-29"
         locale="en-US"
         dayLabel={(day) => `${day.value} posts on ${short(day.date)}`}
@@ -354,5 +355,41 @@ export const StepsRiseOnEveryGround: Story = {
       if (before == null) html.removeAttribute("data-theme");
       else html.setAttribute("data-theme", before);
     }
+  },
+};
+
+const onlyYou = "Only you see this until your first 30 days are in.";
+
+function legendBoxes(canvasElement: HTMLElement) {
+  const text = canvasElement.querySelector('[data-slot="chart-calendar-legend-start"]')!.getBoundingClientRect();
+  const legend = canvasElement.querySelector('[role="group"][aria-label="Legend"]')!.getBoundingClientRect();
+  const chart = canvasElement.querySelector('[data-slot="chart-calendar-heatmap"]')!.getBoundingClientRect();
+  return { text, legend, chart };
+}
+
+export const LegendStartWide: Story = {
+  name: "legendStart: the text starts the legend's line and the legend ends it",
+  globals: { viewport: { value: "desktop1280", isRotated: false } },
+  parameters: { viewport: { options: viewports } },
+  render: () => <Harness legendStart={onlyYou} />,
+  play: async ({ canvas, canvasElement }) => {
+    expect(canvas.getByText(onlyYou)).toBeVisible();
+    const { text, legend, chart } = legendBoxes(canvasElement);
+    expect(Math.abs(text.left - chart.left)).toBeLessThan(1);
+    expect(Math.abs(legend.right - chart.right)).toBeLessThan(1);
+    expect(Math.abs((text.top + text.bottom) / 2 - (legend.top + legend.bottom) / 2)).toBeLessThan(1);
+  },
+};
+
+export const LegendStartPhone: Story = {
+  name: "legendStart: below 768px the text sits 12px under the legend",
+  globals: { viewport: { value: "phone390", isRotated: false } },
+  parameters: { viewport: { options: viewports } },
+  render: () => <Harness legendStart={onlyYou} />,
+  play: async ({ canvasElement }) => {
+    const { text, legend, chart } = legendBoxes(canvasElement);
+    expect(text.top - legend.bottom).toBeCloseTo(12, 0);
+    expect(Math.abs(text.left - chart.left)).toBeLessThan(1);
+    expect(Math.abs(legend.left - chart.left)).toBeLessThan(1);
   },
 };

@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "../../../lib/cn";
 import { chartStroke, type ChartTone } from "../../../lib/chartTheme";
 import {
@@ -15,7 +15,9 @@ import {
   chartCalendarGridClasses,
   chartCalendarLegendClasses,
   chartCalendarLegendLabelClasses,
+  chartCalendarLegendRowClasses,
   chartCalendarLegendScaleClasses,
+  chartCalendarLegendStartClasses,
   chartCalendarLegendSwatchClasses,
   chartCalendarLevelClasses,
   chartCalendarMonthLabelClasses,
@@ -88,6 +90,11 @@ export interface ChartCalendarHeatmapProps {
   /** The table of weeks: `hidden` (default — for screen readers only) or `visible` under the grid. */
   table?: "hidden" | "visible";
   labels?: ChartCalendarHeatmapLabels;
+  /**
+   * A line of text at the start of the legend's line ("Only you see this until Jan 12."), the legend at its end; the
+   * legend goes under the text when both don't fit. Below `md` (768px) the text sits under the legend. Caption size, muted.
+   */
+  legendStart?: ReactNode;
   /** Shown when there are no days to draw. */
   empty?: string;
   className?: ChartCalendarHeatmapLayoutClassName;
@@ -202,6 +209,7 @@ export function ChartCalendarHeatmap({
   tone = "primary",
   table = "hidden",
   labels,
+  legendStart,
   empty = "No days to show",
   className,
 }: ChartCalendarHeatmapProps) {
@@ -356,6 +364,25 @@ export function ChartCalendarHeatmap({
     </table>
   );
 
+  const hasLegendStart = legendStart != null && legendStart !== false && legendStart !== "";
+  const legend = (
+    <div className={cn(chartCalendarLegendClasses, hasLegendStart && "md:order-1")} role="group" aria-label={labels?.legend ?? "Legend"}>
+      <span className={chartCalendarLegendLabelClasses} aria-hidden>
+        {levelLabels[0]}
+      </span>
+      <ul className={chartCalendarLegendScaleClasses}>
+        {levelLabels.map((label, level) => (
+          <li key={label} className={cn(chartCalendarLegendSwatchClasses, chartCalendarLevelClasses[level as 0 | 1 | 2 | 3 | 4])}>
+            <span className="sr-only">{label}</span>
+          </li>
+        ))}
+      </ul>
+      <span className={chartCalendarLegendLabelClasses} aria-hidden>
+        {levelLabels[4]}
+      </span>
+    </div>
+  );
+
   return (
     <div className={cn(chartCalendarRootClasses, className)} style={style} data-slot="chart-calendar-heatmap">
       <div ref={frameRef} className={chartCalendarFrameClasses}>
@@ -430,21 +457,16 @@ export function ChartCalendarHeatmap({
         ) : null}
       </div>
 
-      <div className={chartCalendarLegendClasses} role="group" aria-label={labels?.legend ?? "Legend"}>
-        <span className={chartCalendarLegendLabelClasses} aria-hidden>
-          {levelLabels[0]}
-        </span>
-        <ul className={chartCalendarLegendScaleClasses}>
-          {levelLabels.map((label, level) => (
-            <li key={label} className={cn(chartCalendarLegendSwatchClasses, chartCalendarLevelClasses[level as 0 | 1 | 2 | 3 | 4])}>
-              <span className="sr-only">{label}</span>
-            </li>
-          ))}
-        </ul>
-        <span className={chartCalendarLegendLabelClasses} aria-hidden>
-          {levelLabels[4]}
-        </span>
-      </div>
+      {hasLegendStart ? (
+        <div className={chartCalendarLegendRowClasses}>
+          {legend}
+          <div className={chartCalendarLegendStartClasses} data-slot="chart-calendar-legend-start">
+            {legendStart}
+          </div>
+        </div>
+      ) : (
+        legend
+      )}
 
       {/* A table ignores `width: 1px`, so the hidden table sits in an sr-only block: at 320px and 200% text it
           never widens the page. */}
