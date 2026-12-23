@@ -39,6 +39,8 @@ const meta = {
 
 Read-only value the visitor copies — an API key on an unlock page. The pill is **PromptBar**'s shell. **Input** (\`inline\`, \`mono\`, \`readOnly\`) is the value; **Button** \`role="secondary"\` \`size="sm"\` sits at the trailing end, the way PromptBar seats send. A long value truncates in the track. It does not run under the button.
 
+**Narrow places:** when a value that is cut would get less than 8rem beside the button in a field under 13rem wide (a phone at large text), the button goes under it at the full width and the value shows whole, on as many lines as it needs. It is the same field: a press on the value focuses and selects all of it, Cmd/Ctrl+C copies it, and the blocked-clipboard hint works the same. The page's scripts measure it, so server HTML shows the row until they run.
+
 | Pattern | Props |
 |---------|--------|
 | **Copy key** | \`label\` + \`value\`. The button reads "Copy key" |
@@ -53,7 +55,7 @@ Read-only value the visitor copies — an API key on an unlock page. The pill is
 CopyField
 ├── label — type-label, color inherited (a \`text-on-brand\` parent paints it)
 ├── PromptBar shell
-│   ├── Input (inline, mono, readOnly) — type-code value, truncates
+│   ├── Input (inline, mono, readOnly) — type-code value, truncates; in a narrow place it lies unseen over the drawn lines
 │   └── Button (secondary, sm) — Copy icon, then the status check; a polite status beside it
 └── hint — polite status, only when the clipboard is blocked
 \`\`\`

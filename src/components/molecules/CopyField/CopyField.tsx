@@ -13,13 +13,20 @@ import { Copy } from "lucide-react";
 import { Button, buttonStatusHoldMs, type ButtonStatus } from "../../atoms/Button/Button";
 import { Input } from "../../atoms/Input/Input";
 import { cn } from "../../../lib/cn";
+import { useFit } from "../../../lib/useFit";
 import {
   copyFieldButtonClasses,
   copyFieldClasses,
+  copyFieldDrawnSelectionClasses,
+  copyFieldDrawnValueClasses,
   copyFieldHintClasses,
   copyFieldLabelClasses,
   copyFieldShellClasses,
+  copyFieldShellStackedClasses,
+  copyFieldStackMaxRem,
+  copyFieldValueBoxClasses,
   copyFieldValueClasses,
+  copyFieldValueMinRem,
 } from "./copyFieldStyles";
 
 export const copyFieldStates = ["idle", "copied", "fallback"] as const;
@@ -81,6 +88,19 @@ function selectFieldText(field: HTMLInputElement) {
 }
 
 /**
+ * `stacked` when the value is cut and has less than {@link copyFieldValueMinRem} beside the button, in a field
+ * narrower than {@link copyFieldStackMaxRem}.
+ */
+function chooseCopyFit(shell: HTMLElement): "stacked" | null {
+  const field = shell.querySelector("input");
+  if (field == null) return null;
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  if (shell.offsetWidth >= copyFieldStackMaxRem * rem) return null;
+  const cut = field.scrollWidth > field.clientWidth;
+  return cut && field.clientWidth < copyFieldValueMinRem * rem ? "stacked" : null;
+}
+
+/**
  * Read-only monospace value plus a button that copies it.
  * The button sits inside the pill, at the trailing end, the way PromptBar seats send.
  * The value is never written to the console.
@@ -104,6 +124,9 @@ export const CopyField = forwardRef<HTMLInputElement, CopyFieldProps>(function C
   const generatedId = useId();
   const fieldId = id ?? generatedId;
   const fieldRef = useRef<HTMLInputElement | null>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
+  const [stacked, setStacked] = useState(false);
+  useFit(shellRef, chooseCopyFit, (shape) => setStacked(shape === "stacked"));
   const mountedRef = useRef(true);
   const [internal, setInternal] = useState<CopyFieldState>("idle");
   // One count per attempt: each copy (or each refused copy) is announced again, even with the same words.
@@ -199,27 +222,34 @@ export const CopyField = forwardRef<HTMLInputElement, CopyFieldProps>(function C
           {label}
         </label>
       ) : null}
-      <div className={copyFieldShellClasses}>
-        <Input
-          ref={setField}
-          id={fieldId}
-          inline
-          mono
-          readOnly
-          value={value}
-          aria-labelledby={label != null ? labelId : undefined}
-          aria-label={label == null ? ariaLabel : undefined}
-          spellCheck={false}
-          autoComplete="off"
-          aria-describedby={phase === "fallback" ? hintId : undefined}
-          className={copyFieldValueClasses}
-          onFocus={onFocus}
-          onMouseUp={onMouseUp}
-        />
+      <div ref={shellRef} className={cn(copyFieldShellClasses, copyFieldShellStackedClasses)}>
+        <span className={copyFieldValueBoxClasses}>
+          <span aria-hidden className={copyFieldDrawnValueClasses} data-slot="copy-field-lines">
+            <span className={copyFieldDrawnSelectionClasses}>{value}</span>
+          </span>
+          <Input
+            ref={setField}
+            id={fieldId}
+            inline
+            mono
+            readOnly
+            value={value}
+            aria-labelledby={label != null ? labelId : undefined}
+            aria-label={label == null ? ariaLabel : undefined}
+            spellCheck={false}
+            autoComplete="off"
+            aria-describedby={phase === "fallback" ? hintId : undefined}
+            className={copyFieldValueClasses}
+            onFocus={onFocus}
+            onMouseUp={onMouseUp}
+          />
+        </span>
         <Button
           type="button"
           role="secondary"
           size="sm"
+          // Under the value: a label wider than the field wraps instead of being cut.
+          wrap={stacked}
           icon={<Copy strokeWidth={2} />}
           status={buttonStatus}
           statusLabels={{ success: copiedLabel }}

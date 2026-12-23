@@ -10,13 +10,16 @@ import { useLayoutEffect, useRef, type RefObject } from "react";
  * scripts run there is none, which is the resting shape.
  *
  * `choose` gets the element at rest (no `data-fit`) and `attempt`, which puts a shape on it to measure it there; it
- * returns the shape to keep, or `null` to stay at rest.
+ * returns the shape to keep, or `null` to stay at rest. `onFit` hears the shape when it changes, for a part whose
+ * props depend on it.
  */
 export function useFit<T extends HTMLElement>(
   ref: RefObject<T | null>,
   choose: (element: T, attempt: (shape: string) => void) => string | null,
+  onFit?: (shape: string | null) => void,
 ) {
   const chooseRef = useRef(choose);
+  const shapeRef = useRef<string | null>(null);
 
   function fit() {
     const element = ref.current;
@@ -29,6 +32,10 @@ export function useFit<T extends HTMLElement>(
     });
     if (shape == null) delete element.dataset.fit;
     else element.dataset.fit = shape;
+    if (shape !== shapeRef.current) {
+      shapeRef.current = shape;
+      onFit?.(shape);
+    }
   }
 
   // Every render: the words may have changed.

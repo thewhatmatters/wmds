@@ -4,6 +4,7 @@ import { renderToString } from "react-dom/server";
 import { expect, userEvent, waitFor } from "storybook/test";
 import { Card } from "../components/molecules/Card/Card";
 import { CodeInput } from "../components/molecules/CodeInput/CodeInput";
+import { CopyField, copyFieldFallbackHint } from "../components/molecules/CopyField/CopyField";
 import { Field } from "../components/molecules/Field/Field";
 import {
   SegmentedControl,
@@ -331,5 +332,102 @@ export const SegmentedResizes: Story = {
     place.style.width = "288px";
     await waitFor(() => expect(fitOf(group)).toBe("row"));
     expect(group.getBoundingClientRect().width).toBeCloseTo(atRest, 1);
+  },
+};
+
+const kitLink = "pitchkit.so/maya-okafor";
+
+function CopyFields() {
+  return (
+    <LargeText>
+      <CopyField label="Kit link" value={kitLink} copyLabel="Copy link" />
+    </LargeText>
+  );
+}
+
+const copyFieldWhole: Story["play"] = async ({ canvas }) => {
+  const field = canvas.getByRole<HTMLInputElement>("textbox", { name: "Kit link" });
+  const button = canvas.getByRole("button", { name: "Copy link" });
+  const shell = button.parentElement!;
+  const lines = shell.querySelector<HTMLElement>("[data-slot='copy-field-lines']")!;
+  await waitFor(() => {
+    expect(shell.dataset.fit).toBe("stacked");
+    expectInside(document.body, shell.getBoundingClientRect(), "field");
+    expect(lines.textContent).toBe(kitLink);
+    const drawn = textRects(lines);
+    for (const line of drawn) expectInside(shell, line, "address");
+    // The button is under the last line, at the full width inside the pill's 8px.
+    const box = button.getBoundingClientRect();
+    expect(box.top).toBeGreaterThanOrEqual(Math.max(...drawn.map((line) => line.bottom)));
+    const style = getComputedStyle(shell);
+    expect(box.width).toBeCloseTo(shell.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight), 0);
+    for (const line of textRects(button)) expectInside(button, line, "button label");
+  });
+  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
+
+  // Still one field: a press on the drawn address focuses it and selects all of it, and the lines show it.
+  const { left, top } = textRects(lines)[0];
+  expect(document.elementFromPoint(left + 4, top + 4)).toBe(field);
+  field.focus();
+  const selected = () => field.value.slice(field.selectionStart!, field.selectionEnd!);
+  expect(field).toHaveFocus();
+  expect(selected()).toBe(kitLink);
+  const ink = lines.firstElementChild!;
+  expect(getComputedStyle(ink).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+  field.blur();
+  expect(getComputedStyle(ink).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+
+  // The clipboard refuses: the field is selected and the hint shows.
+  const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+  const execCommand = document.execCommand;
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
+  document.execCommand = () => false;
+  try {
+    await userEvent.click(button);
+    expect(await canvas.findByText(copyFieldFallbackHint)).toBeVisible();
+    expect(field).toHaveFocus();
+    expect(selected()).toBe(kitLink);
+  } finally {
+    document.execCommand = execCommand;
+    if (original != null) Object.defineProperty(navigator, "clipboard", original);
+    else Reflect.deleteProperty(navigator, "clipboard");
+  }
+};
+
+export const CopyField320: Story = {
+  name: "CopyField at 320: the whole address, the button under it",
+  render: () => <CopyFields />,
+  play: copyFieldWhole,
+};
+
+export const CopyField390: Story = {
+  name: "CopyField at 390: the whole address, the button under it",
+  globals: at390,
+  render: () => <CopyFields />,
+  play: copyFieldWhole,
+};
+
+export const CopyFieldFollowsItsPlace: Story = {
+  name: "CopyField follows its place both ways; a value that is whole beside its button stays there",
+  render: () => (
+    <div className="flex flex-col gap-6">
+      <div data-testid="place" className="w-[288px]">
+        <CopyField label="Kit link" value={kitLink} copyLabel="Copy link" />
+      </div>
+      <div className="w-[200px]">
+        <CopyField label="Short code" value="MAYA" copyLabel="Copy" />
+      </div>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const shellOf = (name: string) => canvas.getByRole("button", { name }).parentElement!;
+    const place = canvas.getByTestId("place");
+    expect(shellOf("Copy").dataset.fit).toBeUndefined();
+    expect(canvas.getByRole("textbox", { name: "Short code" }).clientWidth).toBeLessThan(128);
+    expect(shellOf("Copy link").dataset.fit).toBeUndefined();
+    place.style.width = "200px";
+    await waitFor(() => expect(shellOf("Copy link").dataset.fit).toBe("stacked"));
+    place.style.width = "288px";
+    await waitFor(() => expect(shellOf("Copy link").dataset.fit).toBeUndefined());
   },
 };
