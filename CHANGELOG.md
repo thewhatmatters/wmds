@@ -7,6 +7,47 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.9.14
+
+**AlertDialog**: on a phone at large text the sides are 16px in place of 24px (in the reader's text size), as **Dialog**'s are, so a long word such as "Instagram" keeps its line. At 100% nothing changes.
+
+**Button**, **Dialog.Footer** and **AlertDialog**: a button that takes a `status` while it saves stays the same element from rest to saving, failed and saved.
+
+- Keyboard focus stays on it. Before, saving with Enter dropped the focus to the page, and it did not come back after a failure.
+- Its resting label holds its place, whatever it is made of. A `label` or `children` made of elements ("Create link" in two spans) no longer lets the button shrink, or a stacked footer go side by side, while it saves. A **Button** with `status="idle"` and such a label shows it, not "Send".
+- An app may change the label too while it saves ("Disconnect" to "Disconnecting…"). The label it rests with still holds the place, so the longer text widens the button only where the row has room.
+- In Safari a form scrolled to its end no longer jumps by one button row when saving starts.
+- `disabled` together with a `status` is `aria-disabled`, as it is without one: the button ignores presses and keeps the focus.
+
+At rest every button keeps its size, and a button still grows for a status label longer than its own.
+
+**Button** `wrap` now works with `status` and `statusLabels`: when the button is narrow (a phone at 200% text) the side padding gives way and every status label wraps between words, and the button keeps one size through all of them. When a word does not fit beside the spinner, check or cross, the glyph is alone and centred; the words stay in the button's name and are announced, and they no longer make the resting button taller. Before, the label stayed on one line and was cut at both ends. In a button wide enough for its labels, and without `wrap`, nothing changes.
+
+**Chart.CalendarHeatmap** takes `legendStart`: a line of text at the start of the legend's line, with the legend at its end. The legend goes under the text when both don't fit, and below 768px the text sits under the legend. Without it nothing changes.
+
+**Carousel** with `controls`: in a row under 14rem wide (a phone at 200% text) Previous and Next go on a line under the scrubber and the counter when they don't fit beside them. Before, "1 of 3" ran under Previous and the scrubber had no width. At normal text nothing changes.
+
+**Chart.Cartesian**: at a text size over the browser's default the left axis numbers are no longer cut ("12,400" at 200%); the plot starts further in and a little lower to give them room, up to three fifths of the chart. When the first and the last date would print over each other on a very narrow plot, only the last shows. At the default text size nothing changes.
+
+**Combobox**: in a list under 12rem wide (a phone at 200% text) a row's `end`, or its `description` with `descriptionPlacement="end"`, goes under the option's name when both don't fit on one line. The name keeps the row's width, so it no longer breaks into pieces ("Ba / kin / g"). Wider lists look as before.
+
+**Combobox**: below 640px a list with more rows than fit never ends on a whole row, so it plainly goes on. It shows six and a half rows when there is room (it was up to 240px, about five), or ends halfway through an earlier row when there isn't. The arrow keys and a picked row far down leave half a row showing too, above the "N more" line when there is one. A list whose rows all fit shows them all. A list the person has scrolled stays where it is when the visible screen changes (the keyboard, Safari's bar, the phone turned); an arrow key or a new search brings the active row back. From 640px nothing changes.
+
+**Dialog.Footer**: on a phone at large text the words decide the layout. Cancel and the primary stay side by side, in equal halves, while both labels fit; when one does not, each takes the full width, one under the other, and a label that is still too long wraps inside its button. At 200% "Cancel" and "Save" stay side by side in a full-screen dialog at 320 wide and in a card at 390, and stack in a card at 320, where they were circles before. The resting labels alone decide it: while a save runs, fails or is done, both buttons keep their place and size, and when "Saving…" does not fit beside its spinner the spinner is alone, centred (the button is still named "Saving…", and it is announced). **AlertDialog** `confirmStatus` follows the same rule. At 100% nothing changes.
+
+**Dialog.Footer**: on a touch screen from 640px wide the 36px buttons (the actions and those in `start`) take taps in a 44px-tall area. They are drawn as before, and nothing changes with a mouse.
+
+**Dialog**, **AlertDialog** and **Sheet**: a notice the app focuses while the panel opens (`tabindex="-1"`) and that is taller than what scrolls now starts at its first line, whether the whole panel scrolls or only the body under a fixed header. When the whole panel scrolls, it starts under the pinned close. Before, it could open on its last lines. With a fixed header, a notice focused in the same moment the panel opens also keeps the focus.
+
+**Popover** and **Sheet**: 4px between the title and the description, in every panel that has both (a **Popover**'s phone sheet too). Before, the lines touched. The header is 4px taller, so what is under it sits 4px lower.
+
+### Consumer actions
+
+- **Button** with a `status`: a test that looks for the native `disabled` attribute should look for `aria-disabled="true"`.
+- **Button** in a narrow column with a `status`, such as a sign-in form's main button: add `wrap`.
+- **Chart.CalendarHeatmap**: optional. An app that moves the legend with a class (`md:contents md:[&>[role=group]]:order-1` around the chart) can drop the class and its wrapper and pass the text as `legendStart`. The text is caption size and muted; pass a `<span>` with your own type class to keep another size.
+- Everything else: none.
+
 ## 0.9.13
 
 **Dialog**, **AlertDialog** and **Sheet**: a tall header no longer takes all the room.
