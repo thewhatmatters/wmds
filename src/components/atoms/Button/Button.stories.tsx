@@ -710,7 +710,7 @@ export const WrapStatusInNarrowButton: Story = {
     docs: {
       description: {
         story:
-          "`wrap` with `status`: every status label wraps between words, and the button keeps one size through all of them (the tallest label's). All at 128px. In a button wide enough for its labels, `wrap` changes nothing.",
+          "`wrap` with `status`: every status label wraps between words, and the button keeps one size through all of them (the tallest label's). A status with a word that does not fit beside its spinner, check or cross shows that glyph alone, centred; the button is still named by the words, and they are announced. All at 128px. In a button wide enough for its labels, `wrap` changes nothing.",
       },
     },
   },
