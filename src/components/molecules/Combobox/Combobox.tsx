@@ -34,6 +34,7 @@ import { useDropdownMenu } from "../Dropdown/useDropdownMenu";
 import {
   comboboxFirstPickableIndex,
   comboboxPeekHeightFor,
+  comboboxMoreLineSticks,
   comboboxPhoneHeightFor,
   comboboxPinnedActiveIndex,
   comboboxResultsMessage,
@@ -43,6 +44,8 @@ import {
   comboboxClearTapAreaClasses,
   comboboxListMaxHeightPx,
   comboboxListOffsetPx,
+  comboboxMoreLineAfterRows,
+  comboboxMoreLineClasses,
   comboboxNarrowWrapClasses,
   comboboxPhoneRowScrollClasses,
   comboboxStartRowClasses,
@@ -465,20 +468,20 @@ export function Combobox({
         offset,
       );
       const node = menuNode.current;
+      const moreLine = node?.querySelector<HTMLElement>("[data-combobox-more]")?.offsetHeight ?? 0;
       if (node != null && content != null && isPhone()) {
         // A phone: six and a half rows, on the side chosen above, in the room there.
         const room = placement.bottom == null ? visible.bottom - rect.bottom : rect.top - visible.top;
-        const moreLine = node.querySelector<HTMLElement>("[data-combobox-more]")?.offsetHeight ?? 0;
+        const rows = readRows(node);
+        const space = Math.max(dropdownMenuMinHeightPx, Math.floor(room - offset - dropdownMenuViewportMarginPx));
+        const underLine = comboboxPhoneHeightFor(rows, space, content, 1 + moreLine);
+        const sticks = moreLine === 0 || comboboxMoreLineSticks(rows, underLine, moreLine);
         return {
           ...style,
           ...(placement.bottom == null ? { top: rect.bottom + offset } : null),
           ...placement,
-          maxHeight: comboboxPhoneHeightFor(
-            readRows(node),
-            Math.max(dropdownMenuMinHeightPx, Math.floor(room - offset - dropdownMenuViewportMarginPx)),
-            content,
-            1 + moreLine,
-          ),
+          maxHeight: sticks ? underLine : comboboxPhoneHeightFor(rows, space, content, 1),
+          ...(sticks ? null : comboboxMoreLineAfterRows),
         };
       }
       const maxHeight =
@@ -490,6 +493,9 @@ export function Combobox({
         ...(placement.bottom == null ? { top: rect.bottom + offset } : null),
         ...placement,
         maxHeight,
+        ...(node == null || moreLine === 0 || typeof maxHeight !== "number" || comboboxMoreLineSticks(readRows(node), maxHeight, moreLine)
+          ? null
+          : comboboxMoreLineAfterRows),
       };
     },
     onChoose: (index) => {
@@ -587,7 +593,9 @@ export function Combobox({
   useLayoutEffect(() => {
     const node = menuNode.current;
     if (!menuOpen || node == null || !isPhone()) return;
-    node.style.scrollPaddingBottom = `${node.querySelector<HTMLElement>("[data-combobox-more]")?.offsetHeight ?? 0}px`;
+    const line = node.querySelector<HTMLElement>("[data-combobox-more]");
+    // Only a line that covers the list's end.
+    node.style.scrollPaddingBottom = `${line != null && getComputedStyle(line).position === "sticky" ? line.offsetHeight : 0}px`;
     // The person moved the list: a new height (a phone keyboard, Safari's bar, the phone turned) leaves it there.
     if (scrolledByHand.current) return;
     // Not drawn yet: from the top again, so the row lands where this height puts it.
@@ -836,7 +844,7 @@ export function Combobox({
             {showListLine && !lineAboveRows ? listLineNode : null}
             {listState === "results" && results.length < total ? (
               // Not a row and not focusable; the live region already said it.
-              <p aria-hidden data-combobox-more="" className={cn(typographyClass("caption"), "sticky bottom-0 m-0 bg-surface px-3.5 py-2 text-muted")}>
+              <p aria-hidden data-combobox-more="" className={cn(typographyClass("caption"), comboboxMoreLineClasses)}>
                 {moreText != null
                   ? moreText(results.length, total)
                   : `${(total - results.length).toLocaleString("en-US")} more. Keep typing to narrow.`}

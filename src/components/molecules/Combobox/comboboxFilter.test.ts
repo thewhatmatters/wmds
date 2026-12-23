@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comboboxFirstPickableIndex, comboboxPeekHeightFor, comboboxPhoneHeightFor, comboboxPinnedActiveIndex, comboboxResultsMessage, filterComboboxOptions } from "./comboboxFilter";
+import { comboboxFirstPickableIndex, comboboxMoreLineSticks, comboboxPeekHeightFor, comboboxPhoneHeightFor, comboboxPinnedActiveIndex, comboboxResultsMessage, filterComboboxOptions } from "./comboboxFilter";
 
 const fonts = [
   { label: "Open Sans" },
@@ -98,5 +98,15 @@ describe("comboboxPhoneHeightFor", () => {
   });
   it("keeps the cut clear of a line over the list's end", () => {
     expect(comboboxPhoneHeightFor(rows, 500, 592, 37)).toBe(337);
+  });
+});
+
+describe("comboboxMoreLineSticks", () => {
+  const rows = [{ top: 2, height: 72 }, { top: 76, height: 104 }];
+  it("stays over the end while the tallest row shows whole above it", () => {
+    expect(comboboxMoreLineSticks(rows, 104 + 2 + 2 + 56, 56)).toBe(true);
+  });
+  it("goes after the last row when it would cover part of a row", () => {
+    expect(comboboxMoreLineSticks(rows, 104 + 2 + 2 + 55, 56)).toBe(false);
   });
 });
