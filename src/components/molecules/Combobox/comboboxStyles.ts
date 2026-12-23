@@ -41,11 +41,12 @@ export const comboboxStartRowClasses = "pointer-fine:min-h-9 pointer-fine:py-1.5
 export const comboboxWrapTextClasses = "min-w-0 whitespace-normal [overflow-wrap:anywhere]";
 
 /**
- * A phone: a row brought into view by the arrow keys (or the picked row on open) keeps half of the next one showing
+ * A row brought into view by the arrow keys (or the picked row on open) clears the "N more" line, which rests on the
+ * list's 2px inset. A phone: it also keeps half of the next one showing
  * under it, so the list never rests on a whole row while it goes on. Not in a list too low for that (`--combobox-peek`).
  */
-export const comboboxPhoneRowScrollClasses =
-  "max-sm:scroll-mb-[var(--combobox-peek,1.25rem)] max-sm:pointer-coarse:scroll-mb-[var(--combobox-peek,1.5rem)]";
+export const comboboxRowScrollClasses =
+  "scroll-mb-0.5 max-sm:scroll-mb-[var(--combobox-peek,1.25rem)] max-sm:pointer-coarse:scroll-mb-[var(--combobox-peek,1.5rem)]";
 
 /** The "N more" line: over the list's end, or after the last row in a list too low for the line and one whole row. */
 export const comboboxMoreLineClasses = "[position:var(--combobox-more-position,sticky)] bottom-0 m-0 bg-surface px-3.5 py-2 text-muted";

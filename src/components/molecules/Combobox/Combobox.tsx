@@ -47,7 +47,7 @@ import {
   comboboxMoreLineAfterRows,
   comboboxMoreLineClasses,
   comboboxNarrowWrapClasses,
-  comboboxPhoneRowScrollClasses,
+  comboboxRowScrollClasses,
   comboboxStartRowClasses,
   comboboxUnavailableRowClasses,
   comboboxWrapTextClasses,
@@ -576,8 +576,8 @@ export function Combobox({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- re-measure when the content changes, not on every render
   }, [menuOpen, listState, shown.length, total, menu.menuStyle != null]);
 
-  // A phone: the list opened on a picked row far down, at its first height, so bring the row into view at this one,
-  // clear of the "N more" line that covers the list's end.
+  // The active row is whole in view, clear of the "N more" line that covers the list's end. A phone's list also opens at
+  // a first height and gets another one, so a picked row far down is brought into view again at this one.
   const drawn = useRef(false);
   useLayoutEffect(() => {
     drawn.current = false;
@@ -590,18 +590,20 @@ export function Combobox({
   }, [menuOpen]);
   const maxHeight = menu.menuStyle?.maxHeight;
   const hasMoreLine = results.length < total;
+  // The line can go from after the last row to over the list's end while the height stays the same.
+  const moreLineAfterRows = menu.menuStyle != null && "--combobox-more-position" in menu.menuStyle;
   useLayoutEffect(() => {
     const node = menuNode.current;
-    if (!menuOpen || node == null || !isPhone()) return;
+    if (!menuOpen || node == null) return;
     const line = node.querySelector<HTMLElement>("[data-combobox-more]");
-    // Only a line that covers the list's end.
+    // Room for a line that covers the list's end, at every width: the arrow keys stop a row above it.
     node.style.scrollPaddingBottom = `${line != null && getComputedStyle(line).position === "sticky" ? line.offsetHeight : 0}px`;
     // The person moved the list: a new height (a phone keyboard, Safari's bar, the phone turned) leaves it there.
     if (scrolledByHand.current) return;
-    // Not drawn yet: from the top again, so the row lands where this height puts it.
-    if (!drawn.current) node.scrollTop = 0;
+    // A phone, not drawn yet: from the top again, so the row lands where this height puts it.
+    if (!drawn.current && isPhone()) node.scrollTop = 0;
     node.querySelector('[role="option"][data-active]')?.scrollIntoView({ block: "nearest" });
-  }, [menuOpen, maxHeight, hasMoreLine, query]);
+  }, [menuOpen, maxHeight, hasMoreLine, moreLineAfterRows, total, query]);
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.nativeEvent.isComposing || unavailable) return;
@@ -802,7 +804,7 @@ export function Combobox({
                         start={option.start}
                         className={cn(
                           "pointer-coarse:min-h-11",
-                          comboboxPhoneRowScrollClasses,
+                          comboboxRowScrollClasses,
                           option.start != null && comboboxStartRowClasses,
                           option.unavailable && comboboxUnavailableRowClasses,
                         )}
