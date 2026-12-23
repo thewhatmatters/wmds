@@ -449,3 +449,118 @@ export const UnderlineTopBarResize: Story = {
     await resizeAndCheck(canvas, resizeWidths);
   },
 };
+
+/** The reduced-motion rule some apps (and Storybook) have: every property of every element eases for 0.01ms. */
+function reducedMotionRule() {
+  const rule = document.createElement("style");
+  rule.textContent = "*, *::before, *::after { transition-duration: 0.01ms !important; }";
+  document.head.append(rule);
+  return () => rule.remove();
+}
+
+/** A row whose width doesn't follow its tabs, so a wrong count isn't put right by a second measure. */
+function FixedRowTabs() {
+  const [value, setValue] = useState("kit");
+  return (
+    <div style={{ width: 400 }}>
+      <Tab.Group aria-label="Kit pages" value={value} onValueChange={setValue}>
+        <Tab value="insights">Insights</Tab>
+        <Tab value="kit">Kit</Tab>
+        <Tab value="pitches">Pitches</Tab>
+        <Tab value="settings">Settings</Tab>
+      </Tab.Group>
+    </div>
+  );
+}
+
+function nextFrame() {
+  return new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+}
+
+async function withTextSizes(run: (setTextSize: (px: number) => void) => Promise<void>) {
+  await document.fonts.ready;
+  const root = document.documentElement;
+  const before = root.style.fontSize;
+  try {
+    await run((px) => {
+      root.style.fontSize = `${px}px`;
+    });
+  } finally {
+    root.style.fontSize = before;
+  }
+}
+
+/** Text at 200% and back: the tabs are measured at the new size, not at the one they ease from. */
+async function changeTextSizeAndCheck(canvas: ReturnType<typeof within>) {
+  const tablist = canvas.getByRole("tablist", { name: /kit pages/i });
+  await withTextSizes(async (setTextSize) => {
+    for (let round = 0; round < 3; round += 1) {
+      setTextSize(32);
+      await waitFor(() => expect(canvas.getByRole("button", { name: /more/i })).toBeInTheDocument());
+      setTextSize(16);
+      await waitFor(() => {
+        expect(within(tablist).getAllByRole("tab")).toHaveLength(4);
+        expect(canvas.queryByRole("button", { name: /more/i })).toBeNull();
+      });
+    }
+  });
+}
+
+/** Larger text in an auto column with room to spare: More is not drawn on any frame, nor between two. */
+async function growAndCheck(canvas: ReturnType<typeof within>) {
+  const frame = canvas.getByTestId("frame");
+  const more = () => canvas.queryByRole("button", { name: /more/i }) !== null;
+  await withTextSizes(async (setTextSize) => {
+    for (let i = 0; i < 10; i += 1) await nextFrame();
+    expect(more()).toBe(false);
+
+    let shown = 0;
+    const count = () => {
+      if (more()) shown += 1;
+    };
+    const observer = new MutationObserver(count);
+    observer.observe(frame, { childList: true, subtree: true });
+    setTextSize(32);
+    for (let i = 0; i < 20; i += 1) {
+      await nextFrame();
+      count();
+    }
+    observer.disconnect();
+    expect(shown).toBe(0);
+    expect(canvas.getAllByRole("tab")).toHaveLength(3);
+  });
+}
+
+export const TextSizeChange: Story = {
+  name: "Tab — text to 200% and back: More comes and goes with the room",
+  render: () => <FixedRowTabs />,
+  play: async ({ canvas }) => {
+    await changeTextSizeAndCheck(canvas);
+  },
+};
+
+export const TextSizeChangeReducedMotion: Story = {
+  name: "Tab — text to 200% and back, reduced motion: More comes and goes with the room",
+  beforeEach: reducedMotionRule,
+  render: () => <FixedRowTabs />,
+  play: async ({ canvas }) => {
+    await changeTextSizeAndCheck(canvas);
+  },
+};
+
+export const LargerTextNoFlash: Story = {
+  name: "Tab — larger text in an auto column: More does not flash",
+  render: () => <TopBarTabs variant="pill" />,
+  play: async ({ canvas }) => {
+    await growAndCheck(canvas);
+  },
+};
+
+export const LargerTextNoFlashReducedMotion: Story = {
+  name: "Tab — larger text in an auto column, reduced motion: More does not flash",
+  beforeEach: reducedMotionRule,
+  render: () => <TopBarTabs variant="pill" />,
+  play: async ({ canvas }) => {
+    await growAndCheck(canvas);
+  },
+};
