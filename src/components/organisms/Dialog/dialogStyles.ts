@@ -479,10 +479,10 @@ export const dialogFrameBodyLastFullOnMobileClasses = "max-sm:pb-[calc(1rem+env(
  * Footer — pinned under the body. From 640px: actions at the end, 8px apart, 24px at the sides and bottom,
  * 8px on top, **Button** `sm` (36px). Below 640px: the actions share the width equally and grow to 44px,
  * 16px at the sides and bottom, 8px on top. The top hairline is transparent until the body has content
- * below its fold.
+ * below its fold. A container: large text on a phone stacks the actions (see {@link dialogFrameFooterActionsClasses}).
  */
 export const dialogFrameFooterClasses =
-  "flex shrink-0 items-center gap-2 border-t px-6 pt-2 pb-6 max-sm:px-4";
+  "@container flex shrink-0 items-center gap-2 border-t px-6 pt-2 pb-6 max-sm:px-4";
 
 /** With a `notice`: the notice takes a full-width row of its own, 12px above the buttons. */
 export const dialogFrameFooterWithNoticeClasses = "flex-wrap gap-y-3";
@@ -505,15 +505,23 @@ export const dialogFrameFooterFullOnMobileClasses = "max-sm:pt-3 max-sm:pb-[calc
 
 /** `start` — content at the start of the footer (a position, previous / next), before the actions. */
 export const dialogFrameFooterStartClasses = "flex min-w-0 items-center gap-2 max-sm:shrink-0";
+/** With a `start`: the stacked actions take a row of their own under it. */
+export const dialogFrameFooterWithStartClasses = "max-sm:flex-wrap";
 
 /**
  * The actions: Cancel, then the primary. Below 640px each takes an equal share of the row and is 44px
  * tall (the **Button** `sm` grows to the touch height); from 640px they sit at the end at 36px. The phone
  * row is a grid of equal `minmax(0, 1fr)` columns, not `flex-1`: a flex item never shrinks below its own
  * padding, so a padded Button beside the primary's tooltip wrapper (a `span` with none) took 32px more.
+ *
+ * When the row is under 14rem (a phone at 200% text) half of it is less than a button's padding and "Cancel": the
+ * actions go under each other, each on the full width, and a label that is still too long wraps.
  */
-export const dialogFrameFooterActionsClasses =
-  "flex min-w-0 flex-1 items-center justify-end gap-2 max-sm:grid max-sm:grid-flow-col max-sm:auto-cols-[minmax(0,1fr)] max-sm:[&_:is(a,button)]:h-11 max-sm:[&_:is(a,button)]:min-h-11 max-sm:[&_:is(a,button)]:w-full";
+export const dialogFrameFooterActionsClasses = cn(
+  "flex min-w-0 flex-1 items-center justify-end gap-2",
+  "max-sm:grid max-sm:grid-flow-col max-sm:auto-cols-[minmax(0,1fr)] max-sm:[&_:is(a,button)]:min-h-11 max-sm:[&_:is(a,button)]:w-full",
+  "max-sm:@max-[14rem]:text-center max-sm:@max-[14rem]:grid-flow-row max-sm:@max-[14rem]:basis-full",
+);
 
 /**
  * A dialog opened by a pointer: the first field takes focus without the keyboard ring, until focus

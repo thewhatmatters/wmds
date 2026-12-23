@@ -49,6 +49,7 @@ import {
   dialogFrameFooterRuledClasses,
   dialogFrameFooterUnruledClasses,
   dialogFrameFooterStartClasses,
+  dialogFrameFooterWithStartClasses,
   dialogFrameHeaderClasses,
   dialogFrameHeaderRuledClasses,
   dialogFrameHeaderUnruledClasses,
@@ -591,6 +592,7 @@ function DialogFooter({ primary, cancel, start, notice, children }: DialogFooter
         frame.moreBelow ? dialogFrameFooterRuledClasses : dialogFrameFooterUnruledClasses,
         frame.phoneFull ? dialogFrameFooterFullOnMobileClasses : dialogFrameFooterCardOnMobileClasses,
         notice != null && dialogFrameFooterWithNoticeClasses,
+        start != null && dialogFrameFooterWithStartClasses,
       )}
     >
       {notice != null ? (
