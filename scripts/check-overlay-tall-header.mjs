@@ -52,6 +52,9 @@ const state = (page) =>
       titleCut: title.scrollWidth > title.clientWidth + 1,
       // The strip: the close and 8px over and under it, at any text size; what scrolls starts below it.
       strip: [box.top - scroller.parentElement.getBoundingClientRect().top, box.height, scroller.getBoundingClientRect().top - box.bottom].map(Math.round).join(" "),
+      // Under what scrolls, inside the panel (px): a band there would cut text above the edge.
+      band: Math.round(scroller.parentElement.getBoundingClientRect().bottom - scroller.getBoundingClientRect().bottom),
+      end: Math.round(scroller.parentElement.getBoundingClientRect().bottom - ([...scroller.querySelectorAll("footer button")].at(-1)?.getBoundingClientRect().bottom ?? 0)),
       // The focused element, with its ring, is not under the strip.
       focusClear:
         !scroller.contains(document.activeElement) ||
@@ -97,6 +100,7 @@ const reached = async (page, engine, { name, width, height, text }) => {
       check(`${label} title whole`, !start.titleCut);
       const strip = `8 ${kind.startsWith("sheet") ? 36 : 44} 8`;
       if (start.mode === "panel") check(`${label} the close in its strip`, start.strip === strip, start.strip);
+      if (start.mode === "panel") check(`${label} what scrolls ends at the panel's edge`, start.band === 0, `${start.band}px`);
       check(`${label} close reachable at the start`, start.closeOnTop && start.closeInside);
       if (pictures) await page.screenshot({ path: `${pictures}/${engine}-${name.replace(/ at |%/g, "-")}${kind}-${dir}-1-top.png` });
 
@@ -123,6 +127,11 @@ const reached = async (page, engine, { name, width, height, text }) => {
         return { height, room, top: box.scrollTop };
       });
       const stays = await state(page);
+      if (kind === "alert" && start.mode === "panel") {
+        await page.evaluate(() => { const box = document.querySelector("[data-dialog-scroll]"); box.scrollTop = box.scrollHeight; });
+        const room = (await state(page)).end;
+        check(`${label} at the end, 1.5rem under the buttons`, room === (text === "200%" ? 48 : 24), `${room}px`);
+      }
       check(
         `${label} only the inner box scrolls`,
         card.height === card.room && card.top === 0 && stays.closeOnTop && String(stays.close) === String(start.close),

@@ -625,3 +625,48 @@ const strip = (kind: FixtureProps["kind"], close: number): Story => ({
 export const SheetStrip: Story = { name: "sheet at 200% text: the close has a strip of its own", ...strip("sheet", 36) };
 export const DialogStrip: Story = { name: "dialog at 200% text: the close has a strip of its own", ...strip("dialog", 44) };
 export const AlertDialogStrip: Story = { name: "alert dialog at 200% text: the close has a strip of its own", ...strip("alert", 44) };
+
+/** While the panel scrolls as one, what scrolls ends at the panel's bottom edge, with the footer's 24px at its end. */
+const runsToTheEdge = (props: FixtureProps, placement?: "sheet-on-mobile"): Story => ({
+  render: () =>
+    placement == null ? (
+      <Fixture {...props} />
+    ) : (
+      <AlertDialog open onOpenChange={() => {}} title={TITLE} description={`${DESCRIPTION} ${LONG_NOTICE}`} confirmLabel="Disconnect" onConfirm={() => {}} placement={placement} />
+    ),
+  play: async () => {
+    const root = document.documentElement;
+    root.style.fontSize = "200%";
+    try {
+      const scroller = await waitFor(() => {
+        const found = document.querySelector<HTMLElement>('[data-dialog-scroll="panel"]');
+        expect(found).not.toBeNull();
+        return found!;
+      });
+      const panel = scroller.parentElement!;
+      await waitFor(() => expect(Math.abs(scroller.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom)).toBeLessThan(0.6));
+      // Part way, text is drawn on the panel's last line of pixels: no band under it.
+      scroller.scrollTop = 40;
+      const box = panel.getBoundingClientRect();
+      expect(scroller.contains(document.elementFromPoint(box.left + box.width / 2, Math.floor(box.bottom) - 2))).toBe(true);
+      // At the end the room under the last button is the one it has when nothing scrolls (once the panel has scaled in).
+      const rem = 32;
+      await waitFor(() => {
+        scroller.scrollTop = scroller.scrollHeight;
+        const last = [...scroller.querySelectorAll("footer button")].at(-1)!.getBoundingClientRect();
+        expect(panel.getBoundingClientRect().bottom - last.bottom).toBeCloseTo(placement == null ? 1.5 * rem : 0.5 * rem, 0);
+      });
+      // Faded in, so the accessibility pass reads the real colours.
+      await waitFor(() => {
+        for (let node: HTMLElement | null = panel; node != null; node = node.parentElement) expect(getComputedStyle(node).opacity).toBe("1");
+      });
+    } finally {
+      root.style.fontSize = "";
+    }
+  },
+});
+export const AlertDialogRunsToTheEdge: Story = { name: "alert dialog at 200% text: what scrolls ends at the panel's edge", ...runsToTheEdge({ kind: "alert" }) };
+export const AlertDialogSheetRunsToTheEdge: Story = {
+  name: "alert dialog as a bottom sheet at 200% text: what scrolls ends at the panel's edge",
+  ...runsToTheEdge({ kind: "alert" }, "sheet-on-mobile"),
+};

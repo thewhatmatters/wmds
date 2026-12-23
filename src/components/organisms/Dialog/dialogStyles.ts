@@ -273,6 +273,17 @@ export const dialogScrollerPanelClasses = cn(
   overlayScrollsAsOneClasses,
 );
 
+/**
+ * **AlertDialog**: the Card has 16px under the footer. While the panel scrolls as one that room is at the end of what
+ * scrolls, so text runs to the panel's bottom edge, as in **Dialog**. The Card keeps its own, which `useOverlayScroll`
+ * reads.
+ */
+export const alertDialogScrollerPanelClasses =
+  "-mb-[var(--card-inset-block,1rem)] pb-[var(--card-inset-block,1rem)]";
+/** …and as a bottom sheet below 640px, where the room under the footer is the home indicator's. */
+export const alertDialogScrollerPanelSheetOnMobileClasses =
+  "max-sm:-mb-[env(safe-area-inset-bottom)] max-sm:pb-[env(safe-area-inset-bottom)]";
+
 /* ── The close's strip: while the whole panel scrolls, or when a word of the title would break beside the close ── */
 
 /**
