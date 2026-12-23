@@ -99,6 +99,9 @@ export const switchDescriptionClasses = cn(typographyClass("caption"), "leading-
 
 export const switchTextColumnClasses = "flex min-w-0 flex-col gap-px";
 
+/** A word wider than the room beside the switch (200% text on a small phone) breaks instead of running under it. */
+export const switchSettingsTextColumnClasses = "[overflow-wrap:break-word]";
+
 export const switchLabelWithDescriptionClasses = cn(switchLabelClasses, "leading-tight");
 
 export const switchDescriptionRowClasses: Record<SwitchSize, string> = {
@@ -115,7 +118,8 @@ export const switchRowBaseClasses = "group/switch relative flex w-full cursor-po
 
 export const switchRowLabelOnlyClasses = "items-center";
 
-export const switchSettingsRowClasses = "items-center justify-between gap-4";
+/** The whole row is the label, so on touch it is a 44px tap target from edge to edge. With a mouse it keeps its height. */
+export const switchSettingsRowClasses = "items-center justify-between gap-4 pointer-coarse:min-h-[44px]";
 
 export const switchRowDisabledClasses = "cursor-not-allowed";
 

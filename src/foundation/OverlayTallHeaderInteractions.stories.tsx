@@ -161,7 +161,10 @@ async function lastButtonWorks(canvasElement: HTMLElement) {
 export const Specimen: StoryObj<FixtureProps> = {
   name: "specimen",
   args: { kind: "sheet" },
-  argTypes: { kind: { control: "select", options: ["sheet", "sheet-end", "dialog", "dialog-full", "alert"] } },
+  argTypes: {
+    kind: { control: "select", options: ["sheet", "sheet-end", "dialog", "dialog-full", "alert"] },
+    title: { control: "text" },
+  },
   render: (args) => <Fixture {...args} footer />,
   play: async () => settled(),
 };

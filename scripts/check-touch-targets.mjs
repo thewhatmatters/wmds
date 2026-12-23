@@ -1,6 +1,6 @@
 // Touch-target check in Chromium and WebKit with a coarse pointer: Popover's Close (anchored, and the
-// bottom Sheet below sm), md Tab rows, InlineEdit text blocks, a standalone Stat's info button, Dialog buttons and
-// Switch (sm and md). Each control must answer elementFromPoint across a 44px box
+// bottom Sheet below sm), md Tab rows, InlineEdit text blocks, a standalone Stat's info button, Dialog buttons,
+// Switch (sm and md) and its settings row. Each control must answer elementFromPoint across a 44px box
 // centred on it. Usage: start Storybook, then `node scripts/check-touch-targets.mjs http://localhost:6006`.
 import { chromium, webkit } from "playwright";
 
@@ -119,6 +119,22 @@ for (const [engine, type] of [["chromium", chromium], ["webkit", webkit]]) {
     await page.goto(story("components-switch--sizes"), { waitUntil: "networkidle" });
     for (const name of ["Compact switch", "Default switch"]) {
       report(`${engine} ${width} Switch "${name}"`, await hitBox(page, page.getByRole("switch", { name })));
+    }
+
+    await page.goto(story("components-switch--settings-panel-reference"), { waitUntil: "networkidle" });
+    for (const name of ["Enable notifications", "Auto-save"]) {
+      const toggle = page.getByRole("switch", { name });
+      const row = page.locator("label", { hasText: name });
+      const box = await row.boundingBox();
+      // The label's outer corners: a tap there, not on the switch, toggles it.
+      const before = await toggle.isChecked();
+      await page.touchscreen.tap(box.x + 3, box.y + 1);
+      const first = await toggle.isChecked();
+      await page.touchscreen.tap(box.x + 3, box.y + box.height - 1.5);
+      const second = await toggle.isChecked();
+      const ok = box.height >= 44 && first === !before && second === before;
+      console.log(`${ok ? "ok  " : "FAIL"} ${engine} ${width} Switch settings row "${name}": ${Math.round(box.height)}px high, taps on the label's corners toggle it`);
+      if (!ok) failures.push(`${engine} ${width} Switch settings row "${name}"`);
     }
 
     await page.goto(story("components-inlineedit--kit-text"), { waitUntil: "networkidle" });

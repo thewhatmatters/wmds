@@ -35,7 +35,11 @@ function readMode(scroller: HTMLElement, frame: HTMLElement, bodies: HTMLElement
   return overlayScrollMode(!cut && total <= room + 1, room - (total - drawn), rem);
 }
 
-/** What decides the mode, apart from the mode's own layout. */
+/**
+ * What decides the mode, apart from the mode's own layout. The text counts by its length only: a header text that
+ * changes to another of the same length is not noticed in `panel` mode, which then stays until something else changes
+ * (everything can still be reached).
+ */
 const conditions = (scroller: HTMLElement, frame: HTMLElement) =>
   [
     window.innerHeight,

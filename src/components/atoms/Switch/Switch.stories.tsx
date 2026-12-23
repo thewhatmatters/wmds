@@ -89,7 +89,7 @@ Instant on/off — pill track + sliding thumb for settings and preferences.
 - **Track** — off: filled with \`border-control\` (3:1 on the page and a card; the surface knob 3:1 on it); an error or warning track keeps a body well under its status edge; on: \`bg-primary\` fill; **fast** CSS transition on fill
 - **Thumb** — Motion slide on \`motionTransitionProp("fast")\` — same tier as **SegmentedControl** thumb
 - **Label column** — \`ui-label\` + optional \`caption\` description
-- **Hit target** — whole row clickable; focus ring on track
+- **Hit target** — whole row clickable; focus ring on track. On a touch screen a \`layout="settings"\` row is at least 44px high, label included (36px, or the text's height, with a mouse)
 
 ## Best practices
 
@@ -391,7 +391,7 @@ export const TouchTapArea: Story = {
     docs: {
       description: {
         story:
-          "On a touch screen (`pointer: coarse`) every Switch takes taps in a 44 × 44px area centred on its track — the invisible input is set to 44 × 44px (or the box's own size, when larger text makes it bigger) over the 32 × 28px (`sm`) or 40 × 36px (`md`) box, which is exactly the track's width; Safari gets the same area, since the size is explicit. The track, the box and the row keep their size, so an `sm` row stays 28px tall; with a mouse nothing changes. The dashed square is that area, drawn here on the input (Storybook only).",
+          "On a touch screen (`pointer: coarse`) every Switch takes taps in a 44 × 44px area centred on its track — the invisible input is set to 44 × 44px (or the box's own size, when larger text makes it bigger) over the 32 × 28px (`sm`) or 40 × 36px (`md`) box, which is exactly the track's width; Safari gets the same area, since the size is explicit. The track, the box and the row keep their size, so an `sm` row stays 28px tall; with a mouse nothing changes. A `layout=\"settings\"` row is at least 44px tall on touch, and all of it toggles. The dashed square is that area, drawn here on the input (Storybook only).",
       },
     },
   },
