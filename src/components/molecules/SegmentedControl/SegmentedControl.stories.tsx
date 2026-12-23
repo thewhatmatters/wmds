@@ -49,6 +49,8 @@ Connected **segmented control** — one track, sliding inset thumb, mutually exc
 
 **Touch:** on a touch screen each segment's tap area is 44px tall at every size. The track keeps its height; the extra room is an invisible layer that reaches up to 8px above and below the track, so don't stack another control closer than that.
 
+**Narrow places:** when the options don't fit (a phone at large text), the side padding goes down to 8px first. If they still don't fit, the options go one per row at the full width, each at least 44px tall, inside the same track; a label that is longer than the row wraps. Nothing scrolls sideways and no word is cut. The thumb slides and the arrow keys, Home and End work the same in both shapes. The room is the width of the element around the control, so that element must be able to shrink: in a flex row give it \`min-w-0\`. In a **Card.Header** band it works as it is. The page's scripts measure it, so server HTML shows the row until they run.
+
 **Not this pattern:** filter rails with gaps → **ChipFilterGroup**; primary actions → **Button**; many options or search → **Select**.
 
 ## Anatomy
@@ -61,7 +63,7 @@ Connected **segmented control** — one track, sliding inset thumb, mutually exc
 
 - **Do** use it only to switch views or modes (chart / table, light / dark). Never to answer a question in a form: use **RadioGroup** or **PillGroup** (Dropdowns C9).
 - **Do** give it a visible label or a heading that names what it switches.
-- **Do** keep segments to **2–4** short labels — truncate long copy.
+- **Do** keep segments to **2–4** short labels.
 - **Do** use \`layout="stretch"\` when the control should fill a header slot evenly.
 - **Do** use stable string \`value\` props — labels are display only.
 - **Do** pass icons in \`start\` via **ButtonIcon** / **BadgeIcon** — not raw Lucide in app TSX against the molecule.

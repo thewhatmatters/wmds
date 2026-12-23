@@ -1,9 +1,15 @@
-import { useLayoutEffect, type ReactNode } from "react";
+import { useLayoutEffect, useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { renderToString } from "react-dom/server";
 import { expect, userEvent, waitFor } from "storybook/test";
+import { Card } from "../components/molecules/Card/Card";
 import { CodeInput } from "../components/molecules/CodeInput/CodeInput";
 import { Field } from "../components/molecules/Field/Field";
+import {
+  SegmentedControl,
+  type SegmentedControlLayout,
+  type SegmentedControlSize,
+} from "../components/molecules/SegmentedControl/SegmentedControl";
 
 /**
  * 200% text (a 32px root) at 320 and 390: every part shows whole, inside its column. Run via `npm run test:interactions`.
@@ -192,5 +198,138 @@ export const CodeBeforeScripts: Story = {
       expect(getComputedStyle(filled.parentElement!.querySelector("[data-code-cells]")!).visibility).toBe("hidden");
       expect(filled.scrollWidth, "the code is not cut").toBeLessThanOrEqual(filled.clientWidth);
     }
+  },
+};
+
+function Segments({
+  label,
+  options,
+  size = "sm",
+  layout,
+}: {
+  label: string;
+  options: string[];
+  size?: SegmentedControlSize;
+  layout?: SegmentedControlLayout;
+}) {
+  const [value, setValue] = useState(options[0]);
+  return (
+    <SegmentedControl aria-label={label} size={size} layout={layout} value={value} onValueChange={setValue}>
+      {options.map((option) => (
+        <SegmentedControl.Item key={option} value={option}>
+          {option}
+        </SegmentedControl.Item>
+      ))}
+    </SegmentedControl>
+  );
+}
+
+const bands = [
+  { label: "Range", options: ["7d", "30d", "90d", "1y"] },
+  { label: "View", options: ["Chart", "Table"] },
+  { label: "Measure", options: ["Reach", "Saves", "Shares"] },
+];
+
+function SegmentedBands() {
+  return (
+    <LargeText>
+      <div className="-mx-4 flex flex-col gap-6">
+        {bands.map(({ label, options }) => (
+          <Card key={label} variant="band">
+            <Card.Header title={label} end={<Segments label={label} options={options} />} />
+            <Card.Inset>{label}</Card.Inset>
+          </Card>
+        ))}
+        <Segments label="On the page" size="md" options={["Fresh start", "Refresh it"]} />
+        <Segments label="Stretched" size="md" layout="stretch" options={["Overview", "Breakdown"]} />
+      </div>
+    </LargeText>
+  );
+}
+
+const fitOf = (group: HTMLElement) => group.dataset.fit ?? "row";
+
+/** Every segment is inside the control and the control inside its place; every label is whole; stacked rows are 44px. */
+function expectWholeSegments(group: HTMLElement) {
+  const name = group.getAttribute("aria-label") ?? "";
+  expectInside(document.body, group.getBoundingClientRect(), name);
+  const card = group.closest("[data-card-band-header]");
+  if (card != null) expectInside(card, group.getBoundingClientRect(), `${name} in the band`);
+  const segments = [...group.querySelectorAll<HTMLElement>("[role='radio']")];
+  for (const segment of segments) {
+    expectInside(group, segment.getBoundingClientRect(), segment.textContent ?? "");
+    for (const line of textRects(segment)) expectInside(segment, line, `${segment.textContent} text`);
+    if (fitOf(group) === "stacked") {
+      const box = segment.getBoundingClientRect();
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width, "full width").toBeCloseTo(group.clientWidth - 2 * parseFloat(getComputedStyle(group).paddingLeft), 0);
+    }
+  }
+  expect(rowsOf(segments), `${name}: rows`).toBe(fitOf(group) === "stacked" ? segments.length : 1);
+}
+
+const segmentsWhole =
+  (fits: Record<string, string>): Story["play"] =>
+  async ({ canvas }) => {
+    await waitFor(() => {
+      for (const [name, fit] of Object.entries(fits)) {
+        const group = canvas.getByRole("radiogroup", { name });
+        expect(fitOf(group), name).toBe(fit);
+        expectWholeSegments(group);
+      }
+    });
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
+    // The highlight is on the selected segment, and the arrow keys walk the options in both shapes.
+    const user = userEvent.setup();
+    for (const name of ["Range", "Measure"]) {
+      const group = canvas.getByRole("radiogroup", { name });
+      const segments = [...group.querySelectorAll<HTMLElement>("[role='radio']")];
+      segments[0].focus();
+      await user.keyboard("{ArrowDown}");
+      expect(segments[1]).toHaveFocus();
+      await user.keyboard("{ArrowRight}");
+      expect(segments[2]).toHaveAttribute("aria-checked", "true");
+      await waitFor(() => {
+        const thumb = group.querySelector("[role='radio'] > span[aria-hidden]")!.getBoundingClientRect();
+        const box = segments[2].getBoundingClientRect();
+        for (const side of ["left", "top", "width", "height"] as const) expect(thumb[side]).toBeCloseTo(box[side], 0);
+      });
+    }
+  };
+
+export const Segmented320: Story = {
+  name: "SegmentedControl at 320: 8px sides first, then one option per row, inside the card's band",
+  render: () => <SegmentedBands />,
+  play: segmentsWhole({ Range: "tight", View: "row", Measure: "stacked", "On the page": "stacked", Stretched: "stacked" }),
+};
+
+export const Segmented390: Story = {
+  name: "SegmentedControl at 390: 8px sides first, then one option per row, inside the card's band",
+  globals: at390,
+  render: () => <SegmentedBands />,
+  play: segmentsWhole({ Range: "tight", View: "row", Measure: "tight", "On the page": "tight", Stretched: "tight" }),
+};
+
+export const SegmentedResizes: Story = {
+  name: "SegmentedControl follows its place both ways, and is untouched at normal text",
+  render: () => (
+    <div data-testid="place" className="w-[288px]">
+      <Segments label="Measure" options={["Reach", "Saves", "Shares"]} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const group = canvas.getByRole("radiogroup", { name: "Measure" });
+    const place = canvas.getByTestId("place");
+    const atRest = group.getBoundingClientRect().width;
+    expect(fitOf(group)).toBe("row");
+    place.style.width = `${atRest - 6}px`;
+    await waitFor(() => expect(fitOf(group)).toBe("tight"));
+    expectWholeSegments(group);
+    place.style.width = `${atRest - 40}px`;
+    await waitFor(() => expect(fitOf(group)).toBe("stacked"));
+    expectWholeSegments(group);
+    place.style.width = "288px";
+    await waitFor(() => expect(fitOf(group)).toBe("row"));
+    expect(group.getBoundingClientRect().width).toBeCloseTo(atRest, 1);
   },
 };

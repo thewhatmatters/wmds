@@ -1,11 +1,14 @@
-import { Children, isValidElement, useId, type KeyboardEvent, type ReactNode } from "react";
+import { Children, isValidElement, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "../../../lib/cn";
+import { useFit } from "../../../lib/useFit";
 import { SegmentedControlProvider } from "./SegmentedControlContext";
 import { SegmentedControlItem, SegmentedControlItemGroup } from "./SegmentedControlItem";
 import {
   segmentedControlTrackClasses,
   segmentedControlTrackSizeClasses,
+  segmentedControlTrackStackedClasses,
   segmentedControlTrackStretchClasses,
+  type SegmentedControlFit,
   type SegmentedControlLayout,
   type SegmentedControlSize,
 } from "./segmentedControlStyles";
@@ -41,6 +44,8 @@ function SegmentedControlRoot({
   className,
 }: SegmentedControlProps) {
   const layoutId = useId();
+  const trackRef = useRef<HTMLDivElement>(null);
+  useFit(trackRef, chooseSegmentFit);
   const hasSelection = Children.toArray(children).some(
     (child) =>
       isValidElement<{ value?: string; disabled?: boolean }>(child) &&
@@ -62,6 +67,7 @@ function SegmentedControlRoot({
       }}
     >
       <div
+        ref={trackRef}
         role="radiogroup"
         aria-label={ariaLabel}
         aria-disabled={disabled || undefined}
@@ -69,6 +75,7 @@ function SegmentedControlRoot({
           segmentedControlTrackClasses,
           segmentedControlTrackSizeClasses[size],
           layout === "stretch" && segmentedControlTrackStretchClasses,
+          segmentedControlTrackStackedClasses,
           disabled && "pointer-events-none opacity-50",
           className,
         )}
@@ -80,6 +87,23 @@ function SegmentedControlRoot({
       </div>
     </SegmentedControlProvider>
   );
+}
+
+/** Every segment is inside the track and every label is whole (half a pixel of rounding). */
+function segmentsFit(track: HTMLElement): boolean {
+  const box = track.getBoundingClientRect();
+  return [...track.querySelectorAll<HTMLElement>("[role='radio']")].every((segment) => {
+    const { left, right } = segment.getBoundingClientRect();
+    const label = segment.querySelector<HTMLElement>("[data-slot='segment-label']");
+    return left >= box.left - 0.5 && right <= box.right + 0.5 && (label == null || label.scrollWidth <= label.clientWidth + 1);
+  });
+}
+
+/** The resting row; else the row with 8px side padding; else one segment per row. */
+function chooseSegmentFit(track: HTMLElement, attempt: (fit: SegmentedControlFit) => void): SegmentedControlFit | null {
+  if (segmentsFit(track)) return null;
+  attempt("tight");
+  return segmentsFit(track) ? "tight" : "stacked";
 }
 
 const nextKeys = new Set(["ArrowRight", "ArrowDown"]);

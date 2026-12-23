@@ -470,10 +470,12 @@ export const cardBandAsideClasses = [
  * inline padding, less the gap between the band's padding and the inset's content (27px from the card's edge: the
  * inset's 6px margin, 1px border and 20px padding), so its words or glyph end on the inset content's edge — the
  * label over the figures under it. Its hover fill and focus ring stay inside the card. A filled or outlined control
- * (a **SegmentedControl**, a secondary button) keeps its box at the band's padding.
+ * (a **SegmentedControl**, a secondary button) keeps its box at the band's padding. A **SegmentedControl** that
+ * stacks its segments (`data-fit="stacked"`, large text on a phone) takes the band's width and its own height.
  */
 export const cardBandEndClasses = [
-  "order-2 col-start-2 row-start-1 ms-auto flex h-7 shrink-0 items-center gap-2 self-start empty:!hidden",
+  "order-2 col-start-2 row-start-1 ms-auto flex h-7 max-w-full shrink-0 items-center gap-2 self-start empty:!hidden",
+  "has-[[data-fit=stacked]]:h-auto has-[[data-fit=stacked]]:w-full",
   "[--card-band-end-edge:0.6875rem] md:[--card-band-end-edge:0.4375rem]",
   "[&>:last-child:is([data-role=ghost][data-size=xs]:not([data-pattern]),:has(>[aria-haspopup=menu][data-role=ghost][data-size=xs]:not([data-pattern])))]:[--card-band-trail:0.875rem]",
   "[&>:last-child:is([data-role=ghost][data-size=sm]:not([data-pattern]),:has(>[aria-haspopup=menu][data-role=ghost][data-size=sm]:not([data-pattern])))]:[--card-band-trail:1rem]",

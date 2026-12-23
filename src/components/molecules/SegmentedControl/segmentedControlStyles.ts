@@ -10,13 +10,26 @@ export const segmentedControlLayouts = ["hug", "stretch"] as const;
 
 export type SegmentedControlLayout = (typeof segmentedControlLayouts)[number];
 
-/** Shared track — recessed `bg-body` well; inset padding matches Dropdown menu (`p-0.5`). */
+/**
+ * How the segments fit the track's place, on the track as `data-fit` (see `useFit`): at rest there is none; `tight`
+ * — the side padding is 8px; `stacked` — one segment per row.
+ */
+export type SegmentedControlFit = "tight" | "stacked";
+
+/** Shared track — recessed `bg-body` well; inset padding matches Dropdown menu (`p-0.5`). Never wider than its place. */
 export const segmentedControlTrackClasses = cn(
-  "relative inline-flex items-stretch rounded-[var(--radius-control)] bg-body p-0.5 shadow-hairline",
+  "group/segmented relative inline-flex max-w-full items-stretch rounded-[var(--radius-control)] bg-body p-0.5 shadow-hairline",
   motionTransition("fast"),
 );
 
 export const segmentedControlTrackStretchClasses = "flex w-full min-w-0";
+
+/**
+ * `stacked`: the track is a full-width column. Its corners are one segment's (22px, half of 44px) plus the 2px inset,
+ * not half of the whole column.
+ */
+export const segmentedControlTrackStackedClasses =
+  "data-[fit=stacked]:flex data-[fit=stacked]:h-auto data-[fit=stacked]:w-full data-[fit=stacked]:flex-col data-[fit=stacked]:rounded-[min(var(--radius-control),24px)]";
 
 /** Track shell — same pixel heights as **Chip** / cluster table (28 / 36 / 44px). */
 export const segmentedControlTrackSizeClasses: Record<SegmentedControlSize, string> = {
@@ -61,6 +74,21 @@ export const segmentedControlItemClasses = cn(
 
 export const segmentedControlItemStretchClasses = "min-w-0 flex-1";
 
+/** The side padding's floor, before the segments stack. */
+export const segmentedControlItemTightClasses = "group-data-[fit]/segmented:px-[8px]";
+
+/**
+ * A segment on its own row: full width, at least 44px tall, its label on as many lines as it needs. It is a tap
+ * target as it is, so it drops the invisible layer, which would reach over the rows beside it.
+ */
+export const segmentedControlItemStackedClasses =
+  "group-data-[fit=stacked]/segmented:min-h-[44px] group-data-[fit=stacked]/segmented:w-full group-data-[fit=stacked]/segmented:flex-none " +
+  "group-data-[fit=stacked]/segmented:rounded-[min(var(--radius-control-inner),22px)] group-data-[fit=stacked]/segmented:py-1.5 " +
+  "group-data-[fit=stacked]/segmented:leading-tight group-data-[fit=stacked]/segmented:after:hidden";
+
+export const segmentedControlItemLabelStackedClasses =
+  "group-data-[fit=stacked]/segmented:whitespace-normal group-data-[fit=stacked]/segmented:[overflow-wrap:anywhere]";
+
 export const segmentedControlItemBodyClasses =
   "relative z-10 inline-flex min-w-0 items-center justify-center";
 
@@ -93,4 +121,4 @@ export const segmentedControlItemUnselectedClasses = "text-muted hover:text-fg";
 
 /** Sliding selected segment — raised surface pill inside the body well. */
 export const segmentedControlThumbClasses =
-  "pointer-events-none absolute inset-0 rounded-[var(--radius-control-inner)] bg-surface shadow-raised";
+  "pointer-events-none absolute inset-0 rounded-[var(--radius-control-inner)] bg-surface shadow-raised group-data-[fit=stacked]/segmented:rounded-[min(var(--radius-control-inner),22px)]";
