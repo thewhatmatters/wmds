@@ -7,6 +7,47 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.9.15
+
+**AlertDialog**: `confirmLoadingLabel` sets the confirm button's words while `confirmStatus` is `loading` ("Deleting…"). Without it the button says "Sending…", as before.
+
+**Badge**: `wrap` works on a `status` pill, with a `dot` or an `icon`. The usual height (28px, `md` 36px) becomes the least height, so a long label at larger text takes more lines inside the pill, and the dot stays beside the first one. A label that fits looks the same as without `wrap`. Before, `wrap` was ignored on a status pill and warned in the console.
+
+**Chart.CalendarHeatmap**: month names keep at least a quarter of their text size between them (and never less than 4px), so at larger text two names don't read as one word. Before, the room was 4px at any text size. A name with too little room is hidden in place, as before. At normal text size nothing changes.
+
+**Card.Header** in a band card, Safari: the info button stays with the title when its last word is so long that it breaks. At some widths the word filled the line and the button dropped to the next one alone. In a title that ends in a word of seven letters or more, the last letter is now in an element of its own; the heading's name and text are the same.
+
+**Pattern — header band table card**, Safari: post titles are whole on a 320px phone. Safari's line breaking gave two of the five a fourth line, and the three-line limit cut them with "…". In a panel under 19rem wide (a phone under about 350px) the title now fills its lines; wider, nothing changes.
+
+**CodeInput**: every cell always shows. Where the cells at full size don't fit (a phone at large text, a narrow column) they shrink together until each digit has 8px on both sides; when that is still too wide they take two rows. `groups={[3, 3]}` puts one group under the other without the divider, and a field with one group folds into two rows in its box. Before, the last cells of each group were cut off: at 200% text on a phone only the first and the fourth showed. It is still one input: typing, pasting, autofill and what a screen reader hears are the same. The plain field before the page's scripts run fits its digits to the same box. At normal text size the only difference is in a column narrower than the cells (under 320px for six `md` cells, under 392px for `lg`), where the last cell of each group was cut and is now whole.
+
+**CopyField**: at large text on a phone the whole value shows. When a value that is cut would get less than 8rem beside the button in a field under 13rem wide, the button goes under it at the full width, and the value takes as many lines as it needs. Before, the value had almost no room (none at 320 wide and 200% text) and the button ran past the field. It is still one read-only field: focus selects all of it, Cmd/Ctrl+C and the "Press Cmd/Ctrl+C to copy." hint work as before, and `ref` is still the `<input>`. A value that is whole beside its button stays there, and at normal text size nothing changes.
+
+**Dialog** and **AlertDialog**, Safari: a list inside keeps its place. A **Combobox** list you had scrolled went back to its top when the window got low (a phone keyboard at 200% text) and the panel started to scroll as one.
+
+**Dialog** and **AlertDialog** (with `showClose`): a word of the title stays whole where the panel has room for it. When it would break beside the close ("Disconnec / t Instagram?" on a phone at 200% text), or run under it, the close takes the first line and the title starts below it on the full width. Where every word fits beside the close, and where a word is too long for the full width too, nothing changes.
+
+**Dialog**, **AlertDialog** and **Sheet**: the close never covers text. When the title and the buttons leave the body too little room, the whole panel scrolls (a phone at 200% text, a window about 300px high or less at normal text size). The close then has a strip of its own at the top: only the button, with 8px over and under it, the same height at any text size, on the panel's own surface. The title starts under it, and nothing scrolls under the button. Before, the button lay over the text and hid the ends of words. Tab and Shift+Tab never put a field under it, and a notice that is taller than the panel starts just below it. At any one size an open panel keeps one layout, at every text size, and the layout is the same with a scrollbar that takes room (Windows, a Mac with a mouse) as without. Panels with a fixed header are unchanged.
+
+**Popover** docs: the axe exception for its focus guards in Safari is now in WMDS's own Storybook, with tests that hold it to those elements. The guards have `role="button"` and no name on purpose, so VoiceOver's cursor lands on one and is sent on into the panel. Nothing in the package changes.
+
+**SegmentedControl**: the options always fit their place. When they don't (a phone at large text), the side padding goes down to 8px; if that is still too wide, the options go one per row at the full width, each at least 44px tall, inside the same control. Before, the row ran past its card and the page scrolled sideways, and a `layout="stretch"` label was cut with "…". The sliding highlight, the arrow keys, Home and End work in both shapes. **Card.Header** `end` in a band card makes room for it: the control takes the band's width under the title. Where the options fit, nothing changes.
+
+**SelectableCard**: at larger text, a list row with a picture gives its words the full width. When the words would get less than 8rem beside the picture and the mark (a phone at 200% text), the picture and the mark share the first line, at the size they had, and the words go under them in the same order. The whole row is still one checkbox. `list`, and `responsive` below `md`; grid cards are unchanged.
+
+**TextSequence**, Safari: lines have the same height as in other browsers. Each line was about 10px too tall, so a two-line hero heading (**HeroTileStack**, **FooterReveal**) was 130px high in place of 111px at 1440.
+
+### Consumer actions
+
+None that every app has to take. Look at these where they apply:
+
+- **Card.Header** tests: a Testing Library `getByText("Your recommendations")` no longer finds a **Card.Header** band title that ends in a word of seven letters or more. Use `getByRole("heading", { name: "Your recommendations" })`.
+- If you pasted **Components/Card/Card → Pattern — header band table card**, copy it again, or add `className="@container"` to its **Card.Inset** and `@max-[19rem]:text-wrap` to the title's `line-clamp-3` span.
+- **AlertDialog**: pass `confirmLoadingLabel` where the confirm does something other than send.
+- **Badge**: add `wrap` to a status pill whose label may be wider than its place.
+- **SegmentedControl** in your own flex row: the element around it needs `min-w-0` to be able to shrink.
+- If you run axe in WebKit, leave out only `aria-command-name` on `[data-base-ui-focus-guard]`, as **Components/Popover** says.
+
 ## 0.9.14
 
 **AlertDialog**: on a phone at large text the sides are 16px in place of 24px (in the reader's text size), as **Dialog**'s are, so a long word such as "Instagram" keeps its line. At 100% nothing changes.

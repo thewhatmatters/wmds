@@ -18,6 +18,7 @@ import {
 } from "../components/molecules/SegmentedControl/SegmentedControl";
 import { AlertDialog } from "../components/organisms/Dialog/AlertDialog";
 import { ChartCalendarHeatmap } from "../components/organisms/Chart/ChartCalendarHeatmap";
+import { phoneScrollbars } from "./phoneScrollbars";
 
 /**
  * 200% text (a 32px root) at 320 and 390: every part shows whole, inside its column. Run via `npm run test:interactions`.
@@ -25,6 +26,7 @@ import { ChartCalendarHeatmap } from "../components/organisms/Chart/ChartCalenda
 const meta = {
   title: "Internal/Interactions/Parts at 200% text",
   tags: ["test", "!dev", "!autodocs"],
+  beforeEach: phoneScrollbars,
   parameters: {
     docs: { disable: true },
     wmdsLayout: "padded",
