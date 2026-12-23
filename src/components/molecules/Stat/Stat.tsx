@@ -55,6 +55,7 @@ import {
   statLabelTrailClasses,
   statStandaloneTrailClasses,
   statDetailClassesFor,
+  statDividedActionFocusClasses,
   statDividedActionTapAreaClasses,
   statDividedCell,
   statDividedCellClasses,
@@ -741,7 +742,7 @@ function StatBody({
                     tab != null ? (
                       <span ref={labelLayout.anchorRef} className={statDividedInlineAnchorClasses} aria-hidden />
                     ) : (
-                      <span className={cn(statDividedInlineTrailClasses, statDividedActionTapAreaClasses)} data-stat-inline-trail>
+                      <span className={cn(statDividedInlineTrailClasses, statDividedActionTapAreaClasses, statDividedActionFocusClasses)} data-stat-inline-trail>
                         {end}
                         {action}
                       </span>
@@ -766,6 +767,7 @@ function StatBody({
                   // The 44px touch layer: a divided cell, and a standalone Stat (its label row is the button's height, so
                   // the layer stays clear of the label and the value). A grid cell's trail overhangs its label, so not there.
                   (cell || !grouped) && action != null && statDividedActionTapAreaClasses,
+                  cell && action != null && statDividedActionFocusClasses,
                   // A plain tile's info button stays on the label's first line when the label wraps.
                   !grouped && !cell && action != null && icon == null && start == null && "self-start",
                 )}
@@ -1274,6 +1276,7 @@ function StatGroup({
                   statDividedNarrowActionClasses,
                   statDividedTabActionPadClasses,
                   statDividedActionTapAreaClasses,
+                  statDividedActionFocusClasses,
                 )}
                 style={cell}
                 data-stat-tab-action={child.props.tabValue}

@@ -550,6 +550,18 @@ export const statDividedTabLoadingClasses = "after:hidden";
 export const statDividedActionTapAreaClasses =
   "[&>button]:relative pointer-coarse:[&>button]:after:absolute pointer-coarse:[&>button]:after:-inset-1 pointer-coarse:[&>button]:after:rounded-full pointer-coarse:[&>button]:after:content-['']";
 
+/**
+ * A `divided` cell's action draws its focus ring inside its own circle, as the tabs beside it do: the button overhangs
+ * the cell's padding by 10px, so a ring around it is cut by the card at a small `--stat-divided-inset`. The overhang
+ * grows with the text and the padding of a narrow row doesn't (it is held at 16px), so the ring moves in by that
+ * growth and stays at most 10px past the padding at any text size. An outline, so it takes no room and nothing moves.
+ */
+export const statDividedActionFocusClasses = cn(
+  "[&>:is(a,button)]:focus-visible:ring-0 [&>:is(a,button)]:focus-visible:ring-offset-0",
+  "[&>:is(a,button)]:focus-visible:[outline:2px_solid_var(--color-focus-ring)]",
+  "[&>:is(a,button)]:focus-visible:[outline-offset:calc(8px_-_0.625rem)]",
+);
+
 /** A tab's info action in a `divided` cell: the cell inset less the overhang (8px up, 10px toward the end). */
 export const statDividedTabActionPadClasses = cn(
   statDividedPadVarClasses,
