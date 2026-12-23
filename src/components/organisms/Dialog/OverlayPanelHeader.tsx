@@ -33,6 +33,8 @@ export interface OverlayPanelHeaderProps {
   titleClassName?: string;
   /** Description typography — default caption under title. */
   descriptionClassName?: string;
+  /** 4px between the title and the description (**Sheet**, **Popover**). */
+  descriptionGap?: boolean;
   /** Leading slot — Lucide glyph, **Badge**, **Status**; same role as **Card.Header** `start`. */
   headerStart?: ReactNode;
   /** Actions before the close — **IconButton** `size="sm"`, for example previous and next. */
@@ -101,6 +103,7 @@ export function OverlayPanelHeader({
   description,
   titleClassName: titleClassNameProp,
   descriptionClassName = cardSubtitleClasses,
+  descriptionGap = false,
   headerStart,
   headerEnd,
   scrolledUnder,
@@ -151,7 +154,7 @@ export function OverlayPanelHeader({
                   {title}
                 </h2>
                 {hasDescription ? (
-                  <p id={descriptionId} className={descriptionClassName}>
+                  <p id={descriptionId} className={cn(descriptionClassName, descriptionGap && "mt-1")}>
                     {description}
                   </p>
                 ) : null}

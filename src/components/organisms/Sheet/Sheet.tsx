@@ -343,6 +343,7 @@ function SheetContent({
           descriptionId={descriptionId}
           title={title}
           description={description}
+          descriptionGap
           headerStart={headerStart}
           headerEnd={headerActions}
           showClose={showClose}
