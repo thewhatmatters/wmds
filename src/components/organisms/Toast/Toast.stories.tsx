@@ -18,7 +18,7 @@ import { toastPositions, type ToastPosition } from "./toastStyles";
 const meta = {
   title: "Components/Toast",
   component: Toast,
-  excludeStories: ["EditingBar"],
+  excludeStories: ["EditingBar", "SaveFailedToast"],
   tags: ["autodocs"],
   ...storyMetaDocsDefaults(),
   args: {
@@ -44,6 +44,8 @@ Temporary layered notification stack with optional semantic tone, description, a
 |---------|----------|
 | **Status** | \`tone="success" | "info" | "warning" | "error"\` — icon via **Badge iconOnly** |
 | **Action** | \`action={{ label, onClick, dismiss? }}\` — composed **Button** |
+| **Action under the words** | \`actionPlacement: "below"\` — a filled **Button** \`sm\` (36px, 44px on touch) 12px under the words, the dismiss button on the title's line. For a card that stays until someone acts on it |
+| **List** | \`layout="list"\` on the **Toaster** — every message in full, one above the other, the newest on top; one that is there never moves for a new one. Three at most (\`maxVisible\`), and as many as fit in the window; the next one is read out at once and waits with its full time. At a top \`position\` the newest comes under the others |
 | **Placement** | Six \`position\` values: top/bottom × left/center/right |
 | **Above an element** | \`above={bar}\` — centred, 12px over a bar, an open **Popover** or a **Sheet**; \`null\` holds the toast until there is a place |
 | **Pill** | \`shape="pill"\` — as wide as its words, 48px high |
@@ -58,8 +60,8 @@ Temporary layered notification stack with optional semantic tone, description, a
 - **Toaster** — one fixed portal viewport: a \`section\` region landmark (named by \`aria-label\`, default "Notifications") around the list; placement and maximum visible layered deck
 - **Toast item** — live-region shell with title and optional description
 - **Status** — semantic **Badge iconOnly**
-- **Action** — **Button** \`size="xs"\`
-- **Dismiss** — **IconButton** \`size="xs"\`
+- **Action** — **Button** \`size="xs"\`; \`role="secondary"\` \`size="sm"\` when it is below the words
+- **Dismiss** — **IconButton** \`size="xs"\`, with a 44 × 44px tap area on touch
 
 ## Best practices
 
@@ -70,6 +72,7 @@ Temporary layered notification stack with optional semantic tone, description, a
 - **Do** call \`toast.focus(id)\` when the press that raised the toast removes its own button. Otherwise leave focus where it is.
 - **Do** give \`announcement\` when the words need their place to make sense: "Featured posts moved, 1 of 4".
 - **Do** set \`wait: false\` only on the confirmation of a press inside a dialog that stays open, such as copying a link. The dialog keeps Tab inside, so don't put an action there that people need.
+- **Do** use \`layout="list"\` when a message can stay (\`duration: null\`) while others come and go: in the deck a newer message hides its words.
 - **Don't** use Toast for blocking confirmation — use **AlertDialog**.
 - **Don't** mount multiple Toasters for one application shell.
         `.trim(),
@@ -184,6 +187,106 @@ export function App() {
       maxVisible={args.maxVisible ?? 5}
     />
   ),
+};
+
+/** A failure that stays, and other messages above it. */
+export interface SaveFailedToastProps {
+  /** Open the place where the change can be repeated. */
+  onOpen: () => void;
+}
+
+export function SaveFailedToast({ onOpen }: SaveFailedToastProps) {
+  function saveFailed() {
+    toast.add({
+      id: "save-failed",
+      title: "A kit change wasn’t saved",
+      description: "Brands still see your kit as it was.",
+      tone: "error",
+      duration: null,
+      actionPlacement: "below",
+      action: { label: "Open Kit", onClick: onOpen },
+    });
+  }
+
+  return (
+    <>
+      <div className="flex flex-wrap gap-2">
+        <Button role="secondary" onClick={saveFailed}>
+          Fail a save
+        </Button>
+        <Button role="secondary" onClick={() => toast.add({ title: "Kit link copied", tone: "success" })}>
+          Copy link
+        </Button>
+      </div>
+      <Toaster layout="list" />
+    </>
+  );
+}
+
+function SaveFailedDemo() {
+  useEffect(() => () => toast.dismiss(), []);
+  return (
+    <main className="h-full w-full bg-body p-6">
+      <SaveFailedToast onOpen={() => undefined} />
+    </main>
+  );
+}
+
+const saveFailedCopy = `
+"use client";
+
+import { Button, Toaster, toast } from "@thewhatmatters/wmds";
+
+export interface SaveFailedToastProps {
+  /** Open the place where the change can be repeated. */
+  onOpen: () => void;
+}
+
+export function SaveFailedToast({ onOpen }: SaveFailedToastProps) {
+  function saveFailed() {
+    toast.add({
+      id: "save-failed",
+      title: "A kit change wasn’t saved",
+      description: "Brands still see your kit as it was.",
+      tone: "error",
+      duration: null,
+      actionPlacement: "below",
+      action: { label: "Open Kit", onClick: onOpen },
+    });
+  }
+
+  return (
+    <>
+      <div className="flex flex-wrap gap-2">
+        <Button role="secondary" onClick={saveFailed}>
+          Fail a save
+        </Button>
+        <Button role="secondary" onClick={() => toast.add({ title: "Kit link copied", tone: "success" })}>
+          Copy link
+        </Button>
+      </div>
+      <Toaster layout="list" />
+    </>
+  );
+}
+`;
+
+export const SaveFailedPattern: Story = {
+  name: "Pattern — message that stays, in a list",
+  parameters: withStoryCopySource(
+    {
+      wmdsLayout: "fullscreen",
+      docs: {
+        story: { inline: false, height: "480px" },
+        description: {
+          story:
+            "`actionPlacement: \"below\"` puts the action under the words, and `layout=\"list\"` shows the next message above this one, which stays where it is and readable.",
+        },
+      },
+    },
+    saveFailedCopy,
+  ),
+  render: () => <SaveFailedDemo />,
 };
 
 export const PlacementReference: Story = {
@@ -729,4 +832,75 @@ export const PillInCorner: Story = {
       <Toaster shape="pill" position="bottom-center" />
     </main>
   ),
+};
+
+const listMessages = {
+  failed: {
+    id: "failed",
+    title: "A kit change wasn’t saved",
+    description: "Brands still see your kit as it was.",
+    tone: "error",
+    actionPlacement: "below",
+    action: { label: "Open Kit", onClick: () => undefined },
+  },
+  copied: { id: "copied", title: "Kit link copied", tone: "success" },
+  beside: {
+    id: "beside",
+    title: "Post hidden",
+    description: "It is no longer in your kit.",
+    action: { label: "Undo", onClick: () => undefined },
+  },
+} satisfies Record<string, ToastOptions>;
+
+/** Wait for every toast that shows to finish coming in, so contrast is checked at rest. */
+async function listAtRest() {
+  await waitFor(() => {
+    const items = document.querySelectorAll<HTMLElement>("section[data-position] li:not([data-waiting])");
+    expect(items.length).toBeGreaterThan(0);
+    for (const item of items) expect(getComputedStyle(item).opacity).toBe("1");
+  });
+}
+
+function ListReference({ messages, position }: { messages: (keyof typeof listMessages)[]; position?: ToastPosition }) {
+  useEffect(() => {
+    messages.forEach((name) => toast.add({ duration: null, ...listMessages[name] }));
+    return () => toast.dismiss();
+  }, [messages]);
+  return (
+    <main className="h-full w-full bg-body p-6">
+      <Toaster layout="list" position={position} />
+    </main>
+  );
+}
+
+const onlyFailed: (keyof typeof listMessages)[] = ["failed"];
+const allMessages: (keyof typeof listMessages)[] = ["failed", "beside", "copied"];
+
+export const ActionBelow: Story = {
+  name: "Reference — action under the words",
+  parameters: framed,
+  render: () => <ListReference messages={onlyFailed} />,
+  play: listAtRest,
+};
+
+export const ActionBelowDark: Story = {
+  name: "Reference — action under the words, dark",
+  parameters: framed,
+  globals: { theme: "dark" },
+  render: () => <ListReference messages={onlyFailed} />,
+  play: listAtRest,
+};
+
+export const ListBottom: Story = {
+  name: "Reference — list, newest on top",
+  parameters: framed,
+  render: () => <ListReference messages={allMessages} />,
+  play: listAtRest,
+};
+
+export const ListTop: Story = {
+  name: "Reference — list at the top of the window, newest under the others",
+  parameters: framed,
+  render: () => <ListReference messages={allMessages} position="top-right" />,
+  play: listAtRest,
 };

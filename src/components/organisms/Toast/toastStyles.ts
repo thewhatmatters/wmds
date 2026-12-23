@@ -20,6 +20,16 @@ export const toastShapes = ["card", "pill"] as const;
 /** `card` (default): 24rem wide. `pill`: as wide as its words, 48px high, fully round. */
 export type ToastShape = (typeof toastShapes)[number];
 
+export const toastActionPlacements = ["beside", "below"] as const;
+
+/** `beside` (default): at the end of the row. `below`: under the words, in line with them. */
+export type ToastActionPlacement = (typeof toastActionPlacements)[number];
+
+export const toastLayouts = ["stack", "list"] as const;
+
+/** `stack` (default): the newest over the older ones. `list`: one above the other, each in full. */
+export type ToastLayout = (typeof toastLayouts)[number];
+
 /** `Toaster` with `above`: the place is set in script (`useToastPlace`), 16px from each side at least. */
 export const toastAnchoredViewportClasses =
   "pointer-events-none fixed left-0 top-0 z-[70] w-max max-w-[calc(100vw-2rem)]";
@@ -32,6 +42,15 @@ export const toastAnchoredItemClasses: Record<ToastShape, string> = {
 
 /** The list inside the region: one grid cell that every toast stacks in, never wider than the screen, so a long message wraps. */
 export const toastListClasses = "grid w-full grid-cols-1";
+
+/** `layout="list"`: one under the other, 12px apart, in the order they are read and tabbed. */
+export const toastFlowListClasses = "relative grid w-full grid-cols-1 gap-3 *:!row-auto";
+
+/** In a list: a message that waits for room is laid out unseen beside the list, so its height is known. */
+export const toastListWaitingClasses = "invisible !absolute top-0";
+
+/** Only a message taller than the window scrolls inside itself; `useToastListFit` sets the height. */
+export const toastListItemClasses = "overflow-y-auto overscroll-contain";
 
 export const toastViewportPositionClasses: Record<ToastPosition, string> = {
   "top-left": cn(
@@ -86,6 +105,48 @@ export const toastDescriptionClasses =
 
 export const toastActionsClasses =
   "ms-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1 self-center";
+
+/**
+ * The card's 28px dismiss button takes taps on 44 by 44px. Beside an action the layer stops where the action
+ * ends (4px) and reaches the card's edge on the other sides (12px), so nothing moves and nothing overlaps.
+ */
+const toastCardTapLayerClasses =
+  "relative pointer-coarse:after:absolute pointer-coarse:after:content-['']";
+export const toastCardDismissClasses =
+  `${toastCardTapLayerClasses} pointer-coarse:after:-start-1 pointer-coarse:after:-end-3 pointer-coarse:after:-top-1 pointer-coarse:after:-bottom-3`;
+
+/** `actionPlacement="below"`: the row is measured, not the window, as very large text narrows it too. */
+export const toastBelowRowClasses = "@container";
+
+/**
+ * Status, words and dismiss button on one line, the action 12px under the words. Under 9rem the words would
+ * have less than about 8 letters a line, so with a status mark they go under it, over the whole width.
+ */
+export function toastBelowGridClasses(hasStatus: boolean): string {
+  return cn(
+    "grid items-start gap-x-3",
+    hasStatus ? "grid-cols-[auto_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]",
+  );
+}
+
+export function toastBelowWordsClasses(hasStatus: boolean): string {
+  return cn(
+    "min-w-0 break-words",
+    hasStatus && "@max-[9rem]:col-span-full @max-[9rem]:row-start-2 @max-[9rem]:mt-2",
+  );
+}
+
+/** Centred on the title's first line (20px), with 8px around it: 44 by 44px, clear of the action. */
+export const toastBelowDismissClasses =
+  `${toastCardTapLayerClasses} -my-1 col-start-[-2] row-start-1 pointer-coarse:after:-inset-2`;
+
+/** 36px high, 44px on a touch screen. */
+export function toastBelowActionClasses(hasStatus: boolean): string {
+  return cn(
+    "mt-3 max-w-full justify-self-start pointer-coarse:min-h-11 pointer-coarse:px-5",
+    hasStatus ? "col-start-2 -col-end-1 @max-[9rem]:col-start-1" : "col-span-full",
+  );
+}
 
 /**
  * The pill: 48px (36px buttons with 6px around them, the edge included), a corner no theme changes, and round

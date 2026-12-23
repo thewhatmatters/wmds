@@ -779,3 +779,125 @@ export const PlacedBrowserFixture: Story = {
   name: "Toast — fixture for the browser check",
   render: () => <PlacedFixture />,
 };
+
+/** Corner toasts with every option; the play functions and `scripts/check-toast-list-browsers.mjs` drive it. */
+function CornerFixture({ layout }: { layout?: "stack" | "list" }) {
+  useEffect(() => {
+    (window as unknown as { __wmdsToast?: typeof toast }).__wmdsToast = toast;
+    toast.dismiss();
+    return () => toast.dismiss();
+  }, []);
+  return (
+    <main className="h-[1600px] w-full">
+      <Button>Before</Button>
+      <Toaster layout={layout} />
+    </main>
+  );
+}
+
+const listItems = () =>
+  [...document.querySelectorAll<HTMLElement>("section[data-position] li:not([data-waiting]):not([data-leaving])")];
+
+async function listShows(...titles: string[]) {
+  await waitFor(() => {
+    expect(listItems().map((item) => item.querySelector("p")!.textContent)).toEqual(titles);
+    expect(document.querySelectorAll("section[data-position] [data-leaving]")).toHaveLength(0);
+    for (const item of listItems()) expect(getComputedStyle(item).opacity).toBe("1");
+  }, { timeout: 3000 });
+}
+
+const kept = {
+  id: "kept",
+  title: "Not saved",
+  tone: "error",
+  duration: null,
+  actionPlacement: "below",
+  action: { label: "Open Kit", onClick: () => undefined },
+} as const;
+
+export const ListOrderAndWaiting: Story = {
+  name: "Toast — list: the older one stays put, the next one over the maximum waits with its full time",
+  render: () => <CornerFixture layout="list" />,
+  play: async () => {
+    const heard: string[] = [];
+    const watch = new MutationObserver((changes) =>
+      changes.forEach((change) =>
+        change.addedNodes.forEach((node) => {
+          if (node instanceof HTMLElement && node.closest("[data-toast-announcer]") != null) heard.push(node.textContent);
+        }),
+      ),
+    );
+    watch.observe(document.body, { childList: true, subtree: true });
+    toast.add(kept);
+    await listShows("Not saved");
+    const top = listItems()[0]!.getBoundingClientRect().top;
+    toast.add({ id: "second", title: "Second", duration: null });
+    toast.add({ id: "third", title: "Third", duration: null });
+    toast.add({ id: "fourth", title: "Fourth", duration: 600 });
+    await listShows("Third", "Second", "Not saved");
+    expect(listItems()[2]!.getBoundingClientRect().top).toBe(top);
+    // No live region of its own, and every one that shows can be reached.
+    expect(document.querySelectorAll("section[data-position] :is([role=alert], [role=status], [inert], [aria-hidden=true]:is(li))")).toHaveLength(0);
+    await waitFor(() => expect(heard).toHaveLength(4));
+    await pause(800);
+    toast.dismiss("second");
+    await listShows("Fourth", "Third", "Not saved");
+    await listShows("Third", "Not saved");
+    expect(heard.toSorted()).toEqual(["Fourth", "Not saved", "Second", "Third"]);
+    watch.disconnect();
+  },
+};
+
+export const ListFocus: Story = {
+  name: "Toast — list: Tab from the top down, the action by toast.focus, and focus back after the dismiss",
+  render: () => <CornerFixture layout="list" />,
+  play: async ({ canvas }) => {
+    toast.add(kept);
+    toast.add({ id: "copied", title: "Link copied", duration: null });
+    await listShows("Link copied", "Not saved");
+    const [newest, older] = listItems();
+    const before = canvas.getByRole("button", { name: "Before" });
+    before.focus();
+    await userEvent.tab();
+    expect(within(newest!).getByRole("button", { name: "Dismiss notification" })).toHaveFocus();
+    await userEvent.tab();
+    expect(within(older!).getByRole("button", { name: "Dismiss notification" })).toHaveFocus();
+    await userEvent.tab();
+    expect(within(older!).getByRole("button", { name: "Open Kit" })).toHaveFocus();
+    before.focus();
+    toast.focus("kept");
+    await waitFor(() => expect(within(older!).getByRole("button", { name: "Open Kit" })).toHaveFocus());
+    // The older one closes with focus inside: its own `returnFocus`, not the newest one's.
+    await userEvent.keyboard("{Escape}");
+    await listShows("Link copied");
+    await waitFor(() => expect(before).toHaveFocus());
+  },
+};
+
+export const ActionBelowLayout: Story = {
+  name: "Toast — action below: 12px under the words, in line with them, the dismiss button on the title's line",
+  render: () => <CornerFixture />,
+  play: async () => {
+    toast.add({ ...kept, description: "Brands still see your kit as it was." });
+    await listShows("Not saved");
+    const item = listItems()[0]!;
+    const [title, description] = [...item.querySelectorAll("p")].map((node) => node.getBoundingClientRect());
+    const action = within(item).getByRole("button", { name: "Open Kit" }).getBoundingClientRect();
+    const dismiss = within(item).getByRole("button", { name: "Dismiss notification" }).getBoundingClientRect();
+    expect(action.top - description!.bottom).toBe(12);
+    expect(action.left).toBe(title!.left);
+    expect(action.height).toBe(matchMedia("(pointer: coarse)").matches ? 44 : 36);
+    expect(dismiss.top + dismiss.height / 2).toBe(title!.top + title!.height / 2);
+    expect(dismiss.right).toBe(item.getBoundingClientRect().right - 13);
+    // Without an action it is the plain card.
+    toast.update("kept", { action: undefined });
+    await waitFor(() => expect(within(item).queryByRole("button", { name: "Open Kit" })).toBeNull());
+    expect(within(item).getByRole("button", { name: "Dismiss notification" })).toBeVisible();
+  },
+};
+
+/** For `scripts/check-toast-list-browsers.mjs`. */
+export const CornerBrowserFixture: Story = {
+  name: "Toast — corner fixture for the browser check",
+  render: () => <CornerFixture layout={new URLSearchParams(location.search).has("stack") ? "stack" : "list"} />,
+};
