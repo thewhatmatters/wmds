@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.10.0 · Pattern — round theme button in a bottom bar
+// @thewhatmatters/wmds@0.10.1 · Pattern — round theme button in a bottom bar
 // Storybook: Components/Select → Pattern — round theme button in a bottom bar (?path=/story/components-select--icon-bottom-bar)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
