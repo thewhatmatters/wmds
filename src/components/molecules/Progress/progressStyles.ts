@@ -24,4 +24,10 @@ export const progressIndeterminateClasses =
 export const progressFooterClasses = "flex min-w-0 flex-wrap items-center justify-between gap-3";
 export const progressMetaClasses = "min-w-0 type-supporting text-muted";
 export const progressMessageClasses = "min-w-0 wrap-break-word type-supporting text-error";
-export const progressActionsClasses = "ms-auto flex shrink-0 items-center gap-2";
+/** One row at the end; buttons that don't fit beside each other (a phone at 200% text) go under each other. */
+export const progressActionsClasses = "ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2";
+/**
+ * `wrap` for a label longer than the row, drawn as a `sm` button without it: 14px sides, and a line of 18px, so one
+ * line sits on whole pixels in the 36px button.
+ */
+export const progressButtonClasses = "px-3.5! leading-4.5!";
