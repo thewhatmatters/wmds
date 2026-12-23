@@ -83,7 +83,8 @@ export interface ButtonProps
   /**
    * A button that may be narrow (a phone at 200% text): the side padding gives way and the label wraps between
    * words, centred, instead of breaking inside a word or being cut. The pill keeps its height as a least height.
-   * Pill action buttons only (not `icon`-only, `status`, `count` or `layout="row"`).
+   * With `status`, every status label wraps and the pill keeps one size through all of them.
+   * Pill action buttons only (not `icon`-only, `count` or `layout="row"`).
    */
   wrap?: boolean;
   /**
@@ -341,6 +342,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         statusKey={statusKey}
         icon={icon}
         disableOnError={disableOnError}
+        wrap={wrap}
         disabled={disabled}
         className={className}
         type={type}

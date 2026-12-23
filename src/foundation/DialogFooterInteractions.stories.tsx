@@ -2,7 +2,10 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { expect, waitFor } from "storybook/test";
+import { Button } from "../components/atoms/Button/Button";
+import { Field } from "../components/molecules/Field/Field";
 import { IconButton } from "../components/atoms/IconButton/IconButton";
+import { Input } from "../components/atoms/Input/Input";
 import { AlertDialog } from "../components/organisms/Dialog/AlertDialog";
 import { Dialog } from "../components/organisms/Dialog/Dialog";
 
@@ -34,11 +37,18 @@ interface FixtureProps {
   start?: boolean;
   disabled?: boolean;
   label?: string;
+  /** Fills the screen below 640px. */
+  full?: boolean;
+  /** Fields in the body. */
+  fields?: number;
+  cancel?: boolean;
+  /** A third action before Cancel. */
+  extra?: string;
 }
 
 type Story = StoryObj<FixtureProps>;
 
-function Fixture({ alert = false, start = false, disabled = false, label = "Save" }: FixtureProps) {
+function Fixture({ alert = false, start = false, disabled = false, label = "Save", full = false, fields = 0, cancel = true, extra }: FixtureProps) {
   const [open, setOpen] = useState(true);
   if (alert) {
     return (
@@ -55,9 +65,14 @@ function Fixture({ alert = false, start = false, disabled = false, label = "Save
   }
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <Dialog.Content title="Rates">
+      <Dialog.Content title="Rates" phone={full ? "full" : "card"}>
         <Dialog.Body>
           <p className="m-0">Brands see these.</p>
+          {Array.from({ length: fields }, (_, index) => (
+            <Field key={index} label={`Rate ${index + 1}`} htmlFor={`rate-${index}`}>
+              <Input id={`rate-${index}`} aria-label={`Rate ${index + 1}`} />
+            </Field>
+          ))}
         </Dialog.Body>
         <Dialog.Footer
           start={
@@ -68,9 +83,15 @@ function Fixture({ alert = false, start = false, disabled = false, label = "Save
               </>
             ) : undefined
           }
-          cancel
+          cancel={cancel}
           primary={{ label, disabled, disabledReason: disabled ? "Add a rate first" : undefined }}
-        />
+        >
+          {extra != null ? (
+            <Button size="sm" role="ghost">
+              {extra}
+            </Button>
+          ) : null}
+        </Dialog.Footer>
       </Dialog.Content>
     </Dialog>
   );
@@ -156,8 +177,48 @@ const stacked = (last: string) => () =>
     expect(top.getBoundingClientRect().width).toBeCloseTo(box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight), 0);
   });
 
-export const Large320 = story("320 at 200%: Cancel and Save under each other, labels inside", "small", {}, stacked("Save"));
-export const Large390 = story("390 at 200%: Cancel and Save under each other, labels inside", "phone", {}, stacked("Save"));
+/** The width the actions share: the footer less its padding. */
+const rowWidth = () => {
+  const style = getComputedStyle(footer());
+  return footer().getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+};
+
+/** Side by side: equal halves of the row, both labels whole and on one line. */
+const sideBySide = (last: string) => () =>
+  at200(() => {
+    const [first, second] = [button("Cancel"), button(last)];
+    for (const node of [first, second]) {
+      labelInside(node);
+      expect(textLines(node.querySelector("span")!)).toHaveLength(1);
+    }
+    const [left, right] = [first.getBoundingClientRect(), second.getBoundingClientRect()];
+    expect(left.top).toBe(right.top);
+    expect(left.width).toBeCloseTo(right.width, 0);
+    expect(left.width + right.width + (right.left - left.right)).toBeCloseTo(rowWidth(), 0);
+    // In view, whatever the form's length.
+    expect(right.bottom).toBeLessThanOrEqual(window.innerHeight);
+  });
+
+export const Large320 = story("card at 320, 200%: Cancel does not fit half the row, so they go under each other", "small", {}, stacked("Save"));
+export const Large390 = story("card at 390, 200%: Cancel and Save fit their halves and stay side by side", "phone", {}, sideBySide("Save"));
+export const LargeFull320 = story("full screen at 320, 200%: side by side, and Save stays in view under a long form", "small", { full: true, fields: 12 }, sideBySide("Save"));
+export const LargeFull320Long = story("full screen at 320, 200%: a longer label does not fit its half, so they stack", "small", { full: true, label: "Disconnect Instagram" }, stacked("Disconnect Instagram"));
+export const LargeFull320Disabled = story("full screen at 320, 200%: a disabled primary with a reason takes the same half", "small", { full: true, disabled: true }, sideBySide("Save"));
+export const LargeOne = story("full screen at 320, 200%: one action takes the row", "small", { full: true, cancel: false }, () =>
+  at200(() => {
+    labelInside(button("Save"));
+    expect(button("Save").getBoundingClientRect().width).toBeCloseTo(rowWidth(), 0);
+  }),
+);
+export const LargeThree = story("full screen at 320, 200%: three actions, no label cut", "small", { full: true, extra: "Clear" }, () =>
+  at200(() => {
+    for (const name of ["Clear", "Cancel", "Save"]) labelInside(button(name));
+    const [clear, cancel, save] = ["Clear", "Cancel", "Save"].map((name) => button(name).getBoundingClientRect());
+    expect(clear.top).toBe(cancel.top);
+    expect(save.top).toBeGreaterThan(cancel.bottom);
+    expect(save.width).toBeCloseTo(rowWidth(), 0);
+  }),
+);
 export const LargeLongLabel = story("320 at 200%: a long label wraps inside its button", "small", { label: "Save and send" }, stacked("Save and send"));
 export const LargeDisabled = story("320 at 200%: a disabled primary with a reason is as wide", "small", { disabled: true }, stacked("Save"));
 export const LargeStart = story("320 at 200%: with previous and next, the actions take a row of their own", "small", { start: true }, async () => {

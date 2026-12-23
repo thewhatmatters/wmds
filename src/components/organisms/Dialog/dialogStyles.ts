@@ -485,7 +485,7 @@ export const dialogFrameBodyLastFullOnMobileClasses = "max-sm:pb-[calc(1rem+env(
  * Footer — pinned under the body. From 640px: actions at the end, 8px apart, 24px at the sides and bottom,
  * 8px on top, **Button** `sm` (36px). Below 640px: the actions share the width equally and grow to 44px,
  * 16px at the sides and bottom, 8px on top. The top hairline is transparent until the body has content
- * below its fold. A container: large text on a phone stacks the actions (see {@link dialogFrameFooterActionsClasses}).
+ * below its fold. A container: at large text on a phone the actions stack when a label does not fit (see {@link dialogFrameFooterActionsClasses}).
  */
 export const dialogFrameFooterClasses =
   "@container flex shrink-0 items-center gap-2 border-t px-6 pt-2 pb-6 max-sm:px-4";
@@ -518,7 +518,7 @@ const dialogFrameFooterTapAreaClasses =
 
 /** `start` — content at the start of the footer (a position, previous / next), before the actions. */
 export const dialogFrameFooterStartClasses = cn("flex min-w-0 items-center gap-2 max-sm:shrink-0", dialogFrameFooterTapAreaClasses);
-/** With a `start`: the stacked actions take a row of their own under it. */
+/** With a `start`: at large text the actions take a row of their own under it. */
 export const dialogFrameFooterWithStartClasses = "max-sm:flex-wrap";
 
 /**
@@ -527,13 +527,17 @@ export const dialogFrameFooterWithStartClasses = "max-sm:flex-wrap";
  * row is a grid of equal `minmax(0, 1fr)` columns, not `flex-1`: a flex item never shrinks below its own
  * padding, so a padded Button beside the primary's tooltip wrapper (a `span` with none) took 32px more.
  *
- * When the row is under 14rem (a phone at 200% text) half of it is less than a button's padding and "Cancel": the
- * actions go under each other, each on the full width, and a label that is still too long wraps.
+ * When the row is under 14rem (a phone at 200% text) the words decide. It is a wrapping flex row there: each action
+ * starts at half of the row and is never narrower than its own label with 6px (in the reader's text size) on both
+ * sides, so two that fit their halves stay side by side, and when one does not each takes a full row. `fit-content`
+ * stops at the row's width: a label longer than that wraps inside its button. The half is 1px short, so rounding
+ * never breaks a row that fits.
  */
 export const dialogFrameFooterActionsClasses = cn(
   "flex min-w-0 flex-1 items-center justify-end gap-2",
   "max-sm:grid max-sm:grid-flow-col max-sm:auto-cols-[minmax(0,1fr)] max-sm:[&_:is(a,button)]:min-h-11 max-sm:[&_:is(a,button)]:w-full",
-  "max-sm:@max-[14rem]:text-center max-sm:@max-[14rem]:grid-flow-row max-sm:@max-[14rem]:basis-full",
+  "max-sm:@max-[14rem]:flex max-sm:@max-[14rem]:basis-full max-sm:@max-[14rem]:flex-wrap max-sm:@max-[14rem]:text-center",
+  "max-sm:@max-[14rem]:[&>:not(.sr-only)]:min-w-fit max-sm:@max-[14rem]:[&>:not(.sr-only)]:flex-[1_1_calc(50%-0.25rem-1px)] max-sm:@max-[14rem]:[&_:is(a,button)]:px-1.5",
   dialogFrameFooterTapAreaClasses,
 );
 

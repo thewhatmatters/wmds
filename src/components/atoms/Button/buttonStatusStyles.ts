@@ -53,6 +53,21 @@ export const buttonStatusSizeClasses = {
   lg: `min-h-12 ${buttonHorizontalPadding.lg} py-3 text-base leading-none`,
 } as const satisfies Record<ButtonSize, string>;
 
+/**
+ * `status` with `wrap`: at rest the same pill as without it. The part of the side padding that `wrap` gives up is a
+ * spacer on each side that shrinks before the label does, so the padding only gives way when the button is narrow.
+ * The line is 4px over the text size, a whole number, so one line is drawn where it is without `wrap`.
+ */
+const buttonStatusWrapBaseClasses =
+  "max-w-full leading-[calc(1em+0.25rem)] before:shrink-[9999] before:content-[''] after:shrink-[9999] after:content-['']";
+
+export const buttonStatusWrapSizeClasses = {
+  xs: `${buttonStatusWrapBaseClasses} min-h-7 px-3 py-1 text-sm before:w-0.5 after:w-0.5`,
+  sm: `${buttonStatusWrapBaseClasses} min-h-9 px-3 py-1.5 text-sm before:w-1 after:w-1`,
+  md: `${buttonStatusWrapBaseClasses} min-h-11 px-3.5 py-2.5 text-sm before:w-1.5 after:w-1.5`,
+  lg: `${buttonStatusWrapBaseClasses} min-h-12 px-4 py-3 text-base before:w-3 after:w-3`,
+} as const satisfies Record<ButtonSize, string>;
+
 export const buttonStatusIconGapClasses = {
   xs: "gap-1.5",
   sm: "gap-1.5",

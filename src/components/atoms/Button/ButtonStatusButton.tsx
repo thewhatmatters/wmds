@@ -8,7 +8,7 @@ import {
 import { motion } from "motion/react";
 import { cn } from "../../../lib/cn";
 import { ButtonStatusIcon, ButtonStatusLabel } from "./ButtonStatusContent";
-import { buttonIconSizeClasses } from "./buttonStyles";
+import { buttonIconSizeClasses, buttonWrapLabelClasses } from "./buttonStyles";
 import {
   getStatusPaint,
   getStatusShellClass,
@@ -17,6 +17,7 @@ import {
 import {
   buttonStatusIconGapClasses,
   buttonStatusSizeClasses,
+  buttonStatusWrapSizeClasses,
   resolveStatusLabels,
   type ButtonStatus,
 } from "./buttonStatusStyles";
@@ -41,6 +42,8 @@ export interface ButtonStatusButtonProps
   /** Leading icon while idle; the status glyphs morph out of it. */
   icon?: ReactElement;
   disableOnError?: boolean;
+  /** A label that does not fit wraps between words, in every status. */
+  wrap?: boolean;
   disabled?: boolean;
   className?: string;
   type?: "button" | "submit" | "reset";
@@ -67,6 +70,7 @@ export const ButtonStatusButton = forwardRef<
     statusKey,
     icon,
     disableOnError = false,
+    wrap = false,
     disabled,
     className,
     children,
@@ -105,13 +109,14 @@ export const ButtonStatusButton = forwardRef<
         aria-keyshortcuts={ariaKeyShortcuts}
         data-role={role}
         data-size={size}
+        data-wrap={wrap ? "" : undefined}
         data-status={status}
         animate={paint}
         initial={false}
         className={cn(
           buttonBaseClasses,
           "justify-center",
-          buttonStatusSizeClasses[size],
+          wrap ? buttonStatusWrapSizeClasses[size] : buttonStatusSizeClasses[size],
           buttonPillClass,
           getStatusShellClass(status, role),
           "overflow-hidden",
@@ -135,30 +140,33 @@ export const ButtonStatusButton = forwardRef<
         form={form}
       >
         {/* Loading states Y8: the button keeps one width through idle, loading, success and error. Hidden
-            copies of every state size one grid cell; the live state sits on top of them. */}
-        <span className="inline-grid items-center justify-items-center">
+            copies of every state size one grid cell; the live state sits on top of them. With `wrap` they wrap
+            too, so the height is the tallest state's in every state. */}
+        <span className={cn("inline-grid items-center justify-items-center", wrap && "min-w-0")}>
           {buttonStatusOrder.map((each) => (
             <span
               key={each}
               aria-hidden
               className={cn(
-                "invisible col-start-1 row-start-1 inline-flex items-center whitespace-nowrap",
+                "invisible col-start-1 row-start-1 inline-flex items-center",
+                wrap ? "min-w-0 max-w-full" : "whitespace-nowrap",
                 (each !== "idle" || icon != null) && buttonStatusIconGapClasses[size],
               )}
             >
               {each !== "idle" || icon != null ? <span className={cn("shrink-0", buttonIconSizeClasses[size])} /> : null}
               {/* Generated text: sizes the cell without adding words to the button's text. */}
-              <span data-label={labels[each]} className="before:content-[attr(data-label)]" />
+              <span data-label={labels[each]} className={cn("before:content-[attr(data-label)]", wrap && buttonWrapLabelClasses)} />
             </span>
           ))}
           <span
             className={cn(
               "col-start-1 row-start-1 inline-flex items-center",
+              wrap && "min-w-0 max-w-full",
               (status !== "idle" || icon != null) && buttonStatusIconGapClasses[size],
             )}
           >
             <ButtonStatusIcon status={status} size={size} icon={icon} />
-            <ButtonStatusLabel label={label} />
+            <ButtonStatusLabel label={label} wrap={wrap} />
           </span>
         </span>
       </motion.button>

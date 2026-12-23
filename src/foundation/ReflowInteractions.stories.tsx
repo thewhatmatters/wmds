@@ -356,6 +356,69 @@ export const ButtonWrap: Story = {
   },
 };
 
+const signInLabels = { loading: "Sending your code…", success: "Code sent", error: "Try again" };
+const statuses = ["idle", "loading", "success", "error"] as const;
+
+export const ButtonStatusWrap: Story = {
+  name: "Button wrap with statusLabels: every status label wraps between words, and the button keeps one size",
+  render: () => (
+    <RootFont32>
+      <div className="flex w-[224px] flex-col gap-2">
+        {statuses.map((status) => (
+          <Button key={status} size="lg" wrap status={status} statusLabels={signInLabels} className="w-full">
+            Email me a code
+          </Button>
+        ))}
+      </div>
+    </RootFont32>
+  ),
+  play: async ({ canvasElement }) => {
+    const buttons = await waitFor(() => {
+      const found = [...canvasElement.querySelectorAll("button")];
+      expect(found).toHaveLength(4);
+      return found;
+    });
+    await document.fonts.ready;
+    for (const button of buttons) {
+      const text = button.textContent!;
+      expect(button.scrollWidth, text).toBeLessThanOrEqual(button.clientWidth);
+      const label = [...button.querySelectorAll("span")].find((node) => node.childElementCount === 0 && node.textContent === text)!;
+      expectTextInside(button, label, text);
+      // The box that clips the morph does not clip the label.
+      expectTextInside(label.parentElement!, label, text);
+      expectWholeWords(label, text);
+    }
+    const heights = new Set(buttons.map((button) => button.getBoundingClientRect().height));
+    expect(heights.size, [...heights].join()).toBe(1);
+  },
+};
+
+export const ButtonStatusWrapNormal: Story = {
+  name: "Button wrap with statusLabels: at normal text size the same box as without wrap, in every size",
+  render: () => (
+    <div className="flex flex-col items-start gap-2">
+      {(["xs", "sm", "md", "lg"] as const).map((size) =>
+        [false, true].map((wrap) => (
+          <Button key={`${size}-${wrap}`} size={size} wrap={wrap} status="idle" statusLabels={signInLabels}>
+            Email me a code
+          </Button>
+        )),
+      )}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    const boxes = [...canvasElement.querySelectorAll("button")].map((button) => {
+      const box = button.getBoundingClientRect();
+      const label = [...button.querySelectorAll("span")].find((node) => node.childElementCount === 0 && node.textContent !== "")!;
+      return [box.width, box.height, label.getBoundingClientRect().left - box.left];
+    });
+    for (let index = 0; index < boxes.length; index += 2) {
+      boxes[index].forEach((value, part) => expect(boxes[index + 1][part]).toBeCloseTo(value, 1));
+    }
+  },
+};
+
 const calendarDays = Array.from({ length: 365 }, (_, index) => {
   const date = new Date(Date.UTC(2026, 0, 1 + index));
   return { date: date.toISOString().slice(0, 10), value: index % 5 };

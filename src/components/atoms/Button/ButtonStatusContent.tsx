@@ -2,7 +2,7 @@ import { useId, type ReactElement } from "react";
 import { Check, Loader2, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion, useTime, useTransform } from "motion/react";
 import { cn } from "../../../lib/cn";
-import { buttonIconSizeClasses, type ButtonSize } from "./buttonStyles";
+import { buttonIconSizeClasses, buttonWrapLabelClasses, type ButtonSize } from "./buttonStyles";
 import {
   statusIconSpring,
   statusLabelSpring,
@@ -100,14 +100,14 @@ export function ButtonStatusIcon({
   );
 }
 
-export function ButtonStatusLabel({ label }: { label: string }) {
+export function ButtonStatusLabel({ label, wrap = false }: { label: string; wrap?: boolean }) {
   return (
-    <span className="relative inline-flex items-center justify-center overflow-hidden">
+    <span className={cn("relative inline-flex items-center justify-center overflow-hidden", wrap && "min-w-0")}>
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span
           key={label}
           layout
-          className="inline-block whitespace-nowrap"
+          className={cn("inline-block", wrap ? buttonWrapLabelClasses : "whitespace-nowrap")}
           initial={{ opacity: 0, y: 8, filter: "blur(6px)" }}
           animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
           exit={{ opacity: 0, y: -8, filter: "blur(6px)" }}
