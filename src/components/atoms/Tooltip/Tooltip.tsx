@@ -137,6 +137,12 @@ export function TooltipRoot({
   const tappedTrigger = useRef<Element | null>(null);
   const [tapOpen, setTapOpen] = useState(false);
 
+  // Disabled: closed, and it does not open by itself when it is on again.
+  if (disabled && (innerOpen || tapOpen)) {
+    setInnerOpen(false);
+    setTapOpen(false);
+  }
+
   // Opened by a tap: the next tap outside the trigger closes it.
   useEffect(() => {
     if (!tapOpen) return;
@@ -152,6 +158,7 @@ export function TooltipRoot({
   const tap: TooltipTapState | null = tapControlled
     ? {
         openFromTap: (trigger) => {
+          if (disabled) return;
           tappedTrigger.current = trigger;
           setTapOpen(true);
           setInnerOpen(true);

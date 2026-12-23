@@ -29,16 +29,27 @@ export function getNextButtonStatus(current: ButtonStatus): ButtonStatus {
   return buttonStatusCycle[(index + 1) % buttonStatusCycle.length]!;
 }
 
-export function resolveStatusLabels(
-  children: ReactNode,
-  overrides?: Partial<Record<ButtonStatus, string>>,
-): Record<ButtonStatus, string> {
-  const idleLabel =
-    overrides?.idle ??
-    (typeof children === "string" || typeof children === "number" ? String(children) : defaultStatusLabels.idle);
+/**
+ * A label that is text alone, as one string (`Add {count} posts` is an array of three); `null` for elements. No label at
+ * all is the default for a send.
+ */
+export function restingLabelText(children: ReactNode): string | null {
+  const text = plainText(children);
+  return text === "" ? defaultStatusLabels.idle : text;
+}
 
+function plainText(children: ReactNode): string | null {
+  if (typeof children === "string" || typeof children === "number" || typeof children === "bigint") return String(children);
+  if (children == null || typeof children === "boolean") return "";
+  if (!Array.isArray(children)) return null;
+  const parts = children.map(plainText);
+  return parts.includes(null) ? null : parts.join("");
+}
+
+export type ButtonStatusLabels = Record<Exclude<ButtonStatus, "idle">, string>;
+
+export function resolveStatusLabels(overrides?: Partial<ButtonStatusLabels>): ButtonStatusLabels {
   return {
-    idle: idleLabel,
     loading: overrides?.loading ?? defaultStatusLabels.loading,
     success: overrides?.success ?? defaultStatusLabels.success,
     error: overrides?.error ?? defaultStatusLabels.error,

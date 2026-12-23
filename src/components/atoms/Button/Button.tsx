@@ -3,6 +3,7 @@ import { SquareArrowOutUpRight } from "lucide-react";
 import {
   forwardRef,
   useId,
+  useState,
   type ButtonHTMLAttributes,
   type ReactElement,
   type ReactNode,
@@ -10,11 +11,21 @@ import {
 import { cn } from "../../../lib/cn";
 import { ButtonBadge } from "./ButtonBadge";
 import { ButtonIcon } from "./ButtonIcon";
-import { ButtonStatusButton } from "./ButtonStatusButton";
-import type { ButtonStatus } from "./buttonStatusStyles";
+import { ButtonStatusAnnouncer, ButtonStatusFace, ButtonStatusLayer } from "./ButtonStatusFace";
+import { getStatusPaint, getStatusShellClass } from "./buttonStatusMotion";
+import {
+  buttonStatusIconGapClasses,
+  buttonStatusSizeClasses,
+  buttonStatusWrapSizeClasses,
+  resolveStatusLabels,
+  restingLabelText,
+  type ButtonStatus,
+} from "./buttonStatusStyles";
 import {
   buttonAlignClasses,
   buttonBaseClasses,
+  buttonLayeredClasses,
+  buttonLayeredIconColumnClasses,
   buttonDisabledReasonClasses,
   buttonEndIconSquareClasses,
   buttonExternalIconClasses,
@@ -223,10 +234,13 @@ function assertActionPattern(
 interface ButtonPillProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "className" | "role"> {
   render?: ReactElement;
+  /** A `status` in progress: ignores presses and stays focusable, like `disabled`, at full strength. */
+  busy?: boolean;
   className: string;
   children: ReactNode;
   "data-role": ButtonRole;
   "data-size": ButtonSize;
+  "data-status"?: ButtonStatus;
 }
 
 /** Swallows a press on a disabled button or link: no submit, no navigation, no handler. */
@@ -258,7 +272,7 @@ const ButtonNav = forwardRef<HTMLButtonElement, ButtonPillProps>(function Button
 
 /** Pill shell — a `<button>` by default, or Button chrome composed onto `render` (Base UI). */
 const ButtonPill = forwardRef<HTMLButtonElement, ButtonPillProps>(function ButtonPill(
-  { render, type, disabled, ...props },
+  { render, type, disabled, busy, ...props },
   ref,
 ) {
   return useRender({
@@ -270,9 +284,10 @@ const ButtonPill = forwardRef<HTMLButtonElement, ButtonPillProps>(function Butto
     props: {
       ...props,
       ...(render ? null : { type }),
-      "aria-disabled": disabled ? true : undefined,
+      "aria-disabled": disabled || busy ? true : undefined,
+      "aria-busy": props["data-status"] === "loading" ? true : props["aria-busy"],
       "data-disabled": disabled ? "" : undefined,
-      onClick: disabled ? preventActivation : props.onClick,
+      onClick: disabled || busy ? preventActivation : props.onClick,
     },
   });
 });
@@ -318,48 +333,22 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   const showReason = Boolean(disabled) && disabledReason != null && status == null;
   const describedBy =
     [buttonProps["aria-describedby"], showReason ? reasonId : undefined].filter(Boolean).join(" ") || undefined;
-  const withReason = (button: ReactElement) =>
-    showReason ? (
-      <>
-        {button}
+  // One shape with and without the reason, so the button is the same element (and keeps the focus) through both.
+  const withReason = (button: ReactElement) => (
+    <>
+      {button}
+      {showReason ? (
         <span id={reasonId} className={buttonDisabledReasonClasses} data-disabled-reason="">
           {disabledReason}
         </span>
-      </>
-    ) : (
-      button
-    );
+      ) : null}
+    </>
+  );
+  // A button that rests without a `status` and takes one while it saves keeps the box it rests in.
+  const [held, setHeld] = useState(status == null);
+  if (status == null && !held) setHeld(true);
 
-  if (status != null) {
-    return (
-      <ButtonStatusButton
-        {...buttonProps}
-        ref={ref}
-        status={status}
-        role={role}
-        size={size}
-        statusLabels={statusLabels}
-        statusKey={statusKey}
-        icon={icon}
-        disableOnError={disableOnError}
-        wrap={wrap}
-        disabled={disabled}
-        className={className}
-        type={type}
-        onClick={onClick}
-        aria-label={ariaLabel}
-        aria-pressed={ariaPressed}
-        aria-keyshortcuts={ariaKeyShortcuts}
-        id={id}
-        name={name}
-        form={form}
-      >
-        {children}
-      </ButtonStatusButton>
-    );
-  }
-
-  if (layout === "row") {
+  if (layout === "row" && status == null) {
     return withReason(
       <button
         {...buttonProps}
@@ -391,7 +380,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     );
   }
 
-  if (layout === "nav") {
+  if (layout === "nav" && status == null) {
     return withReason(
       <ButtonNav
         {...buttonProps}
@@ -426,59 +415,138 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 
   const isExternal = external && render != null;
   const opensNewTab = isExternal && newTab;
+  const labels = status != null ? resolveStatusLabels(statusLabels) : null;
+  const resting = status != null ? (statusLabels?.idle ?? children) : children;
+  const restingText = held ? null : restingLabelText(resting);
+  // The resting label stays in the button under the status, unless text and status morph into each other.
+  const layered = status != null && restingText == null;
+  const covered = layered && status !== "idle";
+  if (status === "loading" && statusLabels?.loading == null) {
+    console.warn('[WMDS Button] `status="loading"` without `statusLabels.loading`: say what is happening ("Saving…").');
+  }
+  // Busy states keep the button focusable: `aria-disabled` plus the click guard, never native `disabled`, which would
+  // drop keyboard focus to <body> mid-submit.
+  const busy = status === "loading" || (status === "error" && Boolean(disableOnError));
 
-  return withReason(
-    <ButtonPill
-      {...buttonProps}
-      {...(opensNewTab ? { target: "_blank", rel: "noopener noreferrer" } : null)}
-      ref={ref}
-      render={render}
-      type={type}
-      disabled={disabled}
-      onClick={onClick}
-      aria-label={ariaLabel}
-      aria-pressed={ariaPressed}
-      aria-keyshortcuts={ariaKeyShortcuts}
-      aria-describedby={describedBy}
-      id={id}
-      name={name}
-      form={form}
-      className={cn(
-        buttonBaseClasses,
-        buttonAlignClasses[align ?? "center"],
-        role === "outline" && emphasis === "quiet" ? buttonOutlineQuietClasses : buttonRoleClasses[role],
-        wrap ? buttonWrapSizeClasses[size] : buttonSizeClasses[size],
-        buttonPillClass,
-        "gap-2",
-        className,
-      )}
-      data-role={role}
-      data-size={size}
-      data-wrap={wrap ? "" : undefined}
-      data-align={align}
-      data-emphasis={role === "outline" ? (emphasis ?? "strong") : undefined}
-      data-mono={mono ? "" : undefined}
-      data-end-icon={endIcon ? endIconAppearance : undefined}
-      data-external={isExternal ? "" : undefined}
-    >
-      {icon ? <ButtonIcon size={size}>{icon}</ButtonIcon> : null}
-      <span className={cn(mono && buttonMonoLabelClasses, wrap && buttonWrapLabelClasses) || undefined}>
-        {children}
-        {opensNewTab ? <span className="sr-only"> (opens in a new tab)</span> : null}
-      </span>
-      {isExternal && externalIcon ? (
-        <SquareArrowOutUpRight className={buttonExternalIconClasses} strokeWidth={2} aria-hidden />
-      ) : null}
-      {endIcon ? (
-        endIconAppearance === "plain" ? (
-          <ButtonIcon size={size}>{endIcon}</ButtonIcon>
+  // The same component in the same place with and without `status`: one element from rest to saving, failed and saved,
+  // so the focus stays on it and nothing around it is laid out without it.
+  return (
+    <>
+      <ButtonPill
+        {...buttonProps}
+        {...(opensNewTab ? { target: "_blank", rel: "noopener noreferrer" } : null)}
+        ref={ref}
+        render={status != null ? undefined : render}
+        type={type}
+        disabled={disabled}
+        busy={busy}
+        onClick={onClick}
+        aria-label={ariaLabel}
+        aria-pressed={ariaPressed}
+        aria-keyshortcuts={ariaKeyShortcuts}
+        aria-describedby={describedBy}
+        id={id}
+        name={name}
+        form={form}
+        style={status != null ? { ...buttonProps.style, ...getStatusPaint(status, role) } : buttonProps.style}
+        className={
+          status != null
+            ? cn(
+                layered
+                  ? cn(
+                      buttonLayeredClasses,
+                      icon != null && buttonLayeredIconColumnClasses[size],
+                      held ? "gap-x-2" : buttonStatusIconGapClasses[size],
+                    )
+                  : cn(buttonBaseClasses, "justify-center"),
+                held
+                  ? cn(
+                      wrap ? buttonWrapSizeClasses[size] : buttonSizeClasses[size],
+                      // The edge's width stays; its colour is not drawn on a status.
+                      (role === "outline" || role === "inverse-outline") && "border border-transparent",
+                      // Cuts like `hidden`, but the button still never narrows past its resting label.
+                      "overflow-clip",
+                    )
+                  : cn(wrap ? buttonStatusWrapSizeClasses[size] : buttonStatusSizeClasses[size], "overflow-hidden"),
+                buttonPillClass,
+                getStatusShellClass(status, role),
+                // Busy, not disabled: keep the full fill (Y8). aria-disabled would otherwise dim it to 70%, which reads
+                // as "can't press this" and drops the label under 4.5:1.
+                busy && !disabled && "aria-disabled:!opacity-100",
+                className,
+              )
+            : cn(
+                buttonBaseClasses,
+                buttonAlignClasses[align ?? "center"],
+                role === "outline" && emphasis === "quiet" ? buttonOutlineQuietClasses : buttonRoleClasses[role],
+                wrap ? buttonWrapSizeClasses[size] : buttonSizeClasses[size],
+                buttonPillClass,
+                "gap-2",
+                className,
+              )
+        }
+        data-role={role}
+        data-size={size}
+        data-wrap={wrap ? "" : undefined}
+        data-status={status}
+        data-align={align}
+        data-emphasis={role === "outline" ? (emphasis ?? "strong") : undefined}
+        data-mono={mono ? "" : undefined}
+        data-end-icon={endIcon ? endIconAppearance : undefined}
+        data-external={isExternal ? "" : undefined}
+      >
+        {status != null && labels != null && restingText != null ? (
+          <ButtonStatusFace status={status} labels={labels} text={restingText} size={size} icon={icon} wrap={wrap} />
         ) : (
-          <span className={buttonEndIconSquareClasses}>
-            <ButtonIcon size="xs">{endIcon}</ButtonIcon>
-          </span>
-        )
+          <>
+            {icon ? (
+              <ButtonIcon size={size} className={cn(layered && "col-start-1 row-start-1", covered && "invisible") || undefined}>
+                {icon}
+              </ButtonIcon>
+            ) : null}
+            <span
+              aria-hidden={covered || undefined}
+              data-button-status-copy={layered ? "idle" : undefined}
+              className={
+                cn(
+                  mono && buttonMonoLabelClasses,
+                  wrap && buttonWrapLabelClasses,
+                  layered && (icon != null ? "col-start-2 row-start-1" : "col-start-1 row-start-1"),
+                  layered && !held && !wrap && "whitespace-nowrap",
+                  covered && "invisible",
+                ) || undefined
+              }
+            >
+              {resting}
+              {opensNewTab ? <span className="sr-only"> (opens in a new tab)</span> : null}
+            </span>
+            {status != null && labels != null ? (
+              <ButtonStatusLayer status={status} labels={labels} size={size} wrap={wrap} held={held} />
+            ) : null}
+            {isExternal && externalIcon ? (
+              <SquareArrowOutUpRight className={buttonExternalIconClasses} strokeWidth={2} aria-hidden />
+            ) : null}
+            {endIcon && status == null ? (
+              endIconAppearance === "plain" ? (
+                <ButtonIcon size={size}>{endIcon}</ButtonIcon>
+              ) : (
+                <span className={buttonEndIconSquareClasses}>
+                  <ButtonIcon size="xs">{endIcon}</ButtonIcon>
+                </span>
+              )
+            ) : null}
+            {count != null && status == null ? <ButtonBadge value={count} /> : null}
+          </>
+        )}
+      </ButtonPill>
+      {status != null && labels != null ? (
+        <ButtonStatusAnnouncer status={status} statusKey={statusKey} label={status === "idle" ? "" : labels[status]} />
       ) : null}
-      {count != null ? <ButtonBadge value={count} /> : null}
-    </ButtonPill>,
+      {showReason ? (
+        <span id={reasonId} className={buttonDisabledReasonClasses} data-disabled-reason="">
+          {disabledReason}
+        </span>
+      ) : null}
+    </>
   );
 });
