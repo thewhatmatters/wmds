@@ -349,6 +349,12 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   // A button that rests without a `status` and takes one while it saves keeps the box it rests in.
   const [held, setHeld] = useState(status == null);
   if (status == null && !held) setHeld(true);
+  // The label it rests with holds its place under a status, even when the app changes the label too while it saves
+  // ("Disconnect" to "Disconnecting…").
+  const label = status != null ? (statusLabels?.idle ?? children) : children;
+  const atRest = status == null || status === "idle";
+  const [restLabel, setRestLabel] = useState<ReactNode>(() => label);
+  if (atRest && !Object.is(restLabel, label)) setRestLabel(() => label);
 
   if (layout === "row" && status == null) {
     return withReason(
@@ -418,11 +424,13 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   const isExternal = external && render != null;
   const opensNewTab = isExternal && newTab;
   const labels = status != null ? resolveStatusLabels(statusLabels) : null;
-  const resting = status != null ? (statusLabels?.idle ?? children) : children;
+  const resting = atRest ? label : restLabel;
   const restingText = held ? null : restingLabelText(resting);
   // The resting label stays in the button under the status, unless text and status morph into each other.
   const layered = status != null && restingText == null;
   const covered = layered && status !== "idle";
+  // Such a changed label is not drawn (the status is); like a status label it may widen the button where there is room.
+  const changed = atRest || restingLabelText(label) === restingLabelText(resting) ? null : restingLabelText(label);
   if (status === "loading" && statusLabels?.loading == null) {
     console.warn('[WMDS Button] `status="loading"` without `statusLabels.loading`: say what is happening ("Saving…").');
   }
@@ -498,7 +506,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         data-external={isExternal ? "" : undefined}
       >
         {status != null && labels != null && restingText != null ? (
-          <ButtonStatusFace status={status} labels={labels} text={restingText} size={size} icon={icon} wrap={wrap} />
+          <ButtonStatusFace status={status} labels={labels} text={restingText} changed={changed} size={size} icon={icon} wrap={wrap} />
         ) : (
           <>
             {icon ? (
@@ -523,7 +531,15 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
               {opensNewTab ? <span className="sr-only"> (opens in a new tab)</span> : null}
             </span>
             {status != null && labels != null ? (
-              <ButtonStatusLayer status={status} labels={labels} size={size} wrap={wrap} held={held} />
+              <ButtonStatusLayer
+                status={status}
+                labels={labels}
+                changed={changed}
+                hasIcon={icon != null}
+                size={size}
+                wrap={wrap}
+                held={held}
+              />
             ) : null}
             {isExternal && externalIcon ? (
               <SquareArrowOutUpRight className={buttonExternalIconClasses} strokeWidth={2} aria-hidden />

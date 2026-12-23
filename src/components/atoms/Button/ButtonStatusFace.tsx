@@ -23,6 +23,8 @@ const buttonStatuses = ["loading", "success", "error"] as const;
 interface StatusPartProps {
   status: ButtonStatus;
   labels: ButtonStatusLabels;
+  /** The label the app passes during the status, when it is another text than the resting one. */
+  changed: string | null;
   size: ButtonSize;
   wrap: boolean;
 }
@@ -30,12 +32,23 @@ interface StatusPartProps {
 const lineLabelClasses = (size: ButtonSize, wrap: boolean) =>
   cn(buttonStatusLineLabelClasses[size], wrap ? buttonStatusLineWrapLeadingClasses : buttonStatusLineLeadingClasses);
 
+/** Counts for its width where there is room, and never keeps the button from narrowing. */
+const statusCopyYieldsClasses = "h-0 overflow-hidden [overflow-wrap:anywhere]";
+
 /**
  * Loading states Y8: the button keeps one size through idle, loading, success and error. Hidden copies of every status
  * size the grid cell the live one sits in. With `wrap` they wrap too, so the height is the tallest one's: a status whose
  * words don't fit beside its glyph is the glyph alone, and counts as that.
  */
-function StatusCopies({ labels, size, wrap, held, className }: Omit<StatusPartProps, "status"> & { held: boolean; className: string }) {
+function StatusCopies({
+  labels,
+  changed,
+  hasIcon,
+  size,
+  wrap,
+  held,
+  className,
+}: Omit<StatusPartProps, "status"> & { hasIcon: boolean; held: boolean; className: string }) {
   return (
     <>
       {buttonStatuses.map((each) => (
@@ -49,8 +62,7 @@ function StatusCopies({ labels, size, wrap, held, className }: Omit<StatusPartPr
             buttonStatusIconGapClasses[size],
             wrap && "max-w-full",
             held
-              ? // Counts for its width where there is room, and never keeps the button from narrowing.
-                "h-0 overflow-hidden [overflow-wrap:anywhere]"
+              ? statusCopyYieldsClasses
               : wrap
                 ? "h-0"
                 : "whitespace-nowrap",
@@ -64,6 +76,16 @@ function StatusCopies({ labels, size, wrap, held, className }: Omit<StatusPartPr
           />
         </span>
       ))}
+      {changed != null ? (
+        <span
+          aria-hidden
+          data-button-status-copy="changed"
+          className={cn("invisible inline-flex min-w-0 items-center gap-2", className, wrap && "max-w-full", statusCopyYieldsClasses)}
+        >
+          {hasIcon ? <span className={cn("shrink-0", buttonIconSizeClasses[size])} /> : null}
+          <span data-label={changed} className="before:content-[attr(data-label)]" />
+        </span>
+      ) : null}
       {/* With `wrap`, the heights: each status as it is drawn at this width. */}
       {wrap
         ? buttonStatuses.map((each) => (
@@ -90,10 +112,26 @@ function StatusCopies({ labels, size, wrap, held, className }: Omit<StatusPartPr
  * inside a size container (**Dialog.Footer**) as if it were empty at first, and the row would close up for a moment and
  * scroll the form.
  */
-export function ButtonStatusLayer({ status, labels, size, wrap, held }: StatusPartProps & { held: boolean }) {
+export function ButtonStatusLayer({
+  status,
+  labels,
+  changed,
+  hasIcon,
+  size,
+  wrap,
+  held,
+}: StatusPartProps & { hasIcon: boolean; held: boolean }) {
   return (
     <>
-      <StatusCopies labels={labels} size={size} wrap={wrap} held={held} className="col-span-full row-start-1" />
+      <StatusCopies
+        labels={labels}
+        changed={changed}
+        hasIcon={hasIcon}
+        size={size}
+        wrap={wrap}
+        held={held}
+        className="col-span-full row-start-1"
+      />
       {status !== "idle" ? (
         <span className={cn("col-span-full row-start-1", buttonStatusLineClasses)}>
           <ButtonStatusIcon status={status} size={size} className="align-middle" />
@@ -105,7 +143,15 @@ export function ButtonStatusLayer({ status, labels, size, wrap, held }: StatusPa
 }
 
 /** A button that always has a `status` and a text label: the resting words and icon morph into the status too. */
-export function ButtonStatusFace({ status, labels, text, size, icon, wrap }: StatusPartProps & { text: string; icon?: ReactElement }) {
+export function ButtonStatusFace({
+  status,
+  labels,
+  changed,
+  text,
+  size,
+  icon,
+  wrap,
+}: StatusPartProps & { text: string; icon?: ReactElement }) {
   const idle = status === "idle";
   return (
     <span data-button-status-face="" className="inline-grid min-w-0 items-center justify-items-center">
@@ -121,7 +167,15 @@ export function ButtonStatusFace({ status, labels, text, size, icon, wrap }: Sta
         {icon != null ? <span className={cn("shrink-0", buttonIconSizeClasses[size])} /> : null}
         <span data-label={text} className={cn("before:content-[attr(data-label)]", wrap && buttonWrapLabelClasses)} />
       </span>
-      <StatusCopies labels={labels} size={size} wrap={wrap} held={false} className="col-start-1 row-start-1" />
+      <StatusCopies
+        labels={labels}
+        changed={changed}
+        hasIcon={icon != null}
+        size={size}
+        wrap={wrap}
+        held={false}
+        className="col-start-1 row-start-1"
+      />
       <span
         data-button-status-live={status}
         className={cn(
