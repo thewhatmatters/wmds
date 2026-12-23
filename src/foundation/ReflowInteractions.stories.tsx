@@ -175,6 +175,25 @@ export const StatStandaloneLabel: Story = {
   },
 };
 
+/** The width of `word` on one line in `host`'s type (its face, size, case and letter spacing). */
+function naturalWidth(host: Element, word: string) {
+  const probe = document.createElement("span");
+  probe.textContent = word;
+  probe.style.whiteSpace = "nowrap";
+  probe.style.position = "absolute";
+  probe.style.visibility = "hidden";
+  host.append(probe);
+  const width = probe.getBoundingClientRect().width;
+  probe.remove();
+  return width;
+}
+
+/** The width inside an element's padding. */
+function contentWidth(element: Element) {
+  const style = getComputedStyle(element);
+  return element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+}
+
 export const StatNarrowPaddingInPx: Story = {
   name: "Stat at 200% text: a narrow divided cell and a narrow tile keep 16px padding, so a label word breaks only when it is wider than the box",
   render: () => (
@@ -204,7 +223,7 @@ export const StatNarrowPaddingInPx: Story = {
         for (const side of ["paddingLeft", "paddingRight", "paddingTop", "paddingBottom"] as const)
           expect(style[side], side).toBe("16px");
       }
-      // Every word in a cell on one line: no word breaks, since each fits the cell at 16px padding.
+      // Every word in a cell on one line, unless it is wider than the cell itself at 16px padding.
       for (const article of articles) {
         const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT);
         for (let node = walker.nextNode(); node != null; node = walker.nextNode()) {
@@ -214,7 +233,11 @@ export const StatNarrowPaddingInPx: Story = {
             range.setStart(node, match.index);
             range.setEnd(node, match.index + match[0].length);
             const lines = new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top)));
-            expect(lines.size, `"${match[0]}" on one line`).toBe(1);
+            // A word may break only when, unbroken, it is wider than the cell's content box (a wide face, as on Linux).
+            if (lines.size > 1)
+              expect(naturalWidth(node.parentElement!, match[0]), `"${match[0]}" broke though it fits`).toBeGreaterThan(
+                contentWidth(article),
+              );
           }
           if (text.trim() !== "") expectTextInside(article, node, `"${text}"`);
         }
