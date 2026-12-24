@@ -250,8 +250,12 @@ export const statTabClasses = cn(
   "disabled:cursor-default disabled:opacity-50",
 );
 
-/** The selected tab: the bar in ink. */
-export const statTabSelectedClasses = "after:bg-fg after:forced-mark";
+/**
+ * The selected tab: the bar in ink. In forced colours it is 4px, inside the tab: at 2px it reads as the tile's own edge,
+ * and the `divided` tab's focus outline covers its bottom 2px.
+ */
+export const statTabSelectedClasses =
+  "after:bg-fg after:forced-mark forced-colors:after:bottom-0 forced-colors:after:h-1";
 
 /** An unselected tab: the control-border bar; hover and focus darken it and lay the ghost fill over the surface. */
 export const statTabUnselectedClasses = cn(

@@ -77,6 +77,11 @@ describe("shapes in forced colours", () => {
     expect(buttonNavStateClasses(false)).not.toContain("forced-");
   });
 
+  it("Stat.Tab's chosen line is 4px inside the tab, so the focus outline leaves half of it in view", () => {
+    const [, value] = read("../components/molecules/Stat/statStyles.ts").split("const statTabSelectedClasses =");
+    expect(value?.split(";\n")[0]).toContain("after:forced-mark forced-colors:after:bottom-0 forced-colors:after:h-1");
+  });
+
   it("CodeInput's real input stays invisible over the cells, and shows as a plain field before hydration", () => {
     const input = read("codeInput.css");
     expect(input).toContain("forced-color-adjust: var(--code-input-forced, none);");

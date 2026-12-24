@@ -10,7 +10,7 @@ Forced colours (`forced-colors: active`) remove fills and shadows and give trans
 - **Progress**, **Meter**, **StepProgress**, **Chart.RankedBars** and the **Carousel** scrubber show the bar and its track.
 - **Status** dots, the dot in a **Badge** `status` pill and **Avatar** presence show. Every tone has the same colour there, so keep the word beside it.
 - **VideoPlayer**: Play, Sound and the action show keyboard focus in the Highlight colour, as every other control.
-- **The chosen item** of a **SegmentedControl**, a pill **Tab**, a **NavList**, a **Chip** filter, a **PillGroup** and **SiteNav**'s current page is a Highlight fill with its words in HighlightText. The segmented and pill tracks have an edge, and so has a chip that isn't chosen. An underline **Tab** and a **Stat.Tab** show their line.
+- **The chosen item** of a **SegmentedControl**, a pill **Tab**, a **NavList**, a **Chip** filter, a **PillGroup** and **SiteNav**'s current page is a Highlight fill with its words in HighlightText. The segmented and pill tracks have an edge, and so has a chip that isn't chosen. An underline **Tab** shows its line, and a **Stat.Tab** a 4px one.
 - **Filled buttons** (**Button** and **IconButton** `primary`, `secondary`, `destructive`, `inverse`, with a `status` too, **FloatingActionButton**, the **PromptBar** send button, the `soft` and `icon` **Select**) have a 1px edge, GrayText while disabled. Outline and ghost buttons are as they were.
 
 ### Consumer actions
