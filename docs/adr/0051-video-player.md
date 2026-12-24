@@ -21,7 +21,8 @@ Ship **Slider** as an atom on Base UI's Slider, and **VideoPlayer** as a molecul
 - **Sizes of the bar are in px**, so at 200% text the bar still fits a picture 176px wide. The action's words do grow; when a word would break, measured with `useFit`, the icon gives it its room.
 - **Keyboard focus is drawn inside** the bar's buttons and the action: 2px wide, 2px in from the edge. Outside it would lie on the picture, where no contrast is certain. It is an outline, so forced colours keep it.
 - **The bar stays left to right** on right-to-left pages, as time does on a player.
-- **Slider** adds three things to Base UI: arrows can move more than the grain of a drag, a cancelled drag ends, and the direction is read from the page.
+- **Slider** adds five things to Base UI: arrows can move more than the grain of a drag, a cancelled drag ends, a tap without a move ends (Base UI 1.8.0 forgets the change of `pointerdown` when `touchstart` follows at the same place), the thumb shows when `min` equals `max`, and the direction is read from the page.
+- **At the end** the player pauses the video itself when the browser didn't: from the second end on, WebKit says `ended` but sends no `pause`.
 
 ## Consequences
 

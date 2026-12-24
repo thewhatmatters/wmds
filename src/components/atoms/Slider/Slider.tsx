@@ -1,6 +1,6 @@
 import { DirectionProvider } from "@base-ui/react/direction-provider";
 import { Slider as BaseSlider } from "@base-ui/react/slider";
-import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState, type PointerEvent, type Ref } from "react";
+import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type Ref } from "react";
 import { cn } from "../../../lib/cn";
 import {
   sliderControlClasses,
@@ -31,7 +31,7 @@ export interface SliderProps {
   largeStep?: number;
   /** Every change, also while dragging. */
   onValueChange?: (value: number) => void;
-  /** Once, when a drag or a press ends (also when the system cancels it), and after each key. */
+  /** Once, when a drag, a press or a tap that changed the value ends (also when the system cancels it), and after each key. */
   onValueCommit?: (value: number) => void;
   /** What screen readers say for the value: "0:12 of 0:48". Default: the number. */
   valueText?: string | ((value: number) => string);
@@ -48,6 +48,22 @@ export interface SliderProps {
   id?: string;
   className?: SliderLayoutClassName;
 }
+
+/**
+ * With no range (`min` equal to `max`) Base UI has no place for the thumb and hides it as it would hide text. This puts
+ * it at the start.
+ */
+const thumbAtStart: CSSProperties = {
+  position: "absolute",
+  insetInlineStart: 0,
+  top: "50%",
+  left: undefined,
+  width: undefined,
+  height: undefined,
+  margin: undefined,
+  overflow: undefined,
+  clipPath: undefined,
+};
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
@@ -93,9 +109,20 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
   };
   useLayoutEffect(readDirection, []);
 
+  // A finger sends `pointerdown` and then `touchstart` at the same place. Base UI starts over at the second, sees no new
+  // value, and forgets that the first one changed it: a tap without a move never gets its end. So the end is told here,
+  // once, whoever notices it first: Base UI, or the pointer going up or being cancelled.
+  const untold = useRef(false);
+  const tellEnd = () => {
+    if (!untold.current) return;
+    untold.current = false;
+    onValueCommit?.(lastValue.current);
+  };
+
   // Base UI ends a drag on `pointerup` only. A cancelled pointer (a system gesture, a call) never sends one, and the
   // app would wait for the end of a drag that is over.
   const endCancelledDrag = (event: PointerEvent<HTMLDivElement>) => {
+    tellEnd();
     const { pointerId, clientX, clientY } = event;
     event.currentTarget.ownerDocument.dispatchEvent(new window.PointerEvent("pointerup", { pointerId, clientX, clientY }));
   };
@@ -119,22 +146,27 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
             changed = clamp(Number((value + Math.sign(next - value) * keyStep).toFixed(6)), min, max);
           }
           lastValue.current = changed;
+          untold.current = true;
           setOwnValue(changed);
           onValueChange?.(changed);
         }}
-        onValueCommitted={() => onValueCommit?.(lastValue.current)}
+        onValueCommitted={tellEnd}
         // Again before each use, in case the page has turned since.
         onPointerEnter={readDirection}
         onFocus={readDirection}
         className={cn(sliderRootClasses, className)}
       >
-        <BaseSlider.Control className={sliderControlClasses} onPointerCancel={endCancelledDrag}>
+        <BaseSlider.Control
+          className={sliderControlClasses}
+          onPointerUp={tellEnd}
+          onPointerCancel={endCancelledDrag}
+        >
           <span className={sliderTravelClasses}>
             <span className={sliderRailClasses} data-slot="track" aria-hidden />
             <span className={sliderFillClasses} style={{ width: `calc(${percent}% + 6px)` }} data-slot="fill" aria-hidden />
             <BaseSlider.Thumb
               className={sliderThumbClasses}
-              style={{ translate: "0 -50%" }}
+              style={{ ...(max > min ? null : thumbAtStart), translate: "0 -50%" }}
               inputRef={inputRef}
               aria-label={ariaLabel}
               aria-labelledby={ariaLabelledBy}

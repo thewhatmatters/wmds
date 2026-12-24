@@ -94,6 +94,122 @@ export const CancelledDrag: Story = {
   },
 };
 
+/** What a browser sends for a finger: pointer events, and touch events beside them. `at` 0 to 1 of the thumb's travel. */
+function finger(root: HTMLElement, type: string, at: number) {
+  const area = box(control(root));
+  const place = { clientX: area.left + 6 + (area.width - 12) * at, clientY: area.top + area.height / 2 };
+  if (type.startsWith("pointer")) {
+    const buttons = type === "pointerup" || type === "pointercancel" ? 0 : 1;
+    const init = { ...place, bubbles: true, cancelable: true, button: 0, buttons, pointerId: 7, pointerType: "touch" };
+    control(root).dispatchEvent(new PointerEvent(type, init));
+    return;
+  }
+  // WebKit on a Mac has no `Touch` to construct.
+  const event = new Event(type, { bubbles: true });
+  Object.defineProperty(event, "changedTouches", { value: [{ identifier: 3, ...place }] });
+  control(root).dispatchEvent(event);
+}
+
+export const Taps: Story = {
+  name: "a tap, a press, a drag and a cancelled touch each tell the end once",
+  // A made-up pointer can't be captured.
+  beforeEach: () => {
+    const real = Element.prototype.setPointerCapture;
+    Element.prototype.setPointerCapture = () => {};
+    return () => {
+      Element.prototype.setPointerCapture = real;
+    };
+  },
+  play: async ({ canvas, canvasElement, args }) => {
+    const slider = canvas.getByRole("slider");
+    const isAt = (value: number) => waitFor(() => expect(slider).toHaveAttribute("aria-valuenow", String(value)));
+    const down = async (at: number) => {
+      finger(canvasElement, "pointerdown", at);
+      // As with a real finger: the new value is in place before `touchstart` comes with the same one.
+      await isAt(at * 100);
+      finger(canvasElement, "touchstart", at);
+      expect(args.onValueCommit).not.toHaveBeenCalled();
+    };
+    const toldOnce = async (value: number) => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect((args.onValueCommit as ReturnType<typeof fn>).mock.calls).toEqual([[value]]);
+      // It is over: a later move changes nothing.
+      finger(canvasElement, "pointermove", 0.05);
+      finger(canvasElement, "touchmove", 0.05);
+      await isAt(value);
+      (args.onValueCommit as ReturnType<typeof fn>).mockClear();
+    };
+
+    await down(0.75);
+    finger(canvasElement, "pointerup", 0.75);
+    finger(canvasElement, "touchend", 0.75);
+    await toldOnce(75);
+
+    await down(0.25);
+    finger(canvasElement, "pointercancel", 0.25);
+    finger(canvasElement, "touchcancel", 0.25);
+    await toldOnce(25);
+
+    await down(0.4);
+    for (const at of [0.5, 0.6]) {
+      finger(canvasElement, "pointermove", at);
+      finger(canvasElement, "touchmove", at);
+    }
+    await isAt(60);
+    finger(canvasElement, "pointerup", 0.6);
+    finger(canvasElement, "touchend", 0.6);
+    await toldOnce(60);
+
+    await down(0.2);
+    finger(canvasElement, "pointermove", 0.3);
+    finger(canvasElement, "touchmove", 0.3);
+    await isAt(30);
+    finger(canvasElement, "pointercancel", 0.3);
+    finger(canvasElement, "touchcancel", 0.3);
+    await toldOnce(30);
+
+    pointer(canvasElement, "pointerDown", 0.8);
+    await isAt(80);
+    pointer(canvasElement, "pointerUp", 0.8);
+    await toldOnce(80);
+
+    // Nothing changed, so there is nothing to tell.
+    finger(canvasElement, "pointerdown", 0.8);
+    finger(canvasElement, "touchstart", 0.8);
+    finger(canvasElement, "pointerup", 0.8);
+    finger(canvasElement, "touchend", 0.8);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(args.onValueCommit).not.toHaveBeenCalled();
+
+    slider.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await waitFor(() => expect((args.onValueCommit as ReturnType<typeof fn>).mock.calls).toEqual([[81]]));
+  },
+};
+
+export const NoRange: Story = {
+  name: "min equal to max: the thumb is there, at the start, and nothing is NaN",
+  args: { min: 0, max: 0, defaultValue: 0, valueText: (value: number) => `${value} of 0` },
+  play: async ({ canvas, canvasElement, args }) => {
+    const slider = canvas.getByRole("slider");
+    const thumb = part(canvasElement, "thumb");
+    const track = box(part(canvasElement, "track"));
+    expect([box(thumb).width, box(thumb).height]).toEqual([12, 12]);
+    expect(getComputedStyle(thumb).clipPath).toBe("none");
+    expect(Math.abs(box(thumb).left - track.left)).toBeLessThan(1);
+    expect(Math.abs(box(thumb).top + 6 - (track.top + 2))).toBeLessThan(1);
+    pointer(canvasElement, "pointerDown", 0.7);
+    pointer(canvasElement, "pointerUp", 0.7);
+    slider.focus();
+    await userEvent.keyboard("{ArrowRight}{End}");
+    expect(slider).toHaveAttribute("aria-valuenow", "0");
+    expect(slider).toHaveAttribute("aria-valuetext", "0 of 0");
+    expect(canvasElement.innerHTML).not.toContain("NaN");
+    expect(args.onValueChange).not.toHaveBeenCalled();
+    expect(args.onValueCommit).not.toHaveBeenCalled();
+  },
+};
+
 export const RightToLeft: Story = {
   name: "right to left: marks, arrows and presses turn around",
   decorators: [

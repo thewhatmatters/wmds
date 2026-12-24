@@ -494,6 +494,12 @@ export const VideoPlayer = forwardRef<HTMLDivElement, VideoPlayerProps>(function
     }));
   };
 
+  /** From the second end on, WebKit says `ended` but neither pauses the video nor sends `pause`. Pausing it does both. */
+  const pauseAtEnd = () => {
+    const video = videoRef.current;
+    if (video?.ended && !video.paused) video.pause();
+  };
+
   const showPicture = () => setView((last) => ({ ...last, pictured: true }));
 
   // A part that goes away with the focus in it hands the focus on: to the action, or back to play.
@@ -572,6 +578,7 @@ export const VideoPlayer = forwardRef<HTMLDivElement, VideoPlayerProps>(function
           onDurationChange={readFacts}
           onResize={readFacts}
           onSuspend={showPlayIfIdle}
+          onTimeUpdate={pauseAtEnd}
           onVolumeChange={onVolumeChange}
           onError={() => {
             if (videoRef.current?.error != null) fail();

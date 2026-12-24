@@ -763,6 +763,71 @@ export const DragThenRelease: Story = {
   },
 };
 
+export const TapWhilePlaying: Story = {
+  name: "a tap on the track while it plays: the video jumps there, plays on, and the thumb follows",
+  beforeEach: () => {
+    const real = Element.prototype.setPointerCapture;
+    Element.prototype.setPointerCapture = () => {};
+    return () => {
+      Element.prototype.setPointerCapture = real;
+    };
+  },
+  render: () => <Stage source={ready()} autoPlay loop />,
+  play: async ({ canvas, canvasElement }) => {
+    await isState(canvasElement, "playing");
+    const slider = await canvas.findByRole("slider");
+    const video = videoOf(canvasElement);
+    const area = canvasElement.querySelector('[data-slot="track"]')!.parentElement!.parentElement!;
+    for (const [at, ends] of [
+      [0.6, ["pointerup", "touchend"]],
+      [0.2, ["pointercancel", "touchcancel"]],
+    ] as const) {
+      const box = area.getBoundingClientRect();
+      const place = { clientX: box.left + 6 + (box.width - 12) * at, clientY: box.top + 22 };
+      const goal = video.duration * at;
+      const send = (type: string) => {
+        const touch = { changedTouches: { value: [{ identifier: 1, ...place }] } };
+        const pointer = { ...place, bubbles: true, cancelable: true, pointerId: 5, pointerType: "touch" };
+        area.dispatchEvent(
+          type.startsWith("pointer")
+            ? new PointerEvent(type, { ...pointer, buttons: type === "pointerdown" ? 1 : 0 })
+            : Object.defineProperties(new Event(type, { bubbles: true }), touch),
+        );
+      };
+      send("pointerdown");
+      await waitFor(() => expect(Math.abs(Number(slider.getAttribute("aria-valuenow")) - goal)).toBeLessThan(0.05));
+      send("touchstart");
+      ends.forEach(send);
+      await waitFor(() => expect(Math.abs(video.currentTime - goal)).toBeLessThan(0.6));
+      // It plays on from there, with the thumb on the video's own time.
+      await waitFor(() => expect(video.currentTime).toBeGreaterThan(goal + 0.3), { timeout: 4000 });
+      expect(Math.abs(Number(slider.getAttribute("aria-valuenow")) - video.currentTime)).toBeLessThan(0.2);
+      expect(stateOf(canvasElement)).toBe("playing");
+    }
+  },
+};
+
+export const EndsTwice: Story = {
+  name: "without loop it shows Play at every end, and one press starts it again",
+  render: () => <Stage source={ready()} />,
+  play: async ({ canvas, canvasElement }) => {
+    const video = videoOf(canvasElement);
+    await isState(canvasElement, "paused");
+    // WebKit sends no `pause` and no `ended` from the second end on.
+    for (let end = 1; end <= 3; end += 1) {
+      await userEvent.click(canvas.getByRole("button", { name: "Play" }));
+      await isState(canvasElement, "playing");
+      await waitFor(() => expect(video.currentTime).toBeGreaterThan(0));
+      expect({ end, fromTheStart: video.currentTime < 2 }).toEqual({ end, fromTheStart: true });
+      video.currentTime = video.duration - 0.5;
+      await waitFor(() => expect(video.ended).toBe(true), { timeout: 5000 });
+      await waitFor(() => expect({ end, state: stateOf(canvasElement) }).toEqual({ end, state: "paused" }));
+      expect(canvas.getByRole("button", { name: "Play" })).toBeVisible();
+      expect(video.paused).toBe(true);
+    }
+  },
+};
+
 export const SaidOnce: Story = {
   name: "loading and no video are each said once",
   render: () => <Stage />,
