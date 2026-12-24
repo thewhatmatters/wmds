@@ -1,9 +1,11 @@
 import { useRender } from "@base-ui/react/use-render";
-import type { AnchorHTMLAttributes, ReactElement, ReactNode } from "react";
+import { useId, type AnchorHTMLAttributes, type MouseEvent, type ReactElement, type ReactNode } from "react";
 import { SquareArrowOutUpRight } from "lucide-react";
 import { cn } from "../../../lib/cn";
+import { DisabledReason } from "../Tooltip/DisabledReason";
 import {
   textLinkClassesFor,
+  textLinkDisabledClassesFor,
   textLinkExternalIconClasses,
   type TextLinkTone,
   type TextLinkVariant,
@@ -48,8 +50,24 @@ export interface TextLinkProps
    * Use it only when leaving the page would lose the reader's work.
    */
   newTab?: boolean;
+  /**
+   * The link can't be followed yet. It stays in the tab order as a link (`aria-disabled`, no `href`, so nothing opens
+   * it), dimmed to 70% with no hover change; `render` and `onClick` are left out. Say why in `disabledReason`.
+   */
+  disabled?: boolean;
+  /**
+   * Why it is disabled: a **Tooltip** on the link (hover, keyboard focus, a tap), and read with it. Pass it all the
+   * time, not only while `disabled`, and the link keeps the focus when it is enabled.
+   */
+  disabledReason?: ReactNode;
   /** Layout-only: margin or placement. */
   className?: TextLinkLayoutClassName;
+}
+
+/** Swallows a press on a disabled link, as a disabled **Button** does. */
+function preventActivation(event: MouseEvent) {
+  event.preventDefault();
+  event.stopPropagation();
 }
 
 /** Inline text navigation — the solid-underline prose link, or a quiet link for titles. */
@@ -61,32 +79,54 @@ export function TextLink({
   tone = "default",
   external = false,
   newTab = false,
+  disabled = false,
+  disabledReason,
   className,
   rel,
   ...anchorProps
 }: TextLinkProps) {
-  const safeRel = newTab && rel == null ? "noopener noreferrer" : rel;
+  const reasonId = useId();
+  const opensNewTab = newTab && !disabled;
+  const safeRel = opensNewTab && rel == null ? "noopener noreferrer" : rel;
 
   if (href == null && render == null) {
     console.warn("[WMDS TextLink] Pass `href`, or `render` with a link that carries it.");
   }
 
-  return useRender({
-    render,
+  const link = useRender({
+    render: disabled ? undefined : render,
     defaultTagName: "a",
     props: {
       ...anchorProps,
-      ...(href != null ? { href } : null),
-      ...(newTab ? { target: "_blank" } : null),
+      ...(href != null && !disabled ? { href } : null),
+      ...(opensNewTab ? { target: "_blank" } : null),
       ...(safeRel != null ? { rel: safeRel } : null),
-      className: cn(textLinkClassesFor(variant, tone), className),
+      ...(disabled
+        ? {
+            role: "link",
+            tabIndex: anchorProps.tabIndex ?? 0,
+            "aria-disabled": true,
+            "aria-describedby":
+              [anchorProps["aria-describedby"], disabledReason != null && reasonId].filter(Boolean).join(" ") || undefined,
+            onClick: preventActivation,
+          }
+        : null),
+      className: cn(disabled ? textLinkDisabledClassesFor(variant) : textLinkClassesFor(variant, tone), className),
       children: (
         <>
           {children}
           {external ? <SquareArrowOutUpRight className={textLinkExternalIconClasses} strokeWidth={2} aria-hidden /> : null}
-          {newTab ? <span className="sr-only"> (opens in a new tab)</span> : null}
+          {opensNewTab ? <span className="sr-only"> (opens in a new tab)</span> : null}
         </>
       ),
     },
   });
+
+  // A router's link is another element than the disabled one, and may not take the tooltip's ref: it stays as it is.
+  if (disabledReason == null || (render != null && !disabled)) return link;
+  return (
+    <DisabledReason id={reasonId} reason={disabled ? disabledReason : null}>
+      {link}
+    </DisabledReason>
+  );
 }
