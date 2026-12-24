@@ -1,0 +1,16 @@
+---
+bump: patch
+---
+**CopyField and TextLink can be disabled with a reason, CopyField can show a short link, and three fixes.**
+
+- **CopyField** `displayValue`: the field shows it (`pitchkit.app/k/noor`); the button, and Cmd/Ctrl+C on the whole field, copy `value`. Screen readers hear "Copies https://pitchkit.app/k/noor"; `copyDescription` replaces those words (another language, or a masked key that should not be read out).
+- **CopyField** `disabled` and `disabledReason`: the button is `aria-disabled`, stays in the tab order and copies nothing; the value is dimmed. The reason is a **Tooltip** on the button: hover, keyboard focus and a tap. (#230)
+- **TextLink** `disabled` and `disabledReason`: a link that can't be followed yet, dimmed, with no destination, still in the tab order, with the same reason tooltip. (#230)
+- **Sheet**, **Dialog**, **AlertDialog**, **Panel** and **Popover** written inside a **Card** look the same as beside it. A **Sheet**, **Panel** or **Popover** in a `band` card took the card's band header, and its title sat too low.
+- **Chart.Cartesian** bars: the last date label is centred on its bar. It ended at the bar's centre. A label that would run out of the chart moves in by only what sticks out.
+- **Button** with a `status`, **Chart.DistributionStrip**, **Chart.Heatmap** and the chart axis colour follow a `data-theme` set on a wrapper: they kept the page's colours there. (#272)
+
+### Consumer actions
+
+- An app that placed its own bar labels to allow for the last one ending at its bar (`xTickValues`) can drop that.
+- Optional: use the new **CopyField** and **TextLink** props in place of a hand-made disabled copy button or link.
