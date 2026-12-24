@@ -60,8 +60,9 @@ export const moreMenuGroupClasses = "m-0 flex list-none flex-col gap-0.5 p-0";
 /** `groups` — a group's label, in line with the rows' content. Not a row. */
 export const moreMenuGroupLabelClasses = cn(typographyClass("caption"), "px-3.5 pt-2 pb-1 text-muted");
 
-/** `groups` — the hairline between two groups. `shrink-0`: the list is a column, and one that scrolls would press it flat. */
-export const moreMenuGroupLineClasses = "my-1 h-px shrink-0 bg-border";
+/** `groups` — the hairline between two groups. `shrink-0`: the list is a column, and one that scrolls would press it flat. A border, not a fill:
+ * forced colours drop fills. */
+export const moreMenuGroupLineClasses = "my-1 h-0 shrink-0 border-t border-border";
 
 /** `groups` — every row's icon or picture is centred on 24px, so the labels line up and the rows are one height. */
 export const moreMenuGroupStartClasses =
