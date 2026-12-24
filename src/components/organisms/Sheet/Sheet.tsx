@@ -353,6 +353,7 @@ function SheetContent({
           onClose={() => onOpenChange(false)}
           delineated={hasScrollBody || hasFooter}
           scrolledUnder={headerRule === "scrolled" && hasScrollBody ? scrolledUnder && !together : undefined}
+          closeLine
           closeStrip={strip}
         />
 

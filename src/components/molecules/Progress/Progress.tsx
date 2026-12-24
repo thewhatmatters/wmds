@@ -5,6 +5,7 @@ import { Button } from "../../atoms/Button/Button";
 import { cn } from "../../../lib/cn";
 import {
   progressActionsClasses,
+  progressButtonClasses,
   progressClasses,
   progressFillClasses,
   progressFillErrorClasses,
@@ -138,12 +139,12 @@ export function Progress({
         ) : null}
         <div className={progressActionsClasses}>
           {status === "error" && onRetry != null ? (
-            <Button role="secondary" size="sm" onClick={onRetry}>
+            <Button role="secondary" size="sm" wrap className={progressButtonClasses} onClick={onRetry}>
               {retryLabel}
             </Button>
           ) : null}
           {cancellable && onCancel != null && !complete ? (
-            <Button role={status === "error" ? "ghost" : "secondary"} size="sm" onClick={onCancel}>
+            <Button role={status === "error" ? "ghost" : "secondary"} size="sm" wrap className={progressButtonClasses} onClick={onCancel}>
               {cancelLabel}
             </Button>
           ) : null}

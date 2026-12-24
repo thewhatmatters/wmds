@@ -4,7 +4,8 @@
 // Then one jump to 1440 in a single step (from 320, and from 220 where a tab is folded into More), sampling the
 // strip on every animation frame and every DOM change: More must never show at 1440, not even for a frame (the row
 // was still pinned to the phone-era width of its tabs, or the old fit was drawn before the new one). SiteNav's
-// links take the same jump.
+// links take the same jump. With motion on and under reduced motion, where Storybook's CSS (as some apps') gives every
+// element a 0.01ms transition: nothing may be measured while it eases.
 // Usage: start Storybook, then `node scripts/check-tab-resize.mjs http://localhost:6006`.
 import { chromium, webkit } from "playwright";
 
@@ -73,8 +74,8 @@ const jumps = [
 ];
 for (const [engine, type] of [["chromium", chromium], ["webkit", webkit]]) {
   const browser = await type.launch();
-  for (const { id, root, from } of jumps) {
-    const page = await browser.newPage({ viewport: { width: from, height: 800 } });
+  for (const { id, root, from, motion } of jumps.flatMap((jump) => ["no-preference", "reduce"].map((motion) => ({ ...jump, motion })))) {
+    const page = await browser.newPage({ reducedMotion: motion, viewport: { width: from, height: 800 } });
     await page.goto(`${base}/iframe.html?id=${id}&viewMode=story`, { waitUntil: "networkidle" });
     await page.locator(root).first().waitFor();
     await page.waitForTimeout(300);
@@ -83,9 +84,9 @@ for (const [engine, type] of [["chromium", chromium], ["webkit", webkit]]) {
     await page.waitForTimeout(600);
     const log = await page.evaluate(() => window.__stripLog);
     const after = log.filter((state) => state.startsWith("1440:"));
-    console.log(`${engine} ${id.split("--")[1]} ${from}→1440 ${log.join(" ")}`);
-    if (after.some((state) => state.endsWith("+More"))) failures.push(`${engine} ${id} ${from}→1440 in one step showed More: ${log.join(" ")}`);
-    if (id.startsWith("components-tab") && after.at(-1) !== "1440:3") failures.push(`${engine} ${id} ${from}→1440 settled on ${after.at(-1)}`);
+    console.log(`${engine} ${id.split("--")[1]} ${from}→1440 (${motion}) ${log.join(" ")}`);
+    if (after.some((state) => state.endsWith("+More"))) failures.push(`${engine} ${id} ${from}→1440 (${motion}) in one step showed More: ${log.join(" ")}`);
+    if (id.startsWith("components-tab") && after.at(-1) !== "1440:3") failures.push(`${engine} ${id} ${from}→1440 (${motion}) settled on ${after.at(-1)}`);
     await page.close();
   }
   await browser.close();

@@ -55,6 +55,7 @@ import {
   statLabelTrailClasses,
   statStandaloneTrailClasses,
   statDetailClassesFor,
+  statDividedActionFocusClasses,
   statDividedActionTapAreaClasses,
   statDividedCell,
   statDividedCellClasses,
@@ -472,9 +473,12 @@ function widestWord(element: HTMLElement): { widest: number; last: number } {
       const range = document.createRange();
       range.setStart(text, match.index);
       range.setEnd(text, match.index + match[0].length);
-      // Summed: a word broken over two lines (inline, wider than the line) still measures whole, so the layout
-      // never flips back to `corner` on a part of it.
-      const width = Array.from(range.getClientRects(), (rect) => rect.width).reduce((sum, w) => sum + w, 0);
+      // Summed over its lines: a word broken over two lines (inline, wider than the line) still measures whole, so
+      // the layout never flips back to `corner` on a part of it. One width per line: on the last line of a clamped
+      // label Chromium reports the same word twice, and counted double it would swing between the layouts for good.
+      const lines = new Map<number, number>();
+      for (const rect of range.getClientRects()) lines.set(rect.top, Math.max(lines.get(rect.top) ?? 0, rect.width));
+      const width = [...lines.values()].reduce((sum, w) => sum + w, 0);
       widest = Math.max(widest, width);
       last = width;
     }
@@ -636,6 +640,10 @@ function useLevelStandaloneRow(enabled: boolean) {
     const observer = new ResizeObserver(level);
     observer.observe(parent);
     observer.observe(tile);
+    // Its label row too: when the info button moves into the label the row can get shorter while the room under it
+    // still holds the tiles' height, so nothing else would report it. The room is a margin, not part of this size.
+    const labelRow = tile.querySelector("[data-stat-level-row]");
+    if (labelRow != null) observer.observe(labelRow);
     void document.fonts?.ready.then(level);
     return () => {
       cancelAnimationFrame(frame);
@@ -741,7 +749,7 @@ function StatBody({
                     tab != null ? (
                       <span ref={labelLayout.anchorRef} className={statDividedInlineAnchorClasses} aria-hidden />
                     ) : (
-                      <span className={cn(statDividedInlineTrailClasses, statDividedActionTapAreaClasses)} data-stat-inline-trail>
+                      <span className={cn(statDividedInlineTrailClasses, statDividedActionTapAreaClasses, statDividedActionFocusClasses)} data-stat-inline-trail>
                         {end}
                         {action}
                       </span>
@@ -766,6 +774,7 @@ function StatBody({
                   // The 44px touch layer: a divided cell, and a standalone Stat (its label row is the button's height, so
                   // the layer stays clear of the label and the value). A grid cell's trail overhangs its label, so not there.
                   (cell || !grouped) && action != null && statDividedActionTapAreaClasses,
+                  cell && action != null && statDividedActionFocusClasses,
                   // A plain tile's info button stays on the label's first line when the label wraps.
                   !grouped && !cell && action != null && icon == null && start == null && "self-start",
                 )}
@@ -1274,6 +1283,7 @@ function StatGroup({
                   statDividedNarrowActionClasses,
                   statDividedTabActionPadClasses,
                   statDividedActionTapAreaClasses,
+                  statDividedActionFocusClasses,
                 )}
                 style={cell}
                 data-stat-tab-action={child.props.tabValue}

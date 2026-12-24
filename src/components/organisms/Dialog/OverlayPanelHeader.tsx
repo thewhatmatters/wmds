@@ -60,13 +60,18 @@ export interface OverlayPanelHeaderProps {
 
 /**
  * How an overlay's header sets its title, from a component that renders another overlay's header (a **Popover**'s
- * phone **Sheet**): `closeLine` centres the title's first line on the 36px close; `titleClassName` replaces the
- * title type. Internal — not exported from the package.
+ * phone **Sheet**): `titleClassName` replaces the title type. Internal — not exported from the package.
  */
-export const OverlayPanelHeaderStyleContext = createContext<{ closeLine?: boolean; titleClassName?: string } | null>(null);
+export const OverlayPanelHeaderStyleContext = createContext<{ titleClassName?: string } | null>(null);
 
-/** The title's first line centred on the 36px close (**IconButton** `sm`): half the difference above it. */
-export const overlayPanelTitleOnCloseLineClasses = "pt-[calc((2.25rem-1lh)/2)]";
+/**
+ * The title's first line centred on the 36px close (**IconButton** `sm`): half the difference above it. Not while the
+ * close has its strip over the title, where they share no line.
+ */
+const titleOnCloseLineClasses = "transition-none not-group-data-[close-strip]/overlay:pt-[calc((2.25rem-1lh)/2)]";
+/** The leading icon beside it, on the same line. */
+const startSlotOnCloseLineClasses =
+  "transition-none not-group-data-[close-strip]/overlay:min-h-9 not-group-data-[close-strip]/overlay:pt-0";
 
 /** The built-in dismiss — a ghost **IconButton** `sm` with a 44px tap area on touch screens. */
 export function OverlayPanelCloseButton({
@@ -119,7 +124,7 @@ export function OverlayPanelHeader({
 }: OverlayPanelHeaderProps) {
   const style = useContext(OverlayPanelHeaderStyleContext);
   const titleClassName = style?.titleClassName ?? titleClassNameProp ?? cardTitleClasses;
-  const closeLine = (style?.closeLine ?? closeLineProp) && showClose;
+  const closeLine = closeLineProp && showClose;
   const hasTitle = title != null;
   const hasDescription = description != null;
 
@@ -146,11 +151,11 @@ export function OverlayPanelHeader({
         headerStart != null || hasTitle ? (
           <div className={overlayPanelHeaderStartClusterClasses}>
             {headerStart != null ? (
-              <div className={overlayPanelHeaderStartSlotClasses}>{headerStart}</div>
+              <div className={cn(overlayPanelHeaderStartSlotClasses, closeLine && startSlotOnCloseLineClasses)}>{headerStart}</div>
             ) : null}
             {hasTitle ? (
               <div className={cn("flex min-w-0 flex-col gap-0", overlayTitleUnderStripClasses, closeStrip && "relative")}>
-                <h2 id={titleId} className={cn(titleClassName, closeLine && overlayPanelTitleOnCloseLineClasses)}>
+                <h2 id={titleId} className={cn(titleClassName, closeLine && titleOnCloseLineClasses)}>
                   {title}
                 </h2>
                 {hasDescription ? (

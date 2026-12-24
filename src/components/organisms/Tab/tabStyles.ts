@@ -7,7 +7,13 @@ export const tabSizes = ["sm", "md", "lg"] as const;
 export type TabSize = (typeof tabSizes)[number];
 
 /** Flex row: the tablist, then More beside it (More is not a tab, so it sits outside the tablist). */
-export const tabRootClasses = "relative flex min-w-0 items-stretch";
+/**
+ * `transition-none`, here and on the measuring rail: the row's width is pinned and read in the same step, and the
+ * rail is read as soon as the text changes size. Without a property of their own they would ease under reduced motion
+ * in an app whose CSS gives every element a 0.01ms transition of every property, and be measured at the old size.
+ * Neither has a transition people see.
+ */
+export const tabRootClasses = "relative flex min-w-0 items-stretch transition-none";
 
 /** Label row. Overflow is resolved into More rather than horizontal scrolling. */
 export const tabListClasses = cn(
@@ -85,8 +91,8 @@ export const tabMoreIconClasses = "size-3.5 shrink-0 stroke-current";
 export const tabMeasureClipClasses =
   "pointer-events-none invisible absolute left-0 top-0 -z-10 size-0 overflow-hidden";
 
-/** Invisible exact-size specimens used by ResizeObserver overflow calculation. */
-export const tabMeasureRailClasses = "flex w-max";
+/** Invisible exact-size specimens used by ResizeObserver overflow calculation; none of them eases (see `tabRootClasses`). */
+export const tabMeasureRailClasses = "flex w-max transition-none **:transition-none";
 
 export const tabVariants = ["underline", "pill"] as const;
 export type TabVariant = (typeof tabVariants)[number];

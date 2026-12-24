@@ -262,7 +262,7 @@ function PopoverContent({
   );
 }
 
-const popoverSheetHeaderStyle = { closeLine: true, titleClassName: alertDialogTitleClasses };
+const popoverSheetHeaderStyle = { titleClassName: alertDialogTitleClasses };
 
 /**
  * Anchored, non-modal panel of any content beside its trigger — Escape, a press outside, or the
