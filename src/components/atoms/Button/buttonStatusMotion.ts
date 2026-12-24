@@ -1,7 +1,10 @@
 import type { ButtonEmphasis, ButtonRole } from "./buttonStyles";
 import type { ButtonStatus } from "./buttonStatusStyles";
 
-/** Motion `animate` targets — CSS vars resolve at runtime for smooth crossfades. */
+/**
+ * Motion `animate` targets — CSS vars resolve at runtime for smooth crossfades. The tokens each theme sets, never a
+ * `theme.css` alias (`--color-secondary`, `--color-fg`): those resolve on `:root` and keep the page's theme.
+ */
 export type StatusPaint = {
   backgroundColor: string;
   color: string;
@@ -13,8 +16,8 @@ const roleIdlePaint: Record<ButtonRole, StatusPaint> = {
     color: "var(--color-on-primary)",
   },
   secondary: {
-    backgroundColor: "var(--color-secondary)",
-    color: "var(--color-secondary-foreground)",
+    backgroundColor: "var(--color-accent-muted)",
+    color: "var(--color-text-primary)",
   },
   ghost: {
     backgroundColor: "transparent",
@@ -30,7 +33,7 @@ const roleIdlePaint: Record<ButtonRole, StatusPaint> = {
   },
   outline: {
     backgroundColor: "transparent",
-    color: "var(--color-fg)",
+    color: "var(--color-text-primary)",
   },
   "inverse-outline": {
     backgroundColor: "transparent",
@@ -40,8 +43,8 @@ const roleIdlePaint: Record<ButtonRole, StatusPaint> = {
 
 const statusPaint: Record<Exclude<ButtonStatus, "idle">, StatusPaint> = {
   loading: {
-    backgroundColor: "var(--color-secondary)",
-    color: "var(--color-secondary-foreground)",
+    backgroundColor: "var(--color-accent-muted)",
+    color: "var(--color-text-primary)",
   },
   success: {
     backgroundColor: "var(--color-success)",

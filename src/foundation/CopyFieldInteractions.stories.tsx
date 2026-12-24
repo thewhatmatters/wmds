@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { useState } from "react";
+import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 import { buttonStatusHoldMs } from "../components/atoms/Button/Button";
 import { CopyField, copyFieldFallbackHint } from "../components/molecules/CopyField/CopyField";
 
@@ -165,4 +166,145 @@ export const CopiedDark: Story = {
       <CopyField label="API key" value={key} state="copied" />
     </div>
   ),
+};
+
+const url = "https://pitchkit.app/k/noor";
+const short = "pitchkit.app/k/noor";
+const reason = "Connect Instagram to share your kit";
+const tip = () => document.querySelector<HTMLElement>("[role='tooltip']");
+
+/** What Cmd/Ctrl+C puts on the clipboard from the field as it is selected; `null` leaves it to the browser. */
+function copiedFrom(field: HTMLInputElement) {
+  const event = new ClipboardEvent("copy", { bubbles: true, cancelable: true, clipboardData: new DataTransfer() });
+  field.dispatchEvent(event);
+  return event.defaultPrevented ? event.clipboardData!.getData("text/plain") : null;
+}
+
+export const DisplayValue: Story = {
+  name: "CopyField — shows displayValue, copies value, and says so",
+  render: () => (
+    <div className="w-[min(28rem,90vw)]">
+      <CopyField label="Your kit link" value={url} displayValue={short} copyLabel="Copy link" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const copied: string[] = [];
+    const restore = stubClipboard(async (text) => {
+      copied.push(text);
+    });
+    try {
+      const field = canvas.getByRole<HTMLInputElement>("textbox", { name: "Your kit link" });
+      const button = canvas.getByRole("button", { name: "Copy link" });
+      expect(field).toHaveValue(short);
+      expect(field).toHaveAccessibleDescription(`Copies ${url}`);
+      expect(button).toHaveAccessibleDescription(`Copies ${url}`);
+      await userEvent.click(button);
+      await waitFor(() => expect(copied).toEqual([url]));
+      await waitFor(() => expect(button).toHaveTextContent("Copied"));
+
+      field.focus();
+      await waitFor(() => expect(field.selectionEnd).toBe(short.length));
+      expect(copiedFrom(field)).toBe(url);
+      field.setSelectionRange(0, 8);
+      expect(copiedFrom(field)).toBeNull();
+      await waitFor(() => expect(button).toHaveAttribute("data-status", "idle"), { timeout: buttonStatusHoldMs + 1000 });
+      await wait(800);
+    } finally {
+      restore();
+    }
+  },
+};
+
+export const DisplayValueRefused: Story = {
+  name: "CopyField — a refused clipboard with a displayValue still copies value",
+  render: () => (
+    <div className="w-[min(28rem,90vw)]">
+      <CopyField label="Key" value={key} displayValue="wm_test_…e0b7" copyDescription="Copies the whole key" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const restore = stubClipboard(undefined);
+    const execCommand = document.execCommand;
+    const field = canvas.getByRole<HTMLInputElement>("textbox", { name: "Key" });
+    const copied: (string | null)[] = [];
+    document.execCommand = () => {
+      copied.push(copiedFrom(field));
+      return true;
+    };
+    try {
+      const button = canvas.getByRole("button", { name: "Copy key" });
+      expect(button).toHaveAccessibleDescription("Copies the whole key");
+      await userEvent.click(button);
+      await canvas.findByText(copyFieldFallbackHint);
+      expect(copied).toEqual([key]);
+      expect(field).toHaveAccessibleDescription(`Copies the whole key ${copyFieldFallbackHint}`);
+    } finally {
+      document.execCommand = execCommand;
+      restore();
+    }
+  },
+};
+
+function UntilLive() {
+  const [live, setLive] = useState(false);
+  return (
+    <div className="flex w-[min(28rem,90vw)] flex-col gap-4">
+      <CopyField label="Your kit link" value={url} displayValue={short} copyLabel="Copy link" disabled={!live} disabledReason={reason} />
+      <input type="checkbox" aria-label="Live" checked={live} onChange={(event) => setLive(event.target.checked)} />
+    </div>
+  );
+}
+
+export const Disabled: Story = {
+  name: "CopyField — disabled: the reason on focus, hover and a tap; nothing copied; the focus stays when it goes live",
+  render: () => <UntilLive />,
+  play: async ({ canvas }) => {
+    const copied: string[] = [];
+    const restore = stubClipboard(async (text) => {
+      copied.push(text);
+    });
+    try {
+      const button = canvas.getByRole("button", { name: "Copy link" });
+      expect(canvas.getByRole("textbox", { name: "Your kit link" })).toBeDisabled();
+      expect(button).toHaveAttribute("aria-disabled", "true");
+      expect(button).toHaveAccessibleDescription(reason);
+
+      // Keyboard: the button is the first stop, and shows why.
+      await userEvent.tab();
+      expect(button).toHaveFocus();
+      await waitFor(() => expect(tip()).toHaveTextContent(reason));
+      await userEvent.keyboard("{Enter} ");
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(tip()).toBeNull());
+
+      // Mouse.
+      await userEvent.hover(button);
+      await waitFor(() => expect(tip()).toHaveTextContent(reason), { timeout: 2000 });
+      await userEvent.click(button);
+      await userEvent.unhover(button);
+      await waitFor(() => expect(tip()).toBeNull());
+
+      // Touch: a tap opens it, a tap elsewhere closes it.
+      fireEvent.pointerUp(button, { pointerType: "touch" });
+      await waitFor(() => expect(tip()).toHaveTextContent(reason));
+      expect(within(tip()!).queryByRole("button")).toBeNull();
+      fireEvent.pointerDown(document.body, { pointerType: "touch" });
+      await waitFor(() => expect(tip()).toBeNull());
+      expect(copied).toEqual([]);
+
+      // Goes live while it has the focus.
+      button.focus();
+      fireEvent.click(canvas.getByRole("checkbox", { name: "Live" }));
+      await waitFor(() => expect(button).not.toHaveAttribute("aria-disabled"));
+      expect(button).toHaveFocus();
+      expect(button).toHaveAccessibleDescription(`Copies ${url}`);
+      await waitFor(() => expect(tip()).toBeNull());
+      await userEvent.click(button);
+      await waitFor(() => expect(copied).toEqual([url]));
+      await waitFor(() => expect(button).toHaveAttribute("data-status", "idle"), { timeout: buttonStatusHoldMs + 1000 });
+      await wait(800);
+    } finally {
+      restore();
+    }
+  },
 };

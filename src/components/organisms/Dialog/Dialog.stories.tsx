@@ -58,7 +58,7 @@ Dialog (open / onOpenChange / unsaved)
 │   ├── header — title (17px semibold; it wraps) · close (44px, on the first line); border-emphasized hairline under it
 │   │            only while body content has scrolled under it
 │   │            64px from 640px (24px / 12px in), 56px below (16px / 6px)
-│   ├── Dialog.Body — scrolls between them (with less than 6rem left for it, the whole panel scrolls); 24px padding (16px on phones), fields 20px apart
+│   ├── Dialog.Body — scrolls between them (with less than 6rem or half of the panel left for it, the whole panel scrolls); 24px padding (16px on phones), fields 20px apart
 │   └── Dialog.Footer — start · Cancel · primary
 │                       Button md (44px); from 640px: at the end, 8px apart; below: equal shares
 │                       border-emphasized hairline above it only while the body has more below the fold
@@ -1169,7 +1169,7 @@ export const TallHeader: Story = {
     docs: {
       description: {
         story:
-          "A long title wraps, and the close stays on its first line. The header and the footer stay while the body scrolls between them; when they leave it less than 6rem (about four lines of text: a phone at 200% text, a very short window) and the content doesn't fit, title, body and footer scroll together under a strip that holds only the close. When a word of the title would break beside the close and is whole on the full width, the close takes the same strip and the title starts under it. It changes back when there is room again, at the same scroll position and with focus where it was. Nothing to set.",
+          "A long title wraps, and the close stays on its first line. The header and the footer stay while the body scrolls between them; when they leave it less than half of the panel, or less than 6rem (a phone at 200% text, a very short window) and the content doesn't fit, title, body and footer scroll together under a strip that holds only the close. When a word of the title would break beside the close and is whole on the full width, the close takes the same strip and the title starts under it. It changes back when there is room again, at the same scroll position and with focus where it was. Nothing to set.",
       },
     },
   },

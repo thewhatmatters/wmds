@@ -53,4 +53,26 @@ describe("TextLink", () => {
     expect(plain).toContain("hover:decoration-fg");
     expect(plain).not.toContain("text-brand");
   });
+
+  it("disabled: a link with no destination, dimmed, with its reason in the page", () => {
+    const props = { href: "/kit", newTab: true, external: true, tone: "brand", disabled: true, children: "Open my kit" } as const;
+    const html = renderToString(createElement(TextLink, { ...props, disabledReason: "Connect Instagram first" }));
+    expect(html).toMatch(/^<a /);
+    expect(html).toContain('role="link"');
+    expect(html).toContain('aria-disabled="true"');
+    expect(html).toContain('tabindex="0"');
+    expect(html).not.toMatch(/href=|target=|rel=|opens in a new tab|hover:|text-brand/);
+    expect(html).toContain("opacity-70");
+    const id = html.match(/aria-describedby="([^"]+)"/)![1];
+    expect(html).toContain(`<span id="${id}"`);
+    expect(html).toContain("Connect Instagram first");
+    // Without a reason it describes nothing.
+    expect(renderToString(createElement(TextLink, props))).not.toContain("aria-describedby");
+  });
+
+  it("disabled: leaves the router's link out", () => {
+    const routerLink = createElement("a", { href: "/kit", "data-router": "" });
+    const html = renderToString(createElement(TextLink, { render: routerLink, disabled: true, children: "Open my kit" }));
+    expect(html).not.toMatch(/href=|data-router/);
+  });
 });

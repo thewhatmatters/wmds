@@ -22,6 +22,8 @@ Set \`tone="brand"\` for a large link in the brand ink, such as a footer's nav: 
 
 Set \`external\` when the destination is another site. WMDS appends Lucide **SquareArrowOutUpRight**, and the link opens in the same tab (Links K9). Add \`newTab\` only when leaving would lose the reader's work: it opens a new tab with a safe \`rel\` and adds spoken new-tab context.
 
+Set \`disabled\` with a \`disabledReason\` for a link that can't be followed yet. It stays in the tab order and is still read as a link, but has no destination; it is dimmed to 70%, as a disabled **Button**. The reason is a **Tooltip** on hover, keyboard focus and a tap, and is read with the link.
+
 ## Anatomy
 
 \`\`\`
@@ -36,6 +38,7 @@ TextLink (\`a\`)
 - **Do** use \`variant="quiet"\` for a linked title inside a heading — never inside running prose, where links must stay underlined.
 - **Do** use \`external\` for another site, and \`newTab\` only when a new tab is genuinely useful.
 - **Do** pass \`render={<Link href="/blog/post" />}\` in place of \`href\` for a link the app's router should handle; the treatment and the focus ring stay the same.
+- **Do** pass \`disabledReason\` all the time and switch \`disabled\` alone, so a link with the focus keeps it when it opens up.
 - **Don't** use it for actions—use **Button**.
 - **Do** use \`tone="brand"\` when a large link takes the brand ink.
 - **Don't** override its color or underline treatment with \`className\`.
@@ -174,6 +177,79 @@ export function PostTitle({ title, href }: { title: string; href: string }) {
 }
 `,
   ),
+};
+
+export const DisabledWithReason: Story = {
+  name: "Pattern — disabled with a reason",
+  render: () => (
+    <p className={typographyClass("body")}>
+      <TextLink href="#kit" disabled disabledReason="Connect Instagram to open your kit">
+        Open my kit
+      </TextLink>
+    </p>
+  ),
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "A link that can't be followed yet: `aria-disabled` with no `href`, still in the tab order. Hover it, Tab to it, or tap it to see why.",
+        },
+      },
+    },
+    `
+import { TextLink } from "@thewhatmatters/wmds";
+
+export function OpenKit({ href, live }: { href: string; live: boolean }) {
+  return (
+    <p className="type-body text-fg">
+      <TextLink href={href} disabled={!live} disabledReason="Connect Instagram to open your kit">
+        Open my kit
+      </TextLink>
+    </p>
+  );
+}
+`,
+  ),
+};
+
+export const DisabledVariants: Story = {
+  name: "Reference — disabled links beside enabled ones",
+  render: () => (
+    <div className="flex flex-col gap-6">
+      {[false, true].map((disabled) => (
+        <div key={String(disabled)} className="flex flex-col gap-2">
+          <p className={typographyClass("body")}>
+            Prose: <TextLink href="#kit" disabled={disabled}>Open my kit</TextLink>, or{" "}
+            <TextLink href="https://github.com/" external disabled={disabled}>
+              GitHub
+            </TextLink>
+            .
+          </p>
+          <p className={typographyClass("caption")}>
+            Supporting: <TextLink href="#kit" disabled={disabled}>Open my kit</TextLink>
+          </p>
+          <p className="type-display-3 text-fg">
+            <TextLink variant="quiet" href="#kit" disabled={disabled}>
+              A quiet title
+            </TextLink>
+          </p>
+          <p className="type-display-3 text-fg">
+            <TextLink tone="brand" href="#kit" disabled={disabled}>
+              Brand
+            </TextLink>
+          </p>
+        </div>
+      ))}
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story: "Enabled above, disabled below: 70% of the text colour in every variant and tone, no hover change.",
+      },
+    },
+  },
 };
 
 export const BrandNav: Story = {

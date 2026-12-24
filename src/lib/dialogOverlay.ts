@@ -266,9 +266,23 @@ function startOnTallNotice(panel: HTMLElement): () => void {
 }
 
 /**
+ * The ring on a title that sits at the very top of what scrolls: inside its line box, so the edge doesn't cut it, and
+ * 6px past the text at the sides, taken from the margin, so the words stay where they are.
+ */
+const titleRing = {
+  outline: "2px solid var(--color-focus-ring)",
+  outlineOffset: "-2px",
+  borderRadius: "var(--radius-surface-sm)",
+  marginInline: "-6px",
+  paddingInline: "6px",
+};
+
+/**
  * Put focus on the title with the scroller at its top, and keep both while the overlay opens: a control that asks for
  * focus then (`autoFocus`, an app's own `focus()`) would scroll the title out of sight. A notice the app focuses keeps
- * the focus, before this or during it ({@link isReadingPlace}), and that ends it, as the first press, key or scroll does. The title is a place to start from, not a control: no ring, and its `tabindex` goes when focus leaves.
+ * the focus, before this or during it ({@link isReadingPlace}), and that ends it, as the first press, key or scroll does.
+ * The title is a place to start from, not a control: its `tabindex` goes when focus leaves. It shows the focus ring when a
+ * key opened the overlay, so a person using the keyboard sees where they are, and none after a press.
  */
 function startOnTitle(panel: HTMLElement, find: () => OverlayStart | null): () => void {
   const start = find();
@@ -279,16 +293,17 @@ function startOnTitle(panel: HTMLElement, find: () => OverlayStart | null): () =
     return noop;
   }
   const hadTabIndex = title.hasAttribute("tabindex");
-  const outline = title.style.outline;
+  const { outline, outlineOffset, borderRadius, marginInline, paddingInline } = title.style;
+  const ring = lastInputModality() === "keyboard";
 
   const rest = () => {
     if (!hadTabIndex) title.removeAttribute("tabindex");
-    title.style.outline = outline;
+    Object.assign(title.style, { outline, outlineOffset, borderRadius, marginInline, paddingInline });
   };
   let ended = false;
   const place = () => {
     if (!hadTabIndex) title.setAttribute("tabindex", "-1");
-    title.style.outline = "none";
+    Object.assign(title.style, ring ? titleRing : { outline: "none" });
     title.focus({ preventScroll: true });
     start.scroller.scrollTop = 0;
   };
@@ -337,6 +352,30 @@ function startOnTitle(panel: HTMLElement, find: () => OverlayStart | null): () =
     title.removeEventListener("blur", handleBlur);
     rest();
   };
+}
+
+/**
+ * The header was fixed when focus was placed, and the panel begins to scroll as one while it still opens (a font or the
+ * content comes in a moment later): `placed`, the control we gave the focus, can now be under the edge. Start on the title
+ * after all. Not once the person has pressed a key, tapped or scrolled, or the app has moved the focus, and
+ * not from a text field: its phone keyboard can be what took the room, and would close.
+ */
+function startLate(panel: HTMLElement, placed: Element | null, find: () => OverlayStart | null, start: () => void): () => void {
+  if (placed instanceof HTMLElement && placed.matches("input, textarea, [contenteditable]")) return noop;
+  const observer = new MutationObserver(() => {
+    if (find() == null) return;
+    end();
+    if (document.activeElement === placed) start();
+  });
+  const end = () => {
+    window.clearTimeout(timer);
+    observer.disconnect();
+    for (const type of userInputs) document.removeEventListener(type, end, true);
+  };
+  const timer = window.setTimeout(() => end(), openingMs);
+  observer.observe(panel, { subtree: true, attributes: true, attributeFilter: ["data-dialog-scroll", "data-sheet-scroll"] });
+  for (const type of userInputs) document.addEventListener(type, end, true);
+  return end;
 }
 
 const userInputs = ["keydown", "pointerdown", "touchstart", "wheel"] as const;
@@ -388,6 +427,10 @@ export function useOverlayLifecycle(
   });
 
   useEffect(() => {
+    trackInputModality();
+  }, []);
+
+  useEffect(() => {
     const panel = panelRef.current;
     if (!open || panel == null) {
       return undefined;
@@ -401,6 +444,7 @@ export function useOverlayLifecycle(
     // Move focus in on the next frame (the panel is mid-entrance), unless the user has already put it
     // somewhere: inside the panel, or elsewhere in the page beside a non-modal panel.
     let releaseStart: () => void = noop;
+    let releaseLate: () => void = noop;
     const initialFocusFrame = window.requestAnimationFrame(() => {
       const active = document.activeElement;
       const free = active == null || active === document.body || active === opener;
@@ -411,6 +455,12 @@ export function useOverlayLifecycle(
       // A notice the app focused in the same effect pass reads as the opener here: it keeps the focus.
       if (free && !(startAt != null && isReadingPlace(active, panel))) {
         focusInitialElement(panel, initialFocus);
+        if (startAt != null) {
+          releaseLate = startLate(panel, document.activeElement, () => startAt(panel), () => {
+            releaseStart();
+            releaseStart = startOnTitle(panel, () => startAt(panel));
+          });
+        }
       }
       if (startAt != null) releaseStart = startOnTallNotice(panel);
     });
@@ -429,6 +479,7 @@ export function useOverlayLifecycle(
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
       window.cancelAnimationFrame(initialFocusFrame);
+      releaseLate();
       releaseStart();
       overlayStack.splice(overlayStack.indexOf(entry), 1);
       releaseModal();

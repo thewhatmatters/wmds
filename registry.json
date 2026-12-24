@@ -1430,6 +1430,22 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-copyfield--disabled-with-reason",
+      "type": "registry:block",
+      "title": "CopyField — disabled with a reason",
+      "description": "Show code for Storybook Components/CopyField → Pattern — disabled with a reason.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-copyfield--disabled-with-reason.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-copyfield--on-navy",
       "type": "registry:block",
       "title": "CopyField — on a navy field",
@@ -1440,6 +1456,22 @@
       "files": [
         {
           "path": "docs/patterns/components-copyfield--on-navy.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
+      "name": "components-copyfield--short-link",
+      "type": "registry:block",
+      "title": "CopyField — short link, full address copied",
+      "description": "Show code for Storybook Components/CopyField → Pattern — short link, full address copied.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-copyfield--short-link.tsx",
           "type": "registry:component"
         }
       ],
@@ -3508,6 +3540,22 @@
       "files": [
         {
           "path": "docs/patterns/components-textlink--brand-nav.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
+      "name": "components-textlink--disabled-with-reason",
+      "type": "registry:block",
+      "title": "TextLink — disabled with a reason",
+      "description": "Show code for Storybook Components/TextLink → Pattern — disabled with a reason.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-textlink--disabled-with-reason.tsx",
           "type": "registry:component"
         }
       ],

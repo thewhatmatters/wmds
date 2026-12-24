@@ -12,6 +12,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { CardScopeReset } from "../../molecules/Card/Card";
 import { cn } from "../../../lib/cn";
 import { useFloatingLayer } from "../../../lib/floatingLayer";
 import { isToastEvent } from "../../../lib/toastLayer";
@@ -241,21 +242,23 @@ function PopoverContent({
           aria-label={title == null ? ariaLabel : undefined}
           className={cn(popoverPopupClasses, popoverSizeClasses[size], className)}
         >
-          {hasHeader ? (
-            <OverlayPanelHeader
-              titleId={titleId}
-              descriptionId={descriptionId}
-              title={title}
-              description={description}
-              descriptionGap
-              showClose={showClose}
-              closeLabel={closeLabel}
-              onClose={() => setOpen(false)}
-              closeLine
-              className={popoverHeaderClasses}
-            />
-          ) : null}
-          <div className={cn(popoverBodyClasses, hasHeader ? popoverBodyUnderHeaderClasses : popoverBodyHeaderlessClasses)}>{children}</div>
+          <CardScopeReset>
+            {hasHeader ? (
+              <OverlayPanelHeader
+                titleId={titleId}
+                descriptionId={descriptionId}
+                title={title}
+                description={description}
+                descriptionGap
+                showClose={showClose}
+                closeLabel={closeLabel}
+                onClose={() => setOpen(false)}
+                closeLine
+                className={popoverHeaderClasses}
+              />
+            ) : null}
+            <div className={cn(popoverBodyClasses, hasHeader ? popoverBodyUnderHeaderClasses : popoverBodyHeaderlessClasses)}>{children}</div>
+          </CardScopeReset>
         </BasePopover.Popup>
       </BasePopover.Positioner>
     </BasePopover.Portal>

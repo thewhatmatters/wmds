@@ -1,6 +1,6 @@
 {
   "package": "@thewhatmatters/wmds",
-  "version": "0.10.3",
+  "version": "0.10.4",
   "patterns": [
     {
       "id": "components-accordion--faq-reading",
@@ -707,11 +707,27 @@
       "source": "src/components/molecules/CopyField/CopyField.stories.tsx"
     },
     {
+      "id": "components-copyfield--disabled-with-reason",
+      "title": "Components/CopyField",
+      "name": "Pattern — disabled with a reason",
+      "file": "patterns/components-copyfield--disabled-with-reason.tsx",
+      "storybook": "?path=/story/components-copyfield--disabled-with-reason",
+      "source": "src/components/molecules/CopyField/CopyField.stories.tsx"
+    },
+    {
       "id": "components-copyfield--on-navy",
       "title": "Components/CopyField",
       "name": "Pattern — on a navy field",
       "file": "patterns/components-copyfield--on-navy.tsx",
       "storybook": "?path=/story/components-copyfield--on-navy",
+      "source": "src/components/molecules/CopyField/CopyField.stories.tsx"
+    },
+    {
+      "id": "components-copyfield--short-link",
+      "title": "Components/CopyField",
+      "name": "Pattern — short link, full address copied",
+      "file": "patterns/components-copyfield--short-link.tsx",
+      "storybook": "?path=/story/components-copyfield--short-link",
       "source": "src/components/molecules/CopyField/CopyField.stories.tsx"
     },
     {
@@ -1728,6 +1744,14 @@
       "name": "Pattern — brand nav links",
       "file": "patterns/components-textlink--brand-nav.tsx",
       "storybook": "?path=/story/components-textlink--brand-nav",
+      "source": "src/components/atoms/TextLink/TextLink.stories.tsx"
+    },
+    {
+      "id": "components-textlink--disabled-with-reason",
+      "title": "Components/TextLink",
+      "name": "Pattern — disabled with a reason",
+      "file": "patterns/components-textlink--disabled-with-reason.tsx",
+      "storybook": "?path=/story/components-textlink--disabled-with-reason",
       "source": "src/components/atoms/TextLink/TextLink.stories.tsx"
     },
     {

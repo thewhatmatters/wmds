@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.10.3 · Pattern — connect an account
+// @thewhatmatters/wmds@0.10.4 · Pattern — connect an account
 // Storybook: Components/ConnectionList → Pattern — connect an account (?path=/story/components-connectionlist--connect-pattern)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
@@ -25,6 +25,7 @@ export function ConnectInstagram({
           <form action="/auth/instagram" method="post">
             <Button
               type="submit"
+              wrap
               status={pending ? "loading" : "idle"}
               statusLabels={{ idle: "Connect", loading: "Connecting…" }}
               aria-label={pending ? undefined : "Connect Instagram"}

@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.10.3 · Pattern — empty slot
+// @thewhatmatters/wmds@0.10.4 · Pattern — empty slot
 // Storybook: Components/Card/Card → Pattern — empty slot (?path=/story/components-card-card--empty-slot)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

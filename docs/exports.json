@@ -1,6 +1,6 @@
 {
   "package": "@thewhatmatters/wmds",
-  "version": "0.10.3",
+  "version": "0.10.4",
   "import": "import { Button } from \"@thewhatmatters/wmds\";",
   "styles": [
     "@thewhatmatters/wmds/styles.css",
@@ -360,7 +360,9 @@
         "components-copyfield--clipboard-blocked",
         "components-copyfield--copied",
         "components-copyfield--copy-key",
-        "components-copyfield--on-navy"
+        "components-copyfield--disabled-with-reason",
+        "components-copyfield--on-navy",
+        "components-copyfield--short-link"
       ]
     },
     {
@@ -1290,6 +1292,7 @@
       },
       "patterns": [
         "components-textlink--brand-nav",
+        "components-textlink--disabled-with-reason",
         "components-textlink--external-destination",
         "components-textlink--inline-prose",
         "components-textlink--quiet-title",

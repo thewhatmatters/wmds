@@ -66,5 +66,21 @@ export const textLinkVariantClasses: Record<TextLinkVariant, string> = {
 /** @deprecated Use `textLinkVariantClasses.prose`. */
 export const textLinkClasses = textLinkProseClasses;
 
+/**
+ * Disabled, as a disabled **Button**: 70% of the ink, no hover or press feedback. Every tone rests on the text colour,
+ * which stays at 3:1 or more dimmed (the brand ink does not in the dark theme).
+ */
+export const textLinkDisabledClasses = "cursor-not-allowed opacity-70";
+
+const textLinkDisabledTreatment: Record<TextLinkVariant, string> = {
+  prose: textLinkProseTreatment,
+  // At rest it has no underline, and hovering adds none.
+  quiet: textLinkFocusClasses,
+};
+
+export function textLinkDisabledClassesFor(variant: TextLinkVariant) {
+  return cn(textLinkToneClasses.default, textLinkDisabledTreatment[variant], textLinkDisabledClasses);
+}
+
 export const textLinkExternalIconClasses =
   "ml-0.5 inline-block size-[0.85em] align-[0.05em] stroke-current";

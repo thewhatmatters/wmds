@@ -1,5 +1,5 @@
 import { AxisBottom, AxisLeft } from "@visx/axis";
-import { hideOverlappingLabels } from "./chartLabelFit";
+import { hideOverlappingLabels, keepLabelsInside } from "./chartLabelFit";
 import { curveLinear, curveMonotoneX } from "@visx/curve";
 import { localPoint } from "@visx/event";
 import { GridColumns, GridRows } from "@visx/grid";
@@ -803,29 +803,39 @@ function barChartXTickValues(
 }
 
 export function ChartCartesianAxisBottom() {
-  const { data, xScale, xAccessor, innerHeight, innerWidth, periodKind, xTickFormat, xTickValues, hasBars, tickFont } =
+  const { data, xScale, xAccessor, innerHeight, innerWidth, margin, periodKind, xTickFormat, xTickValues, hasBars, tickFont } =
     useChartCartesian();
   const tickValues = xTickValues ?? (hasBars ? barChartXTickValues(data, xAccessor, innerWidth) : undefined);
-  const lastPoint = data[data.length - 1];
-  const lastTime = lastPoint != null ? xAccessor(lastPoint).getTime() : Number.NaN;
-  const isLastPointDate = (value: Date | { valueOf(): number }) => value.valueOf() === lastTime;
   const axisRef = useRef<SVGGElement>(null);
-  // Tick labels that would touch the one before are hidden (every month passed as a tick, a narrow plot, large
-  // text); the last — the latest point — always shows.
+  // A bar's label that would run out of the chart moves in by what sticks out. Then tick labels that would touch the
+  // one before are hidden (every month passed as a tick, a narrow plot, large text); the last — the latest point —
+  // always shows.
   const fitTickLabels = useCallback(() => {
     const axis = axisRef.current;
-    if (axis != null) hideOverlappingLabels(axis.querySelectorAll(".visx-axis-tick text"), { keepLast: true });
-  }, []);
+    if (axis == null) return;
+    const labels = axis.querySelectorAll<SVGTextElement>(".visx-axis-tick text");
+    if (hasBars) keepLabelsInside(labels, -margin.left, innerWidth + margin.right);
+    else for (const label of labels) label.style.transform = "";
+    hideOverlappingLabels(labels, { keepLast: true });
+  }, [hasBars, innerWidth, margin]);
   // On every render (new ticks), and when the labels change size without one: the text size changes or the face
-  // loads late. Hiding a label keeps its box, so the observer never fires again from the fit itself.
+  // loads late. Moving a label changes the observed box, so the fit waits for the next frame, out of the observer's own
+  // pass; the fit gives the same places again, so it ends there.
   useLayoutEffect(fitTickLabels);
   useLayoutEffect(() => {
     const axis = axisRef.current;
     if (axis == null || typeof ResizeObserver === "undefined") return undefined;
-    const observer = new ResizeObserver(fitTickLabels);
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fitTickLabels);
+    });
     observer.observe(axis);
     void document.fonts?.ready.then(fitTickLabels);
-    return () => observer.disconnect();
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, [fitTickLabels]);
 
   return (
@@ -843,15 +853,12 @@ export function ChartCartesianAxisBottom() {
           const date = value instanceof Date ? value : new Date(value.valueOf());
           return xTickFormat ? xTickFormat(date) : chartFormatAxisDateLabel(date, periodKind);
         }}
-        tickLabelProps={(value, index, ticks) => ({
+        tickLabelProps={(_value, index, ticks) => ({
           fill: chartUiTokens.tooltipMuted,
           fontSize: 11,
-          // Bar charts: labels centre on their day; the last, when it is the latest point (at the plot's end), ends on
-          // it. A last label on an earlier slot (a row padded with empty slots) stays centred on its bar.
+          // Bar charts: every label centres on its bar (`fitTickLabels` keeps it in the chart).
           textAnchor: hasBars
-            ? index === ticks.length - 1 && isLastPointDate(value)
-              ? "end"
-              : "middle"
+            ? "middle"
             : index === 0
               ? "start"
               : index === ticks.length - 1
