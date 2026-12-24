@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.0 · Pattern — reorder list
+// @thewhatmatters/wmds@0.11.1 · Pattern — reorder list
 // Storybook: Components/ReorderList → Pattern — reorder list (?path=/story/components-reorderlist--basic-pattern)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
