@@ -6,15 +6,14 @@ export const iconButtonShapeClass = "shrink-0 rounded-[var(--radius-control)]";
 /**
  * `emphasis="surface"`: a button on a picture (**Carousel**'s 36px arrows, the 24px open sign): the surface fill and ink of **Badge**
  * `emphasis="surface"`, so a rank, a count and the arrows match in every theme. Disabled dims the glyph and keeps the circle. The focus ring is two-tone, ink then surface: one of
- * them stands out on any picture. Forced colors drop shadows, so there the ring is an outline.
+ * them stands out on any picture. In forced colors it is **Button**'s outline, inside the circle, so the picture is never behind it.
  */
 export const iconButtonOnPictureClasses =
   "!bg-surface !text-fg " +
   "not-aria-disabled:hover:bg-[image:linear-gradient(var(--color-overlay-hover),var(--color-overlay-hover))] " +
   "not-aria-disabled:active:bg-[image:linear-gradient(var(--color-overlay-pressed),var(--color-overlay-pressed))] " +
   "aria-disabled:!opacity-100 aria-disabled:[&_svg]:opacity-40 " +
-  "focus-visible:!ring-surface focus-visible:!ring-offset-fg " +
-  "forced-colors:focus-visible:![outline:2px_solid_Highlight] forced-colors:focus-visible:![outline-offset:0px]";
+  "focus-visible:!ring-surface focus-visible:!ring-offset-fg";
 
 /** `size="2xs"`: the 24px circle of **Badge** `iconOnly` `size="md"`; the glyph is the 14px of `xs`. */
 export const iconButtonOpenSignSizeClasses = "size-6 shrink-0";

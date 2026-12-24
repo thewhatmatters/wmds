@@ -26,7 +26,6 @@ const setAside = [
   [/codeinput--states-reference/, "read-only: no focus shown in any colours"],
   [/footerreveal--ruled-grid/, "shown: the ruled footer's lines run through a large link's outline"],
   [/footerreveal--/, "OPEN: the footer is still under the page when Tab reaches it, in any colours"],
-  [/carousel--(overlay|slides-on-a-picture)/, "OPEN: an arrow on a dark picture, its outline is on the picture"],
 ];
 const stops = [];
 const errors = [];
