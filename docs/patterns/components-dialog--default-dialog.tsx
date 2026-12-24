@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.2 · Pattern — dialog
+// @thewhatmatters/wmds@0.11.3 · Pattern — dialog
 // Storybook: Components/Dialog → Pattern — dialog (?path=/story/components-dialog--default-dialog)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
