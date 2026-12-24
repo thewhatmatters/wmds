@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.0 · Pattern — alert dialog (sheet on phones)
+// @thewhatmatters/wmds@0.11.1 · Pattern — alert dialog (sheet on phones)
 // Storybook: Components/Dialog → Pattern — alert dialog (sheet on phones) (?path=/story/components-dialog--alert-dialog-sheet-on-mobile)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

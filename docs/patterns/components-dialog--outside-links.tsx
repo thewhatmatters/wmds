@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.0 · Pattern — links outside the panel
+// @thewhatmatters/wmds@0.11.1 · Pattern — links outside the panel
 // Storybook: Components/Dialog → Pattern — links outside the panel (?path=/story/components-dialog--outside-links)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

@@ -7,6 +7,20 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.11.1
+
+**Carousel: the arrows under the slides take a press over their whole height.**
+
+- Fixed: with `controls`, the upper 20px of **Previous** and **Next** did nothing: the unseen room for the slides' shadow lay over them. The whole 44px takes a tap or a click now, as do the count and the Pause button of `autoplay`. Nothing moves or looks different, and a drag on the slides is unchanged.
+
+**Combobox: in Safari a list a person scrolled stays where it is.**
+
+- **Combobox**: in Safari, a list scrolled with the wheel or trackpad could jump back to its active row when the window got lower or higher while it was open. Safari can report the scroll before the wheel that made it, and the list then took the scroll for its own. It now stays where the person left it until an arrow key, typing, or the next open. **Select** and the action menus never did this.
+
+### Consumer actions
+
+- None.
+
 ## 0.11.0
 
 **A dialog can take a kit's theme, put a picture or a video beside its text, and open from a round sign on a picture.**

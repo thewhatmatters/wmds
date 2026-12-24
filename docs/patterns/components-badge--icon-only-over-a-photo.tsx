@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.0 · Pattern — icon only over a photo with tooltip
+// @thewhatmatters/wmds@0.11.1 · Pattern — icon only over a photo with tooltip
 // Storybook: Components/Badge → Pattern — icon only over a photo with tooltip (?path=/story/components-badge--icon-only-over-a-photo)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
