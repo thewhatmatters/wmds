@@ -14,11 +14,13 @@ const { entries } = await (await fetch(`${base}/index.json`)).json();
 const queue = Object.values(entries).filter(({ type, title }) => type === "story" && only.test(title));
 const total = queue.length;
 // How much of the control's edge must change: a 2px ring is near 2, a ring over a border that was already there near 0.9.
-const least = 0.7;
-/** Stops that can't pass, each looked at: the story, then why. */
+// A filled button's 1px edge gives way to the ring, and only the ring's inner pixel is counted: from 0.62 on a 24px circle.
+const least = 0.62;
+/** Stops that can't pass, each looked at: the story and the control's name, then why. */
 const setAside = [
   [/appshell--aside-open|panel--end-detail-rail/, "dimmed: behind an open panel"],
   [/(checkbox|switch)--loading|button--disabled|carousel--slides-with-controls/, "dimmed: loading or disabled"],
+  [/(chatdock|promptbar)--.* “Send”|chatdock.* “Next”|tooltip--disabled-control “Export”/, "dimmed: disabled, its grey edge gives way to the ring"],
   [/dropdown--item-anatomy|inlineedit--failed-save|tab--end-content-overflow/, "always shown: nothing to compare with"],
   [/stickyheader--|table--grid-sticky-header/, "a scroller, partly covered by its own sticky header"],
   [/carousel--mixed-content/, "faded at the row's edge"],
@@ -185,7 +187,7 @@ for (const { title, kind, name, ratio, story, via } of stops) {
   const key = `${title} · ${kind}`;
   const entry = kinds.get(key) ?? { shown: 0, hidden: [], off: 0 };
   kinds.set(key, entry);
-  const why = ratio != null && ratio < least && setAside.find(([stories]) => stories.test(story))?.[1];
+  const why = ratio != null && ratio < least && setAside.find(([stops]) => stops.test(`${story} “${name}”`))?.[1];
   if (why) aside.set(`${key}: ${why}`, (aside.get(`${key}: ${why}`) ?? 0) + 1);
   else if (ratio == null) entry.off += 1;
   else if (ratio >= least) entry.shown += 1;
