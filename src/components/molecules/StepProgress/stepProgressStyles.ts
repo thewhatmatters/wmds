@@ -11,6 +11,6 @@ export const stepProgressSegmentClasses = cn(
 );
 
 /** Filled segments use brand navy (`--color-brand`, #011272). */
-export const stepProgressSegmentFilledClasses = "bg-brand";
+export const stepProgressSegmentFilledClasses = "bg-brand forced-mark";
 
-export const stepProgressSegmentRestClasses = "bg-secondary";
+export const stepProgressSegmentRestClasses = "bg-secondary forced-track";

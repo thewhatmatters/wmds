@@ -60,10 +60,10 @@ export const chartRankedBarValueClasses =
   "shrink-0 font-mono text-xs tabular-nums leading-none text-muted";
 
 export const chartRankedBarTrackClasses =
-  "h-1.5 w-full overflow-hidden rounded-full bg-border";
+  "h-1.5 w-full overflow-hidden rounded-full bg-border forced-track";
 
 export const chartRankedBarFillClasses =
-  "block h-full w-[var(--chart-ranked-bar-width)] origin-left rounded-full bg-primary";
+  "block h-full w-[var(--chart-ranked-bar-width)] origin-left rounded-full bg-primary forced-mark";
 
 /** Experimental non-Cartesian chart patterns. */
 export const chartExplorationRootClasses =

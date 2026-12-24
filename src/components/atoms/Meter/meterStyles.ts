@@ -15,14 +15,14 @@ export const meterTrackClasses =
 
 /** `xs` is a 2px hairline for table cells and dense rows; `lg` an 8px bar that stands on its own (a goal). */
 export const meterSizeClasses: Record<MeterSize, string> = {
-  xs: "h-0.5",
-  sm: "h-1",
-  md: "h-1.5",
-  lg: "h-2",
+  xs: "h-0.5 forced-track-line",
+  sm: "h-1 forced-track",
+  md: "h-1.5 forced-track",
+  lg: "h-2 forced-track",
 };
 
 export const meterFillClasses =
-  "absolute inset-y-0 start-0 block rounded-full transition-[width] duration-medium ease-standard motion-reduce:transition-none";
+  "absolute inset-y-0 start-0 block rounded-full forced-mark transition-[width] duration-medium ease-standard motion-reduce:transition-none";
 
 /**
  * A brand kit may set `--meter-fill` (a colour or a gradient) for every meter in its scope. `primary` reads

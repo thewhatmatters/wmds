@@ -45,3 +45,35 @@
     outline-offset: -2px !important;
   }
 }
+
+/*
+ * What forced colours do to everything else: a fill and a shadow go, so a shape drawn by either alone is gone (a radio's
+ * dot, a bar, a status dot). These give it back in the system's text colour. `--forced-ink` is the text colour on a
+ * `forced-chosen` fill.
+ */
+@utility forced-mark {
+  @media (forced-colors: active) {
+    background: var(--forced-ink, CanvasText) !important;
+  }
+}
+
+/* The empty part of a bar: a 1px line around it, inside its edge, so a `forced-mark` fill covers it. */
+@utility forced-track {
+  @media (forced-colors: active) {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+}
+
+/* A bar 2px high has no room for a line around it: a 1px line along its bottom, and the fill 2px. The bar is positioned. */
+@utility forced-track-line {
+  @media (forced-colors: active) {
+    &::before {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      height: 1px;
+      background: CanvasText;
+    }
+  }
+}

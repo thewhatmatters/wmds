@@ -13,8 +13,11 @@ const sources = readdirSync(path.resolve(__dirname, "../components"), { recursiv
 describe("focus in forced colours", () => {
   it("is in the theme, and changes nothing outside forced colours", () => {
     expect(read("theme.css")).toContain('@import "./forcedColors.css";');
-    const outside = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/@media \(forced-colors: active\) \{[^}]*\}/g, "");
-    expect(outside).not.toMatch(/[a-z-]+:\s/);
+    const rules = css.replace(/\/\*[\s\S]*?\*\//g, "").split(/^@utility /m).slice(1);
+    expect(rules.length).toBeGreaterThan(8);
+    for (const rule of rules) {
+      expect(rule).toMatch(/^[a-z-]+ \{\n {2}(@media \(forced-colors: active\) \{\n( {4}.*\n|\n)+ {2}\}|@apply forced-[a-z-]+;)\n\}\s*$/);
+    }
   });
 
   it("covers every focus ring colour of the theme", () => {
@@ -28,6 +31,28 @@ describe("focus in forced colours", () => {
       for (const [ring, literal] of source.matchAll(/"[^"\n]*focus(?:-visible|-within)?:!?ring-(?!2\b|inset|offset|0\b)([a-z-]+)[^"\n]*"/g)) {
         if (!/focus-ring$/.test(literal!)) expect(`${file} ${ring}`).toMatch(/forced-focus-outline|!ring-surface/);
       }
+    }
+  });
+});
+
+describe("shapes in forced colours", () => {
+  it("a shape drawn by its fill alone has a fill there too", () => {
+    const shapes = [
+      ["atoms/Radio/radioStyles.ts", "radioDotClasses"],
+      ["atoms/Switch/switchStyles.ts", "switchTrackCheckedClasses"],
+      ["atoms/Switch/switchStyles.ts", "switchThumbUncheckedClasses"],
+      ["atoms/Meter/meterStyles.ts", "meterFillClasses"],
+      ["atoms/Status/statusDotStyles.ts", "statusDotBaseClasses"],
+      ["atoms/Badge/badgeStyles.ts", "badgeStatusDotClasses"],
+      ["molecules/Progress/progressStyles.ts", "progressFillClasses"],
+      ["molecules/Progress/progressStyles.ts", "progressIndeterminateClasses"],
+      ["molecules/StepProgress/stepProgressStyles.ts", "stepProgressSegmentFilledClasses"],
+      ["organisms/Carousel/carouselStyles.ts", "carouselProgressThumbClasses"],
+      ["organisms/Chart/chartStyles.ts", "chartRankedBarFillClasses"],
+    ];
+    for (const [file, name] of shapes) {
+      const [, value] = read(`../components/${file}`).split(`const ${name} =`);
+      expect(value?.split(";\n")[0], name).toContain("forced-mark");
     }
   });
 });

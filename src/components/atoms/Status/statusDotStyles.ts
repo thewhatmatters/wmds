@@ -5,7 +5,7 @@ export const statusTones = ["neutral", "info", "success", "warning", "destructiv
 export type StatusTone = (typeof statusTones)[number];
 
 /** Fixed 8px dot — semantic fill from `tone`. */
-export const statusDotBaseClasses = "inline-block size-2 shrink-0 rounded-full";
+export const statusDotBaseClasses = "inline-block size-2 shrink-0 rounded-full forced-mark";
 
 export const statusDotToneClasses: Record<StatusTone, string> = {
   neutral: "bg-muted",

@@ -32,7 +32,7 @@ export const badgeStatusSurfaceClasses: Record<BadgeStatus, string> = {
 };
 
 /** 8px mark — same scale as Status `variant="dot"`, painted here so Badge stays an atom. */
-export const badgeStatusDotClasses = "inline-block size-2 shrink-0 rounded-full";
+export const badgeStatusDotClasses = "inline-block size-2 shrink-0 rounded-full forced-mark";
 
 export const badgeStatusDotToneClasses: Record<BadgeStatus, string> = {
   active: "bg-brand-outline",

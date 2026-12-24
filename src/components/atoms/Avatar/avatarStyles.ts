@@ -114,7 +114,7 @@ export const avatarPresenceAnchorClasses = cn(
   "left-[calc(50%+50%*cos(50deg))] top-[calc(50%+50%*sin(50deg))]",
 );
 
-export const avatarPresenceRingClasses = "rounded-full ring-2 ring-surface";
+export const avatarPresenceRingClasses = "rounded-full ring-2 ring-surface forced-colors:outline-2 forced-colors:outline-[Canvas]";
 
 /** Cluster row pairing — md cluster → md avatar (36px). */
 export const avatarSizeForClusterMap: Record<ClusterTier, AvatarSize> = {
