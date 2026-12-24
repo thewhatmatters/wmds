@@ -7,6 +7,16 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.11.2
+
+**EmbedPlayer: a place for another site's player.**
+
+- **EmbedPlayer** (new): your still with a play button. Nothing is asked of the other site before the press; then its player takes the place of both, with nothing over it, and gets the focus. A new `src`, or closing, removes it. A side of the player that would be under 200px grows to 200px where there is room. Without a `src` only the still shows, whole and with no button. The other site gets your site's name, never the page's address (`referrerPolicy`). **Pattern — linked videos in a dialog**.
+
+### Consumer actions
+
+- None.
+
 ## 0.11.1
 
 **Carousel: the arrows under the slides take a press over their whole height.**

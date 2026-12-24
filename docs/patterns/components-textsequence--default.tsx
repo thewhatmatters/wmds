@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.1 · Default
+// @thewhatmatters/wmds@0.11.2 · Default
 // Storybook: Components/TextSequence → Default (?path=/story/components-textsequence--default)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
