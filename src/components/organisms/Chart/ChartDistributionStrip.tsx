@@ -178,7 +178,7 @@ export function ChartDistributionStrip({
                           tooltipOpen && tooltipData?.index === index ? 5 : 3.5
                         }
                         fill={color}
-                        stroke="var(--color-bg)"
+                        stroke="var(--color-background-body)"
                         strokeWidth={2}
                         onPointerEnter={showPointTooltip}
                         onPointerMove={showPointTooltip}

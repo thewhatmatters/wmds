@@ -48,7 +48,7 @@ export const chartColorTokens: Record<ChartTone, { stroke: string; fill: string 
 
 export const chartUiTokens = {
   grid: "var(--color-border)",
-  axis: "var(--color-muted)",
+  axis: "var(--color-text-secondary)",
   cursor: "var(--color-border)",
   placeholder: "var(--color-border)",
   tooltipBg: "var(--color-background-popover)",
