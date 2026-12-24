@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.10.4 · Pattern — aligned row without tabs
+// @thewhatmatters/wmds@0.11.0 · Pattern — aligned row without tabs
 // Storybook: Components/Stat → Pattern — aligned row without tabs (?path=/story/components-stat--aligned-row)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.10.4 · Pattern — copied
+// @thewhatmatters/wmds@0.11.0 · Pattern — copied
 // Storybook: Components/CopyField → Pattern — copied (?path=/story/components-copyfield--copied)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

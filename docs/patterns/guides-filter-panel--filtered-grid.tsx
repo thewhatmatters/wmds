@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.10.4 · Pattern — filtered grid
+// @thewhatmatters/wmds@0.11.0 · Pattern — filtered grid
 // Storybook: Guides/Filter panel → Pattern — filtered grid (?path=/story/guides-filter-panel--filtered-grid)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

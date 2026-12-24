@@ -7,6 +7,26 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.11.0
+
+**A dialog can take a kit's theme, put a picture or a video beside its text, and open from a round sign on a picture.**
+
+- **Dialog** `container`: the element the dialog is placed in, in place of `document.body`. It takes everything set there (a `data-theme`, a brand kit, your own variables) and follows a change while it is open. Its "Discard changes?" and every **AlertDialog**, **Sheet**, **Panel**, **Popover** and **Tooltip** opened from it follow. Without it nothing changes. (#317)
+- **Dialog.Body** `media` and `label`: one element beside the text. From 640px two columns, and only the text scrolls; below, one column and one scroll. On a phone on its side (from 640px wide, under 560px high) a dialog that is full screen on phones fills the window, with the footer under the text. At large text it is one column once the text would get less than 16rem. Turning the phone moves the parts and keeps them: a video plays on, focus stays. (#317)
+- **IconButton** `emphasis="surface"`: a button on a picture, on the surface circle of the icon **Badge** in every theme (**Carousel**'s overlay arrows already looked like this). `size="2xs"`, for it only: 24px, with a 44 × 44px target. (#317)
+- Fixed: **Carousel** `controls="overlay"` on slide 2 or later could fall back a slide when its box changed width, as in a dialog that goes to two columns or a phone that is turned. It keeps its slide, also with Reduce Motion on where the app's own CSS cuts every transition to an instant. (#317)
+- **Dialog**, **AlertDialog** and **Sheet** that open scrolling as one (200% text on a phone): the title takes the focus with no focus ring, also after a key opened it. It is not a control; every control keeps its ring. (#317)
+- New to copy: **Components/Dialog → Pattern — post beside its caption** and **Components/Button/IconButton → Pattern — open sign on a picture**.
+
+**Slider and VideoPlayer: a video someone opens, with one bar on the picture.**
+
+- **Slider** (new): one value on a thin track, by mouse, finger and keyboard. `onValueChange` tells every change, `onValueCommit` the last one once at the end; `valueText` is what screen readers say. **Pattern — value beside the track**.
+- **VideoPlayer** (new): an upright video, whole and never cropped, with play or pause, position and sound. The app gives `source` (`pending`, `ready` with an address, or `none`) and one `action` for when there is no video. Time limits and retries belong to the app; `onFail` comes once per address. Not for moving backgrounds. **Pattern — post video**.
+
+### Consumer actions
+
+- Optional: a dialog opened from a part with its own theme gets `container={element}`, with the element kept in state (`ref={setKit}`). The element must have no transform, filter or containment, and must not sit under another part of the page.
+
 ## 0.10.4
 
 **CopyField and TextLink can be disabled with a reason, CopyField can show a short link, and six fixes.**
