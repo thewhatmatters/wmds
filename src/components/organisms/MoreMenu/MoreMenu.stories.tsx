@@ -763,9 +763,13 @@ export const AccountSwitcherPattern: Story = {
   render: function AccountSwitcherRender() {
     const [openIds, setOpenIds] = useState<Record<string, string>>({});
     return (
-      <ul className="m-0 flex w-full max-w-md list-none flex-col gap-4 p-0">
+      <ul className="@container m-0 flex w-full max-w-md list-none flex-col gap-4 p-0">
         {switcherExamples.map(({ title, accounts, openId = "demo" }) => (
-          <li key={title} className="flex min-w-0 items-center justify-between gap-4">
+          // A small phone at 200% text: the example's title goes over its button.
+          <li
+            key={title}
+            className="flex min-w-0 items-center justify-between gap-4 @max-[9rem]:flex-col @max-[9rem]:items-start"
+          >
             <p className={cardSubtitleClasses}>{title}</p>
             <AccountSwitcher
               accounts={accounts}

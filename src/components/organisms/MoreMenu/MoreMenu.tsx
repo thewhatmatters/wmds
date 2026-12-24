@@ -7,6 +7,7 @@ import { IconButton, type IconButtonSize } from "../../atoms/IconButton/IconButt
 import { iconButtonExpandedStyle } from "../../atoms/IconButton/iconButtonStyles";
 import { DisabledReason } from "../../atoms/Tooltip/DisabledReason";
 import { Dropdown } from "../../molecules/Dropdown/Dropdown";
+import { dropdownMenuOffsetPx } from "../../molecules/Dropdown/dropdownStyles";
 import {
   dropdownMenuPlacement,
   dropdownMenuViewportMarginPx,
@@ -14,6 +15,7 @@ import {
   measureDropdownMenuStyle,
   readDropdownViewport,
   type DropdownMenuMeasureRow,
+  type DropdownViewport,
 } from "../../molecules/Dropdown/dropdownMenuPosition";
 import { useDropdownMenu } from "../../molecules/Dropdown/useDropdownMenu";
 import { cn } from "../../../lib/cn";
@@ -217,6 +219,65 @@ function linkRender(item: MoreMenuItem): ReactElement | undefined {
   return undefined;
 }
 
+/** The menu's rows, as `top` and `height` (px) in the list's own content, wherever it is scrolled to. */
+function rowBoxes(list: HTMLElement) {
+  const origin = list.getBoundingClientRect().top - list.scrollTop;
+  return [...list.querySelectorAll('[role^="menuitem"]')].map((row) => {
+    const box = row.getBoundingClientRect();
+    return { top: box.top - origin, height: box.height };
+  });
+}
+
+/**
+ * A menu that is taller than its room ends in the middle of a row, so the cut shows that there is more. Where the room
+ * is too low for one whole row it covers its trigger instead, inside the window.
+ */
+function cutThroughRow(
+  placement: CSSProperties,
+  anchor: DOMRect,
+  viewport: DropdownViewport,
+  list: HTMLElement | null,
+): CSSProperties {
+  if (list == null || list.scrollHeight + 2 <= Number(placement.maxHeight)) return placement;
+  const above = placement.bottom != null;
+  // The real room: `maxHeight` never goes under about two rows, also where there is less.
+  const room = Math.floor(
+    (above ? anchor.top - viewport.top : viewport.bottom - anchor.bottom) -
+      dropdownMenuOffsetPx -
+      dropdownMenuViewportMarginPx,
+  );
+  const rows = rowBoxes(list);
+  if (rows.length === 0) return placement;
+  // The panel's border is 1px a side; the list's own padding keeps a row off the edge.
+  const pad = Number.parseFloat(getComputedStyle(list).paddingTop) || 0;
+  const tallest = Math.max(...rows.map((row) => row.height));
+  const oneRow = Math.ceil(Math.max(rows[0].top + rows[0].height, tallest + pad) + pad + 2);
+  const middles = rows
+    .slice(1)
+    .map((row) => 1 + row.top + row.height / 2)
+    .filter((middle) => middle >= oneRow);
+  if (room < oneRow) {
+    const whole = Math.floor(viewport.bottom - viewport.top - 2 * dropdownMenuViewportMarginPx);
+    const height = middles.length > 0 && middles[0] <= whole ? middles[0] : Math.min(oneRow, whole);
+    const top = above
+      ? viewport.top + dropdownMenuViewportMarginPx
+      : viewport.bottom - dropdownMenuViewportMarginPx - height;
+    return { ...placement, top, bottom: "auto", maxHeight: height };
+  }
+  const cut = middles.filter((middle) => middle <= room).pop();
+  return cut == null ? placement : { ...placement, maxHeight: cut };
+}
+
+/** Where the list scrolls to on opening: the row whole, the edge through the middle of the one after it. */
+function scrollToRow(list: HTMLElement, index: number): number {
+  const rows = rowBoxes(list);
+  const row = rows[index];
+  if (row == null || row.top + row.height <= list.clientHeight) return 0;
+  const next = rows[index + 1];
+  const end = next != null ? next.top + next.height / 2 - list.clientHeight : list.scrollHeight;
+  return Math.min(end, row.top);
+}
+
 /** The page's text size (px): 16 unless the reader has made it larger. */
 const rootFontSize = () => Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 
@@ -281,6 +342,11 @@ export function MoreMenu({
   const allChoices = groups == null && items.some((item) => item.selected !== undefined);
   const isChoice = (item: MoreMenuItem) => allChoices || item.selected !== undefined;
 
+  /** The current choice, where the menu opens: Enter twice on the button changes nothing. */
+  const checkedIndex = items.findIndex(
+    (item) => item.selected === true && (item.disabled !== true || item.disabledReason != null),
+  );
+
   const listNode = useRef<HTMLElement | null>(null);
   const layer = useFloatingLayer();
   const menu = useDropdownMenu({
@@ -291,10 +357,13 @@ export function MoreMenu({
     })),
     triggerRef,
     focus: "items",
+    initialIndex: checkedIndex >= 0 ? checkedIndex : undefined,
     measure: () => {
       if (triggerRef.current == null) return null;
       // The border (1px a side) is outside the list's scrollHeight.
       const content = listNode.current != null ? listNode.current.scrollHeight + 2 : null;
+      const viewport = readDropdownViewport();
+      const anchor = triggerRef.current.getBoundingClientRect();
       return {
         ...fitMenuWidth(
           measureDropdownMenuStyle(triggerRef.current, toMeasureRows(items, isChoice, listNode.current), {
@@ -306,26 +375,48 @@ export function MoreMenu({
         ),
         // Below the trigger, or above it when it doesn't fit below and there is more room above. As tall as its rows
         // while the window has the room: an action out of sight is an action nobody knows of.
-        ...dropdownMenuPlacement(
-          triggerRef.current.getBoundingClientRect(),
-          readDropdownViewport(),
-          content,
-          "bottom",
-          undefined,
-          Number.POSITIVE_INFINITY,
+        ...cutThroughRow(
+          dropdownMenuPlacement(
+            anchor,
+            viewport,
+            content,
+            "bottom",
+            undefined,
+            Number.POSITIVE_INFINITY,
+          ),
+          anchor,
+          viewport,
+          listNode.current,
         ),
       };
     },
   });
 
-  // Place the menu again once its rows are drawn: their height decides above or below.
-  const menuOpen = menu.open;
-  const reposition = menu.reposition;
-  const measured = menu.menuStyle != null;
+  // Place the menu again once its rows are drawn (their height decides above or below, and where the edge cuts), and
+  // when a new width or height may have wrapped them anew. The same measure twice ends it.
+  const { open: menuOpen, reposition, activeIndex } = menu;
+  const width = menu.menuStyle?.width;
+  const maxHeight = menu.menuStyle?.maxHeight;
   useLayoutEffect(() => {
-    if (menuOpen && measured) reposition();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per open, after the first draw
-  }, [menuOpen, measured]);
+    if (menuOpen && width != null) reposition();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `reposition` is new on every render
+  }, [menuOpen, width, maxHeight]);
+
+  // The checked row in view, with half of the next one, on opening and after a resize, until the person moves on.
+  const openedAt = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const list = listNode.current;
+    if (!menuOpen || list == null) {
+      openedAt.current = null;
+      return;
+    }
+    if (checkedIndex < 0 || activeIndex !== checkedIndex) return;
+    const untouched = Math.min(openedAt.current ?? list.scrollTop, list.scrollHeight - list.clientHeight);
+    if (Math.abs(list.scrollTop - untouched) > 1) return;
+    list.scrollTop = scrollToRow(list, checkedIndex);
+    openedAt.current = list.scrollTop;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on opening and when the size changes, not on a new choice
+  }, [menuOpen, width, maxHeight]);
 
   function runAction(item: MoreMenuItem) {
     if (item.disabled) return;

@@ -319,6 +319,7 @@ export const Height: Story = {
     const panel = sixty.closest("[data-dropdown-panel]")!.getBoundingClientRect();
     expect(panel.bottom).toBeLessThanOrEqual(window.innerHeight - 7);
     expect(sixty.scrollHeight).toBeGreaterThan(sixty.clientHeight);
+    expectHalfRow();
     const inView = (name: string) => {
       const row = within(sixty).getByRole("menuitem", { name });
       expect(row).toHaveFocus();
@@ -341,5 +342,172 @@ export const Height: Story = {
     expect(sixty.scrollTop).toBe(600);
     // Closed for the accessibility scan: axe wants a tab stop in a scroller, and a menu's rows are reached by arrows.
     await userEvent.keyboard("{Escape}");
+  },
+};
+
+function Sort({ picked, rows = 60 }: { picked: number; rows?: number }) {
+  const [current, setCurrent] = useState(`row-${picked}`);
+  const [last, setLast] = useState("none");
+  return (
+    <div className="flex items-center justify-end gap-4">
+      <p data-testid="last">{last}</p>
+      <MoreMenu
+        aria-label="Sort"
+        items={many(rows).map((item, index) => ({
+          ...item,
+          description: index % 3 === 1 ? "Two lines" : undefined,
+          selected: item.id === current,
+        }))}
+        onAction={(id) => {
+          setLast(id);
+          setCurrent(id);
+        }}
+      />
+    </div>
+  );
+}
+
+/** Two frames and a little: the menu has measured itself anew. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 120));
+
+const parts = () => {
+  const menu = document.querySelector<HTMLElement>("[role=menu]")!;
+  const panel = menu.closest("[data-dropdown-panel]")!.getBoundingClientRect();
+  const rows = [...menu.querySelectorAll<HTMLElement>("[role^=menuitem]")].map((row) => row.getBoundingClientRect());
+  return { menu, panel, rows };
+};
+
+/** The panel's edge runs through the middle of the last row that shows. */
+function expectHalfRow() {
+  const { panel, rows } = parts();
+  const last = rows.filter((row) => row.top < panel.bottom - 1).at(-1)!;
+  expect(Math.abs(last.top + last.height / 2 - panel.bottom)).toBeLessThanOrEqual(1.5);
+}
+
+export const OpensOnTheChecked: Story = {
+  name: "checked row — the menu opens on it, by Enter, Space, a click, ↓ and ↑; Enter twice changes nothing",
+  render: () => <Sort picked={2} rows={5} />,
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: "Sort" });
+    const checked = async () => {
+      await body().findByRole("menu");
+      const row = body().getByRole("menuitemradio", { checked: true });
+      expect(row).toHaveTextContent("Row 3");
+      await waitFor(() => expect(row).toHaveFocus());
+    };
+    const closed = () => waitFor(() => expect(body().queryByRole("menu")).toBeNull());
+    trigger.focus();
+    for (const key of ["{Enter}", " ", "{ArrowDown}", "{ArrowUp}"]) {
+      await userEvent.keyboard(key);
+      await checked();
+      await userEvent.keyboard("{Escape}");
+      await closed();
+    }
+    await userEvent.click(trigger);
+    await checked();
+    // The keys go on from there.
+    await userEvent.keyboard("{ArrowDown}");
+    await waitFor(() => expect(parts().menu.querySelectorAll("[role=menuitemradio]")[3]).toHaveFocus());
+    await userEvent.keyboard("{Home}");
+    await waitFor(() => expect(parts().menu.querySelectorAll("[role=menuitemradio]")[0]).toHaveFocus());
+    await userEvent.keyboard("{Escape}");
+    await closed();
+    await userEvent.keyboard("{Enter}");
+    await checked();
+    await userEvent.keyboard("{Enter}");
+    await closed();
+    expect(canvas.getByTestId("last")).toHaveTextContent("row-2");
+  },
+};
+
+export const OpensWithoutChecked: Story = {
+  name: "no checked row — opens on the first; ↑ on the last",
+  render: () => (
+    <div className="flex justify-end">
+      <MoreMenu aria-label="Plain" items={many(4)} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    canvas.getByRole("button", { name: "Plain" }).focus();
+    for (const [key, name] of [
+      ["{Enter}", "Row 1"],
+      ["{ArrowDown}", "Row 1"],
+      ["{ArrowUp}", "Row 4"],
+    ]) {
+      await userEvent.keyboard(key);
+      await waitFor(() => expect(body().getByRole("menuitem", { name })).toHaveFocus());
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(body().queryByRole("menu")).toBeNull());
+    }
+  },
+};
+
+export const CheckedBelowTheCut: Story = {
+  name: "checked row below the cut — in view on opening, with half of the next; the pointer does not move the list",
+  render: () => <Sort picked={40} />,
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Sort" }));
+    const row = await body().findByRole("menuitemradio", { checked: true });
+    await waitFor(() => expect(row).toHaveFocus());
+    await settle();
+    const { menu, panel } = parts();
+    expect(row.getBoundingClientRect().top).toBeGreaterThanOrEqual(panel.top);
+    expect(row.getBoundingClientRect().bottom).toBeLessThanOrEqual(panel.bottom);
+    expectHalfRow();
+    // Onto the half row: it becomes the active one where it is.
+    const half = menu.querySelectorAll<HTMLElement>("[role=menuitemradio]")[41];
+    const before = menu.scrollTop;
+    fireEvent.pointerMove(half, { pointerType: "mouse", clientX: 5, clientY: 5 });
+    await waitFor(() => expect(half).toHaveFocus());
+    expect(menu.scrollTop).toBe(before);
+    // A key brings the next one in whole.
+    await userEvent.keyboard("{ArrowDown}");
+    await waitFor(() => expect(menu.querySelectorAll("[role=menuitemradio]")[42]).toHaveFocus());
+    expect(menu.scrollTop).toBeGreaterThan(before);
+    await userEvent.keyboard("{Escape}");
+  },
+};
+
+export const CutThroughARow: Story = {
+  name: "cut — the edge runs through the middle of a row: every window height, two-line rows, 200% text",
+  render: () => <Sort picked={0} />,
+  play: async ({ canvas }) => {
+    const viewport = window.visualViewport!;
+    const root = document.documentElement;
+    const resize = async (height: number) => {
+      Object.defineProperty(viewport, "height", { value: height, configurable: true });
+      viewport.dispatchEvent(new Event("resize"));
+      await settle();
+    };
+    const trigger = canvas.getByRole("button", { name: "Sort" });
+    try {
+      for (const size of ["", "200%"]) {
+        root.style.fontSize = size;
+        await settle();
+        const under = trigger.getBoundingClientRect().bottom;
+        await userEvent.click(trigger);
+        await body().findByRole("menu");
+        const row = parts().rows[0].height;
+        // Taller and lower again while it is open.
+        for (const rows of [6, 5.3, 4.1, 3.6, 7.9]) {
+          await resize(under + 12 + rows * row);
+          expectHalfRow();
+          expect(parts().panel.bottom).toBeLessThanOrEqual(viewport.height - 7.5);
+        }
+        // Very low: one whole row, inside the window, whichever one has the focus.
+        await resize(trigger.getBoundingClientRect().bottom + 30);
+        const { panel, rows } = parts();
+        expect(panel.top).toBeGreaterThanOrEqual(7.5);
+        expect(panel.bottom).toBeLessThanOrEqual(viewport.height - 7.5);
+        expect(rows[0].top).toBeGreaterThanOrEqual(panel.top);
+        expect(rows[0].bottom).toBeLessThanOrEqual(panel.bottom);
+        await userEvent.keyboard("{Escape}");
+        await waitFor(() => expect(body().queryByRole("menu")).toBeNull());
+        delete (viewport as { height?: number }).height;
+      }
+    } finally {
+      delete (viewport as { height?: number }).height;
+      root.style.fontSize = "";
+    }
   },
 };
