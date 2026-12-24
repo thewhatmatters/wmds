@@ -1704,6 +1704,23 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-embedplayer--linked-videos-pattern",
+      "type": "registry:block",
+      "title": "EmbedPlayer — linked videos in a dialog",
+      "description": "Show code for Storybook Components/EmbedPlayer → Pattern — linked videos in a dialog.",
+      "dependencies": [
+        "@thewhatmatters/wmds",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-embedplayer--linked-videos-pattern.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-errorsummary--contact-form",
       "type": "registry:block",
       "title": "ErrorSummary — form with an error summary",

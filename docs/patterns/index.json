@@ -843,6 +843,14 @@
       "source": "src/components/molecules/DisplayControls/DisplayControls.stories.tsx"
     },
     {
+      "id": "components-embedplayer--linked-videos-pattern",
+      "title": "Components/EmbedPlayer",
+      "name": "Pattern — linked videos in a dialog",
+      "file": "patterns/components-embedplayer--linked-videos-pattern.tsx",
+      "storybook": "?path=/story/components-embedplayer--linked-videos-pattern",
+      "source": "src/components/molecules/EmbedPlayer/EmbedPlayer.stories.tsx"
+    },
+    {
       "id": "components-errorsummary--contact-form",
       "title": "Components/ErrorSummary",
       "name": "Pattern — form with an error summary",
