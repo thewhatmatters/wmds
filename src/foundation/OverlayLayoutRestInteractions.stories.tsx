@@ -34,8 +34,9 @@ function Section() {
   );
 }
 
-function Fixture({ kind, title = "Edit profile", section = false }: { kind: Kind; title?: string; section?: boolean }) {
-  const content = section ? <div><Section /></div> : lines.map((line) => <p key={line}>{line}</p>);
+function Fixture({ kind, title = "Edit profile", section = false, long = false }: { kind: Kind; title?: string; section?: boolean; long?: boolean }) {
+  const texts = long ? [...lines, ...lines.map((line) => `${line} Again.`)] : lines;
+  const content = section ? <div><Section /></div> : texts.map((line) => <p key={line}>{line}</p>);
   const shared = { open: true, onOpenChange: () => undefined };
   if (kind === "alert") return <AlertDialog {...shared} title={title} confirmLabel="Save" showClose onConfirm={() => undefined}>{content}</AlertDialog>;
   if (kind === "sheet") {
@@ -139,9 +140,9 @@ const partFollowsLayout = (kind: Kind): Story => ({
     <>
       <style>{`
         [data-dialog-scroll]:not([data-dialog-scroll="panel"]) > :is(footer, [data-dialog-footer]),
-        [data-sheet-scroll]:not([data-sheet-scroll="panel"]) > footer { min-height: 240px; }
+        [data-sheet-scroll]:not([data-sheet-scroll="panel"]) > footer { min-height: 200px; }
       `}</style>
-      <Fixture kind={kind} />
+      <Fixture kind={kind} long />
     </>
   ),
   play: async () => {
@@ -151,7 +152,7 @@ const partFollowsLayout = (kind: Kind): Story => ({
     await wait(4000);
     expect(await changes(40), "layout changes at rest").toBe(0);
     // Other heights: every one is noticed.
-    for (const [px, expected] of [[540, "body"], [160, "panel"], [540, "body"], [160, "panel"]] as const) {
+    for (const [px, expected] of [[620, "body"], [160, "panel"], [620, "body"], [160, "panel"]] as const) {
       await height(px);
       await waitFor(() => expect(mode(), `${px}px high`).toBe(expected));
       await settled();

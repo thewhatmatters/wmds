@@ -41,13 +41,14 @@ ConnectionList — ul, radius-surface, hairline, page ground, 16px inset (14px o
     ├── icon tile — 48px (40px on phones), surface fill, hairline, 12px corner, aria-hidden
     ├── name — 16px semibold (+ Connected Badge)
     ├── note / error — under the name; under the whole row on phones
-    └── action — Button, or yours
+    └── action — Button, or yours; under the name when a word doesn't fit beside it (large text, a narrow column)
 \`\`\`
 
 ## Best practices
 
 - **Do** say in \`description\` what the service needs ("Needs a professional account").
 - **Do** pass the reason with \`status="error"\` — never colour alone.
+- **Do** give your own action **Button** \`wrap\`, so it stays inside the row at 320px and 200% text (the default one has it).
 - **Do** keep the action one **Button**; a second action belongs in a menu.
 - **Don't** put links or extra buttons in \`description\`.
 - **Don't** restyle the box with \`className\` — it is layout only.
@@ -84,6 +85,7 @@ export function ConnectInstagram({
           <form action="/auth/instagram" method="post">
             <Button
               type="submit"
+              wrap
               status={pending ? "loading" : "idle"}
               statusLabels={{ idle: "Connect", loading: "Connecting…" }}
               aria-label={pending ? undefined : "Connect Instagram"}
@@ -112,6 +114,7 @@ function ConnectInstagram({ pending, error }: { pending: boolean; error: string 
           <form action="/auth/instagram" method="post" onSubmit={(event) => event.preventDefault()}>
             <Button
               type="submit"
+              wrap
               status={pending ? "loading" : "idle"}
               statusLabels={{ idle: "Connect", loading: "Connecting…" }}
               aria-label={pending ? undefined : "Connect Instagram"}

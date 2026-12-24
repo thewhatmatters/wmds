@@ -98,3 +98,75 @@ export const ErrorState: Story = {
     expect(getComputedStyle(list).borderTopColor).toBe(errorColor);
   },
 };
+
+const rows: { name: string; description?: string; status?: ConnectionStatus; error?: string }[] = [
+  { name: "Instagram", description: "Needs a professional account." },
+  { name: "Instagram", description: "Needs a professional account.", status: "connected" },
+  { name: "Instagram", status: "pending" },
+  { name: "Instagram", status: "error", error: "Instagram didn’t let us connect. Check that it is a professional account and try again." },
+  { name: "Google Business Profile", description: "Shows your opening hours." },
+  { name: "Weltfotografenvereinigung", description: "Shows your portfolio.", status: "connected" },
+];
+
+/** Every row in a column of `width`, on its own: a row chooses by its own room. */
+function Rows({ width }: { width: number }) {
+  return (
+    <div style={{ width }}>
+      <ConnectionList aria-label="Connect an account">
+        {rows.map((row, index) => <ConnectionList.Item key={index} icon={<Camera />} {...row} />)}
+      </ConnectionList>
+    </div>
+  );
+}
+
+export const Specimen: StoryObj<{ width: number }> = {
+  name: "specimen: rows in a column",
+  args: { width: 448 },
+  render: ({ width }) => <Rows width={width} />,
+};
+
+/** No word lies under the action or outside the row, and nothing sticks out of the list. */
+function checkRows(root: HTMLElement) {
+  for (const row of root.querySelectorAll<HTMLElement>("li")) {
+    const label = row.textContent!;
+    const action = row.querySelector("button")!.getBoundingClientRect();
+    const box = row.getBoundingClientRect();
+    expect(action.right, label).toBeLessThanOrEqual(box.right + 1);
+    expect(action.left, label).toBeGreaterThanOrEqual(box.left - 1);
+    for (const text of row.querySelectorAll("[data-connection-text]")) {
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      for (const line of range.getClientRects()) {
+        if (line.width <= 1) continue; // "Error: ", for screen readers only
+        expect(line.right, label).toBeLessThanOrEqual(box.right + 1);
+        const apart = line.right <= action.left + 0.5 || line.left >= action.right - 0.5 || line.bottom <= action.top + 0.5 || line.top >= action.bottom - 0.5;
+        expect(apart, `${label}: clear of the action`).toBe(true);
+      }
+    }
+  }
+}
+
+export const LargeText: Story = {
+  name: "ConnectionList — at 200% text the action goes under a name it would cover, by the row's own room",
+  render: () => <>{[448, 360, 288].map((width) => <Rows key={width} width={width} />)}</>,
+  play: async ({ canvasElement }) => {
+    const root = document.documentElement;
+    // The 448px list: the Connect page's.
+    const shapes = () => canvasElement.querySelector("ul")!.querySelectorAll("[data-fit]").length;
+    await waitFor(() => checkRows(canvasElement));
+    expect(shapes()).toBe(0);
+    const name = () => canvasElement.querySelector("[data-connection-text]")!.getBoundingClientRect().height;
+    const small = name();
+    try {
+      root.style.fontSize = "200%";
+      await waitFor(() => {
+        expect(name()).toBeGreaterThan(small * 1.5);
+        checkRows(canvasElement);
+      });
+      expect(shapes()).toBeGreaterThan(0);
+    } finally {
+      root.style.fontSize = "";
+    }
+    await waitFor(() => expect(shapes()).toBe(0));
+  },
+};

@@ -6,6 +6,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
+import { CardScopeReset } from "../../molecules/Card/Card";
 import { cn } from "../../../lib/cn";
 import { FloatingLayerProvider } from "../../../lib/floatingLayer";
 import { useOverlayLifecycle } from "../../../lib/dialogOverlay";
@@ -126,7 +127,9 @@ function PanelPortal({
             exit="exit"
             transition={panelMotionTransition(side)}
           >
-            <FloatingLayerProvider value={floatingLayer}>{children}</FloatingLayerProvider>
+            <FloatingLayerProvider value={floatingLayer}>
+              <CardScopeReset>{children}</CardScopeReset>
+            </FloatingLayerProvider>
           </motion.div>
         </motion.div>
       ) : null}

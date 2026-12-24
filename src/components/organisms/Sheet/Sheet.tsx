@@ -7,6 +7,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { CardScopeReset } from "../../molecules/Card/Card";
 import { cn } from "../../../lib/cn";
 import { FloatingLayerProvider } from "../../../lib/floatingLayer";
 import { NestedMenuContext, useNestedMenuCount } from "../../../lib/nestedMenu";
@@ -220,7 +221,9 @@ function SheetPortal({
               }}
             >
               <FloatingLayerProvider value={floatingLayer}>
-                <NestedMenuContext.Provider value={reportMenuOpen}>{children}</NestedMenuContext.Provider>
+                <NestedMenuContext.Provider value={reportMenuOpen}>
+                  <CardScopeReset>{children}</CardScopeReset>
+                </NestedMenuContext.Provider>
               </FloatingLayerProvider>
             </motion.div>
             {setOutsideSlot != null ? (

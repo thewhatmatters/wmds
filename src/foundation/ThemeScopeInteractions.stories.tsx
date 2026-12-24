@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 import { Button } from "../components/atoms/Button/Button";
+import { Chart } from "../components/organisms/Chart/Chart";
 import { Card } from "../components/molecules/Card/Card";
 
 /**
@@ -65,3 +66,70 @@ export const KitThemesOnAWrapper: Story = {
     expect(background(canvas.getByRole("button", { name: "Pitch Noor" }))).toBe("rgb(57, 72, 92)");
   },
 };
+
+const themed = ["dark", "studio"] as const;
+const statuses = ["idle", "loading"] as const;
+const roles = ["secondary", "ghost", "outline"] as const;
+
+function StatusAndStrip() {
+  return (
+    <div className="flex w-[20rem] flex-col gap-2 bg-body p-4">
+      {roles.flatMap((role) =>
+        statuses.map((status) => (
+          <Button key={`${role} ${status}`} role={role} status={status} statusLabels={{ idle: "Save", loading: "Saving…" }}>
+            Save
+          </Button>
+        )),
+      )}
+      <Chart.DistributionStrip
+        aria-label="Reach"
+        metricLabel="Reach"
+        items={[
+          { id: "a", label: "A", value: 10 },
+          { id: "b", label: "B", value: 30 },
+        ]}
+        reference={{ value: 20, label: "Typical" }}
+      />
+    </div>
+  );
+}
+
+/** Every colour the status buttons and the strip paint. */
+const paints = (root: Element) => ({
+  buttons: [...root.querySelectorAll("button")].map((button) => {
+    const style = getComputedStyle(button);
+    return `${button.dataset.role} ${button.dataset.status}: ${style.color} on ${style.backgroundColor}`;
+  }),
+  dots: [...root.querySelectorAll("circle")].map((dot) => getComputedStyle(dot).stroke),
+  labels: [...root.querySelectorAll("svg[role='img'] text")].map((text) => getComputedStyle(text).fill),
+});
+
+const sameAsOnThePage = (theme: (typeof themed)[number]): Story => ({
+  name: `${theme} on a wrapper: status buttons and the distribution strip paint as with ${theme} on <html>`,
+  render: () => (
+    <div data-testid="wrapper" data-theme={theme}>
+      <StatusAndStrip />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const wrapper = canvas.getByTestId("wrapper");
+    await waitFor(() => expect(wrapper.querySelectorAll("circle")).toHaveLength(2));
+    const scoped = paints(wrapper);
+    const html = document.documentElement;
+    const before = html.dataset.theme;
+    try {
+      html.dataset.theme = theme;
+      delete wrapper.dataset.theme;
+      // Past the buttons' colour transition.
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(scoped).toEqual(paints(wrapper));
+    } finally {
+      wrapper.dataset.theme = theme;
+      if (before == null) delete html.dataset.theme;
+      else html.dataset.theme = before;
+    }
+  },
+});
+
+export const DarkWrapper: Story = sameAsOnThePage("dark");
+export const StudioWrapper: Story = sameAsOnThePage("studio");

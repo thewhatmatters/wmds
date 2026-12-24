@@ -1,7 +1,6 @@
 import {
   useCallback,
   useContext,
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -12,11 +11,12 @@ import {
 } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { AnimatePresence, MotionConfigContext, motion, useReducedMotion } from "motion/react";
+import { CardScopeReset } from "../../molecules/Card/Card";
 import { cn } from "../../../lib/cn";
 import { FloatingLayerProvider } from "../../../lib/floatingLayer";
 import { NestedMenuContext, useNestedMenuCount } from "../../../lib/nestedMenu";
 import { overlayStart } from "./overlayScroll";
-import { lastInputModality, trackInputModality, useOverlayLifecycle } from "../../../lib/dialogOverlay";
+import { lastInputModality, useOverlayLifecycle } from "../../../lib/dialogOverlay";
 import { readMotionDurationSeconds, motionTransitionProp } from "../../../lib/motion";
 import { requestFloatingReposition } from "../../../lib/floatingReposition";
 import { resolveReducedMotion } from "../../../lib/reducedMotion";
@@ -160,10 +160,6 @@ export function DialogPortal({
         } as CSSProperties)
       : undefined;
 
-  useEffect(() => {
-    trackInputModality();
-  }, []);
-
   // Escape and the scrim go through the Dialog's close request, so unsaved changes ask first. While the action runs
   // they do nothing.
   const close = useCallback(() => {
@@ -282,7 +278,9 @@ export function DialogPortal({
               transition={motionTransitionProp("medium")}
             >
               <FloatingLayerProvider value={floatingLayer}>
-                <NestedMenuContext.Provider value={reportMenuOpen}>{children}</NestedMenuContext.Provider>
+                <NestedMenuContext.Provider value={reportMenuOpen}>
+                  <CardScopeReset>{children}</CardScopeReset>
+                </NestedMenuContext.Provider>
               </FloatingLayerProvider>
             </motion.div>
             {setOutsideSlot != null ? (

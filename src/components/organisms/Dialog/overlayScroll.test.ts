@@ -1,27 +1,46 @@
 import { describe, expect, it } from "vitest";
-import { createLayoutHold, overlayScrollMode } from "./overlayScroll";
+import { createLayoutHold, overlayScrollMode, type OverlayScrollMode } from "./overlayScroll";
 
 describe("overlayScrollMode", () => {
+  /** A panel so low that half of it is less than 6rem, unless `room` says otherwise. */
+  const mode = (fits: boolean, bodyRoom: number, rem: number, more: { room?: number; alert?: number; keyboard?: OverlayScrollMode } = {}) =>
+    overlayScrollMode(fits, { room: 0, bodyRoom, rem, ...more });
+
   it("nothing scrolls while everything fits, however little room the body has", () => {
-    expect(overlayScrollMode(true, 20, 16)).toBe("none");
+    expect(mode(true, 20, 16)).toBe("none");
+    expect(mode(true, 20, 16, { room: 800 })).toBe("none");
   });
 
   it("the body scrolls while it keeps 6rem", () => {
-    expect(overlayScrollMode(false, 96, 16)).toBe("body");
-    expect(overlayScrollMode(false, 192, 32)).toBe("body");
+    expect(mode(false, 96, 16)).toBe("body");
+    expect(mode(false, 192, 32)).toBe("body");
   });
 
   it("the whole panel scrolls below that, in rem: 150px is enough at 100% text and not at 200%", () => {
-    expect(overlayScrollMode(false, 95, 16)).toBe("panel");
-    expect(overlayScrollMode(false, 150, 16)).toBe("body");
-    expect(overlayScrollMode(false, 150, 32)).toBe("panel");
-    expect(overlayScrollMode(false, -40, 32)).toBe("panel");
+    expect(mode(false, 95, 16)).toBe("panel");
+    expect(mode(false, 150, 16)).toBe("body");
+    expect(mode(false, 150, 32)).toBe("panel");
+    expect(mode(false, -40, 32)).toBe("panel");
+  });
+
+  it("the whole panel scrolls when the header and footer take more than half of it", () => {
+    // 390 x 844 at 200% text: 277px for the body under 503px of title and text.
+    expect(mode(false, 277, 32, { room: 780 })).toBe("panel");
+    expect(mode(false, 390, 32, { room: 780 })).toBe("body");
   });
 
   it("the whole panel scrolls when an error message is taller than the body's room", () => {
-    expect(overlayScrollMode(false, 207, 32, 274)).toBe("panel");
-    expect(overlayScrollMode(false, 274, 32, 274)).toBe("body");
-    expect(overlayScrollMode(true, 207, 32, 274)).toBe("none");
+    expect(mode(false, 207, 32, { alert: 274 })).toBe("panel");
+    expect(mode(false, 274, 32, { alert: 274 })).toBe("body");
+    expect(mode(true, 207, 32, { alert: 274 })).toBe("none");
+  });
+
+  it("a keyboard alone never makes the share count, and a panel that scrolls stays so until it closes", () => {
+    expect(mode(false, 100, 16, { room: 236 })).toBe("panel");
+    expect(mode(false, 100, 16, { room: 236, keyboard: "body" })).toBe("body");
+    expect(mode(false, 90, 16, { room: 226, keyboard: "body" })).toBe("panel");
+    expect(mode(false, 140, 16, { room: 280, keyboard: "panel" })).toBe("panel");
+    expect(mode(true, 140, 16, { room: 280, keyboard: "panel" })).toBe("panel");
   });
 });
 

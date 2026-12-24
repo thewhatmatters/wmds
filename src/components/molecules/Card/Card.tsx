@@ -258,6 +258,22 @@ const CardBodyTerminalContext = createContext(false);
 /** True for a card placed directly in a **Card.Group** (reset inside each card, so a nested card is not). */
 const CardGroupContext = createContext(false);
 
+/**
+ * For an overlay's panel (**Sheet**, **Dialog**): it is written inside a card but drawn over the page, so the card's
+ * variant, padding and group layout stop here. Not exported from the package.
+ */
+export function CardScopeReset({ children }: { children: ReactNode }) {
+  return (
+    <CardGroupContext.Provider value={false}>
+      <CardPaddingContext.Provider value="none">
+        <CardVariantContext.Provider value="surface">
+          <CardBodyTerminalContext.Provider value={false}>{children}</CardBodyTerminalContext.Provider>
+        </CardVariantContext.Provider>
+      </CardPaddingContext.Provider>
+    </CardGroupContext.Provider>
+  );
+}
+
 function useCardPadding() {
   return useContext(CardPaddingContext);
 }
