@@ -130,24 +130,66 @@ export const Presses: Story = {
   },
 };
 
+/** How long the browser takes to refuse the next start; `null` lets it play. */
+let refuseAfter: number | null = null;
+
 export const RefusedStart: Story = {
-  name: "a browser that refuses to start it shows paused, not a failure",
+  name: "a browser that refuses to start it (Low Power Mode) shows paused and Play, not a failure, and a press starts it",
   beforeEach: () => {
-    let refused = false;
-    return withPlay((_video, real) => {
-      if (refused) return real();
-      refused = true;
-      return Promise.reject(refusal("NotAllowedError"));
+    refuseAfter = 0;
+    silent = URL.createObjectURL(new MediaSource());
+    const putBack = withPlay((_video, real) => {
+      if (refuseAfter == null) return real();
+      const wait = refuseAfter;
+      refuseAfter = null;
+      return later(wait).then(() => Promise.reject(refusal("NotAllowedError")));
     });
+    return () => {
+      putBack();
+      URL.revokeObjectURL(silent);
+    };
   },
   render: () => <Stage source={ready()} autoPlay />,
   play: async ({ canvas, canvasElement }) => {
+    const watch = watchButton(canvasElement);
+    const restsOnPlay = async () => {
+      await isState(canvasElement, "paused");
+      await waitFor(() => expect(watch.read()).toBe("play, Play"));
+      // It stays so when the rest of the video comes in.
+      watch.seen.length = 0;
+      await later(700);
+      expect(watch.seen).toEqual([]);
+      expect(stateOf(canvasElement)).toBe("paused");
+      expect(canvas.getByRole("status")).toHaveTextContent("");
+      expect(onFail).not.toHaveBeenCalled();
+    };
+    const pressStartsIt = async () => {
+      await userEvent.click(canvas.getByRole("button", { name: "Play" }));
+      await isState(canvasElement, "playing");
+      expect(videoOf(canvasElement).paused).toBe(false);
+      expect(onFail).not.toHaveBeenCalled();
+    };
+
+    // At once: the spinner never shows.
     await isState(canvasElement, "paused");
-    await later(300);
-    expect(stateOf(canvasElement)).toBe("paused");
-    expect(onFail).not.toHaveBeenCalled();
-    await userEvent.click(canvas.getByRole("button", { name: "Play" }));
-    await isState(canvasElement, "playing");
+    expect(watch.seen.join()).not.toContain("spinner");
+    await restsOnPlay();
+    await pressStartsIt();
+
+    // Late, while the spinner turns.
+    refuseAfter = 900;
+    change({ "aria-label": "Second reel", source: ready(`${clip}?late`) });
+    await waitFor(() => expect(watch.read()).toBe("spinner, Pause"));
+    await restsOnPlay();
+    await pressStartsIt();
+
+    // Before anything of the video has come in.
+    refuseAfter = 0;
+    change({ "aria-label": "Third reel", source: ready(silent) });
+    await waitFor(() => expect(videoOf(canvasElement)).toHaveAttribute("src", silent));
+    await restsOnPlay();
+    expect(videoOf(canvasElement).readyState).toBe(0);
+    watch.stop();
   },
 };
 
@@ -490,6 +532,101 @@ export const ActionKeepsItsWords: Story = {
       await waitFor(() => expect(sign()).toBe(false));
     } finally {
       root.style.fontSize = before;
+    }
+  },
+};
+
+/** The drawn colour of `ink` on `ground`, against `ground`. */
+function contrast(ground: string, ink: string) {
+  const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+  const light = (colours: string[]) => {
+    for (const colour of colours) {
+      context.fillStyle = colour;
+      context.fillRect(0, 0, 1, 1);
+    }
+    const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].slice(0, 3).map((value) => {
+      const part = value / 255;
+      return part <= 0.03928 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const [a, b] = [light([ground]), light([ground, ink])].sort((x, y) => y - x);
+  return (a! + 0.05) / (b! + 0.05);
+}
+
+export const RingsInside: Story = {
+  name: "keyboard focus: one ring, inside the button and the action, seen in every theme and clear of the words",
+  render: () => <Stage source={ready()} />,
+  play: async ({ canvas, canvasElement }) => {
+    const root = document.documentElement;
+    const before = { size: root.style.fontSize, theme: root.dataset.theme };
+    const place = canvasElement.querySelector<HTMLElement>("[data-video-player]")!.parentElement!;
+    const ringOf = (control: HTMLElement) => {
+      const style = getComputedStyle(control);
+      return [style.outlineStyle, style.outlineWidth, style.outlineOffset];
+    };
+    const inside = ["solid", "2px", "-4px"];
+    // A shadow with a size would be a second ring, on the picture.
+    const shadows = (control: HTMLElement) =>
+      getComputedStyle(control).boxShadow.match(/(?:-?[\d.]+px ?){4}/g)?.filter((shadow) => /[1-9]/.test(shadow)) ?? [];
+    const seen = async (control: HTMLElement, ground: Element) => {
+      for (const theme of ["light", "dark", "pitchkit", "paper", "studio", "report"]) {
+        root.dataset.theme = theme;
+        // The colour fades in.
+        await later(250);
+        const ratio = contrast(getComputedStyle(ground).backgroundColor, getComputedStyle(control).outlineColor);
+        expect({ theme, enough: ratio >= 3, ratio }).toEqual({ theme, enough: true, ratio });
+      }
+    };
+    const focusByKey = async (control: HTMLElement) => {
+      await userEvent.keyboard("{Shift}");
+      control.focus();
+      await waitFor(() => expect(control.matches(":focus-visible")).toBe(true));
+    };
+    try {
+      await canvas.findByRole("slider", undefined, { timeout: 8000 });
+      for (const name of ["Play", "Unmute"]) {
+        const button = canvas.getByRole("button", { name });
+        expect(getComputedStyle(button).outlineStyle).toBe("none");
+        await focusByKey(button);
+        expect({ name, ring: ringOf(button) }).toEqual({ name, ring: inside });
+        await seen(button, button.parentElement!);
+        expect(shadows(button)).toEqual([]);
+      }
+
+      change({ source: { status: "none" }, action: longWords });
+      const action = await canvas.findByRole("link", { name: /Watch on Instagram/ });
+      canvas.getByRole("button", { name: "Next post" }).focus();
+      expect(getComputedStyle(action).outlineStyle).toBe("none");
+      await focusByKey(action);
+      expect(ringOf(action)).toEqual(inside);
+      await seen(action, canvasElement.querySelector('[data-slot="action"]')!);
+      expect(shadows(action)).toEqual([]);
+
+      root.style.fontSize = "200%";
+      place.style.width = "176px";
+      await waitFor(() => expect(canvasElement.querySelector('[data-slot="action"]')).toHaveAttribute("data-fit", "words"));
+      const clearOfWords = (link: HTMLElement, words: string) => {
+        const edge = link.getBoundingClientRect();
+        const label = canvas.getByText(words).getBoundingClientRect();
+        // The ring ends 4px in from the edge; 2px more is room to see.
+        expect(label.left - edge.left).toBeGreaterThanOrEqual(6);
+        expect(edge.right - label.right).toBeGreaterThanOrEqual(6);
+      };
+      clearOfWords(action, "Watch on Instagram");
+      // A word too long for the line fills it: the closest the words get.
+      change({
+        action: (
+          <Button role="ghost" icon={<SquareArrowOutUpRight />} render={<a href="https://example.com" />}>
+            Veröffentlichung ansehen
+          </Button>
+        ),
+      });
+      clearOfWords(await canvas.findByRole("link", { name: /Veröffentlichung/ }), "Veröffentlichung ansehen");
+    } finally {
+      root.style.fontSize = before.size;
+      if (before.theme == null) delete root.dataset.theme;
+      else root.dataset.theme = before.theme;
     }
   },
 };

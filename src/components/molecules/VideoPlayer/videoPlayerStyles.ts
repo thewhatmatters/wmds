@@ -29,7 +29,18 @@ export const videoPlayerPosterClasses = "pointer-events-none absolute inset-0 bl
 export const videoPlayerBarClasses =
   "absolute inset-x-[10px] bottom-[10px] flex h-[44px] items-center rounded-[var(--radius-control)] bg-surface text-fg forced-colors:border forced-colors:border-[CanvasText]";
 
-export const videoPlayerButtonClasses = "size-[44px]!";
+/**
+ * Keyboard focus on the bar's buttons and the action: the ring is 2px wide and lies 2px inside the edge, because outside
+ * it would lie on the picture, where nothing promises contrast. An outline, not a shadow, so forced colours keep it.
+ */
+const focusInsideClasses =
+  "focus-visible:ring-0! focus-visible:ring-offset-0! focus-visible:[outline:2px_solid_var(--color-focus-ring)]! focus-visible:[outline-offset:-4px]! forced-colors:focus-visible:[outline-color:CanvasText]!";
+
+/** The same ring on whatever takes the focus inside the action's pill. */
+const focusWithinActionClasses =
+  "[&_:focus-visible]:ring-0! [&_:focus-visible]:ring-offset-0! [&_:focus-visible]:[outline:2px_solid_var(--color-focus-ring)]! [&_:focus-visible]:[outline-offset:-4px]! forced-colors:[&_:focus-visible]:[outline-color:CanvasText]!";
+
+export const videoPlayerButtonClasses = `size-[44px]! ${focusInsideClasses}`;
 
 export const videoPlayerPositionClasses = "mx-[4px] block min-w-0 flex-1";
 
@@ -41,7 +52,8 @@ export const videoPlayerActionPlaceClasses = "pointer-events-none absolute inset
  * `data-fit="words"`: the sign goes and the sides are 10px. A word that is too long even there does break.
  */
 export const videoPlayerActionClasses =
-  "pointer-events-auto max-w-full rounded-[var(--radius-control)] bg-surface text-fg shadow-raised data-[fit=words]:rounded-[min(22px,var(--radius-control))] data-[fit=words]:text-center data-[fit=words]:[overflow-wrap:break-word] data-[fit=words]:*:max-w-full data-[fit=words]:*:rounded-[inherit]! data-[fit=words]:*:px-[10px]! data-[fit=words]:*:*:min-w-0 data-[fit=words]:[&_:has(>svg)]:hidden forced-colors:border forced-colors:border-[CanvasText]";
+  "pointer-events-auto max-w-full rounded-[var(--radius-control)] bg-surface text-fg shadow-raised data-[fit=words]:rounded-[min(22px,var(--radius-control))] data-[fit=words]:text-center data-[fit=words]:[overflow-wrap:break-word] data-[fit=words]:*:max-w-full data-[fit=words]:*:rounded-[inherit]! data-[fit=words]:*:px-[10px]! data-[fit=words]:*:*:min-w-0 data-[fit=words]:[&_:has(>svg)]:hidden forced-colors:border forced-colors:border-[CanvasText] " +
+  focusWithinActionClasses;
 
 /** For `useFit`: does the action, with no word broken, fit in its place? */
 export function chooseVideoPlayerActionFit(pill: HTMLElement): "words" | null {

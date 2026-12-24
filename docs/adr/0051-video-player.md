@@ -19,6 +19,7 @@ Ship **Slider** as an atom on Base UI's Slider, and **VideoPlayer** as a molecul
 - **A press while loading counts.** The button shows what will happen (Pause when the video will start by itself), so a fast video doesn't flash from Play to Pause. It is not IconButton `loading`, which takes no press.
 - **Reduced motion** is read live. A video that started by itself stops when it is switched on; one that someone started goes on.
 - **Sizes of the bar are in px**, so at 200% text the bar still fits a picture 176px wide. The action's words do grow; when a word would break, measured with `useFit`, the icon gives it its room.
+- **Keyboard focus is drawn inside** the bar's buttons and the action: 2px wide, 2px in from the edge. Outside it would lie on the picture, where no contrast is certain. It is an outline, so forced colours keep it.
 - **The bar stays left to right** on right-to-left pages, as time does on a player.
 - **Slider** adds three things to Base UI: arrows can move more than the grain of a drag, a cancelled drag ends, and the direction is read from the page.
 
