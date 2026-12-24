@@ -1,0 +1,47 @@
+/**
+ * Keyboard focus in forced colours (Windows high contrast). A focus ring here is a box-shadow, and forced colours remove
+ * shadows, so the element that draws the ring gets an outline in its place: same edge, same 2px, in the system's
+ * Highlight. It hangs on the ring's colour (`ring-focus-ring` and the status rings), so it follows whatever variant the
+ * control draws its ring with (`focus-visible:`, `peer-focus-visible:`, `has-[…]:`, `before:`) and needs nothing per
+ * component. Outside forced colours these add no declaration at all.
+ */
+@utility forced-focus-outline {
+  @media (forced-colors: active) {
+    outline: 2px solid Highlight !important;
+    outline-offset: var(--tw-ring-offset-width, 0px);
+  }
+}
+
+/*
+ * The outline inside the box: for a row that shows its place with a fill alone (forced colours drop fills too), and for
+ * a control whose parent may clip what it draws outside itself.
+ */
+@utility forced-focus-outline-inset {
+  @media (forced-colors: active) {
+    outline: 2px solid Highlight !important;
+    outline-offset: -2px !important;
+  }
+}
+
+@utility ring-focus-ring {
+  @apply forced-focus-outline;
+}
+
+@utility ring-error-focus-ring {
+  @apply forced-focus-outline;
+}
+
+@utility ring-warning-focus-ring {
+  @apply forced-focus-outline;
+}
+
+@utility ring-success-focus-ring {
+  @apply forced-focus-outline;
+}
+
+/* An inset ring stays inside the box, where a clipping parent can't cut it. */
+@utility ring-inset {
+  @media (forced-colors: active) {
+    outline-offset: -2px !important;
+  }
+}

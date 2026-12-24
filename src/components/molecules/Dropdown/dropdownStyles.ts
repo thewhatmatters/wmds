@@ -46,7 +46,7 @@ export const dropdownItemRowClasses = cn(
   "cursor-pointer items-center gap-2 rounded-[max(0px,calc(var(--radius-surface)_-_2px))] px-3.5 py-2 text-left text-fg",
   // A touch screen gets 44px rows (the touch-target height); a mouse keeps the 40px row.
   "pointer-coarse:min-h-11",
-  "transition-[color,background-color] hover:bg-accent-muted focus-visible:outline-none focus-visible:bg-accent-muted",
+  "transition-[color,background-color] hover:bg-accent-muted focus-visible:outline-none focus-visible:bg-accent-muted focus-visible:forced-focus-outline-inset",
   motionTransition("fast"),
 );
 
@@ -63,7 +63,7 @@ export const dropdownItemMeasureButtonClasses = cn(
 );
 
 /** Keyboard / pointer highlight — not used for the committed selection. */
-export const dropdownItemActiveClasses = "bg-accent-muted";
+export const dropdownItemActiveClasses = "bg-accent-muted forced-focus-outline-inset";
 
 export const dropdownItemDisabledClasses = "pointer-events-none opacity-50";
 

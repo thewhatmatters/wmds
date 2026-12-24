@@ -101,6 +101,13 @@ html {
   border-image-outset: 0 100vmax;
 }
 
+/* Forced colours replace every fill but this one, which would leave system-coloured text and focus on the brand colour. */
+@media (forced-colors: active) {
+  .grid-page > [data-band]:not([data-tone="default"]) {
+    border-image-source: none;
+  }
+}
+
 /* The band and its page both pass the page's column tracks down (subgrid needs a grid parent). */
 .grid-page > [data-band] {
   display: grid;

@@ -43,7 +43,7 @@ export const footerRevealFieldClasses = "bg-brand text-on-brand";
 export const footerRevealFieldLinkClasses =
   "text-inherit underline decoration-solid underline-offset-[0.18em] " +
   "hover:decoration-current focus-visible:rounded-sm focus-visible:outline-none " +
-  "focus-visible:ring-2 focus-visible:ring-on-brand focus-visible:ring-offset-2 " +
+  "focus-visible:forced-focus-outline focus-visible:ring-2 focus-visible:ring-on-brand focus-visible:ring-offset-2 " +
   "focus-visible:ring-offset-brand";
 
 /** Centered brand footer. Clips the decorative wordmark so it cannot widen the page. */
@@ -182,7 +182,7 @@ export const footerRevealRuledContactClasses = "flex min-w-0 justify-center";
 
 export const footerRevealRuledEmailClasses =
   "type-label text-brand focus-visible:rounded-sm focus-visible:outline-none " +
-  "focus-visible:ring-2 focus-visible:ring-brand";
+  "focus-visible:forced-focus-outline focus-visible:ring-2 focus-visible:ring-brand";
 
 /**
  * Wordmark frame. Full footer width so `100cqi` tracks the viewport, not the
