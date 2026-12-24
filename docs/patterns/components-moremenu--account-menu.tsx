@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.10.2 · Pattern — account menu
+// @thewhatmatters/wmds@0.10.3 · Pattern — account menu
 // Storybook: Components/MoreMenu → Pattern — account menu (?path=/story/components-moremenu--account-menu)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

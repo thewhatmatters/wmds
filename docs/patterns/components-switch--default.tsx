@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.10.2 · Pattern — default
+// @thewhatmatters/wmds@0.10.3 · Pattern — default
 // Storybook: Components/Switch → Pattern — default (?path=/story/components-switch--default)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
