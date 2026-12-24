@@ -101,6 +101,7 @@
     "check:menus-webkit": "node scripts/check-menus-webkit.mjs",
     "check:touch-targets": "node scripts/check-touch-targets.mjs",
     "check:tab-resize": "node scripts/check-tab-resize.mjs",
+    "check:embed-webkit": "WMDS_TEST_BROWSER=webkit vitest --project storybook run src/components/molecules/EmbedPlayer/EmbedPlayerInteractions.stories.tsx",
     "check:reorder-list": "node scripts/check-reorder-list.mjs",
     "check:overlay-focus": "node scripts/check-overlay-focus.mjs",
     "check:overlay-rest": "node scripts/check-overlay-rest.mjs",

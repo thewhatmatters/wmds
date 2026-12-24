@@ -48,6 +48,7 @@ const molecules = [
   "DescriptionList",
   "DisplayControls",
   "Dropdown",
+  "EmbedPlayer",
   "EmptyState",
   "ErrorSummary",
   "Field",

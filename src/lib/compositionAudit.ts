@@ -101,6 +101,11 @@ export const compositionShellExceptions: CompositionShellException[] = [
     reason: "CodeInput owns the alert glyph (Lucide CircleAlert in ButtonIcon) that leads its error message.",
   },
   {
+    file: "components/molecules/EmbedPlayer/EmbedPlayer.tsx",
+    ruleId: "lucide-import",
+    reason: "EmbedPlayer owns the Play glyph it passes to the ghost Button on its still.",
+  },
+  {
     file: "components/molecules/ResendButton/ResendButton.tsx",
     ruleId: "lucide-import",
     reason: "ResendButton owns its clock glyph (ButtonIcon) on the countdown line and the resend glyph passed to Button icon.",

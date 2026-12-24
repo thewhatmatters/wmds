@@ -58,6 +58,7 @@ export const componentCatalog: readonly ComponentCatalogEntry[] = [
 
   // Content
   { name: "Avatar", category: "Content", title: "Components/Avatar", description: "Circular identity with initials fallback and an optional presence dot." },
+  { name: "EmbedPlayer", category: "Content", title: "Components/EmbedPlayer", description: "A place for another site's player: your still and a play button, and nothing asked of that site before the press." },
   { name: "Kbd", category: "Content", title: "Components/Kbd", description: "One physical keycap; compose several for a shortcut." },
   { name: "LogView", category: "Content", title: "Components/LogView", description: "Scrolling log with a line count, copy, and follow." },
   { name: "Media", category: "Content", title: "Components/Media", description: "A picture in a fixed-ratio frame with a crop point, an optional caption and source tag, and a tinted fallback." },

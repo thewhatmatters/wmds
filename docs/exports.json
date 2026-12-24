@@ -426,6 +426,19 @@
       "patterns": []
     },
     {
+      "name": "EmbedPlayer",
+      "tier": "molecule",
+      "category": "Content",
+      "summary": "A place for another site's player: your still and a play button, and nothing asked of that site before the press.",
+      "storybook": {
+        "title": "Components/EmbedPlayer",
+        "docs": "?path=/docs/components-embedplayer--docs"
+      },
+      "patterns": [
+        "components-embedplayer--linked-videos-pattern"
+      ]
+    },
+    {
       "name": "EmptyState",
       "tier": "molecule",
       "category": "Feedback & status",
