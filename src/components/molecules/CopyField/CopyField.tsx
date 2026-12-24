@@ -5,13 +5,16 @@ import {
   useId,
   useRef,
   useState,
+  type ClipboardEventHandler,
   type FocusEventHandler,
   type KeyboardEventHandler,
   type MouseEventHandler,
+  type ReactNode,
 } from "react";
 import { Copy } from "lucide-react";
 import { Button, buttonStatusHoldMs, type ButtonStatus } from "../../atoms/Button/Button";
 import { Input } from "../../atoms/Input/Input";
+import { DisabledReason } from "../../atoms/Tooltip/DisabledReason";
 import { cn } from "../../../lib/cn";
 import { useFit } from "../../../lib/useFit";
 import {
@@ -19,6 +22,7 @@ import {
   copyFieldClasses,
   copyFieldDrawnSelectionClasses,
   copyFieldDrawnValueClasses,
+  copyFieldDrawnValueDisabledClasses,
   copyFieldHintClasses,
   copyFieldLabelClasses,
   copyFieldShellClasses,
@@ -46,8 +50,25 @@ export const copyFieldFallbackHint = "Press Cmd/Ctrl+C to copy.";
 export type CopyFieldLayoutClassName = string;
 
 export interface CopyFieldProps {
-  /** Read-only value to show and copy. Never logged. */
+  /** Read-only value to copy, and to show unless `displayValue` is set. Never logged. */
   value: string;
+  /**
+   * What the field shows in place of `value` — `pitchkit.app/k/noor` for `https://pitchkit.app/k/noor`. The button, and
+   * Cmd/Ctrl+C on the whole field, still copy `value`; screen readers are told so (`copyDescription`).
+   */
+  displayValue?: string;
+  /**
+   * With a `displayValue`: what screen readers hear with the field and the button. Set it when `value` should not be
+   * read out (a masked key: "Copies the whole key") or in another language. @default "Copies {value}"
+   */
+  copyDescription?: string;
+  /**
+   * There is nothing to copy yet. The button stays in the tab order (`aria-disabled`) and copies nothing; the value is
+   * dimmed and can't be selected. Say why in `disabledReason`.
+   */
+  disabled?: boolean;
+  /** Why it is disabled: a **Tooltip** on the button (hover, keyboard focus, a tap), and read with it. */
+  disabledReason?: ReactNode;
   /** Visible label. Provide this or `aria-label`. */
   label?: string;
   /** Accessible name when `label` is omitted. */
@@ -108,6 +129,10 @@ function chooseCopyFit(shell: HTMLElement): "stacked" | null {
 export const CopyField = forwardRef<HTMLInputElement, CopyFieldProps>(function CopyField(
   {
     value,
+    displayValue,
+    copyDescription,
+    disabled = false,
+    disabledReason,
     label,
     "aria-label": ariaLabel,
     copyLabel = copyFieldCopyLabel,
@@ -121,6 +146,8 @@ export const CopyField = forwardRef<HTMLInputElement, CopyFieldProps>(function C
 ) {
   const hintId = useId();
   const labelId = useId();
+  const copiesId = useId();
+  const reasonId = useId();
   const generatedId = useId();
   const fieldId = id ?? generatedId;
   const fieldRef = useRef<HTMLInputElement | null>(null);
@@ -132,7 +159,12 @@ export const CopyField = forwardRef<HTMLInputElement, CopyFieldProps>(function C
   // One count per attempt: each copy (or each refused copy) is announced again, even with the same words.
   const [attempts, setAttempts] = useState(0);
   const controlled = state !== undefined;
-  const phase = state ?? internal;
+  // Disabled drops a "Copied" or a hint still showing, and neither comes back when it is enabled again.
+  if (disabled && internal !== "idle") setInternal("idle");
+  const phase = disabled ? "idle" : (state ?? internal);
+  const shown = displayValue ?? value;
+  const differs = !disabled && shown !== value;
+  const reason = disabled ? disabledReason : null;
 
   const setField = useCallback(
     (node: HTMLInputElement | null) => {
@@ -202,6 +234,14 @@ export const CopyField = forwardRef<HTMLInputElement, CopyFieldProps>(function C
     if (field != null) selectFieldText(field);
   };
 
+  // The whole field selected is the value, not the words shown for it. A part of it is copied as it is.
+  const onCopy: ClipboardEventHandler<HTMLInputElement> = (event) => {
+    const field = event.currentTarget;
+    if (!differs || field.selectionStart !== 0 || field.selectionEnd !== field.value.length) return;
+    event.preventDefault();
+    event.clipboardData.setData("text/plain", value);
+  };
+
   const onMouseUp: MouseEventHandler<HTMLInputElement> = (event) => {
     event.preventDefault();
   };
@@ -224,8 +264,8 @@ export const CopyField = forwardRef<HTMLInputElement, CopyFieldProps>(function C
       ) : null}
       <div ref={shellRef} data-field-shell="" className={cn(copyFieldShellClasses, copyFieldShellStackedClasses)}>
         <span className={copyFieldValueBoxClasses}>
-          <span aria-hidden className={copyFieldDrawnValueClasses} data-slot="copy-field-lines">
-            <span className={copyFieldDrawnSelectionClasses}>{value}</span>
+          <span aria-hidden className={cn(copyFieldDrawnValueClasses, disabled && copyFieldDrawnValueDisabledClasses)} data-slot="copy-field-lines">
+            <span className={copyFieldDrawnSelectionClasses}>{shown}</span>
           </span>
           <Input
             ref={setField}
@@ -233,39 +273,50 @@ export const CopyField = forwardRef<HTMLInputElement, CopyFieldProps>(function C
             inline
             mono
             readOnly
-            value={value}
+            disabled={disabled}
+            value={shown}
             aria-labelledby={label != null ? labelId : undefined}
             aria-label={label == null ? ariaLabel : undefined}
             spellCheck={false}
             autoComplete="off"
-            aria-describedby={phase === "fallback" ? hintId : undefined}
+            aria-describedby={[differs && copiesId, phase === "fallback" && hintId].filter(Boolean).join(" ") || undefined}
             className={copyFieldValueClasses}
             onFocus={onFocus}
+            onCopy={onCopy}
             onMouseUp={onMouseUp}
           />
         </span>
-        <Button
-          type="button"
-          role="secondary"
-          size="sm"
-          // Under the value: a label wider than the field wraps instead of being cut.
-          wrap={stacked}
-          icon={<Copy strokeWidth={2} />}
-          status={buttonStatus}
-          statusLabels={{ success: copiedLabel }}
-          statusKey={attempts}
-          // The name stays the action ("Copy key") while the label shows "Copied"; the polite status
-          // beside the button says "Copied", once per copy.
-          aria-label={copyLabel}
-          className={copyFieldButtonClasses}
-          onKeyDown={onButtonKeyDown}
-          onClick={() => {
-            void copy();
-          }}
-        >
-          {copyLabel}
-        </Button>
+        <DisabledReason id={reasonId} reason={reason}>
+          <Button
+            type="button"
+            role="secondary"
+            size="sm"
+            // Under the value: a label wider than the field wraps instead of being cut.
+            wrap={stacked}
+            icon={<Copy strokeWidth={2} />}
+            status={buttonStatus}
+            statusLabels={{ success: copiedLabel }}
+            statusKey={attempts}
+            // The name stays the action ("Copy key") while the label shows "Copied"; the polite status
+            // beside the button says "Copied", once per copy.
+            aria-label={copyLabel}
+            aria-describedby={reason != null ? reasonId : differs ? copiesId : undefined}
+            disabled={disabled}
+            className={copyFieldButtonClasses}
+            onKeyDown={onButtonKeyDown}
+            onClick={() => {
+              void copy();
+            }}
+          >
+            {copyLabel}
+          </Button>
+        </DisabledReason>
       </div>
+      {differs ? (
+        <span id={copiesId} className="sr-only">
+          {copyDescription ?? `Copies ${value}`}
+        </span>
+      ) : null}
       <p
         id={hintId}
         role="status"

@@ -55,6 +55,9 @@ export const copyFieldDrawnValueClasses =
 export const copyFieldDrawnSelectionClasses =
   "[box-decoration-break:clone] group-has-[input:focus]/copy:bg-[Highlight] group-has-[input:focus]/copy:text-[HighlightText]";
 
+/** A disabled field dims its value as **Input** does; the drawn value (stacked) matches it. */
+export const copyFieldDrawnValueDisabledClasses = "opacity-50";
+
 /**
  * Value track inside the shell. `min-w-0` + `truncate` keep a long key in the track
  * so it never runs under the button, including at 390px. Under {@link copyFieldValueMinRem} the shell stacks.

@@ -45,6 +45,8 @@ Read-only value the visitor copies — an API key on an unlock page. The pill is
 |---------|--------|
 | **Copy key** | \`label\` + \`value\`. The button reads "Copy key" |
 | **Copied** | After a successful Clipboard API write, the button reads "Copied" for 2s (\`buttonStatusHoldMs\`), then returns |
+| **Short link** | \`displayValue\` is what the field shows; \`value\` is what is copied, from the button and from Cmd/Ctrl+C on the whole field |
+| **Nothing to copy yet** | \`disabled\` + \`disabledReason\`. The reason opens on hover, keyboard focus and a tap |
 | **Clipboard blocked** | The value is selected, \`execCommand('copy')\` is tried, and the hint reads "Press Cmd/Ctrl+C to copy." |
 
 \`state\` pins "copied" or "fallback" for a specimen. Omit it in the app.
@@ -60,12 +62,17 @@ CopyField
 └── hint — polite status, only when the clipboard is blocked
 \`\`\`
 
+With a \`displayValue\`, screen readers hear "Copies https://pitchkit.app/k/noor" with the field and the button. \`copyDescription\` replaces those words: another language, or a masked key that should not be read out ("Copies the whole key").
+
+Disabled, the button is \`aria-disabled\` and stays in the tab order, so the reason can be reached; the value is dimmed and can't be selected.
+
 The button is a real button, so Enter and Space copy. The value is selected on focus, so Cmd/Ctrl+C copies it from the field too.
 
 ## Best practices
 
 - **Do** pass the key as \`value\` and leave \`state\` unset.
 - **Do** give \`label\` or \`aria-label\`.
+- **Do** say what makes it work in \`disabledReason\` ("Connect Instagram to share your kit").
 - **Don't** log the value. The field never writes it to the console.
 - **Don't** restyle the shell with \`className\` — it is layout only.
 - **Don't** add a button color. The action inside the pill is **Button** \`role="secondary"\`.
@@ -125,6 +132,76 @@ import { CopyField } from "@thewhatmatters/wmds";
 
 export function UnlockKeyCopied({ apiKey }: { apiKey: string }) {
   return <CopyField label="API key" value={apiKey} state="copied" />;
+}
+`,
+  ),
+};
+
+const kitUrl = "https://pitchkit.app/k/noor";
+const kitShort = "pitchkit.app/k/noor";
+
+export const ShortLink: Story = {
+  name: "Pattern — short link, full address copied",
+  args: { label: "Your kit link", value: kitUrl, displayValue: kitShort, copyLabel: "Copy link" },
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "The field shows `displayValue`; the button and Cmd/Ctrl+C copy `value`. Screen readers hear \"Copies https://pitchkit.app/k/noor\" with the field and the button.",
+        },
+      },
+    },
+    `
+import { CopyField } from "@thewhatmatters/wmds";
+
+export function KitLink({ handle }: { handle: string }) {
+  return (
+    <CopyField
+      label="Your kit link"
+      value={\`https://pitchkit.app/k/\${handle}\`}
+      displayValue={\`pitchkit.app/k/\${handle}\`}
+      copyLabel="Copy link"
+    />
+  );
+}
+`,
+  ),
+};
+
+export const DisabledWithReason: Story = {
+  name: "Pattern — disabled with a reason",
+  args: {
+    label: "Your kit link",
+    value: kitUrl,
+    displayValue: kitShort,
+    copyLabel: "Copy link",
+    disabled: true,
+    disabledReason: "Connect Instagram to share your kit",
+  },
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "Nothing to copy yet. The button is `aria-disabled`: still in the tab order, and a press copies nothing. The reason is a **Tooltip** on it: hover, Tab to it, or tap it. Screen readers hear the reason with the button.",
+        },
+      },
+    },
+    `
+import { CopyField } from "@thewhatmatters/wmds";
+
+export function KitLinkUntilLive({ handle, live }: { handle: string; live: boolean }) {
+  return (
+    <CopyField
+      label="Your kit link"
+      value={\`https://pitchkit.app/k/\${handle}\`}
+      displayValue={\`pitchkit.app/k/\${handle}\`}
+      copyLabel="Copy link"
+      disabled={!live}
+      disabledReason="Connect Instagram to share your kit"
+    />
+  );
 }
 `,
   ),
