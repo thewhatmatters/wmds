@@ -1499,6 +1499,14 @@
       "source": "src/components/atoms/SkipLink/SkipLink.stories.tsx"
     },
     {
+      "id": "components-slider--value-beside",
+      "title": "Components/Slider",
+      "name": "Pattern — value beside the track",
+      "file": "patterns/components-slider--value-beside.tsx",
+      "storybook": "?path=/story/components-slider--value-beside",
+      "source": "src/components/atoms/Slider/Slider.stories.tsx"
+    },
+    {
       "id": "components-stat--aligned-row",
       "title": "Components/Stat",
       "name": "Pattern — aligned row without tabs",
@@ -1881,6 +1889,14 @@
       "file": "patterns/components-tooltip--placement.tsx",
       "storybook": "?path=/story/components-tooltip--placement",
       "source": "src/components/atoms/Tooltip/Tooltip.stories.tsx"
+    },
+    {
+      "id": "components-videoplayer--post-video-pattern",
+      "title": "Components/VideoPlayer",
+      "name": "Pattern — post video",
+      "file": "patterns/components-videoplayer--post-video-pattern.tsx",
+      "storybook": "?path=/story/components-videoplayer--post-video-pattern",
+      "source": "src/components/molecules/VideoPlayer/VideoPlayer.stories.tsx"
     },
     {
       "id": "foundations-scroll-fade--horizontal-rail",

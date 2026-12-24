@@ -64,6 +64,7 @@ export const componentCatalog: readonly ComponentCatalogEntry[] = [
   { name: "QrCode", category: "Content", title: "Components/QrCode", description: "A QR code drawn from a module matrix, dark on white with a quiet zone in every theme." },
   { name: "Prose", category: "Content", title: "Components/Prose", description: "Long-form article text set from plain HTML, with a reading measure." },
   { name: "SectionCaption", category: "Content", title: "Components/SectionCaption", description: "Small uppercase mono caption over a page column, on a rule, with an optional action." },
+  { name: "VideoPlayer", category: "Content", title: "Components/VideoPlayer", description: "An upright video someone opened, whole, with play or pause, position and sound on the picture, and a place for one action when there is no video." },
 
   // Data visualization
   { name: "Chart", category: "Data visualization", title: "Components/Chart", description: "visx-based charts: capacity bars, segmented rings, ranked bars, unit grids, heatmaps, a calendar of daily activity, time series, and a stat column." },
@@ -105,6 +106,7 @@ export const componentCatalog: readonly ComponentCatalogEntry[] = [
   { name: "Search", category: "Form controls", title: "Components/Search", description: "Hero search pill with an inset button and removable filters." },
   { name: "SegmentedControl", category: "Form controls", title: "Components/SegmentedControl", description: "Connected segments with a sliding thumb for settings and view switching." },
   { name: "Select", category: "Form controls", title: "Components/Select", description: "Pill trigger with a floating listbox." },
+  { name: "Slider", category: "Form controls", title: "Components/Slider", description: "One value on a thin track, by mouse, finger and keyboard, with a spoken value and a 44px press height." },
   { name: "Switch", category: "Form controls", title: "Components/Switch", description: "Instant on and off, with a settings-row layout." },
   { name: "TextArea", category: "Form controls", title: "Components/TextArea", description: "Multiline field with the same label, status, and loading as Input." },
 

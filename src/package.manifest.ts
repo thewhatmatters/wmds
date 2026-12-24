@@ -25,6 +25,7 @@ const atoms = [
   "SectionCaption",
   "Skeleton",
   "SkipLink",
+  "Slider",
   "Status",
   "Switch",
   "Table",
@@ -80,6 +81,7 @@ const molecules = [
   "Testimonial",
   "TextSequence",
   "TileGrid",
+  "VideoPlayer",
 ] as const;
 
 const organisms = [
@@ -194,9 +196,11 @@ export const packageManifest = {
     "@visx/visx",
     "@base-ui/react/tooltip",
     "@base-ui/react/use-render",
+    "@base-ui/react/direction-provider",
     "@base-ui/react/navigation-menu",
     "@base-ui/react/popover",
     "@base-ui/react/preview-card",
+    "@base-ui/react/slider",
     "lucide-react",
     "gsap",
     "gsap/SplitText",

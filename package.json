@@ -105,6 +105,7 @@
     "check:overlay-focus": "node scripts/check-overlay-focus.mjs",
     "check:overlay-rest": "node scripts/check-overlay-rest.mjs",
     "check:overlay-tall-header": "node scripts/check-overlay-tall-header.mjs",
+    "check:video-webkit": "WMDS_TEST_BROWSER=webkit vitest --project storybook run src/components/atoms/Slider/SliderInteractions.stories.tsx src/components/molecules/VideoPlayer/VideoPlayerInteractions.stories.tsx",
     "check:carousel-overlay": "node scripts/check-carousel-overlay.mjs"
   },
   "peerDependencies": {
