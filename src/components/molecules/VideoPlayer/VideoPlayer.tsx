@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
   type Ref,
   type RefObject,
@@ -15,10 +16,13 @@ import {
 import { cn } from "../../../lib/cn";
 import { resolveReducedMotion } from "../../../lib/reducedMotion";
 import { useDelayedLoading } from "../../../lib/useDelayedLoading";
+import { useFit } from "../../../lib/useFit";
+import { ButtonSpinner } from "../../atoms/Button/ButtonSpinner";
 import { IconButton } from "../../atoms/IconButton/IconButton";
 import { Slider } from "../../atoms/Slider/Slider";
 import { sliderEmptyClasses, sliderRailClasses, sliderTravelClasses } from "../../atoms/Slider/sliderStyles";
 import {
+  chooseVideoPlayerActionFit,
   videoPlayerActionClasses,
   videoPlayerActionPlaceClasses,
   videoPlayerBarClasses,
@@ -113,12 +117,21 @@ export interface VideoPlayerProps {
 }
 
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
+const readReducedMotion = () => window.matchMedia(reducedMotionQuery).matches;
+function watchReducedMotion(onChange: () => void) {
+  const query = window.matchMedia(reducedMotionQuery);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
 const focusableSelector = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** What the video element said. Never what we last asked of it. */
 interface VideoView {
   /** `waiting`: no answer yet. `failed`: this address is no good. */
   phase: "waiting" | "settled" | "failed";
+  /** While waiting: it plays as soon as it can. */
+  starting: boolean;
   paused: boolean;
   /** The video has a picture of its own, so the cover can go. */
   pictured: boolean;
@@ -126,7 +139,17 @@ interface VideoView {
   ratio: number | null;
 }
 
-const newView: VideoView = { phase: "waiting", paused: true, pictured: false, duration: null, ratio: null };
+const newView: VideoView = { phase: "waiting", starting: false, paused: true, pictured: false, duration: null, ratio: null };
+
+/** The surface pill around the app's action. It measures the words, so none of them breaks while there is room to give. */
+function ActionPill({ pillRef, children }: { pillRef: RefObject<HTMLDivElement | null>; children: ReactNode }) {
+  useFit(pillRef, chooseVideoPlayerActionFit);
+  return (
+    <div ref={pillRef} className={videoPlayerActionClasses} data-slot="action">
+      {children}
+    </div>
+  );
+}
 
 /** Tells when it is taken off the page with the focus inside. */
 function FocusWatch({
@@ -256,16 +279,18 @@ export const VideoPlayer = forwardRef<HTMLDivElement, VideoPlayerProps>(function
   const videoRef = useRef<HTMLVideoElement>(null);
   const barPlayRef = useRef<HTMLButtonElement | null>(null);
   const actionRef = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState(newView);
+  const [view, setView] = useState({ ...newView, starting: autoPlay });
   const [ownMuted, setOwnMuted] = useState(defaultMuted);
   const wantedMuted = mutedProp ?? ownMuted;
   /** What the video does, which is not always what was asked. */
   const [videoMuted, setVideoMuted] = useState(wantedMuted);
   const [cover, setCover] = useState<{ src?: string; ratio?: number; failed?: boolean }>({});
   const { reducedMotion: reducedMotionConfig } = useContext(MotionConfigContext);
+  const prefersReduced = useSyncExternalStore(watchReducedMotion, readReducedMotion, () => false);
+  const startsItself = autoPlay && !resolveReducedMotion(prefersReduced, reducedMotionConfig);
 
   /** One per address. `over` once the address has gone, so a late answer about it says nothing. */
-  const attempt = useRef<{ src: string; over: boolean; failed: boolean } | null>(null);
+  const attempt = useRef<{ src: string; over: boolean; failed: boolean; starting: boolean } | null>(null);
   const startedItself = useRef(false);
 
   const state: VideoPlayerState =
@@ -277,11 +302,29 @@ export const VideoPlayer = forwardRef<HTMLDivElement, VideoPlayerProps>(function
           ? "paused"
           : "playing";
 
+  /**
+   * What a press said while this video loads: play when you can, or don't. It holds until the video answers, also over a
+   * new address for the same video (a retry). Another video starts afresh.
+   */
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const [was, setWas] = useState({ state, src, name: ariaLabel });
+  if (was.state !== state || was.src !== src || was.name !== ariaLabel) {
+    setWas({ state, src, name: ariaLabel });
+    const newLoad = was.state !== "loading" && (state === "loading" || src !== was.src);
+    if (newLoad || was.name !== ariaLabel) setChoice(null);
+  }
+  const willStart = src == null || view.phase === "failed" ? (choice ?? startsItself) : view.starting;
+
   // The newest props, for handlers that outlive a render.
-  const latest = useRef({ autoPlay, wantedMuted, onMutedChange, onFail, onStateChange, reducedMotionConfig });
+  const latest = useRef({ startsItself, choice, wantedMuted, onMutedChange, onFail, onStateChange });
   useLayoutEffect(() => {
-    latest.current = { autoPlay, wantedMuted, onMutedChange, onFail, onStateChange, reducedMotionConfig };
+    latest.current = { startsItself, choice, wantedMuted, onMutedChange, onFail, onStateChange };
   });
+
+  const setStarting = (starting: boolean) => {
+    if (attempt.current != null) attempt.current.starting = starting;
+    setView((last) => ({ ...last, starting }));
+  };
 
   const fail = () => {
     const current = attempt.current;
@@ -305,16 +348,27 @@ export const VideoPlayer = forwardRef<HTMLDivElement, VideoPlayerProps>(function
   const showPlayIfIdle = () => {
     const video = videoRef.current;
     const mine = attempt.current;
-    if (video == null || mine == null || startedItself.current) return;
+    if (video == null || mine == null || mine.starting) return;
     setTimeout(() => {
-      if (!mine.over && !mine.failed && video.networkState === HTMLMediaElement.NETWORK_IDLE) settle();
+      if (!mine.over && !mine.failed && !mine.starting && video.networkState === HTMLMediaElement.NETWORK_IDLE) settle();
     }, 250);
+  };
+
+  /** Stopped before it had started: paused as soon as the video says what it is, and later data doesn't start it. */
+  const stopStarting = () => {
+    const video = videoRef.current;
+    if (video == null || attempt.current == null) return;
+    setStarting(false);
+    if (video.readyState >= HTMLMediaElement.HAVE_METADATA) settle();
+    else showPlayIfIdle();
   };
 
   /** `play` fires before there is a picture, so on its own it doesn't end the loading. */
   const readPaused = () => {
     const video = videoRef.current;
-    if (video != null) setView((last) => (last.phase === "settled" ? { ...last, paused: video.paused } : last));
+    if (video == null) return;
+    setView((last) => (last.phase === "settled" ? { ...last, paused: video.paused } : last));
+    if (video.paused && attempt.current?.starting) stopStarting();
   };
 
   const play = () => {
@@ -330,7 +384,13 @@ export const VideoPlayer = forwardRef<HTMLDivElement, VideoPlayerProps>(function
         // Refused with sound: the picture matters more. `volumechange` tells the app.
         video.muted = true;
         play();
-      } else settle();
+      } else if (reason === "AbortError") {
+        // Paused before it had started. A newer press may have asked for it again since.
+        if (video.paused) stopStarting();
+      } else {
+        setStarting(false);
+        settle();
+      }
     });
   };
 
@@ -357,13 +417,15 @@ export const VideoPlayer = forwardRef<HTMLDivElement, VideoPlayerProps>(function
   useLayoutEffect(() => {
     const video = videoRef.current;
     if (video == null || src == null) return;
-    const mine = { src, over: false, failed: false };
+    const { choice: chosen } = latest.current;
+    // Asked again here: the first render of a server-rendered page doesn't know the reader's setting yet.
+    const byItself = latest.current.startsItself && !readReducedMotion();
+    const mine = { src, over: false, failed: false, starting: false };
     attempt.current = mine;
     video.src = src;
-    startedItself.current =
-      latest.current.autoPlay &&
-      !resolveReducedMotion(window.matchMedia(reducedMotionQuery).matches, latest.current.reducedMotionConfig);
-    if (startedItself.current) play();
+    startedItself.current = chosen == null && byItself;
+    setStarting(chosen ?? byItself);
+    if (mine.starting) play();
     return () => {
       mine.over = true;
       attempt.current = null;
@@ -378,13 +440,8 @@ export const VideoPlayer = forwardRef<HTMLDivElement, VideoPlayerProps>(function
 
   // Reduced motion switched on while it plays by itself: it stops. A video someone started goes on.
   useEffect(() => {
-    const query = window.matchMedia(reducedMotionQuery);
-    const onChange = () => {
-      if (query.matches && startedItself.current) videoRef.current?.pause();
-    };
-    query.addEventListener("change", onChange);
-    return () => query.removeEventListener("change", onChange);
-  }, []);
+    if (prefersReduced && startedItself.current) videoRef.current?.pause();
+  }, [prefersReduced]);
 
   useEffect(() => {
     latest.current.onStateChange?.(state);
@@ -392,10 +449,20 @@ export const VideoPlayer = forwardRef<HTMLDivElement, VideoPlayerProps>(function
 
   const onPress = () => {
     const video = videoRef.current;
-    if (video == null || state === "loading" || state === "none") return;
+    if (video == null || state === "none") return;
     startedItself.current = false;
-    if (video.paused) play();
-    else video.pause();
+    const next = state === "loading" ? !willStart : video.paused;
+    if (state === "loading") {
+      setChoice(next);
+      // No address, or a bad one: the press holds for the next.
+      if (attempt.current == null || attempt.current.failed) return;
+      setStarting(next);
+    }
+    if (next) play();
+    else {
+      video.pause();
+      if (state === "loading") stopStarting();
+    }
   };
 
   const onSoundPress = () => {
@@ -462,10 +529,14 @@ export const VideoPlayer = forwardRef<HTMLDivElement, VideoPlayerProps>(function
   );
 
   // Written after it is on the page, or a screen reader misses it; loading only when it takes a moment.
-  const longLoading = useDelayedLoading(state === "loading");
+  // Someone who stopped it sees play at once, and no spinner.
+  const stopped = choice === false;
+  const longLoading = useDelayedLoading(state === "loading" && !stopped) && !stopped;
   const status = state === "none" ? labels.none : state === "loading" && longLoading ? labels.loading : "";
   const [said, setSaid] = useState("");
   useEffect(() => setSaid(status), [status]);
+
+  const pressPauses = state === "playing" || (state === "loading" && willStart);
 
   const hasCover = poster != null && poster !== "" && !(cover.src === poster && cover.failed);
   const readCover = (image: HTMLImageElement | null) => {
@@ -496,7 +567,7 @@ export const VideoPlayer = forwardRef<HTMLDivElement, VideoPlayerProps>(function
           onSeeked={showPicture}
           onLoadedMetadata={() => {
             readFacts();
-            if (!startedItself.current) settle();
+            if (!attempt.current?.starting) settle();
           }}
           onDurationChange={readFacts}
           onResize={readFacts}
@@ -522,9 +593,19 @@ export const VideoPlayer = forwardRef<HTMLDivElement, VideoPlayerProps>(function
           <FocusWatch key="bar" dir="ltr" onLost={onFocusLost} className={videoPlayerBarClasses}>
             <IconButton
               ref={setPlayRef}
-              icon={state === "playing" ? <Pause /> : <Play />}
-              aria-label={state === "playing" ? labels.pause : labels.play}
-              loading={state === "loading"}
+              // Not IconButton's `loading`, which takes no press: here a press stops the start, or asks for it.
+              icon={
+                longLoading ? (
+                  <span className="flex size-full opacity-70">
+                    <ButtonSpinner size="md" />
+                  </span>
+                ) : pressPauses ? (
+                  <Pause />
+                ) : (
+                  <Play />
+                )
+              }
+              aria-label={pressPauses ? labels.pause : labels.play}
               onClick={onPress}
               className={videoPlayerButtonClasses}
               data-video-player-play=""
@@ -551,9 +632,7 @@ export const VideoPlayer = forwardRef<HTMLDivElement, VideoPlayerProps>(function
           </FocusWatch>
         ) : hasAction ? (
           <FocusWatch key="action" onLost={onFocusLost} className={videoPlayerActionPlaceClasses}>
-            <div ref={actionRef} className={videoPlayerActionClasses} data-slot="action">
-              {action}
-            </div>
+            <ActionPill pillRef={actionRef}>{action}</ActionPill>
           </FocusWatch>
         ) : null}
         <span role="status" className="sr-only">

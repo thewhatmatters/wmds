@@ -67,4 +67,19 @@ describe("VideoPlayer on the server", () => {
     expect(consoleError).not.toHaveBeenCalled();
     await act(async () => root.unmount());
   });
+
+  it("doesn't start with reduced motion, also in the first render", async () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockReturnValue(new Promise(() => {}));
+    const real = window.matchMedia.bind(window);
+    vi.spyOn(window, "matchMedia").mockImplementation((query) =>
+      Object.defineProperty(real(query), "matches", { value: query.includes("reduce") }),
+    );
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(player());
+    document.body.append(container);
+    const root = await act(async () => hydrateRoot(container, player()));
+    expect(play).not.toHaveBeenCalled();
+    expect(container.querySelector("[data-video-player-play]")!.getAttribute("aria-label")).toBe("Play");
+    await act(async () => root.unmount());
+  });
 });

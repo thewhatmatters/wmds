@@ -63,7 +63,7 @@ VideoPlayer
 └── frame — the video's own shape, rounded with the surface knob
     ├── video, under its cover until it plays — a press plays or pauses; not a tab stop
     ├── bar — surface pill, 44px, 10px from the edges
-    │   ├── play or pause (a spinner while loading) — IconButton
+    │   ├── play or pause (a spinner when loading takes a moment) — IconButton
     │   ├── position — Slider; an empty track while loading
     │   └── sound — IconButton
     ├── action — in place of the bar when there is no video
@@ -74,7 +74,7 @@ VideoPlayer
 
 | State | When | Shows |
 |---|---|---|
-| \`loading\` | \`pending\`, or the video hasn't answered, or it failed and you haven't given a new source | Cover, spinner, empty track |
+| \`loading\` | \`pending\`, or the video hasn't answered, or it failed and you haven't given a new source | Cover, empty track. Pause if the video will start by itself, else Play; after a short wait a spinner in its place, with the same name |
 | \`playing\` | The video plays | Pause |
 | \`paused\` | It is still, also when the browser refused to start it (a phone saving power) | Play |
 | \`none\` | You said \`none\` | Cover in full, your action |
@@ -88,10 +88,12 @@ VideoPlayer
 ## Behaviour
 
 - **The buttons follow the video**, not the last press: a pause from the system, a headset or another tab shows too.
+- **A press while it loads** counts, in the short wait and on the spinner: Pause stops the start, and the video is paused when it comes; Play asks for the start. It holds over a new address for the same video (a retry) and ends with a new \`aria-label\`: that is another video.
 - **Sound refused:** if the browser won't play with sound, the video goes on without, the button says so, and \`onMutedChange(true)\` runs.
 - **Reduced motion** switched on while it plays by itself pauses it. A video someone started goes on.
 - **Focus:** the play button keeps it from loading to playing. If the bar goes away with the focus in it, the focus goes to the action. To start on play, use \`playRef\`, or \`initialFocus="[data-video-player-play]"\` on **Dialog.Content**.
 - **Position:** an arrow moves one second, Page Up and Page Down ten. A drag moves a still picture along; a playing one jumps when you let go.
+- **The action** breaks its line between words only. When a word doesn't fit, the sign gives its room.
 - **Right-to-left pages:** the bar stays left to right, as time does on a player.
 - **Changing the source or removing the player** stops the video and its download.
 

@@ -16,8 +16,9 @@ Ship **Slider** as an atom on Base UI's Slider, and **VideoPlayer** as a molecul
 - **Buttons follow the video's own events**, never what was last asked of it. A refused start is paused. A `play()` rejected because the address changed says nothing.
 - **Muted before the address.** React leaves `muted` out of server HTML and writes no attribute, and an iPhone needs both. So the address is set by script, after `muted`, and server HTML holds no address.
 - **Removing the address** also calls `load()`, or browsers download the rest.
+- **A press while loading counts.** The button shows what will happen (Pause when the video will start by itself), so a fast video doesn't flash from Play to Pause. It is not IconButton `loading`, which takes no press.
 - **Reduced motion** is read live. A video that started by itself stops when it is switched on; one that someone started goes on.
-- **Sizes of the bar are in px**, so at 200% text the bar still fits a picture 176px wide. The action's words do grow; there the icon gives them its room.
+- **Sizes of the bar are in px**, so at 200% text the bar still fits a picture 176px wide. The action's words do grow; when a word would break, measured with `useFit`, the icon gives it its room.
 - **The bar stays left to right** on right-to-left pages, as time does on a player.
 - **Slider** adds three things to Base UI: arrows can move more than the grain of a drag, a cancelled drag ends, and the direction is read from the page.
 

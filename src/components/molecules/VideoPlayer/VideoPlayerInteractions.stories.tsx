@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { SquareArrowOutUpRight } from "lucide-react";
 import { useState } from "react";
 import { expect, fireEvent, fn, userEvent, waitFor, within } from "storybook/test";
+import { Button } from "../../atoms/Button/Button";
 import { VideoPlayer, type VideoPlayerProps } from "./VideoPlayer";
 
 /** Browser interaction tests for VideoPlayer — run via `npm run test:interactions`, and in WebKit with `npm run check:video-webkit`. */
@@ -73,9 +75,8 @@ export const StartsAndFollows: Story = {
   render: () => <Stage autoPlay loop />,
   play: async ({ canvas, canvasElement }) => {
     const video = videoOf(canvasElement);
-    const button = canvas.getByRole("button", { name: "Play" });
+    const button = canvas.getByRole("button", { name: "Pause" });
     button.focus();
-    expect(button).toHaveAttribute("aria-busy", "true");
     expect(canvas.queryByRole("slider")).toBeNull();
     // Before the address: iPhone needs both to start by itself.
     expect(video.muted).toBe(true);
@@ -293,6 +294,203 @@ export const LoadsNothingBeforeAPress: Story = {
     await waitFor(() => expect(onFail).toHaveBeenCalledTimes(1), { timeout: 8000 });
     await later(400);
     expect(onStateChange).not.toHaveBeenCalled();
+  },
+};
+
+/** Every sign and name the button shows, in order. */
+function watchButton(root: HTMLElement) {
+  const button = root.querySelector<HTMLElement>("[data-video-player-play]")!;
+  const read = () => {
+    const sign = button.querySelector(".animate-spin") ? "spinner" : button.querySelector(".lucide-pause") ? "pause" : "play";
+    return `${sign}, ${button.getAttribute("aria-label")}`;
+  };
+  const seen = [read()];
+  const observer = new MutationObserver(() => {
+    if (seen.at(-1) !== read()) seen.push(read());
+  });
+  observer.observe(button, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-label"] });
+  return { button, read, seen, stop: () => observer.disconnect() };
+}
+
+export const WaitShowsPause: Story = {
+  name: "a video that will start by itself shows Pause from the first moment, and never Play",
+  render: () => <Stage autoPlay loop />,
+  play: async ({ canvasElement }) => {
+    const watch = watchButton(canvasElement);
+    expect(watch.seen).toEqual(["pause, Pause"]);
+    change({ source: ready() });
+    await isState(canvasElement, "playing");
+    await waitFor(() => expect(watch.read()).toBe("pause, Pause"));
+    // A slow one shows the spinner in between, with the same name.
+    change({ source: { status: "pending" }, "aria-label": "Next reel" });
+    await waitFor(() => expect(watch.read()).toBe("spinner, Pause"));
+    const spinner = watch.button.querySelector<HTMLElement>(".animate-spin")!;
+    expect([spinner.offsetWidth, spinner.offsetHeight]).toEqual([16, 16]);
+    change({ source: ready(`${clip}?2`) });
+    await isState(canvasElement, "playing");
+    await waitFor(() => expect(watch.read()).toBe("pause, Pause"));
+    expect(watch.seen.filter((face) => face.endsWith("Play"))).toEqual([]);
+    watch.stop();
+  },
+};
+
+export const WaitShowsPlay: Story = {
+  name: "without a start of its own Play stays; a press asks for the start",
+  render: () => <Stage />,
+  play: async ({ canvasElement }) => {
+    const watch = watchButton(canvasElement);
+    await waitFor(() => expect(watch.read()).toBe("spinner, Play"));
+    expect(watch.seen).toEqual(["play, Play", "spinner, Play"]);
+    await userEvent.click(watch.button);
+    expect(watch.button).toHaveAccessibleName("Pause");
+    change({ source: ready() });
+    await isState(canvasElement, "playing");
+    // Asked once. The next video waits again.
+    change({ source: ready(`${clip}?2`), "aria-label": "Next reel" });
+    await isState(canvasElement, "paused");
+    watch.stop();
+  },
+};
+
+/** Time for a start that should not come. */
+async function staysPaused(root: HTMLElement) {
+  await isState(root, "paused");
+  await later(500);
+  expect(stateOf(root)).toBe("paused");
+  expect(videoOf(root).paused).toBe(true);
+  expect(videoOf(root).currentTime).toBe(0);
+}
+
+export const StoppedBeforeTheAddress: Story = {
+  name: "Pause in the wait or on the spinner, before there is an address: the video doesn't start when it comes",
+  render: () => <Stage autoPlay loop />,
+  play: async ({ canvasElement }) => {
+    const watch = watchButton(canvasElement);
+    await userEvent.click(watch.button);
+    expect(watch.read()).toBe("play, Play");
+    // No spinner after that.
+    await later(600);
+    expect(watch.read()).toBe("play, Play");
+    change({ source: ready() });
+    await staysPaused(canvasElement);
+
+    // The next video, and this time on the spinner, with a retry in between.
+    change({ source: { status: "pending" }, "aria-label": "Next reel" });
+    await waitFor(() => expect(watch.read()).toBe("spinner, Pause"));
+    watch.button.focus();
+    await userEvent.keyboard(" ");
+    expect(watch.read()).toBe("play, Play");
+    change({ source: ready("/sample/no-such-clip.webm") });
+    await waitFor(() => expect(onFail).toHaveBeenCalledTimes(1), { timeout: 8000 });
+    change({ source: { status: "pending" } });
+    change({ source: ready(`${clip}?2`) });
+    await staysPaused(canvasElement);
+    expect(watch.button).toHaveFocus();
+
+    // A press starts it, and the video after it starts by itself again.
+    await userEvent.click(watch.button);
+    await isState(canvasElement, "playing");
+    change({ source: ready(`${clip}?3`), "aria-label": "Third reel" });
+    await isState(canvasElement, "playing");
+    watch.stop();
+  },
+};
+
+export const StoppedWhileItLoads: Story = {
+  name: "Pause while the address loads: play() is let go, and the data that comes later starts nothing",
+  render: () => <Stage autoPlay loop />,
+  play: async ({ canvasElement }) => {
+    const video = videoOf(canvasElement);
+    const watch = watchButton(canvasElement);
+    // The press comes in the same breath as the address, before any data.
+    video.addEventListener("loadstart", () => watch.button.click(), { once: true });
+    change({ source: ready(`${clip}?late`) });
+    await staysPaused(canvasElement);
+    expect(watch.read()).toBe("play, Play");
+    expect(onFail).not.toHaveBeenCalled();
+    expect(onStateChange.mock.calls).toEqual([["loading"], ["paused"]]);
+
+    // Stop, and start again at once: the last press counts.
+    video.addEventListener(
+      "loadstart",
+      () => {
+        watch.button.click();
+        setTimeout(() => watch.button.click());
+      },
+      { once: true },
+    );
+    change({ source: ready(`${clip}?late=2`), "aria-label": "Next reel" });
+    await isState(canvasElement, "playing");
+    await later(300);
+    expect(stateOf(canvasElement)).toBe("playing");
+
+    // A pause that isn't ours, from the system or a headset.
+    video.addEventListener("loadstart", () => video.pause(), { once: true });
+    change({ source: ready(`${clip}?late=3`), "aria-label": "Third reel" });
+    await staysPaused(canvasElement);
+    expect(watch.button).toHaveAccessibleName("Play");
+    watch.stop();
+  },
+};
+
+const longWords = (
+  <Button role="ghost" icon={<SquareArrowOutUpRight />} render={<a href="https://example.com" />}>
+    Watch on Instagram
+  </Button>
+);
+
+export const ActionKeepsItsWords: Story = {
+  name: "no word of the action breaks: the sign goes when a word needs its room, and comes back",
+  render: () => <Stage source={{ status: "none" }} action={longWords} />,
+  play: async ({ canvas, canvasElement }) => {
+    const root = document.documentElement;
+    const before = root.style.fontSize;
+    const place = canvasElement.querySelector<HTMLElement>("[data-video-player]")!.parentElement!;
+    const pill = () => canvasElement.querySelector<HTMLElement>('[data-slot="action"]')!;
+    const words = () => canvas.getByText("Watch on Instagram");
+    const lines = () => {
+      const text = words().firstChild!;
+      return "Watch on Instagram".split(" ").map((word) => {
+        const range = document.createRange();
+        const start = text.textContent!.indexOf(word);
+        range.setStart(text, start);
+        range.setEnd(text, start + word.length);
+        return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+      });
+    };
+    const sign = () => pill().querySelector("svg")!.getClientRects().length > 0;
+    try {
+      const cases: [string, number, boolean][] = [
+        ["100%", 334, true],
+        ["100%", 176, true],
+        ["200%", 334, true],
+        ["200%", 272, false],
+        ["200%", 176, false],
+        ["100%", 294, true],
+      ];
+      for (const [size, width, hasSign] of cases) {
+        root.style.fontSize = size;
+        place.style.width = `${width}px`;
+        await waitFor(() => expect({ size, width, sign: sign() }).toEqual({ size, width, sign: hasSign }));
+        expect({ size, width, lines: lines() }).toEqual({ size, width, lines: [1, 1, 1] });
+        const outer = pill().parentElement!.getBoundingClientRect();
+        const inner = pill().firstElementChild!.getBoundingClientRect();
+        expect(inner.width).toBeLessThanOrEqual(outer.width + 0.5);
+        expect(words().scrollWidth).toBeLessThanOrEqual(words().clientWidth + 1);
+      }
+      // The width of the words decides, not the width of the picture.
+      place.style.width = "176px";
+      change({
+        action: (
+          <Button role="ghost" icon={<SquareArrowOutUpRight />} render={<a href="https://example.com" />}>
+            Veröffentlichung ansehen
+          </Button>
+        ),
+      });
+      await waitFor(() => expect(sign()).toBe(false));
+    } finally {
+      root.style.fontSize = before;
+    }
   },
 };
 

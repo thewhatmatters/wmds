@@ -33,12 +33,20 @@ export const videoPlayerButtonClasses = "size-[44px]!";
 
 export const videoPlayerPositionClasses = "mx-[4px] block min-w-0 flex-1";
 
-/**
- * The place of the one action when there is no video: where the bar would be, as wide as the action. It measures in
- * rem, so on a narrow picture with large text (176px at 200%) the words get the icon's room and most of the padding.
- */
-export const videoPlayerActionPlaceClasses =
-  "@container pointer-events-none absolute inset-x-[10px] bottom-[10px] flex justify-center";
+/** The place of the one action when there is no video: where the bar would be, as wide as the action. */
+export const videoPlayerActionPlaceClasses = "pointer-events-none absolute inset-x-[10px] bottom-[10px] flex justify-center";
 
+/**
+ * At rest a line breaks between words only, so a word that is too long makes the action wider than its place. Then
+ * `data-fit="words"`: the sign goes and the sides are 10px. A word that is too long even there does break.
+ */
 export const videoPlayerActionClasses =
-  "pointer-events-auto max-w-full rounded-[var(--radius-control)] bg-surface text-fg shadow-raised [overflow-wrap:break-word] *:max-w-full *:*:min-w-0 @max-[7rem]:rounded-[min(22px,var(--radius-control))] @max-[7rem]:*:rounded-[inherit]! @max-[7rem]:*:px-[10px]! @max-[7rem]:[&_:has(>svg)]:hidden forced-colors:border forced-colors:border-[CanvasText]";
+  "pointer-events-auto max-w-full rounded-[var(--radius-control)] bg-surface text-fg shadow-raised data-[fit=words]:rounded-[min(22px,var(--radius-control))] data-[fit=words]:text-center data-[fit=words]:[overflow-wrap:break-word] data-[fit=words]:*:max-w-full data-[fit=words]:*:rounded-[inherit]! data-[fit=words]:*:px-[10px]! data-[fit=words]:*:*:min-w-0 data-[fit=words]:[&_:has(>svg)]:hidden forced-colors:border forced-colors:border-[CanvasText]";
+
+/** For `useFit`: does the action, with no word broken, fit in its place? */
+export function chooseVideoPlayerActionFit(pill: HTMLElement): "words" | null {
+  const action = pill.firstElementChild;
+  const place = pill.parentElement;
+  if (action == null || place == null) return null;
+  return action.getBoundingClientRect().width > place.getBoundingClientRect().width + 0.5 ? "words" : null;
+}

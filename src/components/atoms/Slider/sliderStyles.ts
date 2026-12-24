@@ -17,9 +17,9 @@ export const sliderControlClasses =
 /** The travel of the thumb's centre. */
 export const sliderTravelClasses = "relative h-[4px] w-full";
 
-/** The whole track, from end to end. */
+/** The whole track, from end to end: the control edge, 3:1 on the surface. */
 export const sliderRailClasses =
-  "absolute inset-y-0 -inset-x-[6px] rounded-full bg-[color-mix(in_srgb,var(--color-text-primary)_22%,transparent)] forced-colors:bg-[GrayText]";
+  "absolute inset-y-0 -inset-x-[6px] rounded-full bg-border-control forced-colors:bg-[GrayText]";
 
 /** The filled part: from the start of the track to the thumb's centre. */
 export const sliderFillClasses = "absolute inset-y-0 -start-[6px] rounded-full bg-fg forced-colors:bg-[CanvasText]";

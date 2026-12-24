@@ -43,7 +43,7 @@ One value on a track: a position in a video, a volume, a size. For a value peopl
 
 \`\`\`
 Slider — 44px high at any text size, as wide as its place; the whole height takes a press
-├── track — 4px, the text colour at 22%
+├── track — 4px, \`border-control\`, 3:1 on the surface
 ├── fill — the text colour, from the start to the thumb
 └── thumb — 12px, stops with its edge on the track's end; holds a range input (the one tab stop)
 \`\`\`
