@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.10.3 · With inline pills
+// @thewhatmatters/wmds@0.10.4 · With inline pills
 // Storybook: Components/TextSequence → With inline pills (?path=/story/components-textsequence--inline-pills)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
