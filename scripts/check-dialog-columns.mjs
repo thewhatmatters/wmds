@@ -295,10 +295,35 @@ async function check(name, engine) {
     );
   };
 
-  await Promise.all([themes(), slides(), places(), stops(), turning(), reading("long"), reading("longest")]);
+  /** The footer's link ends on the content's edge, on one line, and its box stays in the window. */
+  const footer = async () => {
+    await Promise.all(
+      [[1440, 900], [844, 390], [390, 844], [320, 568]].map(async ([width, height]) => {
+        const page = await browser.newPage({ viewport: { width, height } });
+        await page.goto(`${base}/iframe.html?id=internal-interactions-dialog-columns--drawn&viewMode=story&args=theme:pitchkit`);
+        await page.getByRole("button", { name: /^Open post 1/ }).click();
+        await page.waitForTimeout(700);
+        const at = await page.evaluate(() => {
+          const foot = document.querySelector("[data-dialog-footer]");
+          const texts = document.createTreeWalker(foot.querySelector("a"), NodeFilter.SHOW_TEXT);
+          let words = null;
+          for (let node = texts.nextNode(); node != null; node = texts.nextNode()) if (node.data.includes("View on Instagram")) words = node;
+          const range = document.createRange();
+          range.selectNodeContents(words);
+          const lines = [...range.getClientRects()].filter((rect) => rect.width > 2);
+          const edge = foot.getBoundingClientRect().right - parseFloat(getComputedStyle(foot).paddingRight);
+          return { short: edge - Math.max(...lines.map((rect) => rect.right)), lines: lines.length, over: foot.scrollWidth - foot.clientWidth };
+        });
+        expect(Math.abs(at.short) <= 0.5 && at.lines === 1 && at.over === 0, `footer link at ${width}x${height}: ${JSON.stringify(at)}`);
+        await page.close();
+      }),
+    );
+  };
+
+  await Promise.all([themes(), footer(), slides(), places(), stops(), turning(), reading("long"), reading("longest")]);
   const swept = await Promise.all([100, 125, 171].map(rest));
   await browser.close();
-  console.log(`${name}: themes, slides, places, stops, turning, reading, ${swept.reduce((sum, count) => sum + count, 0)} sizes at rest`);
+  console.log(`${name}: themes, footer, slides, places, stops, turning, reading, ${swept.reduce((sum, count) => sum + count, 0)} sizes at rest`);
 }
 
 await Promise.all([check("chromium", chromium), check("webkit", webkit)]);

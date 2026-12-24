@@ -269,23 +269,10 @@ function startOnTallNotice(panel: HTMLElement): () => void {
 }
 
 /**
- * The ring on a title that sits at the very top of what scrolls: inside its line box, so the edge doesn't cut it, and
- * 6px past the text at the sides, taken from the margin, so the words stay where they are.
- */
-const titleRing = {
-  outline: "2px solid var(--color-focus-ring)",
-  outlineOffset: "-2px",
-  borderRadius: "var(--radius-surface-sm)",
-  marginInline: "-6px",
-  paddingInline: "6px",
-};
-
-/**
  * Put focus on the title with the scroller at its top, and keep both while the overlay opens: a control that asks for
  * focus then (`autoFocus`, an app's own `focus()`) would scroll the title out of sight. A notice the app focuses keeps
  * the focus, before this or during it ({@link isReadingPlace}), and that ends it, as the first press, key or scroll does.
- * The title is a place to start from, not a control: its `tabindex` goes when focus leaves. It shows the focus ring when a
- * key opened the overlay, so a person using the keyboard sees where they are, and none after a press.
+ * The title is a place to start from, not a control: it shows no focus ring, and its `tabindex` goes when focus leaves.
  */
 function startOnTitle(panel: HTMLElement, find: () => OverlayStart | null): () => void {
   const start = find();
@@ -296,17 +283,16 @@ function startOnTitle(panel: HTMLElement, find: () => OverlayStart | null): () =
     return noop;
   }
   const hadTabIndex = title.hasAttribute("tabindex");
-  const { outline, outlineOffset, borderRadius, marginInline, paddingInline } = title.style;
-  const ring = lastInputModality() === "keyboard";
+  const { outline } = title.style;
 
   const rest = () => {
     if (!hadTabIndex) title.removeAttribute("tabindex");
-    Object.assign(title.style, { outline, outlineOffset, borderRadius, marginInline, paddingInline });
+    title.style.outline = outline;
   };
   let ended = false;
   const place = () => {
     if (!hadTabIndex) title.setAttribute("tabindex", "-1");
-    Object.assign(title.style, ring ? titleRing : { outline: "none" });
+    title.style.outline = "none";
     title.focus({ preventScroll: true });
     start.scroller.scrollTop = 0;
   };

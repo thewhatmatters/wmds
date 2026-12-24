@@ -94,7 +94,7 @@ export function KitPosts({ theme, posts }: KitPostsProps) {
               externalIcon={false}
               icon={<SquareArrowOutUpRight strokeWidth={2} />}
               render={<a href={post.href} />}
-              className="max-sm:!w-auto max-sm:justify-self-end -me-4 max-sm:-ms-2"
+              className="max-sm:!w-auto max-sm:justify-self-end -me-4 !pe-4 max-sm:-ms-2 max-sm:justify-end"
             >
               View on Instagram
             </Button>
