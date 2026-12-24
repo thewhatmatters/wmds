@@ -9,7 +9,7 @@ export const iconButtonShapeClass = "shrink-0 rounded-[var(--radius-control)]";
  * them stands out on any picture. In forced colors it is **Button**'s outline, inside the circle, so the picture is never behind it.
  */
 export const iconButtonOnPictureClasses =
-  "!bg-surface !text-fg " +
+  "!bg-surface !text-fg forced-edge " +
   "not-aria-disabled:hover:bg-[image:linear-gradient(var(--color-overlay-hover),var(--color-overlay-hover))] " +
   "not-aria-disabled:active:bg-[image:linear-gradient(var(--color-overlay-pressed),var(--color-overlay-pressed))] " +
   "aria-disabled:!opacity-100 aria-disabled:[&_svg]:opacity-40 " +

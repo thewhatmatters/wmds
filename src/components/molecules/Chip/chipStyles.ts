@@ -32,6 +32,13 @@ export const chipSelectedClasses = "cursor-pointer bg-surface text-fg shadow-hai
 
 export const chipUnselectedClasses = "cursor-pointer text-muted hover:bg-ghost-hover";
 
+/**
+ * A filter or toggle chip in forced colours: pressed is a Highlight fill; not pressed has an edge, as chips have no track
+ * around them. The focus ring is outside the chip in both.
+ */
+export const chipFilterSelectedForcedClasses = "forced-chosen";
+export const chipFilterUnselectedForcedClasses = "forced-edge";
+
 /** Read-only labels — border only; no drop (sits flush in panels and cards). */
 export const chipReadOnlyClasses =
   "border border-border bg-secondary text-secondary-foreground";

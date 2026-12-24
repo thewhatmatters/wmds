@@ -7,7 +7,7 @@
  */
 @utility forced-focus-outline {
   @media (forced-colors: active) {
-    outline: 2px solid Highlight !important;
+    outline: 2px solid var(--forced-focus, Highlight) !important;
     outline-offset: var(--tw-ring-offset-width, 0px);
   }
 }
@@ -18,8 +18,8 @@
  */
 @utility forced-focus-outline-inset {
   @media (forced-colors: active) {
-    outline: 2px solid Highlight !important;
-    outline-offset: -2px !important;
+    outline: 2px solid var(--forced-focus, Highlight) !important;
+    outline-offset: var(--forced-focus-offset, -2px) !important;
   }
 }
 
@@ -42,7 +42,7 @@
 /* An inset ring stays inside the box, where a clipping parent can't cut it. */
 @utility ring-inset {
   @media (forced-colors: active) {
-    outline-offset: -2px !important;
+    outline-offset: var(--forced-focus-offset, -2px) !important;
   }
 }
 
@@ -74,6 +74,69 @@
       inset: auto 0 0;
       height: 1px;
       background: CanvasText;
+    }
+  }
+}
+
+/*
+ * The chosen item of a set (a segment, a pill tab, a nav row, a pressed chip): a Highlight fill with everything in it in
+ * HighlightText. Without `forced-color-adjust: none` the browser paints a box behind the words and hides them; with it
+ * the shadows and the theme's colours would come back, so both are set here for all it holds.
+ */
+@utility forced-chosen {
+  @media (forced-colors: active) {
+    --forced-ink: HighlightText;
+    forced-color-adjust: none;
+
+    /* `:not(:disabled)` also puts this above a component's own `!` fill (**SiteNav**'s current page). */
+    &:not(:disabled) {
+      background: Highlight !important;
+      color: HighlightText !important;
+    }
+
+    &,
+    &::before,
+    & * {
+      box-shadow: none !important;
+    }
+
+    :where(&) * {
+      background: transparent !important;
+      color: var(--forced-ink) !important;
+      border-color: var(--forced-ink) !important;
+    }
+
+    /* Disabled: the same shape in GrayText, and dimmed once (its group is dimmed already, or it is alone). */
+    &:disabled {
+      --forced-ink: Canvas;
+      background: GrayText !important;
+      color: Canvas !important;
+      opacity: 1 !important;
+    }
+  }
+}
+
+/* With `forced-chosen`, where the focus outline is inside the edge: Highlight on Highlight can't be seen, so it is a HighlightText line 2px in. */
+@utility forced-chosen-focus {
+  @media (forced-colors: active) {
+    --forced-focus: HighlightText;
+    --forced-focus-offset: -4px;
+  }
+}
+
+/*
+ * The edge of a control that has only a fill: 1px inside the box, as an outline, so no size changes and the focus outline
+ * takes its place. GrayText while it is disabled (not while it is busy).
+ */
+@utility forced-edge {
+  @media (forced-colors: active) {
+    &:not(:focus-visible, :has(:focus-visible)) {
+      outline: 1px solid ButtonBorder !important;
+      outline-offset: -1px !important;
+    }
+
+    &:not(:focus-visible, [aria-busy="true"]):is(:disabled, [aria-disabled="true"], :has(> :disabled)) {
+      outline-color: GrayText !important;
     }
   }
 }

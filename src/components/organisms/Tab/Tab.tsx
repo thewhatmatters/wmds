@@ -35,6 +35,7 @@ import {
   tabMeasureRailClasses,
   tabMoreIconClasses,
   tabPillItemClasses,
+  tabPillItemSelectedClasses,
   tabPillItemStretchSizeClasses,
   tabPillThumbClasses,
   tabPillTrackClasses,
@@ -152,6 +153,7 @@ function TabItem({ value, children, count, end, disabled, panelId }: TabItemProp
         tabItemClassesFor(group.variant, group.size, group.layout),
         tabItemLayoutClasses[group.layout],
         selected && tabItemSelectedClasses,
+        selected && pill && tabPillItemSelectedClasses,
       )}
       data-value={value}
       onClick={() => group.onValueChange(value)}

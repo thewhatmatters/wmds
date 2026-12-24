@@ -251,7 +251,7 @@ export const statTabClasses = cn(
 );
 
 /** The selected tab: the bar in ink. */
-export const statTabSelectedClasses = "after:bg-fg";
+export const statTabSelectedClasses = "after:bg-fg after:forced-mark";
 
 /** An unselected tab: the control-border bar; hover and focus darken it and lay the ghost fill over the surface. */
 export const statTabUnselectedClasses = cn(

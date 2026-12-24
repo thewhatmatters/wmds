@@ -18,7 +18,7 @@ export type SegmentedControlFit = "tight" | "stacked";
 
 /** Shared track — recessed `bg-body` well; inset padding matches Dropdown menu (`p-0.5`). Never wider than its place. */
 export const segmentedControlTrackClasses = cn(
-  "group/segmented relative inline-flex max-w-full items-stretch rounded-[var(--radius-control)] bg-body p-0.5 shadow-hairline",
+  "group/segmented relative inline-flex max-w-full items-stretch rounded-[var(--radius-control)] bg-body p-0.5 shadow-hairline forced-track",
   motionTransition("fast"),
 );
 
@@ -114,11 +114,11 @@ export const segmentedControlItemLabelClasses = "min-w-0 truncate";
 export const segmentedControlItemEndClasses =
   "shrink-0 font-mono text-[10.5px] leading-none tabular-nums text-muted";
 
-export const segmentedControlItemSelectedClasses = "text-fg";
+export const segmentedControlItemSelectedClasses = "text-fg forced-chosen forced-chosen-focus";
 
 /** Idle segment — `text-muted` (secondary text); hover promotes to primary ink. */
 export const segmentedControlItemUnselectedClasses = "text-muted hover:text-fg";
 
-/** Sliding selected segment — raised surface pill inside the body well. */
+/** Sliding selected segment — raised surface pill inside the body well. In forced colours the segment itself has the fill (`forced-chosen`). */
 export const segmentedControlThumbClasses =
   "pointer-events-none absolute inset-0 rounded-[var(--radius-control-inner)] bg-surface shadow-raised group-data-[fit=stacked]/segmented:rounded-[min(var(--radius-control-inner),22px)]";

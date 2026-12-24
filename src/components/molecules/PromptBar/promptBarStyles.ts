@@ -88,10 +88,10 @@ export const promptBarSendClasses =
   "relative focus-visible:!ring-offset-0 pointer-coarse:after:absolute pointer-coarse:after:-inset-1 pointer-coarse:after:content-['']";
 
 /** Enabled send — existing brand navy, not a new blue. */
-export const promptBarSendReadyClasses = "!bg-brand !text-on-brand hover:!bg-brand active:!bg-brand";
+export const promptBarSendReadyClasses = "!bg-brand !text-on-brand forced-edge hover:!bg-brand active:!bg-brand";
 
 /**
  * Empty send. Neutral fill and disabled ink — muted, not a faded navy.
  * `disabled:!opacity-100` keeps that pair; IconButton's opacity-50 would wash it out.
  */
-export const promptBarSendMutedClasses = "!bg-neutral !text-disabled disabled:!opacity-100";
+export const promptBarSendMutedClasses = "!bg-neutral !text-disabled forced-edge disabled:!opacity-100";

@@ -1,6 +1,10 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { getStatusShellClass } from "../components/atoms/Button/buttonStatusMotion";
+import { buttonNavStateClasses, buttonRoleClasses, buttonRoles } from "../components/atoms/Button/buttonStyles";
+import { segmentedControlItemSelectedClasses } from "../components/molecules/SegmentedControl/segmentedControlStyles";
+import { tabPillItemSelectedClasses } from "../components/organisms/Tab/tabStyles";
 
 /** Keyboard focus in forced colours: whatever draws a focus ring (a shadow, which they remove) has an outline there. */
 const read = (file: string) => readFileSync(path.resolve(__dirname, file), "utf8");
@@ -54,5 +58,21 @@ describe("shapes in forced colours", () => {
       const [, value] = read(`../components/${file}`).split(`const ${name} =`);
       expect(value?.split(";\n")[0], name).toContain("forced-mark");
     }
+  });
+
+  it("a filled button has an edge; one with a border or no fill has none", () => {
+    for (const role of buttonRoles) {
+      const filled = !["ghost", "outline", "inverse-outline"].includes(role);
+      expect(buttonRoleClasses[role].includes("forced-edge"), role).toBe(filled);
+      expect(getStatusShellClass("loading", role).includes("forced-edge"), role).toBe(filled);
+      expect(getStatusShellClass("success", role).includes("forced-edge"), role).toBe(filled || role === "ghost");
+    }
+  });
+
+  it("the chosen item of a set is filled, and its focus is seen on the fill", () => {
+    for (const classes of [segmentedControlItemSelectedClasses, tabPillItemSelectedClasses, buttonNavStateClasses(true)]) {
+      expect(classes.split(" ")).toEqual(expect.arrayContaining(["forced-chosen", "forced-chosen-focus"]));
+    }
+    expect(buttonNavStateClasses(false)).not.toContain("forced-");
   });
 });

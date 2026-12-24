@@ -89,7 +89,10 @@ export function getStatusShellClass(status: ButtonStatus, role: ButtonRole, emph
     return `border border-transparent ${statusShellClasses[status]}`.trimEnd();
   }
   // One shadow at a time: the role's own edge, or the status's highlight where the role has no edge.
-  return edge || statusShellClasses[status];
+  const shell = edge || statusShellClasses[status];
+  // Forced colours: every filled pill has an edge. A border is one already, and a ghost has a fill on success and error only.
+  const filled = !edge.startsWith("border") && (role !== "ghost" || status === "success" || status === "error");
+  return filled ? `${shell} forced-edge`.trimStart() : shell;
 }
 
 export const statusIconSpring = {
