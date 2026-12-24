@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.1 · Pattern — tab with a plan badge
+// @thewhatmatters/wmds@0.11.2 · Pattern — tab with a plan badge
 // Storybook: Components/Tab → Pattern — tab with a plan badge (?path=/story/components-tab--end-content)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

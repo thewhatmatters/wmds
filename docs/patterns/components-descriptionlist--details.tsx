@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.1 · Pattern — details
+// @thewhatmatters/wmds@0.11.2 · Pattern — details
 // Storybook: Components/DescriptionList → Pattern — details (?path=/story/components-descriptionlist--details)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

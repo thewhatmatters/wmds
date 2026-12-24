@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.1 · Pattern — soft theme picker in a bottom bar
+// @thewhatmatters/wmds@0.11.2 · Pattern — soft theme picker in a bottom bar
 // Storybook: Components/Select → Pattern — soft theme picker in a bottom bar (?path=/story/components-select--soft-bottom-bar)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
