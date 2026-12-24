@@ -100,20 +100,30 @@ export const carouselProgressThumbClasses = cn(
   motionTransition("fast"),
 );
 
+/**
+ * On every part under the row. The room for the items' shadow (`carouselViewportClasses`) reaches 24px down over
+ * them, and the frame is positioned, so a part that isn't would lose its presses there to the row.
+ */
+const carouselUnderRowClasses = "relative";
+
 /** The "1 of 6" line under the row. Like the scrubber, it keeps its space when every item fits. */
 export const carouselCounterClasses =
-  cn(typographyClass("caption"), "mt-2 self-center text-muted tabular-nums data-[overflowing=false]:invisible");
+  cn(typographyClass("caption"), carouselUnderRowClasses, "mt-2 self-center text-muted tabular-nums data-[overflowing=false]:invisible");
 
 /** The scrubber and the drift's Pause button in one row (`autoplay`), placed like the scrubber alone. */
 export const carouselControlsClasses: Record<CarouselProgressPlacement, string> = {
-  center: "flex items-center gap-2 self-center",
-  start: "flex items-center gap-2 self-start",
-  full: "flex w-full items-center gap-2",
-  none: "flex items-center self-center",
+  center: cn(carouselUnderRowClasses, "flex items-center gap-2 self-center"),
+  start: cn(carouselUnderRowClasses, "flex items-center gap-2 self-start"),
+  full: cn(carouselUnderRowClasses, "flex w-full items-center gap-2"),
+  none: cn(carouselUnderRowClasses, "flex items-center self-center"),
 };
 
-/** `autoplay.pause: "on-focus"`: the Pause button is out of sight (but in the tab order) until it has keyboard focus. */
-export const carouselDriftControlOnFocusClasses = "sr-only has-[:focus-visible]:not-sr-only has-[:focus-visible]:self-center";
+/**
+ * `autoplay.pause: "on-focus"`: the Pause button is out of sight (but in the tab order) until it has keyboard focus.
+ * Important: `not-sr-only` makes it static, which would put it under the row's room again (`carouselUnderRowClasses`).
+ */
+export const carouselDriftControlOnFocusClasses =
+  "sr-only has-[:focus-visible]:not-sr-only has-[:focus-visible]:relative! has-[:focus-visible]:self-center";
 
 /** The scrubber's width inside the controls row. */
 export const carouselProgressInControlsClasses: Record<Exclude<CarouselProgressPlacement, "none">, string> = {
@@ -141,7 +151,10 @@ export const carouselCursorClasses =
  * at the end. In a row under 14rem (a phone at 200% text) the buttons go on a line of their own when the counter and
  * at least 3rem of scrubber don't fit beside them.
  */
-export const carouselFooterClasses = "mt-1 flex w-full min-w-0 items-center gap-3 @max-[14rem]/carousel:flex-wrap";
+export const carouselFooterClasses = cn(
+  carouselUnderRowClasses,
+  "mt-1 flex w-full min-w-0 items-center gap-3 @max-[14rem]/carousel:flex-wrap",
+);
 
 /** The scrubber and the counter side by side, taking the room the buttons leave. */
 export const carouselFooterMainClasses = cn(
