@@ -46,6 +46,11 @@ export interface CompositionAuditReport {
 /** Approved shell affordances — keep reasons in sync with Storybook Anatomy. */
 export const compositionShellExceptions: CompositionShellException[] = [
   {
+    file: "components/molecules/VideoPlayer/VideoPlayer.tsx",
+    ruleId: "lucide-import",
+    reason: "VideoPlayer owns the Play / Pause and Volume2 / VolumeX glyphs it passes to the IconButtons in its control bar.",
+  },
+  {
     file: "components/organisms/Chart/ChartCartesian.tsx",
     ruleId: "lucide-import",
     reason: "Chart.Cartesian owns the post-type glyphs (Image, Clapperboard, GalleryHorizontalEnd, Type) on a pin whose picture is missing or fails — decorative and aria-hidden, like the chart's marks.",

@@ -54,7 +54,8 @@ export default defineConfig({
             // Motion on, whatever the machine's setting (CI has none): stories that test reduced motion set it themselves.
             provider: playwright({ contextOptions: { reducedMotion: 'no-preference' } }),
             instances: [{
-              browser: 'chromium'
+              // `npm run check:video-webkit` runs the player's stories in WebKit.
+              browser: process.env.WMDS_TEST_BROWSER === 'webkit' ? 'webkit' : 'chromium'
             }]
           }
         }

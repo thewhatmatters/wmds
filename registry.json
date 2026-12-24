@@ -3010,6 +3010,22 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-slider--value-beside",
+      "type": "registry:block",
+      "title": "Slider — value beside the track",
+      "description": "Show code for Storybook Components/Slider → Pattern — value beside the track.",
+      "dependencies": [
+        "@thewhatmatters/wmds"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-slider--value-beside.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-stat--aligned-row",
       "type": "registry:block",
       "title": "Stat — aligned row without tabs",
@@ -3768,6 +3784,23 @@
       "files": [
         {
           "path": "docs/patterns/components-tooltip--placement.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
+      "name": "components-videoplayer--post-video-pattern",
+      "type": "registry:block",
+      "title": "VideoPlayer — post video",
+      "description": "Show code for Storybook Components/VideoPlayer → Pattern — post video.",
+      "dependencies": [
+        "@thewhatmatters/wmds",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-videoplayer--post-video-pattern.tsx",
           "type": "registry:component"
         }
       ],

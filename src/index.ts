@@ -195,6 +195,11 @@ export {
   type SectionCaptionProps,
 } from "./components/atoms/SectionCaption/SectionCaption";
 export {
+  Slider,
+  type SliderLayoutClassName,
+  type SliderProps,
+} from "./components/atoms/Slider/Slider";
+export {
   Switch,
   switchLayouts,
   switchSizes,
@@ -800,6 +805,16 @@ export {
   type TileGridLayoutClassName,
   type TileGridProps,
 } from "./components/molecules/TileGrid/TileGrid";
+export {
+  VideoPlayer,
+  videoPlayerFits,
+  type VideoPlayerFit,
+  type VideoPlayerLabels,
+  type VideoPlayerLayoutClassName,
+  type VideoPlayerProps,
+  type VideoPlayerSource,
+  type VideoPlayerState,
+} from "./components/molecules/VideoPlayer/VideoPlayer";
 export {
   AppShell,
   appShellAsideModes,

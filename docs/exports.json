@@ -1107,6 +1107,19 @@
       ]
     },
     {
+      "name": "Slider",
+      "tier": "atom",
+      "category": "Form controls",
+      "summary": "One value on a thin track, by mouse, finger and keyboard, with a spoken value and a 44px press height.",
+      "storybook": {
+        "title": "Components/Slider",
+        "docs": "?path=/docs/components-slider--docs"
+      },
+      "patterns": [
+        "components-slider--value-beside"
+      ]
+    },
+    {
       "name": "Stat",
       "tier": "molecule",
       "category": "Data visualization",
@@ -1342,6 +1355,19 @@
         "components-tooltip--icon-action",
         "components-tooltip--keyboard-shortcut",
         "components-tooltip--placement"
+      ]
+    },
+    {
+      "name": "VideoPlayer",
+      "tier": "molecule",
+      "category": "Content",
+      "summary": "An upright video someone opened, whole, with play or pause, position and sound on the picture, and a place for one action when there is no video.",
+      "storybook": {
+        "title": "Components/VideoPlayer",
+        "docs": "?path=/docs/components-videoplayer--docs"
+      },
+      "patterns": [
+        "components-videoplayer--post-video-pattern"
       ]
     }
   ],

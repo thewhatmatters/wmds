@@ -25,6 +25,7 @@ const atoms = [
   "SectionCaption",
   "Skeleton",
   "SkipLink",
+  "Slider",
   "Status",
   "Switch",
   "Table",
@@ -80,6 +81,7 @@ const molecules = [
   "Testimonial",
   "TextSequence",
   "TileGrid",
+  "VideoPlayer",
 ] as const;
 
 const organisms = [
