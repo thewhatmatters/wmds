@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.2 · Pattern — with count
+// @thewhatmatters/wmds@0.11.3 · Pattern — with count
 // Storybook: Components/Checkbox/Checkbox → Pattern — with count (?path=/story/components-checkbox-checkbox--with-count)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
