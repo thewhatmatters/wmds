@@ -51,6 +51,7 @@ describe("shapes in forced colours", () => {
       ["molecules/Progress/progressStyles.ts", "progressFillClasses"],
       ["molecules/Progress/progressStyles.ts", "progressIndeterminateClasses"],
       ["molecules/StepProgress/stepProgressStyles.ts", "stepProgressSegmentFilledClasses"],
+      ["molecules/CodeInput/codeInputStyles.ts", "codeInputCaretClasses"],
       ["organisms/Carousel/carouselStyles.ts", "carouselProgressThumbClasses"],
       ["organisms/Chart/chartStyles.ts", "chartRankedBarFillClasses"],
     ];
@@ -74,5 +75,11 @@ describe("shapes in forced colours", () => {
       expect(classes.split(" ")).toEqual(expect.arrayContaining(["forced-chosen", "forced-chosen-focus"]));
     }
     expect(buttonNavStateClasses(false)).not.toContain("forced-");
+  });
+
+  it("CodeInput's real input stays invisible over the cells, and shows as a plain field before hydration", () => {
+    const input = read("codeInput.css");
+    expect(input).toContain("forced-color-adjust: var(--code-input-forced, none);");
+    expect(input.match(/--code-input-forced: auto;/g)).toHaveLength(input.match(/--code-input-cells: hidden;/g)!.length);
   });
 });

@@ -326,3 +326,105 @@ export const ServerHtmlTyped: Story = {
     root.unmount();
   },
 };
+
+/** Runs in forced colours (Windows high contrast). Only the test run can switch them, and only in Chromium. */
+async function inForcedColors(run: () => Promise<void>) {
+  const emulate = (globalThis as { __wmdsEmulateForcedColors?: (value: "active" | "none") => Promise<void> })
+    .__wmdsEmulateForcedColors;
+  if (emulate == null || !CSS.supports("forced-color-adjust", "none")) return;
+  await emulate("active");
+  try {
+    await waitFor(() => expect(matchMedia("(forced-colors: active)").matches).toBe(true));
+    await run();
+  } finally {
+    await emulate("none");
+  }
+}
+
+const invisible = "rgba(0, 0, 0, 0)";
+
+/** Nothing of the real input is drawn: its text, its own caret, its selection, its ground and its edge. */
+function expectInvisibleInput(input: HTMLElement) {
+  const style = getComputedStyle(input);
+  const selection = getComputedStyle(input, "::selection");
+  expect({
+    text: style.color,
+    caret: style.caretColor,
+    ground: style.backgroundColor,
+    edge: style.borderTopColor,
+    selectedText: selection.color,
+    selection: selection.backgroundColor,
+  }).toEqual({
+    text: invisible,
+    caret: invisible,
+    ground: invisible,
+    edge: invisible,
+    selectedText: invisible,
+    selection: invisible,
+  });
+}
+
+export const ForcedColorsShowTheCodeOnce: Story = {
+  name: "CodeInput — forced colours: the code shows once, in the cells",
+  render: () => (
+    <div className="flex flex-col gap-6">
+      <ControlledFixture />
+      <CodeInput groups={[3, 3]} defaultValue="482913" status="error" message="Wrong code." aria-label="Wrong code field" />
+      <CodeInput groups={[3, 3]} defaultValue="482913" readOnly aria-label="Verifying field" />
+      <CodeInput groups={[3, 3]} defaultValue="482913" disabled aria-label="Disabled field" />
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    await inForcedColors(async () => {
+      const input = canvas.getByRole<HTMLInputElement>("textbox", { name: "Sign-in code" });
+      const cells = input.closest<HTMLElement>("[data-code-row]")!;
+      await focusField(input);
+      await userEvent.keyboard("4829");
+      expect(input).toHaveValue("4829");
+      expect(cellsText(cells)).toBe("4829");
+      expectInvisibleInput(input);
+
+      // The cells draw the digits and the caret.
+      const cell = cells.querySelector("[data-code-cell='0']")!;
+      expect(getComputedStyle(cell).color).not.toBe(invisible);
+      const caret = await waitFor(() => {
+        const drawn = cells.querySelector("[data-code-cell='4'] .code-caret");
+        expect(drawn).not.toBeNull();
+        return drawn!;
+      });
+      expect(getComputedStyle(caret).backgroundColor).toBe(getComputedStyle(cell).color);
+
+      // Paste, and the whole code selected by focus: still once.
+      await userEvent.paste("13");
+      expect(input).toHaveValue("482913");
+      await userEvent.tab();
+      await focusField(input);
+      await waitFor(() => expect(cells.querySelectorAll("[data-active]")).toHaveLength(6));
+      expectInvisibleInput(input);
+
+      for (const name of ["Wrong code field", "Verifying field", "Disabled field"]) {
+        expectInvisibleInput(canvas.getByRole("textbox", { name }));
+      }
+      expect(canvasElement.querySelectorAll("input")).toHaveLength(4);
+    });
+  },
+};
+
+export const ForcedColorsServerHtml: Story = {
+  name: "CodeInput — forced colours: server HTML shows the plain field, not the cells",
+  render: () => <div />,
+  play: async ({ canvasElement }) => {
+    const { container, input, groups } = serverRender(canvasElement);
+    await inForcedColors(async () => {
+      input.focus();
+      await userEvent.keyboard("4829");
+      await waitFor(() => expect(isPlainField(input, groups)).toBe(true));
+      expect(getComputedStyle(input).color).not.toBe(invisible);
+
+      const { root } = await hydrate(container);
+      await waitFor(() => expect(cellsText(container)).toBe("4829"));
+      expectInvisibleInput(container.querySelector("input")!);
+      root.unmount();
+    });
+  },
+};
