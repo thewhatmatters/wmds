@@ -1085,7 +1085,7 @@ export function KitPosts({ theme, posts }: KitPostsProps) {
           >
             <div className="flex flex-col gap-2">
               <p className="type-supporting text-muted">{post.date}</p>
-              <p className="whitespace-pre-line">{post.caption}</p>
+              <p className="whitespace-pre-line break-words">{post.caption}</p>
             </div>
           </Dialog.Body>
           <Dialog.Footer

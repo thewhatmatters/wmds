@@ -82,7 +82,7 @@ function ColumnsSpecimen({ text = "long", size = "xl", phone, footer = true, des
             </div>
           }
         >
-          <p className="whitespace-pre-line">{text === "longest" ? Array(4).fill(kitPosts[0].caption).join("\n\n") : kitPosts[text === "long" ? 0 : 1].caption}</p>
+          <p className="whitespace-pre-line break-words">{text === "longest" ? Array(4).fill(kitPosts[0].caption).join("\n\n") : kitPosts[text === "long" ? 0 : 1].caption}</p>
         </Dialog.Body>
         {footer ? <Dialog.Footer cancel={{ label: "Previous" }} primary={{ label: "Next" }} /> : null}
       </Dialog.Content>
@@ -168,6 +168,28 @@ export const Phone: Story = {
     expect(part("text")).not.toHaveAttribute("tabindex");
     expect(box("text").top - box("media").bottom).toBe(20);
     await waitFor(() => expect(part("footer")).toHaveAttribute("data-ruled"));
+  },
+};
+
+export const LongWordAtLargeText: Story = {
+  name: "390 × 844 at 200% text: a long word in the caption breaks, nothing scrolls sideways",
+  globals: { viewport: { value: "phone", isRotated: false } },
+  render: () => <KitPosts theme="pitchkit" posts={kitPosts} />,
+  play: async ({ canvasElement }) => {
+    const root = document.documentElement;
+    const before = root.style.fontSize;
+    root.style.fontSize = "200%";
+    try {
+      await userEvent.click(within(canvasElement).getByRole("button", { name: /^Open post 1/ }));
+      const dialog = await dialogIn("Reel");
+      await settled(dialog);
+      expect(dialog).toHaveTextContent("carrotmuseum.co.uk/history4.html");
+      for (const node of dialog.querySelectorAll<HTMLElement>("*")) {
+        if (/auto|scroll/.test(getComputedStyle(node).overflowX)) expect(node.scrollWidth).toBeLessThanOrEqual(node.clientWidth);
+      }
+    } finally {
+      root.style.fontSize = before;
+    }
   },
 };
 
@@ -409,7 +431,7 @@ function SlidesDialog({ start }: { start?: number }) {
               </div>
             }
           >
-            <p className="whitespace-pre-line">{kitPosts[0].caption}</p>
+            <p className="whitespace-pre-line break-words">{kitPosts[0].caption}</p>
           </Dialog.Body>
           <Dialog.Footer cancel={{ label: "Previous" }} primary={{ label: "Next" }} />
         </Dialog.Content>

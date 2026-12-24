@@ -339,10 +339,33 @@ async function check(name, engine) {
     );
   };
 
-  await Promise.all([themes(), footer(), slides(), places(), stops(), turning(), reading("long"), reading("longest")]);
+  /** At large text a caption's longest word (a web address) breaks: nothing in the pattern's dialog scrolls sideways. */
+  const words = async () => {
+    await Promise.all(
+      [[1440, 900], [844, 390], [390, 844], [320, 568]].map(async ([width, height]) => {
+        const page = await browser.newPage({ viewport: { width, height } });
+        await page.goto(`${base}/iframe.html?id=internal-interactions-dialog-columns--drawn&viewMode=story&args=theme:pitchkit`);
+        await page.evaluate(() => void (document.documentElement.style.fontSize = "200%"));
+        await page.getByRole("button", { name: /^Open post 1/ }).click();
+        await page.waitForTimeout(700);
+        const over = await page.evaluate(() => {
+          const panel = document.querySelector("[data-dialog-size]");
+          const scrollers = [panel, ...panel.querySelectorAll("*")].filter((node) => /auto|scroll/.test(getComputedStyle(node).overflowX));
+          return Math.max(...scrollers.map((node) => node.scrollWidth - node.clientWidth));
+        });
+        expect(over <= 0, `caption at ${width}x${height}, 200%: scrolls ${over}px sideways`);
+        await page.close();
+      }),
+    );
+  };
+
+  // In three lots: all of these pages at once can take longer to load than a page may.
+  await Promise.all([themes(), footer(), words()]);
+  await slides();
+  await Promise.all([places(), stops(), turning(), reading("long"), reading("longest")]);
   const swept = await Promise.all([100, 125, 171].map(rest));
   await browser.close();
-  console.log(`${name}: themes, footer, slides, places, stops, turning, reading, ${swept.reduce((sum, count) => sum + count, 0)} sizes at rest`);
+  console.log(`${name}: themes, footer, words, slides, places, stops, turning, reading, ${swept.reduce((sum, count) => sum + count, 0)} sizes at rest`);
 }
 
 await Promise.all([check("chromium", chromium), check("webkit", webkit)]);
