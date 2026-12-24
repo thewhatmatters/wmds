@@ -891,3 +891,87 @@ export const ControlsLargeText: Story = {
     }
   },
 };
+
+function PressForm({ form, controls, counter, progress, drift }: { form: string; controls?: boolean; counter?: boolean; progress?: CarouselProgressPlacement; drift?: "visible" | "on-focus" }) {
+  return (
+    <div className="w-[20rem]" data-form={form}>
+      <Carousel
+        aria-label={form}
+        itemWidth={80}
+        progress={progress}
+        controls={controls}
+        counter={counter}
+        autoplay={drift ? { speed: 1, pause: drift } : false}
+        loop={drift != null}
+      >
+        {tiles.slice(0, 3).map((tile) => (
+          <Carousel.Item key={tile.id}>
+            <Card variant="surface" className="h-24">
+              <Card.Body>{tile.alt}</Card.Body>
+            </Card>
+          </Carousel.Item>
+        ))}
+      </Carousel>
+    </div>
+  );
+}
+
+/** What a press lands on, near the top, in the middle and near the bottom of a part under the slides. */
+function expectWholePress(form: HTMLElement, selector: string) {
+  const part = form.querySelector<HTMLElement>(selector)!;
+  part.scrollIntoView({ block: "center" });
+  const box = part.getBoundingClientRect();
+  expect(box.height, `${form.dataset.form} ${selector} is drawn`).toBeGreaterThan(12);
+  for (const y of [box.top + 2, box.top + box.height / 2, box.bottom - 2]) {
+    const hit = document.elementFromPoint(box.left + box.width / 2, y);
+    expect(part.contains(hit), `${form.dataset.form}: ${selector} takes a press ${Math.round(y - box.top)}px from its top`).toBe(true);
+  }
+}
+
+export const WholePressUnderTheSlides: Story = {
+  name: "everything under the slides takes a press over its whole height, the room for the slides' shadow included",
+  render: () => (
+    <MotionConfig reducedMotion="never">
+      <div className="flex flex-col gap-10">
+        <PressForm form="arrows" progress="start" counter controls />
+        <PressForm form="arrows alone" progress="none" controls />
+        <PressForm form="scrubber" />
+        <PressForm form="scrubber and count" counter />
+        <PressForm form="count" progress="none" counter />
+        <PressForm form="pause" drift="visible" />
+        <PressForm form="pause on focus" drift="on-focus" />
+      </div>
+    </MotionConfig>
+  ),
+  play: async ({ canvasElement }) => {
+    const form = (name: string) => canvasElement.querySelector<HTMLElement>(`[data-form="${name}"]`)!;
+    for (const name of ["arrows", "arrows alone"]) {
+      const row = form(name).querySelector<HTMLElement>("[data-carousel-viewport]")!;
+      const next = form(name).querySelector<HTMLElement>("[data-carousel-next]")!;
+      const previous = form(name).querySelector<HTMLElement>("[data-carousel-previous]")!;
+      await waitFor(() => expect(previous).toHaveAttribute("aria-disabled", "true"));
+      expectWholePress(form(name), "[data-carousel-next]");
+      // A press 2px under the arrow's top edge moves the row, on whatever is really there.
+      const box = next.getBoundingClientRect();
+      await userEvent.click(document.elementFromPoint(box.left + box.width / 2, box.top + 2)!);
+      await waitFor(() => expect(row.scrollLeft).toBeGreaterThan(50));
+      // On the middle slide both arrows are on (a dimmed one was never covered).
+      await waitFor(() => expect(previous).not.toHaveAttribute("aria-disabled"));
+      expectWholePress(form(name), "[data-carousel-previous]");
+    }
+    expectWholePress(form("arrows"), "[data-carousel-progress]");
+    expectWholePress(form("arrows"), "[data-carousel-counter]");
+    expectWholePress(form("scrubber"), "[data-carousel-progress]");
+    expectWholePress(form("scrubber and count"), "[data-carousel-counter]");
+    expectWholePress(form("count"), "[data-carousel-counter]");
+    await waitFor(() => expect(form("pause").querySelector("[data-carousel-drift-control]")).not.toBeNull());
+    expectWholePress(form("pause"), "[data-carousel-drift-control]");
+    // Out of sight until the keyboard reaches it; then the pointer can press all of it too.
+    const hidden = form("pause on focus");
+    hidden.querySelector<HTMLElement>("[data-carousel-viewport]")!.focus();
+    await userEvent.tab();
+    expect(hidden.querySelector("[data-carousel-drift-control]")).toHaveFocus();
+    await waitFor(() => expect(hidden.querySelector("[data-carousel-drift-control]")!.parentElement!.offsetHeight).toBeGreaterThan(20));
+    expectWholePress(hidden, "[data-carousel-drift-control]");
+  },
+};
