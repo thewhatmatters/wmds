@@ -1,7 +1,8 @@
-import { useId, type ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { Badge } from "../../atoms/Badge/Badge";
 import { Button } from "../../atoms/Button/Button";
 import { cn } from "../../../lib/cn";
+import { useFit } from "../../../lib/useFit";
 import {
   connectionActionClasses,
   connectionIconTileClasses,
@@ -87,6 +88,15 @@ export interface ConnectionItemProps {
   className?: ConnectionListLayoutClassName;
 }
 
+/** While a word of the name, the badge or the note runs out of its column: the action under them, then the name under the tile. */
+function chooseRowFit(row: HTMLElement, attempt: (shape: string) => void): "stacked" | "narrow" | null {
+  const texts = [...row.querySelectorAll<HTMLElement>("[data-connection-text]")];
+  const runsOut = () => texts.some((text) => text.scrollWidth > text.clientWidth + 1);
+  if (!runsOut()) return null;
+  attempt("stacked");
+  return runsOut() ? "narrow" : "stacked";
+}
+
 /** A soft bordered list of services the visitor can connect — one row each. */
 function ConnectionListRoot({
   children,
@@ -118,6 +128,8 @@ function ConnectionItem({
   className,
 }: ConnectionItemProps) {
   const labels = { ...connectionItemDefaultLabels, ...labelsProp };
+  const rowRef = useRef<HTMLLIElement>(null);
+  useFit(rowRef, chooseRowFit);
   const errorId = `${useId()}-error`;
   const showError = status === "error" && error != null;
   if (status === "error" && error == null) {
@@ -134,7 +146,7 @@ function ConnectionItem({
     control = action;
   } else if (status === "connected") {
     control = (
-      <Button role="outline" size="md" aria-label={labels.disconnectName(name)} onClick={onDisconnect}>
+      <Button role="outline" size="md" wrap aria-label={labels.disconnectName(name)} onClick={onDisconnect}>
         {labels.disconnect}
       </Button>
     );
@@ -143,6 +155,7 @@ function ConnectionItem({
       <Button
         role="primary"
         size="md"
+        wrap
         status={status === "pending" ? "loading" : "idle"}
         statusLabels={{ idle: labels.connect, loading: labels.pending }}
         aria-label={status === "pending" ? undefined : labels.connectName(name)}
@@ -155,12 +168,12 @@ function ConnectionItem({
   }
 
   return (
-    <li className={cn(connectionItemClasses, className)} data-connection-status={status}>
+    <li ref={rowRef} className={cn(connectionItemClasses, className)} data-connection-status={status}>
       <div className={connectionLeadClasses}>
         <span aria-hidden className={cn(connectionIconTileClasses, hasNote && connectionSpanBothLinesClasses)}>
           {icon}
         </span>
-        <div className={cn(connectionNameRowClasses, hasNote && connectionNameRowWithNoteClasses)}>
+        <div data-connection-text="" className={cn(connectionNameRowClasses, hasNote && connectionNameRowWithNoteClasses)}>
           <span className={connectionNameClasses}>{name}</span>
           {status === "connected" ? (
             <Badge status="success" size="sm" dot>
@@ -173,6 +186,7 @@ function ConnectionItem({
         <p
           id={showError ? errorId : undefined}
           role={showError ? "alert" : undefined}
+          data-connection-text=""
           className={cn(connectionNoteClasses, connectionNoteToneClasses[showError ? "error" : "note"])}
         >
           {showError ? <span className="sr-only">Error: </span> : null}

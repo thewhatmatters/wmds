@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import type { OverlayStart } from "../../../lib/dialogOverlay";
 import { isTextEntry, readDialogKeyboardOpen } from "./dialogKeyboard";
 import { revealFocusedFields } from "./revealField";
-import { titleWordNeedsRoom } from "./titleWords";
+import { titleRoom, titleWordNeedsRoom } from "./titleWords";
 
 /**
  * What scrolls in an open overlay. `none`: everything fits. `body`: the body scrolls between the fixed header and
@@ -240,7 +240,7 @@ export function useOverlayScroll(
       const keyboard = keyboardRef.current ? now.mode : undefined;
       const title = close && wholeWords && titleId != null ? document.getElementById(titleId) : null;
       const read = <T,>(withStrip: boolean, what: () => T) => inMeasuringLayout(panel, withStrip, scroller, bodies, what);
-      const fullWidth = title != null ? read(true, () => title.clientWidth) : 0;
+      const fullWidth = title != null ? read(true, () => titleRoom(title)) : 0;
       const beside = read(false, () => ({
         needsRoom: title != null && titleWordNeedsRoom(title, fullWidth),
         at: readMode(scroller, frame, bodies, keyboard),

@@ -72,6 +72,7 @@ The button is a real button, so Enter and Space copy. The value is selected on f
 
 - **Do** pass the key as \`value\` and leave \`state\` unset.
 - **Do** give \`label\` or \`aria-label\`.
+- **Do** use \`displayValue\` only when the short and the full address open the same page. Show an address in full when shortening it would hide something, such as a tracking part.
 - **Do** say what makes it work in \`disabledReason\` ("Connect Instagram to share your kit").
 - **Don't** log the value. The field never writes it to the console.
 - **Don't** restyle the shell with \`className\` — it is layout only.

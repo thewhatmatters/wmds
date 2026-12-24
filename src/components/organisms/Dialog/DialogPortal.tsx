@@ -1,7 +1,6 @@
 import {
   useCallback,
   useContext,
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -17,7 +16,7 @@ import { cn } from "../../../lib/cn";
 import { FloatingLayerProvider } from "../../../lib/floatingLayer";
 import { NestedMenuContext, useNestedMenuCount } from "../../../lib/nestedMenu";
 import { overlayStart } from "./overlayScroll";
-import { lastInputModality, trackInputModality, useOverlayLifecycle } from "../../../lib/dialogOverlay";
+import { lastInputModality, useOverlayLifecycle } from "../../../lib/dialogOverlay";
 import { readMotionDurationSeconds, motionTransitionProp } from "../../../lib/motion";
 import { requestFloatingReposition } from "../../../lib/floatingReposition";
 import { resolveReducedMotion } from "../../../lib/reducedMotion";
@@ -160,10 +159,6 @@ export function DialogPortal({
           "--dialog-visible-max": `${Math.max(0, keyboard.height - 32)}px`,
         } as CSSProperties)
       : undefined;
-
-  useEffect(() => {
-    trackInputModality();
-  }, []);
 
   // Escape and the scrim go through the Dialog's close request, so unsaved changes ask first. While the action runs
   // they do nothing.

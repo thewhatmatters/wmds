@@ -60,6 +60,26 @@ function checkLabels(root: HTMLElement) {
   }
 }
 
+const lastLabels = (root: HTMLElement) =>
+  [...root.querySelectorAll("[data-count]")].map((group) => [...group.querySelectorAll(".visx-axis-bottom .visx-axis-tick text")].at(-1)!.getBoundingClientRect().width);
+
+/**
+ * The charts have taken the larger text: every label has grown past `before`, the left numbers have their room, and the
+ * plot is drawn where it was put. With reduced motion each of these comes a frame after the other.
+ */
+function checkAtRest(root: HTMLElement, before: number[]) {
+  lastLabels(root).forEach((width, index) => expect(width).toBeGreaterThan(before[index]! * 1.5));
+  for (const chart of root.querySelectorAll<SVGSVGElement>("svg[aria-label]")) {
+    for (const number of chart.querySelectorAll(".visx-axis-left .visx-axis-tick text")) {
+      expect(number.getBoundingClientRect().left).toBeGreaterThanOrEqual(chart.getBoundingClientRect().left - 0.5);
+    }
+    const plot = chart.querySelector<SVGGElement>("g.visx-group")!;
+    const put = plot.transform.baseVal.consolidate()!.matrix;
+    const drawn = new DOMMatrix(getComputedStyle(plot).transform);
+    expect([drawn.e, drawn.f]).toEqual([put.e, put.f]);
+  }
+}
+
 const labelsAt = (width: number, xTickFormat?: (date: Date) => string): Story => ({
   name: `${xTickFormat == null ? "" : "long labels, "}${width}px: 1, 2, 3, 7 and 30 bars at 100% and 200% text`,
   render: () => <BarCounts width={width} xTickFormat={xTickFormat} />,
@@ -90,11 +110,14 @@ export const ReducedMotion: Story = {
   play: async ({ canvasElement }) => {
     await waitFor(() => expect(canvasElement.querySelectorAll("svg[aria-label]")).toHaveLength(counts.length));
     const root = document.documentElement;
+    const before = lastLabels(canvasElement);
     try {
       root.style.fontSize = "200%";
-      // The text itself grows a frame later; then every frame counts, so a label that moves in and out again fails.
-      await new Promise((resolve) => setTimeout(resolve, 200));
-      await waitFor(() => checkLabels(canvasElement));
+      await waitFor(() => {
+        checkAtRest(canvasElement, before);
+        checkLabels(canvasElement);
+      }, { timeout: 5000 });
+      // From here every frame counts, so a label that moves in and out again fails.
       for (let frame = 0; frame < 30; frame += 1) {
         await new Promise((resolve) => requestAnimationFrame(resolve));
         checkLabels(canvasElement);

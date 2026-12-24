@@ -19,6 +19,7 @@ const meta = {
     viewport: {
       options: {
         small: { name: "320 × 568", styles: { width: "320px", height: "568px" }, type: "mobile" },
+        phone: { name: "390 × 844", styles: { width: "390px", height: "844px" }, type: "mobile" },
         short: { name: "320 × 256", styles: { width: "320px", height: "256px" }, type: "mobile" },
       },
     },
@@ -91,14 +92,16 @@ interface FixtureProps {
   appFocus?: AppFocus;
   /** The notice is taller than the panel. */
   longNotice?: boolean;
+  /** A title, a line and the buttons: nothing else in the body. */
+  short?: boolean;
   /** Starts closed, with a button that opens it. */
   closed?: boolean;
 }
 
-function Fixture({ kind, title = TITLE, description = DESCRIPTION, footer = false, showClose = true, headerRule, appFocus, longNotice, closed = false }: FixtureProps) {
+function Fixture({ kind, title = TITLE, description = DESCRIPTION, footer = false, showClose = true, headerRule, appFocus, longNotice, short = false, closed = false }: FixtureProps) {
   const [open, setOpen] = useState(!closed);
   const [pressed, setPressed] = useState(0);
-  const content = <Content appFocus={appFocus} longNotice={longNotice} onLast={() => setPressed((count) => count + 1)} />;
+  const content = short ? null : <Content appFocus={appFocus} longNotice={longNotice} onLast={() => setPressed((count) => count + 1)} />;
   return (
     <>
       <Button onClick={() => setOpen(true)}>Open</Button>
@@ -204,6 +207,7 @@ export const Specimen: StoryObj<FixtureProps> = {
     kind: { control: "select", options: ["sheet", "sheet-end", "dialog", "dialog-full", "alert"] },
     title: { control: "text" },
     longNotice: { control: "boolean" },
+    short: { control: "boolean" },
     appFocus: { control: "select", options: ["none", "auto", "call", "prop", "button-now", "button-1", "button-2", "notice-now", "notice-1", "notice-2"] },
     closed: { control: "boolean" },
   },
@@ -251,12 +255,15 @@ export const DialogFullAt200: Story = {
 };
 export const AlertDialogAt200: Story = { name: "alert dialog: 320 × 568 at 200% text", ...reach({ kind: "alert" }, true) };
 
-const opensOnTitle = (args: FixtureProps): Story => ({
+const opensOnTitle = (args: FixtureProps, by: "press" | "key" = "press"): Story => ({
   render: () => <Fixture {...args} closed />,
   play: async ({ canvasElement }) => {
     await at200(async () => {
       const opener = within(canvasElement).getByRole("button", { name: "Open" });
-      await userEvent.click(opener);
+      if (by === "key") {
+        opener.focus();
+        await userEvent.keyboard("{Enter}");
+      } else await userEvent.click(opener);
       await settled();
       // An app's own focus() has come and gone by now.
       await new Promise((resolve) => setTimeout(resolve, 150));
@@ -265,7 +272,8 @@ const opensOnTitle = (args: FixtureProps): Story => ({
       expect(title).toHaveFocus();
       expect(scroller().scrollTop).toBe(0);
       expect(title.getBoundingClientRect().top).toBeGreaterThanOrEqual(panelBox().top);
-      expect(getComputedStyle(title).outlineStyle).toBe("none");
+      // A person using the keyboard sees where they are; after a press there is no ring.
+      expect(getComputedStyle(title).outlineStyle).toBe(by === "key" ? "solid" : "none");
 
       // Backwards from the title: the last stop. Forwards from there: round to the first. Neither leaves.
       await userEvent.tab({ shift: true });
@@ -277,6 +285,7 @@ const opensOnTitle = (args: FixtureProps): Story => ({
       if (args.showClose !== false) expect(document.activeElement).not.toBe(last);
       // The title was only a place to start from.
       expect(title).not.toHaveAttribute("tabindex");
+      expect(getComputedStyle(title).outlineStyle).toBe("none");
 
       await userEvent.keyboard("{Escape}");
       await waitFor(() => expect(document.querySelector("[role=dialog], [role=alertdialog]")).toBeNull());
@@ -306,6 +315,39 @@ export const DialogOpensOnTitleInitialFocus: Story = {
 export const AlertDialogOpensOnTitle: Story = {
   name: "alert dialog opened at 200% text: at the top, on its title, not on Cancel",
   ...opensOnTitle({ kind: "alert" }),
+};
+const onPhone = { globals: { viewport: { value: "phone", isRotated: false } } };
+export const AlertDialogOnPhoneByKey: Story = {
+  name: "alert dialog opened by a key, 390 × 844 at 200% text: at the top, on its title, with the focus ring",
+  ...opensOnTitle({ kind: "alert" }, "key"),
+  ...onPhone,
+};
+export const ShortAlertDialogOnPhoneByKey: Story = {
+  name: "short alert dialog opened by a key, 390 × 844 at 200% text: at the top, on its title, with the focus ring",
+  ...opensOnTitle({ kind: "alert", short: true }, "key"),
+  ...onPhone,
+};
+
+/** The text grows just after the open, as when a font comes in: the panel begins to scroll as one while it opens. */
+export const AlertDialogGrowsWhileOpening: Story = {
+  name: "alert dialog that begins to scroll as one while it opens: at the top, on its title, not on Cancel",
+  ...onPhone,
+  render: () => <Fixture kind="alert" closed />,
+  play: async ({ canvasElement }) => {
+    const opener = within(canvasElement).getByRole("button", { name: "Open" });
+    opener.focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(button("Cancel")).toHaveFocus());
+    expect(mode()).not.toBe("panel");
+    await at200(async () => {
+      await waitFor(() => expect(mode()).toBe("panel"));
+      const title = within(overlay()).getByRole("heading");
+      await waitFor(() => expect(title).toHaveFocus());
+      expect(scroller().scrollTop).toBe(0);
+      expect(getComputedStyle(title).outlineStyle).toBe("solid");
+      await settled();
+    });
+  },
 };
 
 /** What holds the scroller hides its overflow and must have none: `scrollIntoView` would scroll it, close and all. */

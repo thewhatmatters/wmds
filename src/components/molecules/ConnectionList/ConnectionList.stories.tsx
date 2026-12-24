@@ -41,7 +41,7 @@ ConnectionList — ul, radius-surface, hairline, page ground, 16px inset (14px o
     ├── icon tile — 48px (40px on phones), surface fill, hairline, 12px corner, aria-hidden
     ├── name — 16px semibold (+ Connected Badge)
     ├── note / error — under the name; under the whole row on phones
-    └── action — Button, or yours
+    └── action — Button, or yours; under the name when a word doesn't fit beside it (large text, a narrow column)
 \`\`\`
 
 ## Best practices

@@ -55,6 +55,8 @@ export interface CopyFieldProps {
   /**
    * What the field shows in place of `value` — `pitchkit.app/k/noor` for `https://pitchkit.app/k/noor`. The button, and
    * Cmd/Ctrl+C on the whole field, still copy `value`; screen readers are told so (`copyDescription`).
+   * Use it only when the short and the full address open the same page; show an address in full when shortening it would
+   * hide something, such as a tracking part.
    */
   displayValue?: string;
   /**

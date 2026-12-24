@@ -269,11 +269,13 @@ const openedLarge = async (page, engine, { name, height, text }) => {
             top: scroller.scrollTop,
             seen: box.top >= 0 && title.contains(top),
             focused: document.activeElement === title,
-            ring: getComputedStyle(title).outlineStyle,
+            ring: getComputedStyle(title).outlineStyle !== "none",
+            // The whole ring is inside what scrolls, so nothing cuts it.
+            whole: [box.left - scroller.getBoundingClientRect().left, box.top - scroller.getBoundingClientRect().top, scroller.getBoundingClientRect().left + scroller.clientWidth - box.right].every((room) => room >= -0.5),
             active: document.activeElement?.textContent?.slice(0, 20),
           };
         });
-        check(`${label}: at the top, title in view and focused, no ring`, at.mode === "panel" && at.top === 0 && at.seen && at.focused && at.ring === "none", JSON.stringify(at));
+        check(`${label}: at the top, title in view and focused, ${by === "key" ? "with its whole ring" : "no ring"}`, at.mode === "panel" && at.top === 0 && at.seen && at.focused && at.ring === (by === "key") && (by === "tap" || at.whole), JSON.stringify(at));
         const inside = () => page.evaluate(() => {
           const overlay = document.querySelector("[role=dialog], [role=alertdialog]");
           const stops = [...overlay.querySelectorAll("button, [tabindex='0']")];
@@ -294,6 +296,46 @@ const openedLarge = async (page, engine, { name, height, text }) => {
     }
   }
 
+};
+
+// An AlertDialog on a common phone, short and long: at the top, never on a Cancel under the edge.
+const alertOnPhone = async (page, engine, { text }) => {
+  if (text === "") return;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    const set = () => document.documentElement && (document.documentElement.style.fontSize = "200%");
+    if (!set()) document.addEventListener("readystatechange", set, { once: true });
+  });
+  for (const short of [true, false]) {
+    for (const by of ["tap", "key"]) {
+      await page.goto(`${base}/iframe.html?id=${id}&viewMode=story&args=kind:alert;closed:!true;short:!${short}`, { waitUntil: "load" });
+      const opener = page.getByRole("button", { name: "Open", exact: true });
+      await opener.waitFor();
+      if (by === "tap") await opener.tap();
+      else {
+        await opener.focus();
+        await page.keyboard.press("Enter");
+      }
+      await page.getByRole("alertdialog").waitFor();
+      await page.waitForTimeout(600);
+      const at = await page.evaluate(() => {
+        const overlay = document.querySelector("[role=alertdialog]");
+        const scroller = overlay.querySelector("[data-dialog-scroll]");
+        const title = document.getElementById(overlay.getAttribute("aria-labelledby"));
+        const cancel = overlay.querySelector("[data-alert-dialog-cancel]").getBoundingClientRect();
+        return {
+          mode: scroller.dataset.dialogScroll,
+          top: scroller.scrollTop,
+          focused: document.activeElement === title,
+          active: document.activeElement?.textContent?.slice(0, 20),
+          ring: getComputedStyle(title).outlineStyle !== "none",
+          cancelUnderEdge: Math.round(cancel.bottom - scroller.getBoundingClientRect().bottom),
+        };
+      });
+      check(`${engine} 390x844 at 200% ${short ? "short" : "long"} alert opened by ${by}: at the top, on its title, ${by === "key" ? "ring" : "no ring"}`, at.mode === "panel" && at.top === 0 && at.focused && at.ring === (by === "key"), JSON.stringify(at));
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/alert-${engine}-${short ? "short" : "long"}-${by}.png` });
+    }
+  }
 };
 
 // Changing the text size and the window while it is open.
@@ -397,7 +439,7 @@ for (const [engine, type] of [["chromium", chromium], ["webkit", webkit]]) {
   const browser = await type.launch();
   await Promise.all(
     cases.flatMap((at) =>
-      [reached, openedLarge, longNoticeInBody, changedOpen, listKeepsPlace].map(async (part) => {
+      [reached, openedLarge, alertOnPhone, longNoticeInBody, changedOpen, listKeepsPlace].map(async (part) => {
         const context = await browser.newContext({
           viewport: { width: at.width, height: at.height },
           hasTouch: true,
