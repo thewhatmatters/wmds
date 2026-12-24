@@ -12,6 +12,7 @@ import {
 } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { AnimatePresence, MotionConfigContext, motion, useReducedMotion } from "motion/react";
+import { CardScopeReset } from "../../molecules/Card/Card";
 import { cn } from "../../../lib/cn";
 import { FloatingLayerProvider } from "../../../lib/floatingLayer";
 import { NestedMenuContext, useNestedMenuCount } from "../../../lib/nestedMenu";
@@ -282,7 +283,9 @@ export function DialogPortal({
               transition={motionTransitionProp("medium")}
             >
               <FloatingLayerProvider value={floatingLayer}>
-                <NestedMenuContext.Provider value={reportMenuOpen}>{children}</NestedMenuContext.Provider>
+                <NestedMenuContext.Provider value={reportMenuOpen}>
+                  <CardScopeReset>{children}</CardScopeReset>
+                </NestedMenuContext.Provider>
               </FloatingLayerProvider>
             </motion.div>
             {setOutsideSlot != null ? (
