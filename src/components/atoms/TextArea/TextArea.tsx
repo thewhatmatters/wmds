@@ -196,7 +196,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
 
   const soloShell = (
     // Errors and validation V8: a status-only success is the tick alone, on the plain shell.
-    <div className={cn(textareaSoloShellClassesFor(size, status === "success" ? undefined : status, resize), className)}>
+    <div data-field-shell="" className={cn(textareaSoloShellClassesFor(size, status === "success" ? undefined : status, resize), className)}>
       {fieldBody}
     </div>
   );
@@ -225,9 +225,9 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
 
   const control =
     hasMessage && status != null ? (
-      <div className={inputCompoundShellClassesFor(size, status)}>
+      <div data-field-shell="" className={inputCompoundShellClassesFor(size, status)}>
         {messagePosition === "top" ? statusBanner : null}
-        <div className={textareaCompoundInnerFieldClassesFor(size, status, messagePosition)}>
+        <div data-field-shell="" className={textareaCompoundInnerFieldClassesFor(size, status, messagePosition)}>
           {compoundField}
         </div>
         {messagePosition === "bottom" ? statusBanner : null}

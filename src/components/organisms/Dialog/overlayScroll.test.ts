@@ -17,6 +17,12 @@ describe("overlayScrollMode", () => {
     expect(overlayScrollMode(false, 150, 32)).toBe("panel");
     expect(overlayScrollMode(false, -40, 32)).toBe("panel");
   });
+
+  it("the whole panel scrolls when an error message is taller than the body's room", () => {
+    expect(overlayScrollMode(false, 207, 32, 274)).toBe("panel");
+    expect(overlayScrollMode(false, 274, 32, 274)).toBe("body");
+    expect(overlayScrollMode(true, 207, 32, 274)).toBe("none");
+  });
 });
 
 describe("createLayoutHold", () => {

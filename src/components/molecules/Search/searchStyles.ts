@@ -77,3 +77,34 @@ export const searchButtonSizeClasses: Record<SearchSize, "xs" | "sm"> = {
   md: "sm",
   lg: "sm",
 };
+
+/** The least room the field keeps beside the button, in rem; under it the button goes under the field. */
+export const searchFieldMinRem = 6.5;
+
+/**
+ * `data-fit="stacked"` on the root (see `useFit`): the button under the field, 8px apart. The pill is drawn by one of
+ * two boxes with the same classes: the shell around both, or the field's own box. The other one has no box at all
+ * (`contents`), so the field and the button stay the same elements in the same order.
+ */
+export const searchShellStackedClasses = "group-data-[fit=stacked]/search:!contents";
+export const searchFieldPillClasses = "not-group-data-[fit=stacked]/search:!contents !pe-0";
+
+/** Stacked, no button follows the words: the field has the same room at both sides. */
+export const searchInputStackedClasses: Record<SearchSize, string> = {
+  sm: "group-data-[fit=stacked]/search:!pr-3",
+  md: "group-data-[fit=stacked]/search:!pr-3",
+  lg: "group-data-[fit=stacked]/search:!pr-4",
+};
+
+const searchButtonStackedBaseClasses =
+  "group-data-[fit=stacked]/search:order-1 group-data-[fit=stacked]/search:mt-2 group-data-[fit=stacked]/search:w-full group-data-[fit=stacked]/search:leading-tight";
+
+/**
+ * Stacked, the button is as wide and as high as the field, its text as it is beside the field, and comes after the
+ * message, which belongs to the field.
+ */
+export const searchButtonStackedClasses: Record<SearchSize, string> = {
+  sm: `${searchButtonStackedBaseClasses} group-data-[fit=stacked]/search:min-h-9`,
+  md: `${searchButtonStackedBaseClasses} group-data-[fit=stacked]/search:min-h-11`,
+  lg: `${searchButtonStackedBaseClasses} group-data-[fit=stacked]/search:min-h-12`,
+};

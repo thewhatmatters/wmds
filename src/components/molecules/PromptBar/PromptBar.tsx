@@ -131,6 +131,7 @@ export const PromptBar = forwardRef<HTMLTextAreaElement, PromptBarProps>(functio
   return (
     <div
       data-variant={variant}
+      data-field-shell=""
       className={cn(
         promptBarShellClassesFor(variant),
         start != null ? promptBarShellStartPadClasses.slot : promptBarShellStartPadClasses.field,

@@ -9,6 +9,8 @@ import {
   alertDialogFooterWrapClasses,
   alertDialogCloseClasses,
   alertDialogCloseInStripClasses,
+  alertDialogScrollerPanelClasses,
+  alertDialogScrollerPanelSheetOnMobileClasses,
   alertDialogTitleClasses,
   dialogPanelSheetOnMobileClasses,
   dialogPanelSizeClasses,
@@ -184,7 +186,19 @@ export function AlertDialog({
             className,
           )}
         >
-          <div ref={setScroller} data-dialog-scroll={mode} className={together ? dialogScrollerPanelClasses : cn(dialogScrollerClasses, strip && overlayPartsHoldClasses)}>
+          <div
+            ref={setScroller}
+            data-dialog-scroll={mode}
+            className={
+              together
+                ? cn(
+                    dialogScrollerPanelClasses,
+                    alertDialogScrollerPanelClasses,
+                    placement === "sheet-on-mobile" && alertDialogScrollerPanelSheetOnMobileClasses,
+                  )
+                : cn(dialogScrollerClasses, strip && overlayPartsHoldClasses)
+            }
+          >
             <OverlayPanelHeader
               titleId={titleId}
               descriptionId={descriptionId}
