@@ -36,3 +36,21 @@ export function hideOverlappingLabels(
   last.label.style.visibility = "";
   for (const item of shown) if (touches(item.box, last.box, gap)) item.label.style.visibility = "hidden";
 }
+
+/**
+ * Move every label that would stick out between `left` and `right` back inside, by only what sticks out: a label centred
+ * on a narrow bar at the chart's edge. All others stay where they are. Run it before {@link hideOverlappingLabels}.
+ *
+ * `left` and `right` are the chart's edges in the labels' own coordinates, as `getBBox` gives them: places on the screen
+ * would be the old ones while a change eases, and with reduced motion every change does, for 0.01ms (`global.css`).
+ */
+export function keepLabelsInside(labels: Iterable<SVGTextElement>, left: number, right: number): void {
+  for (const label of labels) {
+    const box = label.getBBox();
+    // A label wider than the chart starts at its left edge.
+    const shift = box.width === 0 ? 0 : Math.max(Math.min(0, right - (box.x + box.width)), left - box.x);
+    // At once, for the same reason: the overlaps are read next.
+    label.style.transition = "none";
+    label.style.transform = shift === 0 ? "" : `translateX(${shift}px)`;
+  }
+}

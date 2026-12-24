@@ -165,7 +165,7 @@ export const MaxWidthCentredAndPadded: Story = {
   },
 };
 
-/** A bar chart without the new options draws as before: grey bars, the default gap, the last label end-anchored. */
+/** A bar chart without the new options draws as before: grey bars, the default gap, the last label centred on its bar. */
 export const DefaultsUnchanged: Story = {
   render: () => <DailyBarsDemo />,
   play: async ({ canvasElement }) => {
@@ -176,7 +176,7 @@ export const DefaultsUnchanged: Story = {
     const { barWidth, slotWidth } = barGeometry(chart, Number(bar.getAttribute("data-bar-index")));
     await expect(barWidth).toBeCloseTo(slotWidth - Math.min(8, Math.max(1, slotWidth * 0.15)), 5);
     const labels = [...chart.querySelectorAll<SVGTextElement>(".visx-axis-bottom text")];
-    await expect(labels.at(-1)!.getAttribute("text-anchor")).toBe("end");
+    await expect(labels.at(-1)!.getAttribute("text-anchor")).toBe("middle");
   },
 };
 
