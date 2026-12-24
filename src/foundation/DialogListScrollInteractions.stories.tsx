@@ -18,7 +18,7 @@ const meta = {
   tags: ["test", "!dev", "!autodocs"],
   parameters: {
     docs: { disable: true },
-    viewport: { options: { small: { name: "320 × 568", styles: { width: "320px", height: "568px" }, type: "mobile" } } },
+    viewport: { options: { small: { name: "320 × 720", styles: { width: "320px", height: "720px" }, type: "mobile" } } },
   },
   globals: { viewport: { value: "small", isRotated: false } },
 } satisfies Meta;

@@ -168,7 +168,8 @@ const reached = async (page, engine, { name, width, height, text }) => {
 // A fixed header, the body scrolls: a notice taller than the body starts at the body's top, and keeps the focus.
 const longNoticeInBody = async (page, engine, { name, text }) => {
   if (text !== "200%") return;
-  await page.setViewportSize({ width: 390, height: 844 });
+  // Tall enough that the header and footer take less than half: the body scrolls, not the panel.
+  await page.setViewportSize({ width: 390, height: 1300 });
   await page.addInitScript(() => {
     const set = () => document.documentElement && (document.documentElement.style.fontSize = "200%");
     if (!set()) document.addEventListener("readystatechange", set, { once: true });
@@ -321,11 +322,12 @@ const changedOpen = async (page, engine, { text }) => {
   // Every height near the limit settles on one layout: no switching back and forth.
   if (text !== "") {
     for (const kind of ["sheet", "dialog", "alert"]) {
-      await page.setViewportSize({ width: 320, height: 1400 });
+      const tallest = 2400;
+      await page.setViewportSize({ width: 320, height: tallest });
       await open(page, { kind, text });
       const unsettled = [];
       const seen = new Set();
-      for (let low = 1400; low >= 500; low -= 10) {
+      for (let low = tallest; low >= 500; low -= 10) {
         await page.setViewportSize({ width: 320, height: low });
         const modes = await page.evaluate(async () => {
           const scroller = document.querySelector("[data-sheet-scroll], [data-dialog-scroll]");
@@ -355,8 +357,9 @@ const listKeepsPlace = async (page, engine, { text }) => {
     const set = () => document.documentElement && (document.documentElement.style.fontSize = "200%");
     if (!set()) document.addEventListener("readystatechange", set, { once: true });
   });
+  // At 720px the body has more than half: it scrolls. Lower, the panel does.
   for (const height of [440, 352]) {
-    await page.setViewportSize({ width: 320, height: 568 });
+    await page.setViewportSize({ width: 320, height: 720 });
     await page.goto(`${base}/iframe.html?id=internal-interactions-dialog-list-scroll--specimen&viewMode=story`, { waitUntil: "load" });
     await page.getByRole("dialog", { name: "Edit profile" }).waitFor();
     await page.waitForTimeout(400);
@@ -381,7 +384,7 @@ const listKeepsPlace = async (page, engine, { text }) => {
     await page.setViewportSize({ width: 320, height });
     await page.waitForTimeout(350);
     const low = await read();
-    await page.setViewportSize({ width: 320, height: 568 });
+    await page.setViewportSize({ width: 320, height: 720 });
     await page.waitForTimeout(350);
     const back = await read();
     const same = [start, low, back].every((at) => Math.abs(at.top - start.top) <= 1 && at.focus === "combobox");

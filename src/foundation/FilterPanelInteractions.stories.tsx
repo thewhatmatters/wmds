@@ -203,6 +203,8 @@ const phones = {
     options: {
       phone: { name: "390 × 844", styles: { width: "390px", height: "844px" }, type: "mobile" as const },
       small: { name: "320 × 568", styles: { width: "320px", height: "568px" }, type: "mobile" as const },
+      // The header and footer take less than half at 200% text, so the header stays beside the close.
+      tall: { name: "390 × 1200", styles: { width: "390px", height: "1200px" }, type: "mobile" as const },
     },
   },
 };
@@ -218,9 +220,9 @@ function PhoneSheet({ title }: { title: string }) {
 }
 
 /** The title's first line and the close share one centre line, at any text size and however long the title is. */
-const titleOnTheCloseLine = (title: string, lines: number, text: string): Story => ({
+const titleOnTheCloseLine = (title: string, lines: number, text: string, viewport: "phone" | "tall" = "phone"): Story => ({
   parameters: phones,
-  globals: { viewport: { value: "phone", isRotated: false } },
+  globals: { viewport: { value: viewport, isRotated: false } },
   render: () => <PhoneSheet title={title} />,
   play: async ({ canvas }) => {
     const root = document.documentElement;
@@ -248,6 +250,6 @@ const titleOnTheCloseLine = (title: string, lines: number, text: string): Story 
 });
 export const SheetTitleLine: Story = { name: "390: the sheet's title is on the close button's line", ...titleOnTheCloseLine("Filters", 1, "100%") };
 export const SheetTitleLineWraps: Story = {
-  name: "390 at 200% text: a title that wraps has its first line on the close button's line",
-  ...titleOnTheCloseLine("Filter the posts by topic", 2, "200%"),
+  name: "390 × 1200 at 200% text: a title that wraps has its first line on the close button's line",
+  ...titleOnTheCloseLine("Filter the posts by topic", 2, "200%", "tall"),
 };

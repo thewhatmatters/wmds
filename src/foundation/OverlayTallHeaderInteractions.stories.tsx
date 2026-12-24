@@ -551,7 +551,7 @@ export const AlertDialogLongNotice: Story = { name: "alert dialog at 200% text: 
 /** Fixed header, only the body scrolls. */
 const longNoticeInBody = (kind: FixtureProps["kind"]): Story => ({
   globals: { viewport: { value: "phone", isRotated: false } },
-  parameters: { viewport: { options: { phone: { name: "390 × 844", styles: { width: "390px", height: "844px" }, type: "mobile" } } } },
+  parameters: { viewport: { options: { phone: { name: "390 × 1300", styles: { width: "390px", height: "1300px" }, type: "mobile" } } } },
   render: () => (
     <>
       {(["now", "1", "2"] as const).map((when) => (

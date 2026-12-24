@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { OverlayStart } from "../../../lib/dialogOverlay";
+import { isTextEntry, readDialogKeyboardOpen } from "./dialogKeyboard";
 import { revealFocusedFields } from "./revealField";
 import { titleWordNeedsRoom } from "./titleWords";
 
@@ -13,13 +14,25 @@ export type OverlayScrollMode = "none" | "body" | "panel";
 /** The least room a scrolling body keeps, in rem: about four lines of text at any text size. */
 export const overlayBodyMinRem = 6;
 
+/** The least share of the panel's inner height a scrolling body keeps: the fixed header and footer never take more than it. */
+export const overlayBodyMinShare = 0.5;
+
 /**
- * `bodyRoom`: the panel's inner height less the header, the footer and the gaps between them (px). `alert`: the tallest
- * error message in the body (px): when it can't show whole between the header and the footer, the panel scrolls, so it can.
+ * `room`: the panel's inner height; `bodyRoom`: that less the header, the footer and the gaps between them (px). `alert`:
+ * the tallest error message in the body (px): when it can't show whole between the header and the footer, the panel
+ * scrolls, so it can.
+ *
+ * `keyboard`: the mode now, while a phone keyboard is open. It takes its room from the body alone, so the share doesn't
+ * count, and a panel that scrolls keeps doing so until it closes: its suggestion strip comes and goes while a person types.
  */
-export function overlayScrollMode(fits: boolean, bodyRoom: number, rem: number, alert = 0): OverlayScrollMode {
+export function overlayScrollMode(
+  fits: boolean,
+  { room, bodyRoom, rem, alert = 0, keyboard }: { room: number; bodyRoom: number; rem: number; alert?: number; keyboard?: OverlayScrollMode },
+): OverlayScrollMode {
+  if (keyboard === "panel") return "panel";
   if (fits) return "none";
-  return bodyRoom < Math.max(overlayBodyMinRem * rem, alert) ? "panel" : "body";
+  const share = keyboard == null ? overlayBodyMinShare * room : 0;
+  return bodyRoom < Math.max(overlayBodyMinRem * rem, share, alert) ? "panel" : "body";
 }
 
 /** A length of the layout in px with its fraction (`offsetHeight` rounds; a rect is scaled while the panel scales in). */
@@ -39,7 +52,7 @@ const boxlessChildren = (element: Element): Element[] =>
   [...element.children].flatMap((child) => (getComputedStyle(child).display === "contents" ? [child, ...boxlessChildren(child)] : []));
 
 /** Read in the layout {@link inMeasuringLayout} sets: every part at its own height, whatever the overlay shows. */
-function readMode(scroller: HTMLElement, frame: HTMLElement, bodies: HTMLElement[]): { mode: OverlayScrollMode; reading: string } | null {
+function readMode(scroller: HTMLElement, frame: HTMLElement, bodies: HTMLElement[], keyboard?: OverlayScrollMode): { mode: OverlayScrollMode; reading: string } | null {
   const parts = [...scroller.children] as HTMLElement[];
   if (parts.length === 0 || frame.clientHeight === 0) return null;
   const box = getComputedStyle(frame);
@@ -50,7 +63,8 @@ function readMode(scroller: HTMLElement, frame: HTMLElement, bodies: HTMLElement
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const alerts = bodies.flatMap((body) => [...body.querySelectorAll<HTMLElement>('[role="alert"]')]);
   const alert = Math.max(0, ...alerts.map((element) => element.offsetHeight));
-  return { mode: overlayScrollMode(total <= room + 1, room - (total - content), rem, alert), reading: `${room} ${total} ${content} ${alert}` };
+  const mode = overlayScrollMode(total <= room + 1, { room, bodyRoom: room - (total - content), rem, alert, keyboard });
+  return { mode, reading: `${room} ${total} ${content} ${alert}` };
 }
 
 /** On the panel while the close has its strip (see `overlayCloseStripClasses`). The layout hangs on it, so a reading can lay the panel out without. */
@@ -203,6 +217,7 @@ export function useOverlayScroll(
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
   const [layout, setLayout] = useState<OverlayLayout>({ mode: "none", strip: false });
   const layoutRef = useRef(layout);
+  const keyboardRef = useRef(false);
   /** Where scrolled content was on the screen before what scrolls changed (px under the panel's top). */
   const contentTop = useRef<number | null>(null);
 
@@ -219,17 +234,20 @@ export function useOverlayScroll(
       const frame = boundedByParent ? panel : scroller;
       const bodies = bodiesOf(scroller);
       const now = layoutRef.current;
+      const view = window.visualViewport;
+      const editableFocused = isTextEntry(document.activeElement);
+      keyboardRef.current = readDialogKeyboardOpen({ layoutHeight: window.innerHeight, visual: view, editableFocused }, keyboardRef.current);
+      const keyboard = keyboardRef.current ? now.mode : undefined;
       const title = close && wholeWords && titleId != null ? document.getElementById(titleId) : null;
       const read = <T,>(withStrip: boolean, what: () => T) => inMeasuringLayout(panel, withStrip, scroller, bodies, what);
       const fullWidth = title != null ? read(true, () => title.clientWidth) : 0;
       const beside = read(false, () => ({
         needsRoom: title != null && titleWordNeedsRoom(title, fullWidth),
-        at: readMode(scroller, frame, bodies),
+        at: readMode(scroller, frame, bodies, keyboard),
       }));
-      const at = beside.needsRoom ? read(true, () => readMode(scroller, frame, bodies)) : beside.at;
+      const at = beside.needsRoom ? read(true, () => readMode(scroller, frame, bodies, keyboard)) : beside.at;
       if (at == null) return null;
       const next = { mode: at.mode, strip: close && (at.mode === "panel" || beside.needsRoom) };
-      const view = window.visualViewport;
       const around = [window.innerWidth, window.innerHeight, view?.width, view?.height, getComputedStyle(document.documentElement).fontSize];
       const key = (layout: OverlayLayout) => `${layout.mode} ${layout.strip}`;
       if (!hold.allows(key(now), key(next), `${at.reading} ${beside.needsRoom}`, around.join(" "))) return key(now) === key(next) ? null : false;
@@ -252,6 +270,7 @@ export function useOverlayScroll(
     if (scroller == null) {
       // Closed: the next open starts afresh.
       layoutRef.current = { mode: "none", strip: false };
+      keyboardRef.current = false;
       setLayout(layoutRef.current);
       return undefined;
     }
@@ -284,6 +303,9 @@ export function useOverlayScroll(
       for (const body of bodiesOf(scroller)) for (const child of laidOutChildren(body)) sizes.observe(child);
     };
     watch();
+    // A keyboard that closes over a full-screen panel or a sheet changes no size in it.
+    const view = window.visualViewport;
+    view?.addEventListener("resize", look);
     const parts = new MutationObserver(() => {
       hold.contentChanged();
       watch();
@@ -302,6 +324,7 @@ export function useOverlayScroll(
       window.clearTimeout(pause);
       window.cancelAnimationFrame(frame);
       sizes.disconnect();
+      view?.removeEventListener("resize", look);
       parts.disconnect();
     };
   }, [bodiesOf, measure, scroller, titleId]);

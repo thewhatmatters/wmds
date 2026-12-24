@@ -64,7 +64,7 @@ const meta = {
   parameters: {
     docs: { disable: true },
     wmdsLayout: "padded",
-    viewport: { options: { small: { name: "320 × 640", styles: { width: "320px", height: "640px" }, type: "mobile" } } },
+    viewport: { options: { small: { name: "320 × 800", styles: { width: "320px", height: "800px" }, type: "mobile" } } },
   },
 } satisfies Meta<typeof Fixture>;
 export default meta;
