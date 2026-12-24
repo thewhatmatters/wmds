@@ -270,29 +270,48 @@ async function check(name, engine) {
     );
   };
 
-  /** A carousel as the media keeps its slide: opened on 2 and 3, the window made narrower and wider, the phone turned. */
+  /** A carousel as the media keeps its slide: opened on 2 and 3, the window made narrower and wider, the phone turned; with and without reduced motion. */
   const slides = async () => {
     const at = (page) => page.evaluate(() => {
       const row = document.querySelector("[data-carousel-viewport]").getBoundingClientRect();
       const across = [...document.querySelectorAll("[data-slide]")].findIndex((item) => Math.abs(item.getBoundingClientRect().left - row.left) <= 1);
       return `${across + 1}, ${document.querySelector("[data-carousel-count]").textContent}`;
     });
-    await Promise.all(
-      [1, 2].flatMap((start) =>
-        [[[1440, 900], [1000, 900], [700, 900], [1440, 900]], [[390, 844], [844, 390], [390, 844], [667, 375]], [[844, 390], [390, 844]]].map(async (sizes) => {
-          const page = await browser.newPage({ viewport: { width: sizes[0][0], height: sizes[0][1] } });
-          await page.goto(`${base}/iframe.html?id=internal-interactions-dialog-columns--slides&viewMode=story&args=start:${start}`);
-          await page.locator("[data-carousel-count]").waitFor();
-          for (const [index, [width, height]] of sizes.entries()) {
-            if (index > 0) await page.setViewportSize({ width, height });
-            await page.waitForTimeout(600);
-            const shown = await at(page);
-            expect(shown.startsWith(`${start + 1}, ${start + 1} of 3`), `carousel on slide ${start + 1}, ${sizes.slice(0, index + 1).map((size) => size.join("x")).join(" to ")}: shows ${shown}`);
-          }
-          await page.close();
-        }),
-      ),
-    );
+    // One step is a size, or a list of sizes gone through fast: a phone turned back and forth, a window that is dragged.
+    const phone = [390, 844];
+    const side = [844, 390];
+    const drag = (from, to) => Array.from({ length: 24 }, (_, index) => [Math.round(from + ((to - from) * (index + 1)) / 24), 900]);
+    const runs = [
+      [[1440, 900], [1000, 900], [700, 900], [1440, 900], drag(1440, 500), drag(500, 1440)],
+      [phone, side, phone, side, phone, [667, 375], phone, [side, phone, side, phone, side]],
+      [side, phone],
+    ];
+    // Reduced motion has its own cause of trouble: a rule such as Storybook's gives every element a 0.01ms transition,
+    // so a size that is a transition lands after its box.
+    for (const reducedMotion of ["reduce", "no-preference"]) {
+      await Promise.all(
+        [1, 2].flatMap((start) =>
+          runs.map(async ([first, ...steps]) => {
+            const page = await browser.newPage({ viewport: { width: first[0], height: first[1] }, reducedMotion });
+            await page.goto(`${base}/iframe.html?id=internal-interactions-dialog-columns--slides&viewMode=story&args=start:${start}`);
+            await page.locator("[data-carousel-count]").waitFor();
+            const label = (step) => (typeof step[0] === "number" ? step.join("x") : `fast to ${step.at(-1).join("x")}`);
+            for (const [index, step] of [first, ...steps].entries()) {
+              if (index > 0) {
+                for (const [width, height] of typeof step[0] === "number" ? [step] : step) {
+                  await page.setViewportSize({ width, height });
+                  if (typeof step[0] !== "number") await page.waitForTimeout(16);
+                }
+              }
+              await page.waitForTimeout(600);
+              const shown = await at(page);
+              expect(shown.startsWith(`${start + 1}, ${start + 1} of 3`), `carousel on slide ${start + 1}, motion ${reducedMotion}, ${[first, ...steps].slice(0, index + 1).map(label).join(" to ")}: shows ${shown}`);
+            }
+            await page.close();
+          }),
+        ),
+      );
+    }
   };
 
   /** The footer's link ends on the content's edge, on one line, and its box stays in the window. */

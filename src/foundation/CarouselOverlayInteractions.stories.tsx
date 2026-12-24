@@ -437,3 +437,61 @@ export const BoxChangesWidthAsItRests: Story = {
     expect(onIndexChange).not.toHaveBeenCalled();
   },
 };
+
+/** What an app's own reduced-motion rule does: every change of size is a transition that lands a frame or more later. */
+const lateSizes = <style>{"[data-test-late], [data-test-late] * { transition-duration: 0.01ms !important; }"}</style>;
+
+export const SlidesFollowTheBox: Story = {
+  name: "a slide has its box's width at once, also where a stylesheet makes every change a transition",
+  render: () => (
+    <>
+      {lateSizes}
+      <div data-test-late="">
+        <div data-test-box="" style={{ width: 640, transitionProperty: "none" }} className="[&>div]:w-full">
+          <Slides activeIndex={2} />
+        </div>
+      </div>
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const { row, count } = parts(canvasElement);
+    const box = canvasElement.querySelector<HTMLElement>("[data-test-box]")!;
+    const slide = row.querySelector<HTMLElement>("[data-carousel-item]")!;
+    await waitFor(() => expect(showing(row)).toBe("c"));
+    for (const width of [320, 640, 300]) {
+      box.style.width = `${width}px`;
+      expect(slide.getBoundingClientRect().width, `${width}px`).toBeCloseTo(row.clientWidth, 0);
+      await wait(200);
+      expect(showing(row), `${width}px`).toBe("c");
+      expect(count).toHaveTextContent("3 of 5");
+    }
+  },
+};
+
+export const BoxWithNoHeightForAMoment: Story = {
+  name: "a box that has no height for a moment as it changes width keeps its slide",
+  render: () => (
+    <div data-test-box="" style={{ width: 640, height: 240 }} className="overflow-hidden [&>div]:h-full [&>div]:w-full">
+      <Slides activeIndex={2} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const { row, count } = parts(canvasElement);
+    const box = canvasElement.querySelector<HTMLElement>("[data-test-box]")!;
+    await waitFor(() => expect(showing(row)).toBe("c"));
+    await wait(300);
+    onIndexChange.mockClear();
+    // Long enough for the row to rest there too (120ms), and for the same width as for a new one.
+    for (const width of [320, 320, 640]) {
+      box.style.width = `${width}px`;
+      box.style.height = "0px";
+      await wait(300);
+      expect(row.clientHeight).toBe(0);
+      box.style.height = "240px";
+      await wait(400);
+      expect(showing(row), `${width}px`).toBe("c");
+      expect(count).toHaveTextContent("3 of 5");
+    }
+    expect(onIndexChange).not.toHaveBeenCalled();
+  },
+};

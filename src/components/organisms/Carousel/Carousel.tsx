@@ -402,6 +402,16 @@ function CarouselRoot({
 
   const readPosition = useCallback(() => Math.abs(viewportRef.current?.scrollLeft ?? 0), []);
 
+  /**
+   * `controls="overlay"`: whether the stored places are the box's own as it is now. A new width makes the browser move
+   * the row, and that scroll comes before the row is measured again. A box with no height for a moment (its height is a
+   * transition) has nothing to scroll, so the browser puts the row at its start. Neither is a move to another slide.
+   */
+  const placesHold = useCallback(() => {
+    const viewport = viewportRef.current;
+    return viewport != null && viewport.clientHeight > 0 && viewport.clientWidth === metrics.current.view;
+  }, []);
+
   const syncProgress = useCallback(() => {
     const root = rootRef.current;
     const viewport = viewportRef.current;
@@ -414,9 +424,8 @@ function CarouselRoot({
     const atStart = position <= 1;
     const atEnd = position >= max - 1;
     setEnds((previous) => (previous.start === atStart && previous.end === atEnd ? previous : { start: atStart, end: atEnd }));
-    // A new width makes the browser move the row, and that scroll comes before the row is measured
-    // again: against the old places it reads as another slide. `measure` puts the shown one back.
-    if (overlay && viewport.clientWidth === metrics.current.view) {
+    // Against old places the position reads as another slide. `measure` puts the shown one back.
+    if (overlay && placesHold()) {
       const index = carouselActiveIndex(metrics.current.offsets, position, max);
       const element = metrics.current.items[index];
       shownItem.current = element ? { element, index } : null;
@@ -426,7 +435,7 @@ function CarouselRoot({
     window.clearTimeout(settleTimer.current);
     const settleOn = () => {
       const now = Math.abs(viewport.scrollLeft);
-      if (overlay && viewport.clientWidth !== metrics.current.view) {
+      if (overlay && !placesHold()) {
         settleTimer.current = window.setTimeout(settleOn, restingDelay);
         return;
       }
@@ -449,7 +458,7 @@ function CarouselRoot({
       onIndexChangeRef.current?.(index, itemCount.current);
     };
     settleTimer.current = window.setTimeout(settleOn, restingDelay);
-  }, [overlay]);
+  }, [overlay, placesHold]);
 
   const writePosition = useCallback(
     (position: number) => {
@@ -592,6 +601,12 @@ function CarouselRoot({
     const track = trackRef.current;
     // Mid-overscroll the row is shifted and would measure wrong; the next resize measures it.
     if (!root || !viewport || !track || overshoot.get() !== 0) return;
+    // Nor can a box with no height be measured, and the browser moves its row: the old places no longer hold. It is
+    // measured when it has a height again.
+    if (overlay && viewport.clientHeight === 0) {
+      metrics.current.view = 0;
+      return;
+    }
 
     if (bleed) {
       const rect = root.getBoundingClientRect();
@@ -800,7 +815,7 @@ function CarouselRoot({
   useEffect(() => {
     if (activeIndex == null || overflowing == null || activeIndex === lastApplied.current) return;
     // The box may have a new width that no observer has told of yet, as a dialog that just went to two columns.
-    if (overlay && viewportRef.current?.clientWidth !== metrics.current.view) measure();
+    if (overlay && !placesHold()) measure();
     const { offsets, max } = metrics.current;
     if (offsets.length === 0) return;
     const first = lastApplied.current === undefined;
@@ -809,7 +824,7 @@ function CarouselRoot({
     if (first) said.current = null;
     const offset = offsets[carouselClamp(Math.round(activeIndex), 0, offsets.length - 1)];
     moveToRef.current(snap ? carouselNearestSnap(metrics.current.points, offset) : carouselClamp(offset, 0, max), !first);
-  }, [activeIndex, overflowing, snap, overlay, measure]);
+  }, [activeIndex, overflowing, snap, overlay, measure, placesHold]);
 
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
     // Touch and pen scroll the row natively; the pointer drag is for a mouse.
