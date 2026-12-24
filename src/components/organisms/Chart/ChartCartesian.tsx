@@ -44,6 +44,8 @@ import {
   type ChartPeriodKind,
   type ChartSeriesConfig,
   type ChartVariant,
+  chartForcedDashed,
+  chartForcedSeries,
 } from "../../../lib/chartTheme";
 import {
   chartCartesianBarDomain,
@@ -101,6 +103,11 @@ import {
 import { ChartTooltipContent } from "./ChartTooltipContent";
 import {
   chartCartesianHostClasses,
+  chartCartesianDashedLineClasses,
+  chartCartesianLineClasses,
+  chartForcedDashHiddenClasses,
+  chartForcedSeriesFillClasses,
+  chartForcedSeriesStopsClasses,
   chartCartesianNoDataOverlayClasses,
   chartCartesianNoDataPillSlotClasses,
   chartCartesianSvgClasses,
@@ -1107,6 +1114,11 @@ export function ChartCartesianBarSeries() {
             stroke: style.stroke,
             strokeWidth: style.stroke != null ? BAR_PENDING_STROKE : undefined,
             strokeDasharray: style.strokeDasharray,
+            className: cn(
+              tone === "default" && chartForcedSeriesFillClasses,
+              tone === "pending" && chartCartesianLineClasses,
+            ),
+            "data-forced-series": "bar",
             "data-bar-tone": tone,
             "data-bar-index": index,
           };
@@ -1291,12 +1303,29 @@ export function ChartCartesianAreaSeries() {
           );
         }
 
+        const forcedSeries = chartForcedSeries(config, key);
+        const forcedDashed = chartForcedDashed(forcedSeries);
         const linePath =
           line<ChartCartesianPoint>()
             .defined(seriesDefined)
             .x((point) => xScale(xAccessor(point)) ?? 0)
             .y((point) => yScale(yAccessor(point, key)) ?? 0)
             .curve(curveFactory)(data) ?? "";
+
+        // Its dash in forced colours; the path-draw enter uses the dash array itself, so there a plain path takes its place.
+        const staticLine = (className: string) => (
+          <LinePath
+            data={data}
+            defined={seriesDefined}
+            x={(point) => xScale(xAccessor(point)) ?? 0}
+            y={(point) => yScale(yAccessor(point, key)) ?? 0}
+            stroke={color}
+            strokeWidth={areaPreset.strokeWidth}
+            curve={curveFactory}
+            className={className}
+            data-forced-series={forcedSeries}
+          />
+        );
 
         return (
           <Group key={key}>
@@ -1307,6 +1336,8 @@ export function ChartCartesianAreaSeries() {
               fromOpacity={areaPreset.fillOpacity}
               toOpacity={0}
               vertical
+              className={chartForcedSeriesStopsClasses}
+              data-forced-series={forcedSeries}
             />
             {animateEnter ? (
               <motion.g
@@ -1338,25 +1369,22 @@ export function ChartCartesianAreaSeries() {
               />
             )}
             {animateEnter ? (
-              <motion.path
-                d={linePath}
-                fill="none"
-                stroke={color}
-                strokeWidth={areaPreset.strokeWidth}
-                initial={{ pathLength: 0 }}
-                animate={{ pathLength: 1 }}
-                transition={chartCartesianLineEnterTransition}
-              />
+              <>
+                <motion.path
+                  d={linePath}
+                  fill="none"
+                  stroke={color}
+                  strokeWidth={areaPreset.strokeWidth}
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={chartCartesianLineEnterTransition}
+                  className={forcedDashed ? chartForcedDashHiddenClasses : chartCartesianLineClasses}
+                  data-forced-series={forcedSeries}
+                />
+                {forcedDashed ? staticLine(cn("not-forced-colors:hidden", chartCartesianDashedLineClasses)) : null}
+              </>
             ) : (
-              <LinePath
-                data={data}
-                defined={seriesDefined}
-                x={(point) => xScale(xAccessor(point)) ?? 0}
-                y={(point) => yScale(yAccessor(point, key)) ?? 0}
-                stroke={color}
-                strokeWidth={areaPreset.strokeWidth}
-                curve={curveFactory}
-              />
+              staticLine(forcedDashed ? chartCartesianDashedLineClasses : chartCartesianLineClasses)
             )}
           </Group>
         );
@@ -1957,7 +1985,8 @@ export function ChartCartesianTooltipLayer() {
                   cy={y}
                   r={4}
                   fill={color}
-                  className={chartTooltipActiveDotClasses}
+                  className={cn(chartTooltipActiveDotClasses, !isChartReferenceSeries(config[key]) && chartForcedSeriesFillClasses)}
+                  data-forced-series={chartForcedSeries(config, key)}
                   aria-hidden
                 />
               );

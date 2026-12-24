@@ -4,11 +4,14 @@ import { cn } from "../../../lib/cn";
 import {
   chartUiTokens,
   type ChartSeriesConfig,
+  chartForcedDashed,
+  chartForcedSeries,
 } from "../../../lib/chartTheme";
 import { allocateChartUnits } from "./chartExploration";
 import { ChartHoverTooltip } from "./ChartHoverTooltip";
-import { ChartLegend } from "./ChartLegend";
+import { ChartLegendRows } from "./ChartLegend";
 import {
+  chartForcedHollowClasses,
   chartExplorationEmptyClasses,
   chartExplorationPlotHostClasses,
   chartExplorationRootClasses,
@@ -127,7 +130,7 @@ export function ChartUnitGrid({
                       width={Math.max(0, cellWidth - gap)}
                       height={Math.max(0, cellHeight - gap)}
                       rx={Math.min(4, cellWidth * 0.12, cellHeight * 0.12)}
-                      className={chartUnitGridCellClasses}
+                      className={cn(chartUnitGridCellClasses, key != null && chartForcedDashed(chartForcedSeries(config, key)) && chartForcedHollowClasses)}
                       fill={tooltipColor}
                       fillOpacity={
                         tooltipOpen && tooltipData?.key !== key ? 0.28 : 1
@@ -179,7 +182,7 @@ export function ChartUnitGrid({
           )
           .join("; ")}
       </p>
-      <ChartLegend config={config} />
+      <ChartLegendRows config={config} parts />
     </div>
   );
 }

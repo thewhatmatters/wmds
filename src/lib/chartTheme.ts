@@ -59,7 +59,7 @@ export const chartUiTokens = {
   errorSegment: "var(--color-error-muted)",
   /** In-series no-data hatch — skeleton wash + primary-mix stripe (ADR-0027). */
   noDataBand: "var(--color-skeleton)",
-  noDataStripe: "color-mix(in srgb, var(--color-text-primary) 16%, transparent)",
+  noDataStripe: "var(--chart-no-data-stripe, color-mix(in srgb, var(--color-text-primary) 16%, transparent))",
   /**
    * Reference series (`variant: "reference"`) — the subtler text step (`--color-text-placeholder`), a step under
    * `text-muted` so the comparison never leads the main line; never a palette colour. Read on the element so a
@@ -749,6 +749,32 @@ export function chartSeriesDisplayColor(entry: ChartSeriesConfigEntry | undefine
   return isChartBarSeries(entry) && entry.barFill !== "series" ? chartUiTokens.bar : entry.color;
 }
 
+/** Places with a look of their own in forced colours; after these they start again. */
+const forcedSeriesPlaces = 12;
+
+/**
+ * A series' look in forced colours (Windows high contrast), where its colour is gone: `"bar"` for a bar series, else its
+ * place among the config's lines or parts, from `"1"`. The theme's `forced-chart-series` turns it into an ink and a dash.
+ * The plot, the legend and the tooltip read the same config, so they agree. `undefined` for a reference series, which has
+ * its own dash or tick.
+ */
+export function chartForcedSeries(config: ChartSeriesConfig, key: string): string | undefined {
+  const entry = config[key];
+  if (entry == null || isChartReferenceSeries(entry)) {
+    return undefined;
+  }
+  if (isChartBarSeries(entry)) {
+    return "bar";
+  }
+  const lines = Object.keys(config).filter((name) => !isChartReferenceSeries(config[name]) && !isChartBarSeries(config[name]));
+  return String((lines.indexOf(key) % forcedSeriesPlaces) + 1);
+}
+
+/** From the third line on, a dash tells the lines apart in forced colours. */
+export function chartForcedDashed(series: string | undefined): boolean {
+  return Number(series) > 2;
+}
+
 /** The tooltip and legend key of a reference series — the tick it draws, else the dash. */
 export function chartReferenceIndicator(entry: ChartSeriesConfigEntry | undefined): "dashed" | "tick" {
   return isChartReferenceTickSeries(entry) ? "tick" : "dashed";
@@ -872,6 +898,8 @@ export type ChartTooltipItem = {
   detail?: string;
   /** The value is the series' `missingLabel`, not a number — shown in the muted colour. */
   missing?: boolean;
+  /** Set by **Chart.Cartesian**: the series' look in forced colours, where its `color` is not used. */
+  forcedSeries?: string;
 };
 
 /** Map active series values + config to tooltip rows. */
@@ -901,7 +929,8 @@ export function chartTooltipItemsFromConfig(
       return {
         key,
         label: entry.label,
-        color: chartSeriesDisplayColor(entry),
+        forcedSeries: chartForcedSeries(config, key),
+      color: chartSeriesDisplayColor(entry),
         value: typeof raw === "number" ? chartFormatSeriesValue(entry, raw) : raw,
         ...(isChartReferenceSeries(entry) ? { indicator: chartReferenceIndicator(entry) } : {}),
         ...(isChartBarSeries(entry) ? { indicator: "square" as const } : {}),

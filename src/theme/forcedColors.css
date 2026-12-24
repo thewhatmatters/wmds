@@ -140,3 +140,114 @@
     }
   }
 }
+
+/*
+ * A chart, its legend and its tooltip: SVG keeps the theme's colours in forced colours, so the tokens a chart reads are set
+ * here to the system's. Text, main lines and the emphasised bar are CanvasText; bars at rest are 55% of it, the grid and an
+ * empty track 30%; the casing under a line and a gap's ground are Canvas.
+ */
+@utility forced-chart {
+  @media (forced-colors: active) {
+    --forced-chart-rest: color-mix(in srgb, CanvasText 55%, Canvas);
+    --color-text-primary: CanvasText;
+    --color-text-secondary: CanvasText;
+    --color-text-placeholder: CanvasText;
+    --color-primary: CanvasText;
+    --color-success: CanvasText;
+    --color-warning: CanvasText;
+    --color-error: CanvasText;
+    --color-focus-ring: Highlight;
+    --color-border: color-mix(in srgb, CanvasText 30%, Canvas);
+    --color-border-control: var(--forced-chart-rest);
+    --color-background-body: Canvas;
+    --color-background-surface: Canvas;
+    --color-background-muted: Canvas;
+    --color-skeleton: Canvas;
+    --chart-no-data-stripe: var(--forced-chart-rest);
+    --color-chart-categorical-1: CanvasText;
+    --color-chart-categorical-2: var(--forced-chart-rest);
+    --color-chart-categorical-3: CanvasText;
+    --color-chart-categorical-4: CanvasText;
+    --color-chart-categorical-5: CanvasText;
+    --color-chart-categorical-6: CanvasText;
+    --color-chart-categorical-7: var(--forced-chart-rest);
+    --color-chart-categorical-8: var(--forced-chart-rest);
+    --color-chart-categorical-9: var(--forced-chart-rest);
+    --color-chart-categorical-10: var(--forced-chart-rest);
+    --color-chart-categorical-11: CanvasText;
+    --color-chart-categorical-12: CanvasText;
+    --color-chart-rag-1: CanvasText;
+    --color-chart-rag-2: CanvasText;
+    --color-chart-rag-3: CanvasText;
+    --color-chart-rag-4: CanvasText;
+  }
+}
+
+/*
+ * One series of a chart, by its place (`data-forced-series`, from `chartForcedSeries`), whatever colour the app gave it:
+ * the first is CanvasText, the second 55%, and from the third each line has a dash of its own. Never "4 3", the dash of a
+ * reference line. `forced-chart-swatch`, `-fill`, `-line` and `-dash` read what it sets.
+ */
+@utility forced-chart-series {
+  @media (forced-colors: active) {
+    --forced-chart-ink: CanvasText;
+
+    &:is([data-forced-series="bar"], [data-forced-series="2"], [data-forced-series="7"], [data-forced-series="8"], [data-forced-series="9"], [data-forced-series="10"]) {
+      --forced-chart-ink: var(--forced-chart-rest);
+    }
+
+    &:is([data-forced-series="3"], [data-forced-series="7"], [data-forced-series="11"]) {
+      --forced-chart-dash: 9 3;
+    }
+
+    &:is([data-forced-series="4"], [data-forced-series="8"], [data-forced-series="12"]) {
+      --forced-chart-dash: 2 2;
+    }
+
+    &:is([data-forced-series="5"], [data-forced-series="9"]) {
+      --forced-chart-dash: 9 3 2 3;
+    }
+
+    &:is([data-forced-series="6"], [data-forced-series="10"]) {
+      --forced-chart-dash: 9 3 2 3 2 3;
+    }
+  }
+}
+
+/* A key or a square drawn by its fill: it keeps the colour it is given, the colour of its mark. */
+@utility forced-chart-swatch {
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+
+    &[data-forced-series] {
+      background-color: var(--forced-chart-ink) !important;
+    }
+  }
+}
+
+@utility forced-chart-fill {
+  @media (forced-colors: active) {
+    fill: var(--forced-chart-ink) !important;
+  }
+}
+
+/* The gradient under a series' line: its stops. */
+@utility forced-chart-stops {
+  @media (forced-colors: active) {
+    & stop {
+      stop-color: var(--forced-chart-ink) !important;
+    }
+  }
+}
+
+@utility forced-chart-line {
+  @media (forced-colors: active) {
+    stroke: var(--forced-chart-ink) !important;
+  }
+}
+
+@utility forced-chart-dash {
+  @media (forced-colors: active) {
+    stroke-dasharray: var(--forced-chart-dash) !important;
+  }
+}
