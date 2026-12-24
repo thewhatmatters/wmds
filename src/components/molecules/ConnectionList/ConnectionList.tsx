@@ -1,4 +1,4 @@
-import { useId, useRef, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { Badge } from "../../atoms/Badge/Badge";
 import { Button } from "../../atoms/Button/Button";
 import { cn } from "../../../lib/cn";
@@ -129,7 +129,9 @@ function ConnectionItem({
 }: ConnectionItemProps) {
   const labels = { ...connectionItemDefaultLabels, ...labelsProp };
   const rowRef = useRef<HTMLLIElement>(null);
-  useFit(rowRef, chooseRowFit);
+  // A button that wraps has a little less side padding: only where it needs it.
+  const [narrow, setNarrow] = useState(false);
+  useFit(rowRef, chooseRowFit, (shape) => setNarrow(shape === "narrow"));
   const errorId = `${useId()}-error`;
   const showError = status === "error" && error != null;
   if (status === "error" && error == null) {
@@ -146,7 +148,7 @@ function ConnectionItem({
     control = action;
   } else if (status === "connected") {
     control = (
-      <Button role="outline" size="md" wrap aria-label={labels.disconnectName(name)} onClick={onDisconnect}>
+      <Button role="outline" size="md" wrap={narrow} aria-label={labels.disconnectName(name)} onClick={onDisconnect}>
         {labels.disconnect}
       </Button>
     );

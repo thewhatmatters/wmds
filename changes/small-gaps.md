@@ -15,4 +15,5 @@ bump: patch
 ### Consumer actions
 
 - An app that placed its own bar labels to allow for the last one ending at its bar (`xTickValues`) can drop that.
+- **ConnectionList** with your own `action`: give its **Button** `wrap`, so it stays inside the row at 320px and 200% text. **Pattern — connect an account** has it now; copy it again.
 - Optional: use the new **CopyField** and **TextLink** props in place of a hand-made disabled copy button or link.

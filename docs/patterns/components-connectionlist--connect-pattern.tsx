@@ -25,6 +25,7 @@ export function ConnectInstagram({
           <form action="/auth/instagram" method="post">
             <Button
               type="submit"
+              wrap
               status={pending ? "loading" : "idle"}
               statusLabels={{ idle: "Connect", loading: "Connecting…" }}
               aria-label={pending ? undefined : "Connect Instagram"}

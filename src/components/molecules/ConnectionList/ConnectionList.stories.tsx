@@ -48,6 +48,7 @@ ConnectionList — ul, radius-surface, hairline, page ground, 16px inset (14px o
 
 - **Do** say in \`description\` what the service needs ("Needs a professional account").
 - **Do** pass the reason with \`status="error"\` — never colour alone.
+- **Do** give your own action **Button** \`wrap\`, so it stays inside the row at 320px and 200% text (the default one has it).
 - **Do** keep the action one **Button**; a second action belongs in a menu.
 - **Don't** put links or extra buttons in \`description\`.
 - **Don't** restyle the box with \`className\` — it is layout only.
@@ -84,6 +85,7 @@ export function ConnectInstagram({
           <form action="/auth/instagram" method="post">
             <Button
               type="submit"
+              wrap
               status={pending ? "loading" : "idle"}
               statusLabels={{ idle: "Connect", loading: "Connecting…" }}
               aria-label={pending ? undefined : "Connect Instagram"}
@@ -112,6 +114,7 @@ function ConnectInstagram({ pending, error }: { pending: boolean; error: string 
           <form action="/auth/instagram" method="post" onSubmit={(event) => event.preventDefault()}>
             <Button
               type="submit"
+              wrap
               status={pending ? "loading" : "idle"}
               statusLabels={{ idle: "Connect", loading: "Connecting…" }}
               aria-label={pending ? undefined : "Connect Instagram"}
