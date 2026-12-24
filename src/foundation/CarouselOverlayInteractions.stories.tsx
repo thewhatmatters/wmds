@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MotionConfig } from "motion/react";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
@@ -374,6 +374,66 @@ export const BoxChangesWidth: Story = {
       expect(showing(row), `${width}px`).toBe("c");
       expect(count).toHaveTextContent("3 of 5");
     }
+    expect(onIndexChange).not.toHaveBeenCalled();
+  },
+};
+
+/** Sets its parent's width after the first layout, before the carousel beside it moves to its slide. */
+function Narrows({ to }: { to: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    ref.current!.parentElement!.style.width = `${to}px`;
+  }, [to]);
+  return <span ref={ref} hidden />;
+}
+
+export const BoxChangesWidthAsItOpens: Story = {
+  name: "a box that changes width before the carousel has moved to activeIndex still opens on that slide",
+  render: () => (
+    <div className="grid gap-4">
+      {[1, 2].map((index) => (
+        <div key={index} data-test-box={index} className="[&>div]:w-full">
+          <Narrows to={300} />
+          <Slides activeIndex={index} />
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await wait(400);
+    for (const [index, slide] of [[1, "b"], [2, "c"]] as const) {
+      const { row, count } = parts(canvasElement.querySelector<HTMLElement>(`[data-test-box="${index}"]`)!);
+      expect(showing(row)).toBe(slide);
+      expect(count).toHaveTextContent(`${index + 1} of 5`);
+    }
+  },
+};
+
+export const BoxChangesWidthAsItRests: Story = {
+  name: "a box that changes width just as the carousel comes to rest reports no other slide",
+  render: () => (
+    <div data-test-box="" style={{ width: 320 }} className="[&>div]:w-full">
+      <Slides activeIndex={4} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const { row } = parts(canvasElement);
+    const box = canvasElement.querySelector<HTMLElement>("[data-test-box]")!;
+    await waitFor(() => expect(showing(row)).toBe("e"));
+    await wait(300);
+    onIndexChange.mockClear();
+    // Hold the callback that says the row is at rest, and run it between the new width and the measuring, as a
+    // browser may. The row is then where the browser puts it: the end of the narrower row.
+    const real = window.setTimeout;
+    const held: (() => void)[] = [];
+    window.setTimeout = ((callback: () => void) => held.push(callback)) as unknown as typeof window.setTimeout;
+    row.dispatchEvent(new Event("scroll"));
+    window.setTimeout = real;
+    box.style.width = "160px";
+    row.scrollLeft = row.scrollWidth;
+    for (const callback of held) callback();
+    await wait(500);
+    expect(showing(row)).toBe("e");
     expect(onIndexChange).not.toHaveBeenCalled();
   },
 };

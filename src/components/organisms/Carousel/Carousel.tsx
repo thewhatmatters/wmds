@@ -426,6 +426,10 @@ function CarouselRoot({
     window.clearTimeout(settleTimer.current);
     const settleOn = () => {
       const now = Math.abs(viewport.scrollLeft);
+      if (overlay && viewport.clientWidth !== metrics.current.view) {
+        settleTimer.current = window.setTimeout(settleOn, restingDelay);
+        return;
+      }
       if (overlay) {
         // A finger that stops partway is not a rest, nor is a pause in a glide: look again shortly.
         const held = touching.current || drag.current?.active === true || animation.current != null;
@@ -795,6 +799,8 @@ function CarouselRoot({
   // Controlled: move to the item when `activeIndex` changes, once the row is measured.
   useEffect(() => {
     if (activeIndex == null || overflowing == null || activeIndex === lastApplied.current) return;
+    // The box may have a new width that no observer has told of yet, as a dialog that just went to two columns.
+    if (overlay && viewportRef.current?.clientWidth !== metrics.current.view) measure();
     const { offsets, max } = metrics.current;
     if (offsets.length === 0) return;
     const first = lastApplied.current === undefined;
@@ -803,7 +809,7 @@ function CarouselRoot({
     if (first) said.current = null;
     const offset = offsets[carouselClamp(Math.round(activeIndex), 0, offsets.length - 1)];
     moveToRef.current(snap ? carouselNearestSnap(metrics.current.points, offset) : carouselClamp(offset, 0, max), !first);
-  }, [activeIndex, overflowing, snap]);
+  }, [activeIndex, overflowing, snap, overlay, measure]);
 
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
     // Touch and pen scroll the row natively; the pointer drag is for a mouse.
