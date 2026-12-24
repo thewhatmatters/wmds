@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { CardScopeReset } from "../../molecules/Card/Card";
 import { cn } from "../../../lib/cn";
-import { FloatingLayerProvider } from "../../../lib/floatingLayer";
+import { FloatingLayerProvider, useOverlayContainer } from "../../../lib/floatingLayer";
 import { useOverlayLifecycle } from "../../../lib/dialogOverlay";
 import {
   overlayPanelBodyScrollClasses,
@@ -85,7 +85,11 @@ function PanelPortal({
     onOpenChange(false);
   }, [onOpenChange]);
 
+  /** Opened from an overlay with a `container`: the same place, so the same theme. */
+  const container = useOverlayContainer();
+
   useOverlayLifecycle(panelRef, {
+    container,
     open,
     onClose: close,
     modal: false,
@@ -134,7 +138,7 @@ function PanelPortal({
         </motion.div>
       ) : null}
     </AnimatePresence>,
-    document.body,
+    container ?? document.body,
   );
 }
 

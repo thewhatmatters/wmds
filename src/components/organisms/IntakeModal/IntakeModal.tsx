@@ -8,7 +8,7 @@ import { Button } from "../../atoms/Button/Button";
 import { IconButton } from "../../atoms/IconButton/IconButton";
 import { StepProgress } from "../../molecules/StepProgress/StepProgress";
 import { cn } from "../../../lib/cn";
-import { FloatingLayerProvider } from "../../../lib/floatingLayer";
+import { FloatingLayerProvider, useOverlayContainer } from "../../../lib/floatingLayer";
 import { useOverlayLifecycle } from "../../../lib/dialogOverlay";
 import { motionTransitionProp } from "../../../lib/motion";
 import { typographyClass } from "../../../lib/typography";
@@ -125,7 +125,11 @@ export function IntakeModal({
     if (!open) setConfirming(false);
   }, [open]);
 
+  /** Opened from an overlay with a `container`: the same place, so the same theme. */
+  const container = useOverlayContainer();
+
   useOverlayLifecycle(panelRef, {
+    container,
     open,
     onClose: requestClose,
     closeOnEscape: dismissOnEscape,
@@ -229,6 +233,6 @@ export function IntakeModal({
         </motion.div>
       ) : null}
     </AnimatePresence>,
-    document.body,
+    container ?? document.body,
   );
 }

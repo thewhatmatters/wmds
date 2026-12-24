@@ -591,3 +591,84 @@ export const dialogFrameFooterActionsClasses = cn(
  */
 export const dialogQuietFocusClasses =
   "data-[quiet-focus]:[&_:focus-visible]:!ring-0 data-[quiet-focus]:[&_:focus-visible]:!ring-offset-0 data-[quiet-focus]:[&_:focus-visible]:!outline-none";
+
+/* ── Dialog.Body `media`: the media beside the text from 640px, one column below ── */
+
+/** Under this height (px), from 640px wide, a `phone="full"` dialog with `media` fills the window: a phone on its side. */
+export const dialogLowWindowHeight = 560;
+
+/** The least width of the text beside the media, in rem. */
+export const dialogColumnsMinTextRem = 16;
+
+/**
+ * Which columns the panel has room for. From 640px the text column is never under 16rem in the reader's own text size.
+ * The numbers are those of the classes below: 24px at the sides and between (`half`), 16px and 24px (`side`).
+ */
+export function dialogColumns({ width, windowWidth, windowHeight, rem, phoneFull }: { width: number; windowWidth: number; windowHeight: number; rem: number; phoneFull: boolean }): "half" | "side" | null {
+  if (windowWidth < 640) return null;
+  const side = phoneFull && windowHeight < dialogLowWindowHeight;
+  const text = side ? (width - 2 * rem) * 0.6 - 1.5 * rem : (width - 3 * rem) / 2 - 1.5 * rem;
+  if (text < dialogColumnsMinTextRem * rem - 0.5) return null;
+  return side ? "side" : "half";
+}
+
+/** The overlay, its box and the panel in a low window: `phone="full"` as below 640px. */
+export const dialogOverlayRootLowWindowClasses = "[@media(min-width:640px)_and_(max-height:559.98px)]:p-0";
+export const dialogPanelBoxLowWindowClasses = "[@media(min-width:640px)_and_(max-height:559.98px)]:h-full [@media(min-width:640px)_and_(max-height:559.98px)]:items-stretch";
+export const dialogPanelLowWindowClasses =
+  "[@media(min-width:640px)_and_(max-height:559.98px)]:h-full [@media(min-width:640px)_and_(max-height:559.98px)]:max-h-none [@media(min-width:640px)_and_(max-height:559.98px)]:max-w-none [@media(min-width:640px)_and_(max-height:559.98px)]:rounded-none [@media(min-width:640px)_and_(max-height:559.98px)]:pl-[env(safe-area-inset-left)] [@media(min-width:640px)_and_(max-height:559.98px)]:pr-[env(safe-area-inset-right)] [@media(min-width:640px)_and_(max-height:559.98px)]:data-[close-strip]:!pt-[calc(60px+env(safe-area-inset-top))]";
+export const dialogHeaderLowWindowClasses =
+  "[@media(min-width:640px)_and_(max-height:559.98px)]:min-h-14 [@media(min-width:640px)_and_(max-height:559.98px)]:pl-4 [@media(min-width:640px)_and_(max-height:559.98px)]:pr-1.5 [@media(min-width:640px)_and_(max-height:559.98px)]:pt-[calc((2rem-1px)/2+env(safe-area-inset-top))] [@media(min-width:640px)_and_(max-height:559.98px)]:pb-[calc((2rem-1px)/2)]";
+export const dialogCloseLowWindowClasses =
+  "[@media(min-width:640px)_and_(max-height:559.98px)]:group-data-[close-strip]/overlay:top-[calc(8px+env(safe-area-inset-top))] [@media(min-width:640px)_and_(max-height:559.98px)]:group-data-[close-strip]/overlay:right-1.5";
+export const dialogFooterLowWindowClasses =
+  "[@media(min-width:640px)_and_(max-height:559.98px)]:px-4 [@media(min-width:640px)_and_(max-height:559.98px)]:pt-3 [@media(min-width:640px)_and_(max-height:559.98px)]:pb-[calc(1rem+env(safe-area-inset-bottom))]";
+
+/**
+ * Two columns over a footer: one height whatever is in it, so moving between items does not move the dialog. As tall as
+ * a tall dialog gets, up to the 60rem of `size="full"`, which has its height already.
+ */
+export const dialogPanelHalfClasses = "data-[columns=half]:h-[min(85dvh,calc(100dvh-2rem),60rem)]";
+
+/**
+ * Header, body and footer in one grid in every layout; only its tracks change. A change of `display`, or another
+ * parent, would make what is inside anew: a video would stop and a scrolled carousel go back to its start. In two
+ * columns the body takes the grid's own tracks (subgrid), so on a phone on its side the footer can sit under the text,
+ * in the body's empty cell, while the media runs down beside it.
+ */
+export const dialogMediaScrollerClasses = cn(
+  "grid min-h-0 flex-1 transition-none grid-cols-[minmax(0,1fr)] [&>[data-dialog-header]]:row-start-1 [&>[data-dialog-footer]]:row-start-3",
+  "group-data-[columns=half]/overlay:grid-cols-[calc(1.5rem+(100%-3rem)/2)_minmax(0,1fr)] group-data-[columns=half]/overlay:[&>:not([data-dialog-body])]:col-span-2",
+  "group-data-[columns=side]/overlay:grid-cols-[calc(1rem+(100%-2rem)*0.4)_minmax(0,1fr)] group-data-[columns=side]/overlay:[&>[data-dialog-header]]:col-span-2 group-data-[columns=side]/overlay:[&>[data-dialog-footer]]:col-start-2 group-data-[columns=side]/overlay:[&>[data-dialog-footer]]:ps-6",
+);
+/** `max-content`, not `auto`: a part with a `min-height` of 0 (the header under the strip) would be squeezed to its padding. */
+export const dialogMediaScrollerRowsClasses = "grid-rows-[max-content_minmax(0,1fr)_max-content]";
+export const dialogMediaScrollerPanelClasses = cn("grid-rows-[max-content_max-content_max-content] content-start", overlayScrollsAsOneClasses);
+
+/** One column: the body's own room, the media 20px over the text. Two: no box of its own. */
+export const dialogMediaBodyClasses = cn(
+  "row-start-2 grid content-start grid-cols-[minmax(0,1fr)] gap-y-5",
+  "group-data-[columns]/overlay:[grid-column:1/3] group-data-[columns]/overlay:grid-cols-subgrid group-data-[columns]/overlay:grid-rows-subgrid group-data-[columns]/overlay:content-stretch group-data-[columns]/overlay:gap-0 group-data-[columns]/overlay:!p-0 group-data-[columns]/overlay:!overflow-visible group-data-[columns=side]/overlay:[grid-row:2/4]",
+);
+export const dialogMediaBodyLowWindowClasses = "[@media(min-width:640px)_and_(max-height:559.98px)]:px-4 [@media(min-width:640px)_and_(max-height:559.98px)]:pb-4";
+export const dialogMediaBodyLastLowWindowClasses = "[@media(min-width:640px)_and_(max-height:559.98px)]:pb-[calc(1rem+env(safe-area-inset-bottom))]";
+
+/** The media: its own height in one column; in two its one child fills the column, down to the text's end or the window's. */
+export const dialogMediaClasses = cn(
+  "grid min-w-0 grid-cols-[minmax(0,1fr)]",
+  "group-data-[columns]/overlay:min-h-0 group-data-[columns]/overlay:col-start-1 group-data-[columns]/overlay:row-start-1 group-data-[columns]/overlay:grid-rows-[minmax(0,1fr)] group-data-[columns]/overlay:pt-1.5 group-data-[columns]/overlay:[&>*]:!h-full group-data-[columns]/overlay:[&>*]:!max-h-none group-data-[columns]/overlay:[&>*]:!min-h-0",
+  "group-data-[columns=half]/overlay:ps-6 group-data-[columns=half]/overlay:pb-6 group-data-[columns=side]/overlay:[grid-row:1/3] group-data-[columns=side]/overlay:ps-4 group-data-[columns=side]/overlay:pb-[calc(1rem+env(safe-area-inset-bottom))]",
+);
+
+/**
+ * The text: in two columns the only part that scrolls. It reaches the panel's edge, so a scrollbar sits there and the
+ * focus ring keeps clear of the words, and stops level with the media's end.
+ */
+export const dialogMediaTextClasses = cn(
+  "flex min-w-0 flex-col gap-5 transition-none",
+  "group-data-[columns]/overlay:min-h-0 group-data-[columns]/overlay:col-start-2 group-data-[columns]/overlay:row-start-1 group-data-[columns]/overlay:overflow-y-auto group-data-[columns]/overlay:overscroll-contain group-data-[columns]/overlay:scroll-py-[4px] group-data-[columns]/overlay:pt-1.5 group-data-[columns]/overlay:pb-1 group-data-[columns]/overlay:ps-6",
+  "group-data-[columns=half]/overlay:pe-6 group-data-[columns=half]/overlay:mb-6 group-data-[columns=side]/overlay:pe-4",
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring",
+);
+/** `side` with no footer: the text ends level with the media. */
+export const dialogMediaTextLastClasses = "group-data-[columns=side]/overlay:mb-[calc(1rem+env(safe-area-inset-bottom))]";

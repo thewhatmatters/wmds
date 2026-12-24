@@ -283,6 +283,14 @@
       "source": "src/components/molecules/FloatingActionButton/FloatingActionButton.stories.tsx"
     },
     {
+      "id": "components-button-iconbutton--open-sign",
+      "title": "Components/Button/IconButton",
+      "name": "Pattern — open sign on a picture",
+      "file": "patterns/components-button-iconbutton--open-sign.tsx",
+      "storybook": "?path=/story/components-button-iconbutton--open-sign",
+      "source": "src/components/atoms/IconButton/IconButton.stories.tsx"
+    },
+    {
       "id": "components-calembed--pattern-skip-above",
       "title": "Components/CalEmbed",
       "name": "Pattern — skip above the calendar",
@@ -800,6 +808,14 @@
       "name": "Pattern — links outside the panel",
       "file": "patterns/components-dialog--outside-links.tsx",
       "storybook": "?path=/story/components-dialog--outside-links",
+      "source": "src/components/organisms/Dialog/Dialog.stories.tsx"
+    },
+    {
+      "id": "components-dialog--post-beside-caption",
+      "title": "Components/Dialog",
+      "name": "Pattern — post beside its caption",
+      "file": "patterns/components-dialog--post-beside-caption.tsx",
+      "storybook": "?path=/story/components-dialog--post-beside-caption",
       "source": "src/components/organisms/Dialog/Dialog.stories.tsx"
     },
     {

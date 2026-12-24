@@ -23,3 +23,8 @@ export const tapAreaSpanClasses =
  * the sides and says which neighbours it sees; what it can't see keeps 8px of distance (IconButton's docs).
  */
 export const tapAreaIconClasses = `${tapLayerClasses} tap-area-icon`;
+
+/** **IconButton** `size="2xs"`: 44px on all sides with a mouse too, since 24px is small for one. */
+export const tapAreaAlwaysClasses =
+  "[:where(&)]:relative [:where(&)]:after:absolute [:where(&)]:after:content-[''] " +
+  "[:where(&)]:after:inset-[min(0px,calc((100%-44px)/2))]";

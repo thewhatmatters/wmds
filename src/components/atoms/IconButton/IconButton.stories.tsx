@@ -1,10 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { Pencil, Plus, Settings, ThumbsDown, ThumbsUp, Trash2, Wrench, X } from "lucide-react";
+import { ImageIcon, Maximize2, Pencil, Plus, Settings, ThumbsDown, ThumbsUp, Trash2, Wrench, X } from "lucide-react";
 import { Card, cardTitleClasses } from "../../molecules/Card/Card";
+import { Badge } from "../Badge/Badge";
 import { Band } from "../Band/Band";
+import { Media } from "../Media/Media";
 import { IconButton, buttonRoles } from "./IconButton";
 import { iconButtonToolbarGroupClasses } from "./iconButtonStyles";
+import { withStoryCopySource } from "../../../lib/storyCopySource";
 
 const meta = {
   title: "Components/Button/IconButton",
@@ -44,6 +47,7 @@ const meta = {
 | **Async** | \`loading\` + \`aria-label\` |
 | **Toggle** | \`pressed\` + \`aria-label\` — on/off state such as a vote; the pressed fill and a filled glyph while on |
 | **Muted edit pencil** | \`tone="muted"\` (ghost) — the glyph in the secondary text colour at rest, the ink on hover and press; an always-visible edit control beside content |
+| **On a picture** | \`emphasis="surface"\` — the surface circle and ink of the icon **Badge**, in every theme, with a focus ring that shows on any photo. \`size="2xs"\` is the 24px open sign with a 44 × 44px target; \`sm\` (36px) is **Carousel**'s arrows |
 | **Inset dismiss** | \`inset\` + \`size="sm" \\| "md" \\| "lg"\` — removable Chip trailing × |
 
 Circular icon-only hit target; \`md\` = cluster lg (44×44px, ADR-0003). \`xs\` / \`sm\` / \`md\` map to cluster sm / md / lg — see **Foundations → Cluster** (ADR-0011).
@@ -54,6 +58,8 @@ Circular icon-only hit target; \`md\` = cluster lg (44×44px, ADR-0003). \`xs\` 
 - **Do** set \`title\` when the icon alone is ambiguous for sighted users.
 - **Do** set \`phone="md"\` on a small one inside a card: below 640px it is 44px. Not in a card's header.
 - **Do** leave at least 8px between an \`xs\` or \`sm\` one and a control that is not its direct neighbour (inside a labelled field, or two or more wrappers deep). On touch its area is up to 8px larger than the button on each side. It stops at the button's edge only beside a control right next to it, or one in a single wrapper.
+- **Do** place an open sign (\`size="2xs"\`) 10px in from the picture's corner, so its 44px target ends at the edge, and pass \`title=""\` when its name is a whole sentence.
+- **Don't** use a **Badge** as a button: \`iconOnly\` is a sign with no action. The same circle that opens something is this one.
 - **Do** use \`ghost\` in dense toolbars.
 - **Do** use \`tone="muted"\` for an edit control that is always on screen beside the content it edits, so it doesn't outweigh it. Keep \`size="md"\` (44px) where it is the only way in.
 - **Do** keep a toggle's \`aria-label\` the same when it is pressed — \`aria-pressed\` carries the state.
@@ -249,6 +255,90 @@ export const MutedOnInverseSurfaces: Story = {
           <div data-theme="dark" className="flex items-center justify-between gap-2 rounded-[var(--radius-surface-sm)] bg-body p-4 text-fg">
             <span className="type-supporting">{label} · dark scope</span>
             <IconButton tone="muted" icon={<Pencil />} aria-label={`Edit, ${label} dark scope`} />
+          </div>
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+export const OpenSign: Story = {
+  name: "Pattern — open sign on a picture",
+  render: () => (
+    <div className="relative w-56">
+      <Media src="/sample/media-dish.svg" alt="A plated salad" ratio="4/5" />
+      <IconButton
+        emphasis="surface"
+        size="2xs"
+        className="absolute bottom-2.5 left-2.5"
+        icon={<Maximize2 strokeWidth={2} />}
+        aria-label="Open post 1: A plated salad"
+        aria-haspopup="dialog"
+        title=""
+      />
+    </div>
+  ),
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "A real button that looks like the 24px icon **Badge** beside it: the surface circle in every theme, a 14px glyph, and a 44 × 44px target for a mouse and a finger. 10px in from the corner the target ends at the picture's edge. `aria-label` says what it opens.",
+        },
+      },
+    },
+    `
+import { Maximize2 } from "lucide-react";
+import { IconButton, Media } from "@thewhatmatters/wmds";
+
+export interface PostPictureProps {
+  src: string;
+  alt: string;
+  /** "Open post 1: Five breakfast tacos". */
+  openLabel: string;
+  onOpen: () => void;
+}
+
+export function PostPicture({ src, alt, openLabel, onOpen }: PostPictureProps) {
+  return (
+    <div className="relative w-56">
+      <Media src={src} alt={alt} ratio="4/5" />
+      <IconButton
+        emphasis="surface"
+        size="2xs"
+        className="absolute bottom-2.5 left-2.5"
+        icon={<Maximize2 strokeWidth={2} />}
+        aria-label={openLabel}
+        aria-haspopup="dialog"
+        title=""
+        onClick={onOpen}
+      />
+    </div>
+  );
+}
+`,
+  ),
+};
+
+export const OpenSignThemes: Story = {
+  name: "Reference — open sign in every theme",
+  parameters: { docs: { disable: true } },
+  render: () => (
+    <div className="flex max-w-3xl flex-wrap gap-4">
+      {["light", "dark", "soft", "paper", "studio", "report", "pitchkit"].map((theme) => (
+        <div key={theme} data-theme={theme} className="flex w-40 flex-col gap-2 bg-body p-3 text-fg">
+          <p className="type-supporting">{theme}</p>
+          <div className="relative">
+            <Media src="/sample/media-dish.svg" alt="" ratio="1/1" />
+            <Badge iconOnly size="md" emphasis="surface" icon={<ImageIcon strokeWidth={2} />} label="Feed post" className="absolute top-2.5 right-2.5" />
+            <IconButton
+              emphasis="surface"
+              size="2xs"
+              className="absolute bottom-2.5 left-2.5"
+              icon={<Maximize2 strokeWidth={2} />}
+              aria-label={`Open the post, ${theme}`}
+              title=""
+            />
           </div>
         </div>
       ))}

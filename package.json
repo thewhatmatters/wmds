@@ -104,6 +104,7 @@
     "check:reorder-list": "node scripts/check-reorder-list.mjs",
     "check:overlay-focus": "node scripts/check-overlay-focus.mjs",
     "check:overlay-rest": "node scripts/check-overlay-rest.mjs",
+    "check:dialog-columns": "node scripts/check-dialog-columns.mjs",
     "check:overlay-tall-header": "node scripts/check-overlay-tall-header.mjs",
     "check:carousel-overlay": "node scripts/check-carousel-overlay.mjs"
   },

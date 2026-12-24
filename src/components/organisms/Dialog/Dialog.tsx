@@ -9,6 +9,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ReactElement,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
@@ -17,10 +18,11 @@ import { OverlayPanelCloseButton } from "./OverlayPanelHeader";
 import { Tooltip } from "../../atoms/Tooltip/Tooltip";
 import { Card } from "../../molecules/Card/Card";
 import { cn } from "../../../lib/cn";
+import { OverlayContainerProvider, useOverlayContainer } from "../../../lib/floatingLayer";
 import { AlertDialog } from "./AlertDialog";
 import { DialogProvider, useDialogContext, useDialogLabelIds } from "./DialogContext";
 import { DialogPortal } from "./DialogPortal";
-import { useOverlayScroll, type OverlayScrollMode } from "./overlayScroll";
+import { useOverlayScroll, type OverlayColumns, type OverlayScrollMode } from "./overlayScroll";
 import {
   dialogBodyFlowsClasses,
   dialogBodyScrollsClasses,
@@ -60,10 +62,25 @@ import {
   dialogFramePanelClasses,
   dialogFrameTitleClasses,
   dialogFocusTargetClasses,
+  dialogCloseLowWindowClasses,
+  dialogColumns,
+  dialogFooterLowWindowClasses,
   dialogHeaderLayouts,
+  dialogHeaderLowWindowClasses,
+  dialogMediaBodyClasses,
+  dialogMediaBodyLastLowWindowClasses,
+  dialogMediaBodyLowWindowClasses,
+  dialogMediaClasses,
+  dialogMediaScrollerClasses,
+  dialogMediaScrollerPanelClasses,
+  dialogMediaScrollerRowsClasses,
+  dialogMediaTextClasses,
+  dialogMediaTextLastClasses,
   dialogOutsideClasses,
   dialogOutsideInkClasses,
   dialogPanelFullOnMobileClasses,
+  dialogPanelHalfClasses,
+  dialogPanelLowWindowClasses,
   dialogPanelSizeClasses,
   dialogPhoneModes,
   dialogSizes,
@@ -112,6 +129,15 @@ export interface DialogProps {
   unsaved?: boolean;
   /** Words for the close and the discard question. */
   labels?: DialogLabels;
+  /**
+   * The element the dialog is placed in, in place of the page's `body`, so it takes everything set there: a `data-theme`,
+   * a brand kit, your own variables, and any change to them while it is open. Its "Discard changes?", and an
+   * **AlertDialog**, **Sheet**, **Popover** or **Tooltip** opened from it, follow. Keep the element in state
+   * (`ref={setKit}`); while it is `null` the dialog waits. It must not have a transform, a filter or containment, or sit
+   * in a part of the page that is under another (a `z-index` of its own): put an empty element with the same theme at the
+   * end of the page there.
+   */
+  container?: HTMLElement | null;
   children: ReactNode;
 }
 
@@ -197,11 +223,27 @@ export interface DialogFooterProps {
   children?: ReactNode;
 }
 
-export interface DialogBodyProps {
+interface DialogBodyOwnProps {
   children?: ReactNode;
   /** Layout-only. */
   className?: DialogLayoutClassName;
 }
+
+export type DialogBodyProps = DialogBodyOwnProps &
+  (
+    | { media?: undefined; label?: undefined }
+    | {
+        /**
+         * One element (a picture, a video, a carousel) beside the text from 640px, where only the text scrolls; over it
+         * below 640px, where the two scroll as one. Give it its height for the one column (`h-[62dvh]`): in two it fills
+         * its column. It stays the same element in every layout, so a video goes on playing when a phone is turned. For
+         * `size="lg"` and up, as the only **Dialog.Body** and a direct child of **Dialog.Content**.
+         */
+        media: ReactElement;
+        /** Names the text ("Caption") for a screen reader and for the keyboard stop it is while it scrolls by itself. */
+        label: string;
+      }
+  );
 
 interface DialogFrameState {
   phoneFull: boolean;
@@ -216,6 +258,9 @@ interface DialogFrameState {
   /** The `description` paragraph, drawn first in the body (the loose region, else Dialog.Body). */
   lead: ReactNode;
   leadIn: "loose" | "body";
+  /** The dialog's one body has `media`. */
+  hasMedia: boolean;
+  columns: OverlayColumns | null;
 }
 
 const DialogFrameContext = createContext<DialogFrameState | null>(null);
@@ -232,6 +277,12 @@ function warnDeprecated(prop: string, instead: string) {
   if ((typeof process !== "undefined" && process.env?.NODE_ENV === "production") || warned.has(prop)) return;
   warned.add(prop);
   console.warn(`[WMDS Dialog] \`${prop}\` is deprecated (wmds#225): ${instead}`);
+}
+
+function warnMediaBody() {
+  if ((typeof process !== "undefined" && process.env?.NODE_ENV === "production") || warned.has("media")) return;
+  warned.add("media");
+  console.warn("[WMDS Dialog] Dialog.Body `media` needs to be the only body, with nothing beside it but Dialog.Footer: it is one column here.");
 }
 
 /**
@@ -272,8 +323,10 @@ function DialogRoot({
   dismissOnEscape = true,
   unsaved = false,
   labels,
+  container,
   children,
 }: DialogProps) {
+  const inheritedContainer = useOverlayContainer();
   const { titleId, descriptionId } = useDialogLabelIds("dialog");
   const triggerRef = useRef<HTMLElement | null>(null);
   const [outsideSlot, setOutsideSlot] = useState<HTMLElement | null>(null);
@@ -298,43 +351,46 @@ function DialogRoot({
   }, [onOpenChange, unsaved]);
 
   return (
-    <DialogProvider
-      value={{
-        open,
-        onOpenChange,
-        titleId,
-        descriptionId,
-        dismissOnBackdrop,
-        dismissOnEscape,
-        triggerRef,
-        outsideSlot,
-        setOutsideSlot,
-        requestClose,
-        unsaved,
-        held,
-        setHeld,
-        layer,
-        setLayer,
-      }}
-    >
-      <DialogLabelsContext.Provider value={words.close}>{children}</DialogLabelsContext.Provider>
-      <AlertDialog
-        open={open && confirmingDiscard}
-        onOpenChange={setConfirmingDiscard}
-        title={words.discardTitle}
-        cancelLabel={words.discardCancel}
-        confirmLabel={words.discardConfirm}
-        confirmRole="destructive"
-        // Every modal has a close: the X does what "Keep editing" does.
-        showClose
-        closeLabel={words.close}
-        onConfirm={() => {
-          if (heldNow.current) return;
-          setConfirmingDiscard(false);
-          onOpenChange(false);
+    <OverlayContainerProvider value={container === undefined ? (inheritedContainer ?? null) : container}>
+      <DialogProvider
+        value={{
+          open,
+          onOpenChange,
+          titleId,
+          descriptionId,
+          dismissOnBackdrop,
+          dismissOnEscape,
+          triggerRef,
+          container,
+          outsideSlot,
+          setOutsideSlot,
+          requestClose,
+          unsaved,
+          held,
+          setHeld,
+          layer,
+          setLayer,
         }}
-      />
-    </DialogProvider>
+      >
+        <DialogLabelsContext.Provider value={words.close}>{children}</DialogLabelsContext.Provider>
+        <AlertDialog
+          open={open && confirmingDiscard}
+          onOpenChange={setConfirmingDiscard}
+          title={words.discardTitle}
+          cancelLabel={words.discardCancel}
+          confirmLabel={words.discardConfirm}
+          confirmRole="destructive"
+          // Every modal has a close: the X does what "Keep editing" does.
+          showClose
+          closeLabel={words.close}
+          onConfirm={() => {
+            if (heldNow.current) return;
+            setConfirmingDiscard(false);
+            onOpenChange(false);
+          }}
+        />
+      </DialogProvider>
+    </OverlayContainerProvider>
   );
 }
 
@@ -431,13 +487,37 @@ function DialogContent({
     ) : null;
   const leadIn: "loose" | "body" = loose.length > 0 || !hasBodyPart ? "loose" : "body";
 
-  const { mode, strip, setScroller } = useOverlayScroll("[data-dialog-body]", {
+  const bodyParts = items.filter((child): child is ReactElement<DialogBodyProps> => isValidElement(child) && child.type === DialogBody);
+  const asksMedia = bodyParts.some((part) => part.props.media != null);
+  const hasMedia = asksMedia && bodyParts.length === 1 && loose.length === 0;
+  if (asksMedia && !hasMedia) warnMediaBody();
+  const columnsFor = useCallback(
+    (panel: HTMLElement) => {
+      const style = getComputedStyle(panel);
+      return dialogColumns({
+        width: panel.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0),
+        windowWidth: window.innerWidth,
+        windowHeight: window.innerHeight,
+        rem: parseFloat(getComputedStyle(document.documentElement).fontSize) || 16,
+        phoneFull,
+      });
+    },
+    [phoneFull],
+  );
+  const { mode, strip, columns, setScroller } = useOverlayScroll("[data-dialog-body]", {
+    columnsFor,
     boundedByParent: true,
     close: showClose,
     titleId,
     wholeWords: hasTitle,
   });
   const together = mode === "panel";
+  const lowWindow = hasMedia && phoneFull;
+  const scrollerClasses = together ? dialogScrollerPanelClasses : cn(dialogScrollerClasses, strip && overlayPartsHoldClasses);
+  const mediaScrollerClasses = cn(
+    dialogMediaScrollerClasses,
+    together ? dialogMediaScrollerPanelClasses : cn(dialogMediaScrollerRowsClasses, strip && overlayPartsHoldClasses),
+  );
   const [moreBelow, setMoreBelow] = useState(false);
   const [moreAbove, setMoreAbove] = useState(false);
 
@@ -449,6 +529,7 @@ function DialogContent({
       initialFocusSelector={initialFocusSelectorFor(initialFocus)}
       fill={size === "full"}
       fillOnMobile={fillOnMobile}
+      fillLowWindow={lowWindow}
     >
       <Card
         padding="bare"
@@ -457,6 +538,7 @@ function DialogContent({
         tabIndex={focusPanel ? -1 : undefined}
         data-dialog-phone={phoneMode}
         data-close-strip={strip ? "" : undefined}
+        data-columns={columns ?? undefined}
         className={cn(
           dialogPanelSizeClasses[size],
           dialogFramePanelClasses,
@@ -465,10 +547,12 @@ function DialogContent({
           focusPanel && dialogFocusTargetClasses,
           dialogCloseStripClasses,
           phoneFull && dialogCloseStripFullOnMobileClasses,
+          hasMedia && size !== "full" && dialogPanelHalfClasses,
+          lowWindow && dialogPanelLowWindowClasses,
           className,
         )}
       >
-        <div ref={setScroller} data-dialog-scroll={mode} className={together ? dialogScrollerPanelClasses : cn(dialogScrollerClasses, strip && overlayPartsHoldClasses)}>
+        <div ref={setScroller} data-dialog-scroll={mode} className={hasMedia ? mediaScrollerClasses : scrollerClasses}>
           {hasHeader ? (
             <div
               data-dialog-header=""
@@ -478,6 +562,7 @@ function DialogContent({
                 moreAbove ? dialogFrameHeaderRuledClasses : dialogFrameHeaderUnruledClasses,
                 phoneFull ? dialogFrameHeaderPadYFullOnMobileClasses : dialogFrameHeaderPadYClasses,
                 dialogFrameHeaderUnderStripClasses,
+                lowWindow && dialogHeaderLowWindowClasses,
                 !hasTitle && headerStart == null && headerEnd == null && dialogFrameHeaderEmptyUnderStripClasses,
               )}
             >
@@ -503,13 +588,14 @@ function DialogContent({
                     dialogFrameCloseClasses,
                     dialogFrameCloseInStripClasses,
                     phoneFull && dialogFrameCloseInStripFullOnMobileClasses,
+                    lowWindow && dialogCloseLowWindowClasses,
                   )}
                 />
               ) : null}
             </div>
           ) : null}
 
-          <DialogFrameContext.Provider value={{ phoneFull, hasHeader, hasFooter, mode, moreBelow, setMoreBelow, setMoreAbove, lead, leadIn }}>
+          <DialogFrameContext.Provider value={{ phoneFull, hasHeader, hasFooter, mode, moreBelow, setMoreBelow, setMoreAbove, lead, leadIn, hasMedia, columns }}>
             {(lead != null && leadIn === "loose") || loose.length > 0 ? (
               <DialogBodyRegion stack={loose.length === 0} lead={leadIn === "loose"}>
                 {loose}
@@ -544,7 +630,7 @@ function DialogBodyRegion({
   lead = false,
   className,
   children,
-}: DialogBodyProps & { stack: boolean; lead?: boolean }) {
+}: DialogBodyOwnProps & { stack: boolean; lead?: boolean }) {
   const frame = useDialogFrame("Dialog.Body");
   /** While something scrolls the body takes the focus, so a keyboard can scroll it. State, not a ref: the portal mounts on open. */
   const [element, setElement] = useState<HTMLDivElement | null>(null);
@@ -569,11 +655,60 @@ function DialogBodyRegion({
   );
 }
 
-/** The dialog's content — the only part that scrolls; fields 20px apart. */
-function DialogBody({ children, className }: DialogBodyProps) {
+/** `media` and the text. The same elements in every layout: only classes change. */
+function DialogMediaBody({ media, label, lead, className, children }: DialogBodyOwnProps & { media: ReactElement; label: string; lead: boolean }) {
   const frame = useDialogFrame("Dialog.Body");
+  const [element, setElement] = useState<HTMLDivElement | null>(null);
+  const scrolls = frame.mode !== "none";
+  const inColumns = frame.columns != null;
+  // Two columns draw no edges: the text just ends level with the media.
+  useScrollEdges(element, inColumns ? "panel" : frame.mode, frame.setMoreBelow, frame.setMoreAbove);
+  return (
+    <div
+      ref={setElement}
+      data-dialog-body=""
+      data-dialog-media-body=""
+      tabIndex={inColumns ? undefined : scrolls ? 0 : -1}
+      className={cn(
+        dialogFrameBodyClasses,
+        frame.mode === "panel" ? dialogBodyFlowsClasses : dialogBodyScrollsClasses,
+        frame.hasHeader && dialogFrameBodyUnderHeaderClasses,
+        dialogMediaBodyClasses,
+        frame.phoneFull && dialogMediaBodyLowWindowClasses,
+        frame.phoneFull && !frame.hasFooter && cn(dialogFrameBodyLastFullOnMobileClasses, dialogMediaBodyLastLowWindowClasses),
+      )}
+    >
+      <div data-dialog-media="" className={dialogMediaClasses}>
+        {media}
+      </div>
+      <div
+        data-dialog-text=""
+        role="group"
+        aria-label={label}
+        // -1 while it all fits: no stop, and a focus it had is not dropped.
+        tabIndex={inColumns ? (scrolls ? 0 : -1) : undefined}
+        className={cn(dialogMediaTextClasses, !frame.hasFooter && dialogMediaTextLastClasses, className)}
+      >
+        {lead ? frame.lead : null}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** The dialog's content — the only part that scrolls; fields 20px apart. */
+function DialogBody({ children, className, media, label }: DialogBodyProps) {
+  const frame = useDialogFrame("Dialog.Body");
+  if (media != null && frame.hasMedia) {
+    return (
+      <DialogMediaBody media={media} label={label} lead={frame.leadIn === "body"} className={className}>
+        {children}
+      </DialogMediaBody>
+    );
+  }
   return (
     <DialogBodyRegion stack lead={frame.leadIn === "body"} className={className}>
+      {media}
       {children}
     </DialogBodyRegion>
   );
@@ -619,6 +754,7 @@ function DialogFooter({ primary, cancel, start, notice, children }: DialogFooter
         dialogFrameFooterClasses,
         frame.moreBelow ? dialogFrameFooterRuledClasses : dialogFrameFooterUnruledClasses,
         frame.phoneFull ? dialogFrameFooterFullOnMobileClasses : dialogFrameFooterCardOnMobileClasses,
+        frame.phoneFull && frame.hasMedia && dialogFooterLowWindowClasses,
         notice != null && dialogFrameFooterWithNoticeClasses,
         start != null && dialogFrameFooterWithStartClasses,
       )}

@@ -157,26 +157,29 @@ export function focusInitialElement(
 }
 
 /**
- * Mark every other top-level node of `document.body` inert while a modal surface is open —
- * returns cleanup. Nodes that were already inert are left alone.
+ * Mark the page behind a modal surface inert while it is open — returns cleanup. Nodes that were already inert are
+ * left alone. `container` is the element the overlay is portalled into: everything beside the overlay there, and at
+ * every level from there up to `body`, goes inert. For the body itself that is every other top-level node.
  */
-export function inertPageBehind(surface: HTMLElement): () => void {
+export function inertPageBehind(surface: HTMLElement, container?: HTMLElement): () => void {
   if (typeof document === "undefined") {
     return () => undefined;
   }
 
   let root: HTMLElement = surface;
-  while (root.parentElement != null && root.parentElement !== document.body) {
+  while (root.parentElement != null && root.parentElement !== document.body && root.parentElement !== container) {
     root = root.parentElement;
   }
 
   const marked: HTMLElement[] = [];
-  for (const node of Array.from(document.body.children)) {
-    if (node === root || !(node instanceof HTMLElement) || node.hasAttribute("inert")) {
-      continue;
+  for (let level: HTMLElement | null = root; level != null && level !== document.body; level = level.parentElement) {
+    for (const node of Array.from(level.parentElement?.children ?? [])) {
+      if (node === level || !(node instanceof HTMLElement) || node.hasAttribute("inert")) {
+        continue;
+      }
+      node.setAttribute("inert", "");
+      marked.push(node);
     }
-    node.setAttribute("inert", "");
-    marked.push(node);
   }
 
   return () => {
@@ -402,6 +405,8 @@ export interface OverlayLifecycleOptions {
   startAt?: (panel: HTMLElement) => OverlayStart | null;
   /** Where focus returns on close; else whatever had focus when the overlay opened. */
   returnFocusRef?: RefObject<HTMLElement | null>;
+  /** The element the overlay is portalled into; else `document.body`. */
+  container?: HTMLElement;
 }
 
 /** Open overlays, oldest first. Only the last one answers Escape. */
@@ -417,7 +422,7 @@ const overlayStack: object[] = [];
  */
 export function useOverlayLifecycle(
   panelRef: RefObject<HTMLElement | null>,
-  { open, onClose, modal = true, closeOnEscape = true, initialFocus, startAt, returnFocusRef }: OverlayLifecycleOptions,
+  { open, onClose, modal = true, closeOnEscape = true, initialFocus, startAt, returnFocusRef, container }: OverlayLifecycleOptions,
 ): void {
   const onCloseRef = useRef(onClose);
   const closeOnEscapeRef = useRef(closeOnEscape);
@@ -440,7 +445,7 @@ export function useOverlayLifecycle(
     overlayStack.push(entry);
     const opener = returnFocusRef?.current ?? (document.activeElement as HTMLElement | null);
 
-    const releaseModal = modal ? chainCleanups(lockBodyScroll(), inertPageBehind(panel), trapFocus(panel)) : noop;
+    const releaseModal = modal ? chainCleanups(lockBodyScroll(), inertPageBehind(panel, container), trapFocus(panel)) : noop;
     // Move focus in on the next frame (the panel is mid-entrance), unless the user has already put it
     // somewhere: inside the panel, or elsewhere in the page beside a non-modal panel.
     let releaseStart: () => void = noop;
@@ -485,7 +490,7 @@ export function useOverlayLifecycle(
       releaseModal();
       restoreFocus(panel, opener);
     };
-  }, [initialFocus, modal, open, panelRef, returnFocusRef, startAt]);
+  }, [container, initialFocus, modal, open, panelRef, returnFocusRef, startAt]);
 }
 
 function noop() {}

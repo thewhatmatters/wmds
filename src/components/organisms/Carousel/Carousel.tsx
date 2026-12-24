@@ -30,7 +30,6 @@ import {
 } from "motion/react";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { IconButton } from "../../atoms/IconButton/IconButton";
-import { iconButtonOnPictureClasses } from "../../atoms/IconButton/iconButtonStyles";
 import { Badge } from "../../atoms/Badge/Badge";
 import { cn } from "../../../lib/cn";
 import { resolveReducedMotion } from "../../../lib/reducedMotion";
@@ -1078,7 +1077,7 @@ function CarouselRoot({
               <span className={carouselOverlayArrowClasses.previous}>
                 <IconButton
                   size="sm"
-                  className={iconButtonOnPictureClasses}
+                  emphasis="surface"
                   aria-label={labels?.previous ?? "Previous slide"}
                   title=""
                   icon={<ChevronLeft strokeWidth={2} className={carouselNavGlyphClasses} />}
@@ -1090,7 +1089,7 @@ function CarouselRoot({
               <span className={carouselOverlayArrowClasses.next}>
                 <IconButton
                   size="sm"
-                  className={iconButtonOnPictureClasses}
+                  emphasis="surface"
                   aria-label={labels?.next ?? "Next slide"}
                   title=""
                   icon={<ChevronRight strokeWidth={2} className={carouselNavGlyphClasses} />}

@@ -24,6 +24,8 @@ export interface DialogContextValue {
   setHeld?: (held: boolean) => void;
   /** The dialog element — where the footer's Tooltip renders, so it sits above the panel. */
   layer?: HTMLElement | null;
+  /** **Dialog** `container`: where it is portalled. `null`: not there yet, so nothing opens. */
+  container?: HTMLElement | null;
   setLayer?: (element: HTMLElement | null) => void;
 }
 

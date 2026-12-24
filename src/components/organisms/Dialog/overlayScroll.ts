@@ -11,6 +11,18 @@ import { titleRoom, titleWordNeedsRoom } from "./titleWords";
  */
 export type OverlayScrollMode = "none" | "body" | "panel";
 
+/**
+ * **Dialog.Body** `media`: the media beside the text, and only the text scrolls. `half`: two equal parts over the footer.
+ * `side`: a phone on its side; the media takes 40% and the full height, the footer sits under the text.
+ */
+export type OverlayColumns = "half" | "side";
+
+/** On the panel while there are two columns. The layout hangs on it, as on {@link closeStripAttribute}. */
+export const columnsAttribute = "data-columns";
+
+/** The two parts of a body with `media`. */
+const mediaTextSelector = ":scope > [data-dialog-text]";
+
 /** The least room a scrolling body keeps, in rem: about four lines of text at any text size. */
 export const overlayBodyMinRem = 6;
 
@@ -52,8 +64,7 @@ const boxlessChildren = (element: Element): Element[] =>
   [...element.children].flatMap((child) => (getComputedStyle(child).display === "contents" ? [child, ...boxlessChildren(child)] : []));
 
 /** Read in the layout {@link inMeasuringLayout} sets: every part at its own height, whatever the overlay shows. */
-function readMode(scroller: HTMLElement, frame: HTMLElement, bodies: HTMLElement[], keyboard?: OverlayScrollMode): { mode: OverlayScrollMode; reading: string } | null {
-  const parts = [...scroller.children] as HTMLElement[];
+function readMode(scroller: HTMLElement, frame: HTMLElement, bodies: HTMLElement[], keyboard?: OverlayScrollMode, parts = [...scroller.children] as HTMLElement[]): { mode: OverlayScrollMode; reading: string } | null {
   if (parts.length === 0 || frame.clientHeight === 0) return null;
   const box = getComputedStyle(frame);
   const room = (parseFloat(box.height) || frame.clientHeight) - px(box.paddingTop, box.paddingBottom, box.borderTopWidth, box.borderBottomWidth);
@@ -75,17 +86,23 @@ export const closeStripAttribute = "data-close-strip";
  * content, no scrollbar (one that takes room narrows what it is beside), with or without the strip. Every offset is left
  * as it was. Nothing of it is painted.
  */
-function inMeasuringLayout<T>(panel: HTMLElement, strip: boolean, scroller: HTMLElement, bodies: HTMLElement[], read: () => T): T {
-  const scrollers = [scroller, ...bodies];
+function inMeasuringLayout<T>(panel: HTMLElement, strip: boolean, columns: OverlayColumns | null, scroller: HTMLElement, bodies: HTMLElement[], read: () => T): T {
+  const texts = bodies.flatMap((body) => [...body.querySelectorAll<HTMLElement>(mediaTextSelector)]);
+  const scrollers = [scroller, ...bodies, ...texts];
   const offsets = scrollers.map((element) => element.scrollTop);
   const had = panel.hasAttribute(closeStripAttribute);
   const parts = [...scroller.children] as HTMLElement[];
-  const styled = [scroller, ...parts];
+  const styled = [scroller, ...parts, ...texts];
   const styles = styled.map((element) => element.getAttribute("style"));
   const scrollbar = scrollers.some((element) => element.offsetWidth > element.clientWidth);
+  const hadColumns = panel.getAttribute(columnsAttribute);
+  const setColumns = (value: string | null) => (value == null ? panel.removeAttribute(columnsAttribute) : panel.setAttribute(columnsAttribute, value));
+  setColumns(columns);
   panel.toggleAttribute(closeStripAttribute, strip);
   for (const element of scrollers) element.style.setProperty("overflow", "hidden", "important");
   for (const body of bodies) body.style.setProperty("flex", "none", "important");
+  // A body with `media` is in a grid, whose row would give it its height.
+  if (texts.length > 0) for (const element of columns == null ? bodies : texts) element.style.setProperty("height", "max-content", "important");
   if (scrollbar) {
     // WebKit keeps what a container query chose beside the scrollbar until the width changes in a layout of its own.
     for (const part of parts) {
@@ -99,6 +116,7 @@ function inMeasuringLayout<T>(panel: HTMLElement, strip: boolean, scroller: HTML
     return read();
   } finally {
     panel.toggleAttribute(closeStripAttribute, had);
+    setColumns(hadColumns);
     styled.forEach((element, index) => {
       // Not `setAttribute("style")`: a content security policy without inline styles blocks it, and the reading's styles stay.
       const style = styles[index];
@@ -184,7 +202,11 @@ interface OverlayLayout {
   mode: OverlayScrollMode;
   /** The close has the first line to itself, in a strip the content never enters; the title starts under it. */
   strip: boolean;
+  /** `null`: one column. */
+  columns: OverlayColumns | null;
 }
+
+const restingLayout: OverlayLayout = { mode: "none", strip: false, columns: null };
 
 /**
  * Picks the {@link OverlayScrollMode} of a **Dialog**, **AlertDialog** or **Sheet**, and whether the close has a strip
@@ -202,6 +224,9 @@ interface OverlayLayout {
  *
  * Content a person has scrolled stays where it is on the screen when what scrolls changes; at the top it stays at the top.
  *
+ * `columnsFor`: the columns a body with `media` may have at this width, or `null`. It has them unless the header and the
+ * footer leave the text too little room: then it is one column, and the rule above decides what scrolls.
+ *
  * `scroller` holds header, bodies and footer and scrolls in `panel` mode; the panel is its parent. The bounded box is
  * the scroller, or the panel (`boundedByParent`: the scroller has no bounds of its own in the other modes).
  */
@@ -212,14 +237,26 @@ export function useOverlayScroll(
     close = false,
     titleId,
     wholeWords = false,
-  }: { boundedByParent?: boolean; close?: boolean; titleId?: string; wholeWords?: boolean } = {},
+    columnsFor,
+  }: {
+    boundedByParent?: boolean;
+    close?: boolean;
+    titleId?: string;
+    wholeWords?: boolean;
+    /** A stable function. */
+    columnsFor?: (panel: HTMLElement) => OverlayColumns | null;
+  } = {},
 ) {
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
-  const [layout, setLayout] = useState<OverlayLayout>({ mode: "none", strip: false });
+  const [layout, setLayout] = useState<OverlayLayout>(restingLayout);
   const layoutRef = useRef(layout);
   const keyboardRef = useRef(false);
   /** Where scrolled content was on the screen before what scrolls changed (px under the panel's top). */
   const contentTop = useRef<number | null>(null);
+  /** How far a person has read into the text beside or under `media`, as a share of its height; 0 at its start or above it. */
+  const textRead = useRef(0);
+  /** Where that put what scrolls. Its scroll event is not a person's, and a window that shows the end may have cut it short. */
+  const textPlaced = useRef<number | null>(null);
 
   const bodiesOf = useCallback(
     (element: HTMLElement) => [...element.children].filter((child): child is HTMLElement => child.matches(bodySelector)),
@@ -239,20 +276,32 @@ export function useOverlayScroll(
       keyboardRef.current = readDialogKeyboardOpen({ layoutHeight: window.innerHeight, visual: view, editableFocused }, keyboardRef.current);
       const keyboard = keyboardRef.current ? now.mode : undefined;
       const title = close && wholeWords && titleId != null ? document.getElementById(titleId) : null;
-      const read = <T,>(withStrip: boolean, what: () => T) => inMeasuringLayout(panel, withStrip, scroller, bodies, what);
-      const fullWidth = title != null ? read(true, () => titleRoom(title)) : 0;
-      const beside = read(false, () => ({
-        needsRoom: title != null && titleWordNeedsRoom(title, fullWidth),
-        at: readMode(scroller, frame, bodies, keyboard),
-      }));
-      const at = beside.needsRoom ? read(true, () => readMode(scroller, frame, bodies, keyboard)) : beside.at;
-      if (at == null) return null;
-      const next = { mode: at.mode, strip: close && (at.mode === "panel" || beside.needsRoom) };
+      const text = bodies[0]?.querySelector<HTMLElement>(mediaTextSelector) ?? null;
+      const measureIn = (columns: OverlayColumns | null): Omit<OverlayLayout, "mode"> & { at: NonNullable<ReturnType<typeof readMode>> } | null => {
+        const read = <T,>(withStrip: boolean, what: () => T) => inMeasuringLayout(panel, withStrip, columns, scroller, bodies, what);
+        const readHere = () =>
+          columns != null && text != null
+            ? readMode(scroller, frame, [text], keyboard, [...([...scroller.children] as HTMLElement[]).filter((part) => !bodies.includes(part)), text])
+            : readMode(scroller, frame, bodies, keyboard);
+        const fullWidth = title != null ? read(true, () => titleRoom(title)) : 0;
+        const beside = read(false, () => ({
+          needsRoom: title != null && titleWordNeedsRoom(title, fullWidth),
+          at: readHere(),
+        }));
+        const at = beside.needsRoom ? read(true, readHere) : beside.at;
+        if (at == null) return null;
+        return { strip: close && (at.mode === "panel" || beside.needsRoom), columns, at: { ...at, reading: `${at.reading} ${beside.needsRoom}` } };
+      };
+      const columns = text != null ? (columnsFor?.(panel) ?? null) : null;
+      const inColumns = columns != null ? measureIn(columns) : null;
+      const chosen = inColumns != null && inColumns.at.mode !== "panel" ? inColumns : measureIn(null);
+      if (chosen == null) return null;
+      const next: OverlayLayout = { mode: chosen.at.mode, strip: chosen.strip, columns: chosen.columns };
       const around = [window.innerWidth, window.innerHeight, view?.width, view?.height, getComputedStyle(document.documentElement).fontSize];
-      const key = (layout: OverlayLayout) => `${layout.mode} ${layout.strip}`;
-      if (!hold.allows(key(now), key(next), `${at.reading} ${beside.needsRoom}`, around.join(" "))) return key(now) === key(next) ? null : false;
+      const key = (layout: OverlayLayout) => `${layout.mode} ${layout.strip} ${layout.columns}`;
+      if (!hold.allows(key(now), key(next), chosen.at.reading, around.join(" "))) return key(now) === key(next) ? null : false;
       const body = bodies[0];
-      if ((next.mode === "panel") !== (now.mode === "panel") && body != null) {
+      if (next.columns === now.columns && (next.mode === "panel") !== (now.mode === "panel") && body != null) {
         const scrolled = now.mode === "panel" ? scroller.scrollTop : body.scrollTop;
         const inner = now.mode === "panel" ? 0 : body.scrollTop;
         contentTop.current = scrolled > 0 ? body.getBoundingClientRect().top - inner - panel.getBoundingClientRect().top : null;
@@ -263,13 +312,14 @@ export function useOverlayScroll(
       else setLayout(next);
       return true;
     },
-    [bodiesOf, boundedByParent, close, scroller, titleId, wholeWords],
+    [bodiesOf, boundedByParent, close, columnsFor, scroller, titleId, wholeWords],
   );
 
   useLayoutEffect(() => {
     if (scroller == null) {
       // Closed: the next open starts afresh.
-      layoutRef.current = { mode: "none", strip: false };
+      layoutRef.current = restingLayout;
+      textRead.current = 0;
       keyboardRef.current = false;
       setLayout(layoutRef.current);
       return undefined;
@@ -300,7 +350,10 @@ export function useOverlayScroll(
       sizes.observe(scroller);
       for (const part of scroller.children) sizes.observe(part);
       // A body at its full height keeps its size when what is in it grows.
-      for (const body of bodiesOf(scroller)) for (const child of laidOutChildren(body)) sizes.observe(child);
+      for (const body of bodiesOf(scroller)) {
+        for (const child of laidOutChildren(body)) sizes.observe(child);
+        for (const text of body.querySelectorAll(mediaTextSelector)) for (const child of laidOutChildren(text)) sizes.observe(child);
+      }
     };
     watch();
     // A keyboard that closes over a full-screen panel or a sheet changes no size in it.
@@ -313,7 +366,7 @@ export function useOverlayScroll(
     });
     // Again after each change: a wrapper can come later. Observing one twice does nothing.
     const watchContent = () => {
-      for (const body of bodiesOf(scroller)) for (const element of [body, ...boxlessChildren(body)]) parts.observe(element, { childList: true });
+      for (const body of bodiesOf(scroller).flatMap((body) => [body, ...body.querySelectorAll<HTMLElement>(mediaTextSelector)])) for (const element of [body, ...boxlessChildren(body)]) parts.observe(element, { childList: true });
     };
     parts.observe(scroller, { childList: true });
     watchContent();
@@ -343,6 +396,45 @@ export function useOverlayScroll(
     target.scrollTo?.({ top: 0, behavior: "instant" });
     target.scrollTo?.({ top: body.getBoundingClientRect().top - panel.getBoundingClientRect().top - top, behavior: "instant" });
   }, [bodiesOf, layout, scroller]);
+
+  // How far the text is read, noted on each scroll: once the window has turned, the old layout no longer says it.
+  useLayoutEffect(() => {
+    if (scroller == null) return undefined;
+    const note = () => {
+      const body = bodiesOf(scroller)[0];
+      const text = body?.querySelector<HTMLElement>(mediaTextSelector);
+      if (body == null || text == null) return;
+      const { columns, mode } = layoutRef.current;
+      if ((columns != null ? text : mode === "panel" ? scroller : body).scrollTop === textPlaced.current) return;
+      textPlaced.current = null;
+      const over = (mode === "panel" ? scroller : body).getBoundingClientRect().top - text.getBoundingClientRect().top;
+      const read = columns != null ? text.scrollTop / (text.scrollHeight || 1) : over / (text.getBoundingClientRect().height || 1);
+      textRead.current = Math.max(0, read);
+    };
+    scroller.addEventListener("scroll", note, { capture: true, passive: true });
+    return () => scroller.removeEventListener("scroll", note, { capture: true });
+  }, [bodiesOf, scroller]);
+
+  // From one column to two and back, before the paint: the same line of the text at the top, and the focus with what scrolls.
+  const { columns } = layout;
+  const columnsBefore = useRef(columns);
+  useLayoutEffect(() => {
+    const before = columnsBefore.current;
+    columnsBefore.current = columns;
+    const body = scroller == null ? undefined : bodiesOf(scroller)[0];
+    const text = body?.querySelector<HTMLElement>(mediaTextSelector);
+    if (scroller == null || body == null || text == null || (before == null) === (columns == null)) return;
+    const [from, to] = columns != null ? [body, text] : [text, body];
+    if (document.activeElement === from) to.focus({ preventScroll: true });
+    const read = textRead.current;
+    const box = columns != null ? text : layoutRef.current.mode === "panel" ? scroller : body;
+    if (columns != null) box.scrollTo?.({ top: read * text.scrollHeight, behavior: "instant" });
+    else if (read > 0) {
+      const place = text.getBoundingClientRect();
+      box.scrollTo?.({ top: box.scrollTop + place.top + read * place.height - box.getBoundingClientRect().top, behavior: "instant" });
+    }
+    textPlaced.current = box.scrollTop;
+  }, [bodiesOf, columns, scroller]);
 
   return { ...layout, setScroller };
 }
