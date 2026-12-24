@@ -84,6 +84,7 @@ import {
   dialogPanelSizeClasses,
   dialogPhoneModes,
   dialogSizes,
+  overlayPanelForcedEdgeClasses,
   overlayPanelMaxHeightClasses,
   type DialogHeaderLayout,
   type DialogPhoneMode,
@@ -542,6 +543,7 @@ function DialogContent({
         className={cn(
           dialogPanelSizeClasses[size],
           dialogFramePanelClasses,
+          overlayPanelForcedEdgeClasses,
           size === "full" ? undefined : overlayPanelMaxHeightClasses,
           fillOnMobile && dialogPanelFullOnMobileClasses,
           focusPanel && dialogFocusTargetClasses,

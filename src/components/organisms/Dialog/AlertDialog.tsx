@@ -25,6 +25,7 @@ import {
   overlayPanelDialogBodyFlowClasses,
   overlayPanelDialogBodyScrollClasses,
   overlayPanelDialogFooterClasses,
+  overlayPanelForcedEdgeClasses,
   overlayPanelMaxHeightClasses,
   overlayPartsHoldClasses,
   dialogCloseStripClasses,
@@ -178,6 +179,7 @@ export function AlertDialog({
           className={cn(
             dialogPanelSizeClasses.sm,
             overlayPanelChromeClasses,
+            overlayPanelForcedEdgeClasses,
             overlayPanelMaxHeightClasses,
             dialogPanelShellClasses,
             alertDialogPanelInsetXClasses,

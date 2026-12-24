@@ -11,6 +11,7 @@ import {
   dialogOutsideClasses,
   dialogOutsideInkClasses,
   overlayPanelFooterDelineatedInnerClasses,
+  overlayPanelForcedEdgeClasses,
   overlayPanelFooterDelineatedShellClasses,
 } from "../Dialog/dialogStyles";
 
@@ -80,6 +81,7 @@ export const sheetPanelBaseClasses = [
   cardLayoutShellClasses,
   cardLayoutShellTopClasses(),
   "max-h-full min-h-0 bg-surface shadow-soft-card",
+  overlayPanelForcedEdgeClasses,
 ].join(" ");
 
 /** Edge-attached shell — radius on the inner edge only (not floating). `end` has none below `md` (full-screen). */
