@@ -179,13 +179,18 @@ export const carouselOverlayViewportClasses = cn(
   carouselViewportSnapClasses,
 );
 
-export const carouselOverlayExtentClasses = "h-full w-max min-w-full";
+export const carouselOverlayExtentClasses = "h-full w-full";
 
+/** As wide as the row; the slides after the first run past its end. */
 export const carouselOverlayTrackClasses =
-  "flex h-full w-max min-w-full [&_a]:[-webkit-user-drag:none] [&_img]:[-webkit-user-drag:none]";
+  "flex h-full w-full [&_a]:[-webkit-user-drag:none] [&_img]:[-webkit-user-drag:none]";
 
-/** `snap-always`: a hard flick still stops at the next slide. */
-export const carouselOverlayItemClasses = "h-full min-w-0 shrink-0 grow-0 basis-[100cqw] snap-start snap-always overflow-clip data-[out-of-reach]:[scroll-snap-align:none]";
+/**
+ * `snap-always`: a hard flick still stops at the next slide. The width is 100%, not `100cqw`: a container length has a new
+ * value in every box width, so a page that gives every element a transition (the usual reduced-motion rule, 0.01ms) moves
+ * the slides a frame or more after their box, and the row is measured with the old ones. A percentage never transitions.
+ */
+export const carouselOverlayItemClasses = "h-full min-w-0 shrink-0 grow-0 basis-full snap-start snap-always overflow-clip data-[out-of-reach]:[scroll-snap-align:none]";
 
 /**
  * 10px in from the edge, centred. On a touch screen under 640px people swipe, so the arrows step aside (a finger

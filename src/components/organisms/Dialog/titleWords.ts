@@ -10,7 +10,7 @@ export function titleWords(text: string): { start: number; end: number }[] {
   return [...text.matchAll(wordPattern)].map((match) => ({ start: match.index, end: match.index + match[0].length }));
 }
 
-/** The width the title's words have: without the room its focus ring takes at the sides. */
+/** The width the title's words have: without its own side padding. */
 export function titleRoom(title: HTMLElement): number {
   const { paddingLeft, paddingRight } = getComputedStyle(title);
   return title.clientWidth - (parseFloat(paddingLeft) || 0) - (parseFloat(paddingRight) || 0);

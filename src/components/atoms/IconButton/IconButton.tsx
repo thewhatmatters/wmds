@@ -13,7 +13,7 @@ import {
   type ButtonRole,
   type IconButtonSize,
 } from "../Button/buttonStyles";
-import { tapAreaIconClasses } from "../../../lib/tapArea";
+import { tapAreaAlwaysClasses, tapAreaIconClasses } from "../../../lib/tapArea";
 import {
   iconButtonExpandedStyle,
   iconButtonFabClasses,
@@ -21,6 +21,8 @@ import {
   iconButtonInsetHitClasses,
   iconButtonInsetIconSizeClasses,
   iconButtonMutedToneClasses,
+  iconButtonOnPictureClasses,
+  iconButtonOpenSignSizeClasses,
   iconButtonPressedClasses,
   iconButtonShapeClass,
 } from "./iconButtonStyles";
@@ -34,6 +36,9 @@ export type IconButtonInsetSize = "sm" | "md" | "lg";
 export type IconButtonLayoutClassName = string;
 
 export type IconButtonTone = "default" | "muted";
+
+/** `surface`: the surface circle of **Badge** `emphasis="surface"`, for a button on a picture. */
+export type IconButtonEmphasis = "default" | "surface";
 
 export interface IconButtonProps
   extends Omit<
@@ -51,8 +56,18 @@ export interface IconButtonProps
    * edit pencil), the ink on hover and press. Default `default`. Ghost only; not with `fab`.
    */
   tone?: IconButtonTone;
-  /** Toolbar / FAB size — or inset dismiss tier when `inset` is set. Default: `md`. */
-  size?: IconButtonSize | IconButtonInsetSize;
+  /**
+   * `surface`: the button on a picture, in every theme: the circle, ink and glyph of the icon **Badge**
+   * `emphasis="surface"`, a hover and a press on top of it, and a two-tone focus ring that stands out on any picture.
+   * It replaces the look of `role`. Not with `fab`, `inset`, `pressed` or `tone`. Default `default`.
+   */
+  emphasis?: IconButtonEmphasis;
+  /**
+   * Toolbar / FAB size — or inset dismiss tier when `inset` is set. Default: `md`. `2xs` is for `emphasis="surface"`
+   * only: the 24px circle with a 14px glyph of **Badge** `iconOnly` `size="md"`, with a 44 × 44px target for a mouse
+   * and a finger. Keep it 10px or more from the picture's edge and 20px or more from another control.
+   */
+  size?: IconButtonSize | IconButtonInsetSize | "2xs";
   /**
    * The size below 640px, in place of `size`: `md` draws the whole 44px circle there. For a small button inside a
    * card, which should be a full touch height on a phone. Not for a card's header, and not with `inset`.
@@ -97,10 +112,16 @@ export interface IconButtonProps
 }
 
 function assertIconButtonPattern(
-  props: Pick<IconButtonProps, "fab" | "role" | "render" | "inset" | "pressed" | "tone">,
+  props: Pick<IconButtonProps, "fab" | "role" | "render" | "inset" | "pressed" | "tone" | "emphasis" | "size">,
 ) {
   if (props.tone === "muted" && (props.fab || (props.role != null && props.role !== "ghost"))) {
     console.warn("[WMDS IconButton] `tone=\"muted\"` is for the ghost role — omit `role` and `fab`.");
+  }
+  if (props.emphasis === "surface" && (props.fab || props.inset || props.pressed !== undefined || props.tone === "muted")) {
+    console.warn("[WMDS IconButton] `emphasis=\"surface\"` is one look — omit `fab`, `inset`, `pressed` and `tone`.");
+  }
+  if (props.size === "2xs" && props.emphasis !== "surface") {
+    console.warn("[WMDS IconButton] `size=\"2xs\"` is for `emphasis=\"surface\"` (a button on a picture).");
   }
   if (props.fab && props.role != null && props.role !== "primary") {
     console.warn("[WMDS IconButton] `fab` uses primary role — omit `role` or set `primary`.");
@@ -123,6 +144,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
     "aria-label": ariaLabel,
     role: roleProp,
     tone = "default",
+    emphasis = "default",
     size = "md",
     phone,
     inset = false,
@@ -147,7 +169,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
   },
   ref,
 ) {
-  assertIconButtonPattern({ fab, role: roleProp, render, inset, pressed, tone });
+  assertIconButtonPattern({ fab, role: roleProp, render, inset, pressed, tone, emphasis, size });
 
   const role = fab ? "primary" : (roleProp ?? "ghost");
   const isDisabled = disabled || loading;
@@ -165,10 +187,13 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
     : onClick;
   const tooltip = title === undefined ? ariaLabel : title;
   const insetSize = inset ? (size as IconButtonInsetSize) : null;
-  const scale = buttonScale(size as IconButtonSize, inset ? undefined : phone);
+  const openSign = size === "2xs";
+  const scale = buttonScale(openSign ? "xs" : (size as IconButtonSize), inset ? undefined : phone);
   const hitClass = inset
     ? iconButtonInsetHitClasses[insetSize ?? "md"]
-    : iconButtonSizeClasses[scale];
+    : openSign
+      ? iconButtonOpenSignSizeClasses
+      : iconButtonSizeClasses[scale];
 
   const classNameMerged = cn(
     buttonBaseClasses,
@@ -180,6 +205,8 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
         : buttonRoleClasses[role],
     hitClass,
     !inset && (size === "xs" || size === "sm") && tapAreaIconClasses,
+    openSign && tapAreaAlwaysClasses,
+    emphasis === "surface" && iconButtonOnPictureClasses,
     iconButtonShapeClass,
     inset && iconButtonInsetFocusClasses,
     fab && iconButtonFabClasses,
@@ -222,6 +249,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
           "data-disabled": isDisabled ? "" : undefined,
           "data-role": role,
           "data-tone": tone === "muted" ? "muted" : undefined,
+          "data-emphasis": emphasis === "surface" ? "surface" : undefined,
           "data-size": size,
           "data-phone": inset ? undefined : phone,
           "data-pattern": fab ? "fab" : inset ? "inset" : "icon",
@@ -258,6 +286,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
           style: ariaExpanded && role === "ghost" ? iconButtonExpandedStyle : undefined,
           "data-role": role,
           "data-tone": tone === "muted" ? "muted" : undefined,
+          "data-emphasis": emphasis === "surface" ? "surface" : undefined,
           "data-size": size,
           "data-phone": inset ? undefined : phone,
           "data-pattern": fab ? "fab" : inset ? "inset" : "icon",

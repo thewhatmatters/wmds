@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Pencil } from "lucide-react";
+import { Maximize2, Pencil } from "lucide-react";
 import { expect } from "storybook/test";
+import { Badge } from "../Badge/Badge";
 import { Band } from "../Band/Band";
 import { Card } from "../../molecules/Card/Card";
 import { IconButton } from "./IconButton";
@@ -189,5 +190,33 @@ export const MutedToneOnInverseSurfaces: Story = {
       expect(getComputedStyle(button).color, theme).not.toBe(getComputedStyle(ink).color);
       ink.remove();
     }
+  },
+};
+
+/** The open sign: a 24px circle, 44 × 44px to press with a mouse too, on the same circle as the icon Badge. */
+export const OpenSign: Story = {
+  render: () => (
+    <div className="flex gap-10 bg-neutral p-10">
+      <IconButton emphasis="surface" size="2xs" icon={<Maximize2 strokeWidth={2} />} aria-label="Open post 1" title="" />
+      <Badge iconOnly size="md" emphasis="surface" label="Reel" icon={<Maximize2 strokeWidth={2} />} />
+      <IconButton emphasis="surface" size="2xs" icon={<Maximize2 strokeWidth={2} />} aria-label="Open post 2" title="" disabled />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "Open post 1" });
+    const sign = canvas.getByRole("img", { name: "Reel" });
+    const box = button.getBoundingClientRect();
+    expect([box.width, box.height]).toEqual([24, 24]);
+    expect(sign.getBoundingClientRect().width).toBe(24);
+    for (const property of ["backgroundColor", "color", "borderRadius"] as const) {
+      const [a, b] = [getComputedStyle(button)[property], getComputedStyle(sign)[property]];
+      if (property === "borderRadius") expect(parseFloat(a)).toBeGreaterThanOrEqual(12);
+      else expect(a).toBe(b);
+    }
+    expect(button.querySelector("svg")!.getBoundingClientRect().width).toBe(sign.querySelector("svg")!.getBoundingClientRect().width);
+    const at = (dx: number, dy: number) => document.elementFromPoint(box.left + 12 + dx, box.top + 12 + dy)?.closest("button");
+    for (const [dx, dy] of [[-21, 0], [21, 0], [0, -21], [0, 21]]) expect(at(dx, dy)).toBe(button);
+    expect(at(24, 0)).not.toBe(button);
+    expect(canvas.getByRole("button", { name: "Open post 2" })).toHaveAttribute("aria-disabled", "true");
   },
 };

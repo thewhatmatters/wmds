@@ -9,6 +9,7 @@ import { SelectableCard } from "../../molecules/SelectableCard/SelectableCard";
 import { TextLink } from "../../atoms/TextLink/TextLink";
 import { AlertDialog, alertDialogConfirmRoles } from "./AlertDialog";
 import { Dialog, type DialogSize } from "./Dialog";
+import { KitPosts, kitPosts } from "../../../storybook/KitPostsExample";
 import { storyCopySource, storyMetaDocsDefaults, withStoryCopySource } from "../../../lib/storyCopySource";
 
 const meta = {
@@ -38,6 +39,8 @@ Modal overlay system — **Dialog** for general modals, **AlertDialog** for bloc
 | **Sizes** | \`size\` \`sm\` · \`md\` (default) · \`lg\` · \`xl\` (1040px) · \`full\` | A centred card from 640px |
 | **On phones (below 640px)** | \`phone\` \`card\` (default for \`sm\` / \`md\`) · \`full\` (default for \`lg\` / \`xl\` / \`full\`) | \`card\`: the screen less 16px each side. \`full\`: the whole window, header and footer pinned and clear of the notch and home indicator. Set \`phone="full"\` on a short size whose body is taller than a phone |
 | **Phone keyboard** | nothing to set | While a phone keyboard is up (the visible area is at least 150px shorter than the window and a text field has focus), a centred card moves to 16px under the top of what is visible and fits in it (the body scrolls); it slides back when the keyboard closes (no slide with reduced motion). Pinch zoom, a short window and a browser bar sliding away don't move it. A **Combobox** in a dialog opens below its field while about two rows fit there, so its list never covers the field's label |
+| **A dialog in a theme or a brand kit** | \`Dialog container={element}\` | The element that carries the theme, kept in state (\`ref={setKit}\`). The dialog, its "Discard changes?" and every **AlertDialog**, **Sheet**, **Popover** and **Tooltip** opened from it take what is set there: \`data-theme\`, a brand kit, your own variables. Without it the dialog is in \`document.body\`, in the page's theme |
+| **A picture or a video beside its text** | \`Dialog.Body media label\` | From 640px two equal columns, and only the text scrolls. Below 640px one column and one scroll. From 640px wide and under 560px high (a phone on its side) a \`phone="full"\` dialog fills the window: the media takes 40% at the left, the footer sits under the text. One column wherever the text would get under 16rem (200% text) |
 | **Something at the footer's start** | \`Dialog.Footer start\` | A position ("3 of 12"), previous and next — see **Guides/Resource detail** |
 | **Blocking confirm** | \`AlertDialog\` | Title, text, Cancel + confirm; no close; scrim dismiss off by default |
 | **Confirm as a sheet on phones** | \`AlertDialog placement="sheet-on-mobile"\` | A bottom sheet below \`md\`, the centred panel from \`md\` |
@@ -48,7 +51,7 @@ Modal overlay system — **Dialog** for general modals, **AlertDialog** for bloc
 | **Confirm failed** | \`AlertDialog notice\` (a **Notice** \`tone="error"\` \`live\`) | Above the description; the dialog stays open |
 | **Links outside the panel** | \`Dialog.Outside\` beside \`Dialog.Content\` | A pill over the bottom of the window — Privacy, Support, Delete your data under a dialog that can't be closed |
 
-Shared overlay: portal to \`document.body\`, \`aria-modal\`, focus trap, scroll lock, **medium** enter/exit motion. Focus goes to the first field (or the close), and back to the control that opened it.
+Shared overlay: portal to \`document.body\` (or \`container\`), \`aria-modal\`, focus trap, scroll lock, **medium** enter/exit motion. Focus goes to the first field (or the close), and back to the control that opened it.
 
 ## Anatomy
 
@@ -77,6 +80,9 @@ AlertDialog — same overlay, sm panel
 - **Do** keep Save disabled until something changes, with \`disabledReason\`, and set \`unsaved\` once it has.
 - **Do** give a save a time limit. While \`primary.status\` is \`"loading"\` nothing closes the dialog: Cancel and the close are off, and Escape and the scrim do nothing, since the save would go on. A request that never ends keeps people in the dialog. **AlertDialog** \`confirmStatus="loading"\` does the same.
 - **Do** use **AlertDialog** for irreversible or high-stakes confirms — not a generic **Dialog** with two buttons.
+- **Do** give \`container\` an element with no transform, filter or containment, that is not under another part of the page (\`z-index\`). When the themed wrapper is one, put an empty element with the same theme at the end of the page: \`<div ref={setKit} data-theme={theme} />\`.
+- **Do** pass one element as \`media\` and give it its height for a phone (\`h-[62dvh]\`); in two columns it fills its column. It stays the same element when a phone is turned, so a video plays on. Pass the same kind of element for each item, and change its content.
+- **Don't** put more than one **Dialog.Body**, or anything else beside **Dialog.Footer**, in a dialog with \`media\`: it would be one column.
 - **Don't** pass \`headerStart\`, \`headerEnd\`, \`headerLayout\`, \`footer\` or \`fullOnMobile\` — they're deprecated (wmds#225).
 - **Don't** hand-roll portal/scrim/focus — use **Dialog** / **AlertDialog**.
         `.trim(),
@@ -1012,6 +1018,134 @@ export const WidePicker: Story = {
       },
     },
     postPickerSource,
+  ),
+};
+
+const kitPostsSource = `
+"use client";
+
+import { useState } from "react";
+import { ChevronLeft, ChevronRight, Maximize2, SquareArrowOutUpRight } from "lucide-react";
+import { Button, Dialog, IconButton, Media } from "@thewhatmatters/wmds";
+
+export interface KitPost {
+  id: string;
+  /** "Reel", "Carousel" or "Feed post": the dialog's title. */
+  type: string;
+  image: string;
+  alt: string;
+  date: string;
+  caption: string;
+  href: string;
+}
+
+export interface KitPostsProps {
+  /** The kit's theme; a wrapper with your own variables works the same. */
+  theme: string;
+  posts: KitPost[];
+}
+
+export function KitPosts({ theme, posts }: KitPostsProps) {
+  const [kit, setKit] = useState<HTMLElement | null>(null);
+  const [open, setOpen] = useState(false);
+  const [index, setIndex] = useState(0);
+  const post = posts[index];
+
+  return (
+    <div ref={setKit} data-theme={theme} className="bg-body p-6 text-fg">
+      <ul className="grid max-w-3xl grid-cols-2 gap-6 md:grid-cols-3">
+        {posts.map((item, place) => (
+          <li key={item.id} className="relative">
+            <Media src={item.image} alt={item.alt} ratio="4/5" />
+            <IconButton
+              emphasis="surface"
+              size="2xs"
+              className="absolute bottom-2.5 left-2.5"
+              icon={<Maximize2 strokeWidth={2} />}
+              aria-label={\`Open post \${place + 1}: \${item.caption.slice(0, 40)}\`}
+              aria-haspopup="dialog"
+              title=""
+              onClick={() => {
+                setIndex(place);
+                setOpen(true);
+              }}
+            />
+          </li>
+        ))}
+      </ul>
+      <Dialog open={open} onOpenChange={setOpen} container={kit}>
+        <Dialog.Content size="xl" title={post.type} initialFocus="dialog">
+          <Dialog.Body
+            label="Caption"
+            media={
+              <div className="h-[62dvh] overflow-hidden rounded-[var(--radius-card-body)] bg-neutral">
+                <img src={post.image} alt={post.alt} className="size-full object-contain" />
+              </div>
+            }
+          >
+            <div className="flex flex-col gap-2">
+              <p className="type-supporting text-muted">{post.date}</p>
+              <p className="whitespace-pre-line break-words">{post.caption}</p>
+            </div>
+          </Dialog.Body>
+          <Dialog.Footer
+            start={
+              <div className="-ms-3 flex items-center gap-1">
+                <IconButton
+                  icon={<ChevronLeft strokeWidth={2} />}
+                  aria-label="Previous post"
+                  disabled={index === 0}
+                  onClick={() => setIndex(index - 1)}
+                />
+                <IconButton
+                  icon={<ChevronRight strokeWidth={2} />}
+                  aria-label="Next post"
+                  disabled={index === posts.length - 1}
+                  onClick={() => setIndex(index + 1)}
+                />
+                <p aria-live="polite" className="type-supporting ms-1 text-muted">
+                  <span className="max-sm:sr-only">Post </span>
+                  {index + 1} of {posts.length}
+                </p>
+              </div>
+            }
+          >
+            <Button
+              role="ghost"
+              external
+              externalIcon={false}
+              icon={<SquareArrowOutUpRight strokeWidth={2} />}
+              render={<a href={post.href} />}
+              className="max-sm:!w-auto max-sm:justify-self-end -me-4 !pe-4 max-sm:-ms-2 max-sm:justify-end"
+            >
+              View on Instagram
+            </Button>
+          </Dialog.Footer>
+        </Dialog.Content>
+      </Dialog>
+    </div>
+  );
+}
+`;
+
+export const PostBesideCaption: Story = {
+  name: "Pattern — post beside its caption",
+  render: () => <KitPosts theme="studio" posts={kitPosts} />,
+  play: async ({ canvasElement }) => {
+    within(canvasElement).getByRole("button", { name: /^Open post 1/ }).click();
+    const dialog = await waitForOpen("Reel");
+    expect(dialog.closest("[data-theme]")).toHaveAttribute("data-theme", "studio");
+  },
+  parameters: withStoryCopySource(
+    {
+      docs: {
+        description: {
+          story:
+            "A post from a kit in the kit's own theme. `container` places the dialog in the kit's wrapper, so it has the theme and every variable set there, and follows a change while it is open. **Dialog.Body** `media` puts the picture beside the caption from 640px, where only the caption scrolls; over it on a phone, in one scroll; and on a phone on its side the dialog fills the window and the footer sits under the caption. The round open sign on each picture is **IconButton** `emphasis=\"surface\"` `size=\"2xs\"`.",
+        },
+      },
+    },
+    kitPostsSource,
   ),
 };
 

@@ -13,7 +13,7 @@ import { createPortal, flushSync } from "react-dom";
 import { AnimatePresence, MotionConfigContext, motion, useReducedMotion } from "motion/react";
 import { CardScopeReset } from "../../molecules/Card/Card";
 import { cn } from "../../../lib/cn";
-import { FloatingLayerProvider } from "../../../lib/floatingLayer";
+import { FloatingLayerProvider, useOverlayContainer } from "../../../lib/floatingLayer";
 import { NestedMenuContext, useNestedMenuCount } from "../../../lib/nestedMenu";
 import { overlayStart } from "./overlayScroll";
 import { lastInputModality, useOverlayLifecycle } from "../../../lib/dialogOverlay";
@@ -29,11 +29,13 @@ import {
   dialogOverlayRootClasses,
   dialogOverlayRootFullClasses,
   dialogOverlayRootFullOnMobileClasses,
+  dialogOverlayRootLowWindowClasses,
   dialogOverlayRootKeyboardClasses,
   dialogOverlayRootSheetOnMobileClasses,
   dialogOverlayRootWithOutsideClasses,
   dialogPanelBoxFullClasses,
   dialogPanelBoxFullOnMobileClasses,
+  dialogPanelBoxLowWindowClasses,
   dialogQuietFocusClasses,
 } from "./dialogStyles";
 
@@ -46,6 +48,8 @@ export interface DialogPortalProps {
   fill?: boolean;
   /** Fill the window below `md` only — **Dialog.Content** `fullOnMobile`. */
   fillOnMobile?: boolean;
+  /** Fill a low window from 640px too (a phone on its side) — **Dialog.Body** `media`. */
+  fillLowWindow?: boolean;
   /** A bottom sheet below `md` — **AlertDialog** `placement="sheet-on-mobile"`. */
   sheetOnMobile?: boolean;
   children: ReactNode;
@@ -59,11 +63,12 @@ export function DialogPortal({
   initialFocusSelector,
   fill = false,
   fillOnMobile = false,
+  fillLowWindow = false,
   sheetOnMobile = false,
   children,
 }: DialogPortalProps) {
   const {
-    open,
+    open: openAsked,
     onOpenChange,
     dismissOnBackdrop,
     dismissOnEscape,
@@ -73,7 +78,13 @@ export function DialogPortal({
     unsaved,
     held = false,
     setLayer,
+    container: ownContainer,
   } = useDialogContext("DialogPortal");
+  /** Its own container, else that of the overlay it is opened from, else the body. */
+  const inheritedContainer = useOverlayContainer();
+  const container = ownContainer === undefined ? inheritedContainer : ownContainer;
+  // A container kept in state is `null` in the first render: the dialog waits for it, so it never shows elsewhere first.
+  const open = openAsked && container !== null;
 
   const panelRef = useRef<HTMLDivElement>(null);
   /** Tooltips, popovers and hover cards opened inside portal here, above the scrim and in the focus trap. */
@@ -175,6 +186,7 @@ export function DialogPortal({
     initialFocus: initialFocusSelector,
     startAt: overlayStart,
     returnFocusRef: triggerRef,
+    container: container ?? undefined,
   });
 
   const { report: reportMenuOpen, menuOpen } = useNestedMenuCount();
@@ -211,6 +223,7 @@ export function DialogPortal({
             dialogOverlayRootClasses,
             fill && dialogOverlayRootFullClasses,
             fillOnMobile && dialogOverlayRootFullOnMobileClasses,
+            fillLowWindow && dialogOverlayRootLowWindowClasses,
             setOutsideSlot != null && dialogOverlayRootWithOutsideClasses,
             sheetOnMobile && dialogOverlayRootSheetOnMobileClasses,
             keyboardOpen && dialogOverlayRootKeyboardClasses,
@@ -252,6 +265,7 @@ export function DialogPortal({
               dialogQuietFocusClasses,
               fill && dialogPanelBoxFullClasses,
               fillOnMobile && dialogPanelBoxFullOnMobileClasses,
+              fillLowWindow && dialogPanelBoxLowWindowClasses,
             )}
             role={role}
             aria-modal="true"
@@ -271,6 +285,7 @@ export function DialogPortal({
                 "pointer-events-none flex w-full justify-center *:pointer-events-auto",
                 fill && dialogPanelBoxFullClasses,
                 fillOnMobile && dialogPanelBoxFullOnMobileClasses,
+                fillLowWindow && dialogPanelBoxLowWindowClasses,
               )}
               initial={{ scale: 0.96, y: 8 }}
               animate={{ scale: 1, y: 0 }}
@@ -290,6 +305,6 @@ export function DialogPortal({
         </motion.div>
       ) : null}
     </AnimatePresence>,
-    document.body,
+    container ?? document.body,
   );
 }

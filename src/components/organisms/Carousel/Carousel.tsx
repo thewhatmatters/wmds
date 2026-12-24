@@ -30,7 +30,6 @@ import {
 } from "motion/react";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { IconButton } from "../../atoms/IconButton/IconButton";
-import { iconButtonOnPictureClasses } from "../../atoms/IconButton/iconButtonStyles";
 import { Badge } from "../../atoms/Badge/Badge";
 import { cn } from "../../../lib/cn";
 import { resolveReducedMotion } from "../../../lib/reducedMotion";
@@ -231,6 +230,8 @@ const defaultLabels: Required<CarouselLabels> = {
 const announceDelay = 400;
 
 interface CarouselMetrics {
+  /** The row's width when it was measured, in px. */
+  view: number;
   /** How far the row can scroll, in px. */
   max: number;
   /** Where the row rests — each item's leading edge. */
@@ -341,7 +342,7 @@ function CarouselRoot({
   const trackRef = useRef<HTMLDivElement>(null);
   const progressTrackRef = useRef<HTMLDivElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
-  const metrics = useRef<CarouselMetrics>({ max: 0, points: [0], offsets: [], direction: 1, loopWidth: 0, items: [] });
+  const metrics = useRef<CarouselMetrics>({ view: 0, max: 0, points: [0], offsets: [], direction: 1, loopWidth: 0, items: [] });
   const animation = useRef<ReturnType<typeof animate> | null>(null);
   /** Where an animated move is heading — a second key press steps on from there. */
   const target = useRef<number | null>(null);
@@ -401,6 +402,16 @@ function CarouselRoot({
 
   const readPosition = useCallback(() => Math.abs(viewportRef.current?.scrollLeft ?? 0), []);
 
+  /**
+   * `controls="overlay"`: whether the stored places are the box's own as it is now. A new width makes the browser move
+   * the row, and that scroll comes before the row is measured again. A box with no height for a moment (its height is a
+   * transition) has nothing to scroll, so the browser puts the row at its start. Neither is a move to another slide.
+   */
+  const placesHold = useCallback(() => {
+    const viewport = viewportRef.current;
+    return viewport != null && viewport.clientHeight > 0 && viewport.clientWidth === metrics.current.view;
+  }, []);
+
   const syncProgress = useCallback(() => {
     const root = rootRef.current;
     const viewport = viewportRef.current;
@@ -413,7 +424,8 @@ function CarouselRoot({
     const atStart = position <= 1;
     const atEnd = position >= max - 1;
     setEnds((previous) => (previous.start === atStart && previous.end === atEnd ? previous : { start: atStart, end: atEnd }));
-    if (overlay) {
+    // Against old places the position reads as another slide. `measure` puts the shown one back.
+    if (overlay && placesHold()) {
       const index = carouselActiveIndex(metrics.current.offsets, position, max);
       const element = metrics.current.items[index];
       shownItem.current = element ? { element, index } : null;
@@ -423,6 +435,10 @@ function CarouselRoot({
     window.clearTimeout(settleTimer.current);
     const settleOn = () => {
       const now = Math.abs(viewport.scrollLeft);
+      if (overlay && !placesHold()) {
+        settleTimer.current = window.setTimeout(settleOn, restingDelay);
+        return;
+      }
       if (overlay) {
         // A finger that stops partway is not a rest, nor is a pause in a glide: look again shortly.
         const held = touching.current || drag.current?.active === true || animation.current != null;
@@ -442,7 +458,7 @@ function CarouselRoot({
       onIndexChangeRef.current?.(index, itemCount.current);
     };
     settleTimer.current = window.setTimeout(settleOn, restingDelay);
-  }, [overlay]);
+  }, [overlay, placesHold]);
 
   const writePosition = useCallback(
     (position: number) => {
@@ -585,6 +601,12 @@ function CarouselRoot({
     const track = trackRef.current;
     // Mid-overscroll the row is shifted and would measure wrong; the next resize measures it.
     if (!root || !viewport || !track || overshoot.get() !== 0) return;
+    // Nor can a box with no height be measured, and the browser moves its row: the old places no longer hold. It is
+    // measured when it has a height again.
+    if (overlay && viewport.clientHeight === 0) {
+      metrics.current.view = 0;
+      return;
+    }
 
     if (bleed) {
       const rect = root.getBoundingClientRect();
@@ -620,7 +642,7 @@ function CarouselRoot({
         : (direction === 1
             ? firstClone.getBoundingClientRect().left - first.left
             : first.right - firstClone.getBoundingClientRect().right) / scale;
-    metrics.current = { max, direction, points: carouselSnapPoints(offsets, max), offsets, loopWidth, items };
+    metrics.current = { view, max, direction, points: carouselSnapPoints(offsets, max), offsets, loopWidth, items };
     if (overlay) holdShownRef.current();
 
     const progressTrack = progressTrackRef.current;
@@ -792,6 +814,8 @@ function CarouselRoot({
   // Controlled: move to the item when `activeIndex` changes, once the row is measured.
   useEffect(() => {
     if (activeIndex == null || overflowing == null || activeIndex === lastApplied.current) return;
+    // The box may have a new width that no observer has told of yet, as a dialog that just went to two columns.
+    if (overlay && !placesHold()) measure();
     const { offsets, max } = metrics.current;
     if (offsets.length === 0) return;
     const first = lastApplied.current === undefined;
@@ -800,7 +824,7 @@ function CarouselRoot({
     if (first) said.current = null;
     const offset = offsets[carouselClamp(Math.round(activeIndex), 0, offsets.length - 1)];
     moveToRef.current(snap ? carouselNearestSnap(metrics.current.points, offset) : carouselClamp(offset, 0, max), !first);
-  }, [activeIndex, overflowing, snap]);
+  }, [activeIndex, overflowing, snap, overlay, measure, placesHold]);
 
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
     // Touch and pen scroll the row natively; the pointer drag is for a mouse.
@@ -1078,7 +1102,7 @@ function CarouselRoot({
               <span className={carouselOverlayArrowClasses.previous}>
                 <IconButton
                   size="sm"
-                  className={iconButtonOnPictureClasses}
+                  emphasis="surface"
                   aria-label={labels?.previous ?? "Previous slide"}
                   title=""
                   icon={<ChevronLeft strokeWidth={2} className={carouselNavGlyphClasses} />}
@@ -1090,7 +1114,7 @@ function CarouselRoot({
               <span className={carouselOverlayArrowClasses.next}>
                 <IconButton
                   size="sm"
-                  className={iconButtonOnPictureClasses}
+                  emphasis="surface"
                   aria-label={labels?.next ?? "Next slide"}
                   title=""
                   icon={<ChevronRight strokeWidth={2} className={carouselNavGlyphClasses} />}

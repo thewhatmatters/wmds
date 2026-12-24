@@ -186,6 +186,27 @@ for (const [engine, type] of [["chromium", chromium], ["webkit", webkit]].filter
     await context.close();
   }
 
+  // A box that changes width, with the browser's reduced motion on and off: the stories' own checks.
+  for (const reducedMotion of part && part !== "width" ? [] : ["reduce", "no-preference"]) {
+    for (const id of ["box-changes-width", "box-changes-width-as-it-opens", "box-changes-width-as-it-rests", "slides-follow-the-box", "box-with-no-height-for-a-moment"]) {
+      const page = await browser.newPage({ viewport: { width: 1200, height: 900 }, reducedMotion });
+      await page.addInitScript(() => {
+        const wait = setInterval(() => {
+          const channel = window.__STORYBOOK_ADDONS_CHANNEL__;
+          if (!channel) return;
+          clearInterval(wait);
+          channel.on("playFunctionThrewException", (error) => { window.played = String(error?.message ?? error); });
+          channel.on("storyFinished", ({ status }) => { window.played ??= status; });
+        }, 5);
+      });
+      await page.goto(`${base}/iframe.html?id=internal-interactions-carousel-overlay--${id}&viewMode=story`);
+      await page.waitForFunction(() => window.played != null, null, { timeout: 20000 });
+      const played = await page.evaluate(() => window.played);
+      check(`${engine} ${id}, motion ${reducedMotion}`, played === "success", played.slice(0, 200));
+      await page.close();
+    }
+  }
+
   // axe, in both themes and at the small sizes.
   for (const [id, width, theme] of part && part !== "axe" ? [] : [
     ["slides-on-a-picture", 1440, "light"], ["overlay-posts-1440", 1440, "dark"], ["overlay-failed-slide", 1440, "light"],

@@ -270,12 +270,10 @@ const openedLarge = async (page, engine, { name, height, text }) => {
             seen: box.top >= 0 && title.contains(top),
             focused: document.activeElement === title,
             ring: getComputedStyle(title).outlineStyle !== "none",
-            // The whole ring is inside what scrolls, so nothing cuts it.
-            whole: [box.left - scroller.getBoundingClientRect().left, box.top - scroller.getBoundingClientRect().top, scroller.getBoundingClientRect().left + scroller.clientWidth - box.right].every((room) => room >= -0.5),
             active: document.activeElement?.textContent?.slice(0, 20),
           };
         });
-        check(`${label}: at the top, title in view and focused, ${by === "key" ? "with its whole ring" : "no ring"}`, at.mode === "panel" && at.top === 0 && at.seen && at.focused && at.ring === (by === "key") && (by === "tap" || at.whole), JSON.stringify(at));
+        check(`${label}: at the top, title in view and focused, no ring`, at.mode === "panel" && at.top === 0 && at.seen && at.focused && !at.ring, JSON.stringify(at));
         const inside = () => page.evaluate(() => {
           const overlay = document.querySelector("[role=dialog], [role=alertdialog]");
           const stops = [...overlay.querySelectorAll("button, [tabindex='0']")];
@@ -332,7 +330,7 @@ const alertOnPhone = async (page, engine, { text }) => {
           cancelUnderEdge: Math.round(cancel.bottom - scroller.getBoundingClientRect().bottom),
         };
       });
-      check(`${engine} 390x844 at 200% ${short ? "short" : "long"} alert opened by ${by}: at the top, on its title, ${by === "key" ? "ring" : "no ring"}`, at.mode === "panel" && at.top === 0 && at.focused && at.ring === (by === "key"), JSON.stringify(at));
+      check(`${engine} 390x844 at 200% ${short ? "short" : "long"} alert opened by ${by}: at the top, on its title, no ring`, at.mode === "panel" && at.top === 0 && at.focused && !at.ring, JSON.stringify(at));
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/alert-${engine}-${short ? "short" : "long"}-${by}.png` });
     }
   }

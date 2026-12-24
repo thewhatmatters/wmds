@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MotionConfig } from "motion/react";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
@@ -352,5 +352,146 @@ export const ReducedMotion: Story = {
     expect(count).toHaveTextContent("4 of 5");
     await waitFor(() => expect(live).toHaveTextContent("Slide 4 of 5"), { timeout: 3000 });
     expect(heard).toEqual(["Slide 4 of 5"]);
+  },
+};
+
+export const BoxChangesWidth: Story = {
+  name: "a box that changes width by itself, as in a dialog that goes to two columns, keeps its slide",
+  render: () => (
+    <div data-test-box="" style={{ width: 640 }} className="[&>div]:w-full">
+      <Slides activeIndex={2} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const { row, count } = parts(canvasElement);
+    const box = canvasElement.querySelector<HTMLElement>("[data-test-box]")!;
+    await waitFor(() => expect(showing(row)).toBe("c"));
+    await wait(300);
+    onIndexChange.mockClear();
+    for (const width of [320, 640, 300]) {
+      box.style.width = `${width}px`;
+      await wait(400);
+      expect(showing(row), `${width}px`).toBe("c");
+      expect(count).toHaveTextContent("3 of 5");
+    }
+    expect(onIndexChange).not.toHaveBeenCalled();
+  },
+};
+
+/** Sets its parent's width after the first layout, before the carousel beside it moves to its slide. */
+function Narrows({ to }: { to: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    ref.current!.parentElement!.style.width = `${to}px`;
+  }, [to]);
+  return <span ref={ref} hidden />;
+}
+
+export const BoxChangesWidthAsItOpens: Story = {
+  name: "a box that changes width before the carousel has moved to activeIndex still opens on that slide",
+  render: () => (
+    <div className="grid gap-4">
+      {[1, 2].map((index) => (
+        <div key={index} data-test-box={index} className="[&>div]:w-full">
+          <Narrows to={300} />
+          <Slides activeIndex={index} />
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await wait(400);
+    for (const [index, slide] of [[1, "b"], [2, "c"]] as const) {
+      const { row, count } = parts(canvasElement.querySelector<HTMLElement>(`[data-test-box="${index}"]`)!);
+      expect(showing(row)).toBe(slide);
+      expect(count).toHaveTextContent(`${index + 1} of 5`);
+    }
+  },
+};
+
+export const BoxChangesWidthAsItRests: Story = {
+  name: "a box that changes width just as the carousel comes to rest reports no other slide",
+  render: () => (
+    <div data-test-box="" style={{ width: 320 }} className="[&>div]:w-full">
+      <Slides activeIndex={4} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const { row } = parts(canvasElement);
+    const box = canvasElement.querySelector<HTMLElement>("[data-test-box]")!;
+    await waitFor(() => expect(showing(row)).toBe("e"));
+    await wait(300);
+    onIndexChange.mockClear();
+    // Hold the callback that says the row is at rest, and run it between the new width and the measuring, as a
+    // browser may. The row is then where the browser puts it: the end of the narrower row.
+    const real = window.setTimeout;
+    const held: (() => void)[] = [];
+    window.setTimeout = ((callback: () => void) => held.push(callback)) as unknown as typeof window.setTimeout;
+    row.dispatchEvent(new Event("scroll"));
+    window.setTimeout = real;
+    box.style.width = "160px";
+    row.scrollLeft = row.scrollWidth;
+    for (const callback of held) callback();
+    await wait(500);
+    expect(showing(row)).toBe("e");
+    expect(onIndexChange).not.toHaveBeenCalled();
+  },
+};
+
+/** What an app's own reduced-motion rule does: every change of size is a transition that lands a frame or more later. */
+const lateSizes = <style>{"[data-test-late], [data-test-late] * { transition-duration: 0.01ms !important; }"}</style>;
+
+export const SlidesFollowTheBox: Story = {
+  name: "a slide has its box's width at once, also where a stylesheet makes every change a transition",
+  render: () => (
+    <>
+      {lateSizes}
+      <div data-test-late="">
+        <div data-test-box="" style={{ width: 640, transitionProperty: "none" }} className="[&>div]:w-full">
+          <Slides activeIndex={2} />
+        </div>
+      </div>
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const { row, count } = parts(canvasElement);
+    const box = canvasElement.querySelector<HTMLElement>("[data-test-box]")!;
+    const slide = row.querySelector<HTMLElement>("[data-carousel-item]")!;
+    await waitFor(() => expect(showing(row)).toBe("c"));
+    for (const width of [320, 640, 300]) {
+      box.style.width = `${width}px`;
+      expect(slide.getBoundingClientRect().width, `${width}px`).toBeCloseTo(row.clientWidth, 0);
+      await wait(200);
+      expect(showing(row), `${width}px`).toBe("c");
+      expect(count).toHaveTextContent("3 of 5");
+    }
+  },
+};
+
+export const BoxWithNoHeightForAMoment: Story = {
+  name: "a box that has no height for a moment as it changes width keeps its slide",
+  render: () => (
+    <div data-test-box="" style={{ width: 640, height: 240 }} className="overflow-hidden [&>div]:h-full [&>div]:w-full">
+      <Slides activeIndex={2} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const { row, count } = parts(canvasElement);
+    const box = canvasElement.querySelector<HTMLElement>("[data-test-box]")!;
+    await waitFor(() => expect(showing(row)).toBe("c"));
+    await wait(300);
+    onIndexChange.mockClear();
+    // Long enough for the row to rest there too (120ms), and for the same width as for a new one.
+    for (const width of [320, 320, 640]) {
+      box.style.width = `${width}px`;
+      box.style.height = "0px";
+      await wait(300);
+      expect(row.clientHeight).toBe(0);
+      box.style.height = "240px";
+      await wait(400);
+      expect(showing(row), `${width}px`).toBe("c");
+      expect(count).toHaveTextContent("3 of 5");
+    }
+    expect(onIndexChange).not.toHaveBeenCalled();
   },
 };

@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { CardScopeReset } from "../../molecules/Card/Card";
 import { cn } from "../../../lib/cn";
-import { FloatingLayerProvider } from "../../../lib/floatingLayer";
+import { FloatingLayerProvider, useOverlayContainer } from "../../../lib/floatingLayer";
 import { NestedMenuContext, useNestedMenuCount } from "../../../lib/nestedMenu";
 import { useOverlayLifecycle } from "../../../lib/dialogOverlay";
 import { motionTransitionProp } from "../../../lib/motion";
@@ -135,7 +135,11 @@ function SheetPortal({
     onOpenChange(false);
   }, [onOpenChange]);
 
+  /** Opened from an overlay with a `container`: the same place, so the same theme. */
+  const container = useOverlayContainer();
+
   useOverlayLifecycle(dialogRef, {
+    container,
     open,
     onClose: close,
     closeOnEscape: dismissOnEscape,
@@ -233,7 +237,7 @@ function SheetPortal({
         </motion.div>
       ) : null}
     </AnimatePresence>,
-    document.body,
+    container ?? document.body,
   );
 }
 

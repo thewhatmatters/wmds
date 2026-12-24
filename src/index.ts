@@ -60,6 +60,7 @@ export {
 } from "./components/atoms/Checkbox/Checkbox";
 export {
   IconButton,
+  type IconButtonEmphasis,
   type IconButtonLayoutClassName,
   type IconButtonProps,
   type IconButtonSize,

@@ -272,14 +272,19 @@ const opensOnTitle = (args: FixtureProps, by: "press" | "key" = "press"): Story 
       expect(title).toHaveFocus();
       expect(scroller().scrollTop).toBe(0);
       expect(title.getBoundingClientRect().top).toBeGreaterThanOrEqual(panelBox().top);
-      // A person using the keyboard sees where they are; after a press there is no ring.
-      expect(getComputedStyle(title).outlineStyle).toBe(by === "key" ? "solid" : "none");
+      // The title is not a control: no ring, however the overlay was opened. The controls keep theirs.
+      const drawn = (element: Element) => {
+        const { outlineStyle, boxShadow } = getComputedStyle(element);
+        return outlineStyle !== "none" || [...boxShadow.matchAll(/(-?[\d.]+)px/g)].some(([, px]) => Number(px) !== 0);
+      };
+      expect(drawn(title)).toBe(false);
 
       // Backwards from the title: the last stop. Forwards from there: round to the first. Neither leaves.
       await userEvent.tab({ shift: true });
       expect(overlay()).toContainElement(document.activeElement as HTMLElement);
       expect(title).not.toHaveFocus();
       const last = document.activeElement;
+      await waitFor(() => expect(drawn(last!)).toBe(true));
       await userEvent.tab();
       expect(overlay()).toContainElement(document.activeElement as HTMLElement);
       if (args.showClose !== false) expect(document.activeElement).not.toBe(last);
@@ -318,12 +323,12 @@ export const AlertDialogOpensOnTitle: Story = {
 };
 const onPhone = { globals: { viewport: { value: "phone", isRotated: false } } };
 export const AlertDialogOnPhoneByKey: Story = {
-  name: "alert dialog opened by a key, 390 × 844 at 200% text: at the top, on its title, with the focus ring",
+  name: "alert dialog opened by a key, 390 × 844 at 200% text: at the top, on its title, with no ring",
   ...opensOnTitle({ kind: "alert" }, "key"),
   ...onPhone,
 };
 export const ShortAlertDialogOnPhoneByKey: Story = {
-  name: "short alert dialog opened by a key, 390 × 844 at 200% text: at the top, on its title, with the focus ring",
+  name: "short alert dialog opened by a key, 390 × 844 at 200% text: at the top, on its title, with no ring",
   ...opensOnTitle({ kind: "alert", short: true }, "key"),
   ...onPhone,
 };
@@ -344,7 +349,7 @@ export const AlertDialogGrowsWhileOpening: Story = {
       const title = within(overlay()).getByRole("heading");
       await waitFor(() => expect(title).toHaveFocus());
       expect(scroller().scrollTop).toBe(0);
-      expect(getComputedStyle(title).outlineStyle).toBe("solid");
+      expect(getComputedStyle(title).outlineStyle).toBe("none");
       await settled();
     });
   },

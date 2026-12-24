@@ -575,6 +575,23 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-button-iconbutton--open-sign",
+      "type": "registry:block",
+      "title": "IconButton — open sign on a picture",
+      "description": "Show code for Storybook Components/Button/IconButton → Pattern — open sign on a picture.",
+      "dependencies": [
+        "@thewhatmatters/wmds",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-button-iconbutton--open-sign.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-calembed--pattern-skip-above",
       "type": "registry:block",
       "title": "CalEmbed — skip above the calendar",
@@ -1616,6 +1633,23 @@
       "files": [
         {
           "path": "docs/patterns/components-dialog--outside-links.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
+      "name": "components-dialog--post-beside-caption",
+      "type": "registry:block",
+      "title": "Dialog — post beside its caption",
+      "description": "Show code for Storybook Components/Dialog → Pattern — post beside its caption.",
+      "dependencies": [
+        "@thewhatmatters/wmds",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-dialog--post-beside-caption.tsx",
           "type": "registry:component"
         }
       ],
