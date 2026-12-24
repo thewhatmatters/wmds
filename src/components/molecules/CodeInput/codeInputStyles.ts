@@ -114,10 +114,10 @@ export const codeInputCellClasses =
 export const codeInputCellReadOnlyClasses = "text-muted";
 
 /** The cell the next digit goes in: a 2px inset `--color-primary` ring. */
-export const codeInputCellActiveClasses = "shadow-[inset_0_0_0_2px_var(--color-primary)]";
+export const codeInputCellActiveClasses = "shadow-[inset_0_0_0_2px_var(--color-primary)] forced-focus-outline-inset";
 
 /** Cells inside a select-all (focus selects the code so retyping replaces it). */
-export const codeInputCellSelectedClasses = "bg-fill-selected";
+export const codeInputCellSelectedClasses = "bg-fill-selected forced-focus-outline-inset";
 
 export const codeInputCaretClasses = "code-caret pointer-events-none block h-[45%] w-0.5 rounded-full bg-fg";
 

@@ -93,8 +93,16 @@ export const scrollHorizontalWindowWidthClasses = {
   landscape: "w-[560px] max-sm:w-[288px] lg:w-[720px]",
 } as const;
 
+/**
+ * Reduced motion makes the row a scroller that takes focus. In forced colours its cards would cover an outline inside
+ * it and the scroll fade's mask would cut one outside, so the fade goes while it has the focus.
+ */
+const scrollHorizontalForcedFocusClasses =
+  "focus-visible:forced-focus-outline forced-colors:focus-visible:![mask-image:none]";
+
 export const scrollHorizontalWindowBaseClasses = [
   "mx-auto flex max-w-full shrink-0 items-center overflow-visible",
+  scrollHorizontalForcedFocusClasses,
   "motion-reduce:!mx-0 motion-reduce:!w-full motion-reduce:max-w-none motion-reduce:overflow-x-auto motion-reduce:scroll-fade-x",
   "group-data-[reduce=true]/scroll-horizontal:!mx-0",
   "group-data-[reduce=true]/scroll-horizontal:!w-full",
@@ -226,6 +234,7 @@ export const scrollHorizontalIntroPanelClasses = [
 /** Native scroller for the cards when an intro leads the track. */
 export const scrollHorizontalIntroWindowClasses = [
   "flex min-w-0 items-center",
+  scrollHorizontalForcedFocusClasses,
   "motion-reduce:!w-full motion-reduce:overflow-x-auto motion-reduce:scroll-fade-x",
   "group-data-[reduce=true]/scroll-horizontal:!w-full",
   "group-data-[reduce=true]/scroll-horizontal:overflow-x-auto",

@@ -69,6 +69,8 @@ const buttonShellClasses =
   pressScaleClass +
   " " +
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-body " +
+  // Forced colours: no fill to see and a ring often clipped by a tight parent, so the outline is inside the edge.
+  "focus-visible:forced-focus-outline-inset " +
   // Disabled (Buttons rule U6): 70% keeps every role's label at 3:1 or more on its own fill.
   "disabled:cursor-not-allowed disabled:pointer-events-none disabled:opacity-70 " +
   "aria-disabled:cursor-not-allowed aria-disabled:opacity-70 " +
