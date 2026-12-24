@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.10.2 · Pattern — default
+// @thewhatmatters/wmds@0.10.3 · Pattern — default
 // Storybook: Components/Checkbox/Checkbox → Pattern — default (?path=/story/components-checkbox-checkbox--default)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

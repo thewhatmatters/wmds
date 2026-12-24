@@ -7,6 +7,32 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.10.3
+
+**CodeInput, InlineEdit, Progress and ErrorSummary: a long word in a message breaks inside its box.** At large text on a phone an email address in the message ran past the component and was cut off at the window's edge, as it did in the other fields before 0.10.2. A message whose words fit looks the same.
+
+**Progress: its buttons stay on a small phone at 200% text.** After a failure "Cancel" ran past the bar and off the screen beside "Try again". Buttons that don't fit in one row now go under each other, with the same gap and at the same end, and a label longer than the row wraps. Where they fit, nothing changes.
+
+**Progress: the label is always whole.** A label that doesn't fit beside the count now wraps instead of ending in "…", at every text size, and the count goes under it. A long word, such as a file name, breaks inside the row. On a phone at 200% text "Uploading photos" was cut to "Upl…". Where the label and the count fit on one line, nothing changes.
+
+**Stat and Tab: right place and right number of tabs in apps with a reduced-motion rule of their own.** Only apps whose own CSS shortens every transition under "reduce motion" (`* { transition-duration: 0.01ms !important; }`) had these faults; without such a rule nothing changes, and no transition people see is gone.
+
+- **Stat.Group** `variant="divided"`: in a narrow row at large text, a tab's info button could land over the end of the label's last word or 14px too far along. It is in its place.
+- **Tab**: after a change of text size the row could show too many or too few tabs beside **More**. It shows the tabs that fit.
+- **Tab** in a column that takes its width from the tabs: **More** could flash for a moment when the window or the text grew. It doesn't.
+
+**Sheet: the title is on the close button's line.** It sat 9px above the middle of the close. The first line of the title, and a `headerStart` icon beside it, are now centred on the close, also when the title wraps, as in **Popover** and **FilterPanel.Sheet**. The close stays where it was. With a title alone the header keeps its height; with a `description`, or a title that wraps, it is 8px taller. The phone menu of **AppShell** is a **Sheet**, so its title moves too.
+
+**Stat.Group `variant="divided"`: the focus ring of an info button is whole.** With a small `--stat-divided-inset` (12px), or in a narrow row at 200% text, the card cut the ring at the end or at the top. The ring is now drawn inside the button's circle, as the tabs beside it draw theirs, at every inset and text size. The button, its icon, the text and the 44px tap area stay where they were.
+
+**Stat: the figures of tiles side by side stay in place when the text gets larger on an open page.** With info buttons in the tiles, enlarging the text after the page had loaded could leave too much room under the labels: at 200% the figures sat 56px too low, and at some widths they were no longer level. The room is now measured again once the buttons have moved. A page that opens with large text never had this.
+
+**Stat.Group: a row with a long label no longer jumps in Chrome.** In a narrow row (a 320px phone), a tab with an info button and a label of more than two lines could switch between two layouts without end, and its row moved 40px up and down. It now keeps one layout. Safari didn't have this, and it had nothing to do with "reduce motion".
+
+### Consumer actions
+
+- **None.** A **Progress** with a long label is taller than before. If a test or a layout counts on the height of a **Sheet** header with a description, it is 61px now, not 53px.
+
 ## 0.10.2
 
 **AlertDialog: when the whole panel scrolls, its text runs to the bottom edge,** as in **Dialog**. There was an empty 16px band under it (32px at 200% text). The space under the buttons is the same.
