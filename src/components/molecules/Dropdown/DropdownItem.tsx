@@ -5,6 +5,7 @@ import { cn } from "../../../lib/cn";
 import {
   dropdownItemActiveClasses,
   dropdownItemButtonClasses,
+  dropdownItemDescriptionClasses,
   dropdownItemDisabledClasses,
   dropdownItemEndClasses,
   dropdownItemLabelClasses,
@@ -20,6 +21,8 @@ export interface DropdownItemProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
   /** Primary row label. */
   children: ReactNode;
+  /** A second line under the label, in the caption size — "Stopped updating." It wraps, and is part of the row's name. */
+  description?: ReactNode;
   /** Leading affordance — icon, checkbox, swatch (from stories / app). */
   start?: ReactNode;
   /** Trailing meta — shortcut or count. Omitted when `selected` (check fills end). */
@@ -47,6 +50,7 @@ export interface DropdownItemProps
  */
 export const DropdownItem = forwardRef<HTMLButtonElement, DropdownItemProps>(function DropdownItem({
   children,
+  description,
   start,
   end,
   selected = false,
@@ -88,6 +92,13 @@ export const DropdownItem = forwardRef<HTMLButtonElement, DropdownItemProps>(fun
         className={truncate ? dropdownItemLabelClasses : dropdownItemLabelFullClasses}
       >
         {children}
+        {description != null ? (
+          <>
+            {/* A pause between the two lines when the row is read. */}
+            <span className="sr-only">, </span>
+            <span className={dropdownItemDescriptionClasses}>{description}</span>
+          </>
+        ) : null}
       </span>
       {trailing}
     </>

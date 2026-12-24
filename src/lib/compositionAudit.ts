@@ -215,7 +215,7 @@ export const compositionShellExceptions: CompositionShellException[] = [
     file: "components/organisms/MoreMenu/MoreMenu.tsx",
     ruleId: "raw-button",
     reason:
-      "MoreMenu owns the `avatar` trigger — a 40px circle around an Avatar (photo or initials). IconButton sizes are 28 / 36 / 44 / 48px and its icon slot sizes a glyph, not a picture. It also owns the `triggerAppearance=\"link\"` text trigger — underlined words with no fill, 44px tall: every Button role paints a fill or an edge, and TextLink is an anchor, not a menu button.",
+      "MoreMenu owns the `avatar` trigger — a 40px circle around an Avatar (photo or initials). IconButton sizes are 28 / 36 / 44 / 48px and its icon slot sizes a glyph, not a picture; with `avatar.label` the name and an arrow stand beside that picture in the same button. It also owns the `triggerAppearance=\"link\"` text trigger — underlined words with no fill, 44px tall: every Button role paints a fill or an edge, and TextLink is an anchor, not a menu button.",
   },
   {
     file: "components/organisms/IntakeModal/IntakeModal.tsx",

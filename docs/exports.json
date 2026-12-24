@@ -762,6 +762,7 @@
       },
       "patterns": [
         "components-moremenu--account-menu",
+        "components-moremenu--account-switcher-pattern",
         "components-moremenu--action-menu",
         "components-moremenu--in-card-header",
         "components-moremenu--sort-menu-pattern"

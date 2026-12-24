@@ -956,6 +956,7 @@ export {
   moreMenuTriggerAppearances,
   moreMenuTriggers,
   type MoreMenuAvatar,
+  type MoreMenuGroup,
   type MoreMenuHeader,
   type MoreMenuItem,
   type MoreMenuLayoutClassName,

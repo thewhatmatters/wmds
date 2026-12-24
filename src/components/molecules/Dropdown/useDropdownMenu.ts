@@ -197,6 +197,22 @@ export function useDropdownMenu({
     rowRefs.current[activeIndex]?.scrollIntoView?.({ block: "nearest" });
   }, [activeIndex, focus, open]);
 
+  // The same for roving focus, which moves without scrolling (the page must stay put). Only the list scrolls, and
+  // not again when the menu is measured anew, so a wheel or a finger can leave the active row behind.
+  const placed = menuStyle != null;
+  useLayoutEffect(() => {
+    if (!open || focus !== "items" || !placed) return;
+    const list = menuRef.current;
+    const row = rowRefs.current[activeIndex];
+    if (list == null || row == null) return;
+    const view = list.getBoundingClientRect();
+    const box = row.getBoundingClientRect();
+    // The first row brings what stands over it (a header, a group's label) back too.
+    if (activeIndex === 0) list.scrollTop = 0;
+    else if (box.top < view.top) list.scrollTop -= view.top - box.top;
+    else if (box.bottom > view.bottom) list.scrollTop += box.bottom - view.bottom;
+  }, [activeIndex, focus, open, placed]);
+
   function isInside(node: Node | null) {
     // The menu element scrolls inside its panel; a press on the panel's border is inside too.
     const panel = menuRef.current?.closest("[data-dropdown-panel]") ?? menuRef.current;

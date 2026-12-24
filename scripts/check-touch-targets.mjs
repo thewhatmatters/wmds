@@ -86,6 +86,21 @@ for (const [engine, type] of [["chromium", chromium], ["webkit", webkit]]) {
     }
     await page.keyboard.press("Escape");
 
+    // The account switcher: every row 44px, and a tap on the dimmed one shows its reason and leaves the menu open.
+    await page.goto(story("components-moremenu--account-switcher-pattern"), { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Account menu, @demo", exact: true }).nth(2).tap();
+    await page.getByRole("menu").waitFor();
+    for (const row of await page.locator("[role=menu] [role^=menuitem]").all()) {
+      report(`${engine} ${width} MoreMenu switcher row "${(await row.innerText()).split("\n")[0]}"`, await hitBox(page, row), 0, 44);
+    }
+    await page.getByRole("menuitem", { name: "Add Instagram account" }).tap({ force: true });
+    await page.waitForTimeout(400);
+    const reasonShown = await page.locator("[role=tooltip]").isVisible();
+    const menuKept = await page.getByRole("menu").isVisible();
+    console.log(`${reasonShown && menuKept ? "ok  " : "FAIL"} ${engine} ${width} MoreMenu tap on a dimmed row: reason ${reasonShown}, menu open ${menuKept}`);
+    if (!reasonShown || !menuKept) failures.push(`${engine} ${width} MoreMenu dimmed row tap`);
+    await page.keyboard.press("Escape");
+
     await page.goto(story("components-stat--standalone-info-tap-area"), { waitUntil: "networkidle" });
     for (const [name, value] of [["About followers", "18,412"], ["About typical reach", "11.2K"]]) {
       const button = page.getByRole("button", { name });
