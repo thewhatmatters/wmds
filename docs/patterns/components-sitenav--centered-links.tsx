@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.10.4 · Pattern — centered links
+// @thewhatmatters/wmds@0.11.0 · Pattern — centered links
 // Storybook: Components/SiteNav → Pattern — centered links (?path=/story/components-sitenav--centered-links)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

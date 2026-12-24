@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.10.4 · Pattern — post video
+// @thewhatmatters/wmds@0.11.0 · Pattern — post video
 // Storybook: Components/VideoPlayer → Pattern — post video (?path=/story/components-videoplayer--post-video-pattern)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
