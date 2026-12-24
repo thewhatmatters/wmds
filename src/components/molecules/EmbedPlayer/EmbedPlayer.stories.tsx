@@ -72,7 +72,7 @@ EmbedPlayer
 - **A new \`src\`** removes the player and shows the still. So does coming back to an earlier video. If the focus was in the player, it goes to the play button, or stays at the still when there is none.
 - **Taking it off the page**, as a closing dialog does, removes the player and stops it.
 - **Starting by itself:** put the service's own setting in the address and \`autoplay\` in \`allow\`, or people press twice. Some browsers, such as Safari, still ask for the second press.
-- **Never under 200px:** where a side of the running player would be smaller, it takes the room there is, and the player fills its own edges. With \`fit="width"\` a player in a place under 356px wide is 200px high, so what is below moves down.
+- **Never under 200px:** a side of the running player that would be smaller grows to 200px, in the middle of its place, or to the room there is. The player fills its own edges. With \`fit="width"\` a player in a place under 356px wide is 200px high, so what is below moves down.
 - **No still, or one that fails:** the plain frame, with the button on it.
 - **Large text:** the button breaks its line between words only. When a word doesn't fit, the sign gives its room, and a still too low for the button grows around it.
 

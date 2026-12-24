@@ -20,12 +20,12 @@ export const embedPlayerRootClasses: Record<EmbedPlayerFit, string> = {
 export const embedPlayerFrameClasses =
   "relative isolate grid grid-cols-[minmax(0,1fr)] items-end overflow-hidden outline-none before:[grid-area:1/1] before:[aspect-ratio:var(--embed-player-ratio)] before:content-[''] rounded-[max(0px,calc(var(--radius-surface)-4px))] bg-skeleton";
 
-/** `side`, or all of `room` when `side` is under the smallest: the second value is then far larger than any place. */
-const sideOrRoom = (side: string, room: string) => `min(${room}, max(${side}, (${embedPlayerMinSide}px - ${side}) * 9999))`;
+/** `side`, but not under the smallest while there is `room` for it. */
+const notUnderMinSide = (side: string, room: string) => `max(${side}, min(${embedPlayerMinSide}px, ${room}))`;
 
 /**
- * The still has the shape it was given. A running player has it too, until a side would be under
- * {@link embedPlayerMinSide}: then that side takes the room there is, and the player fills its own edges.
+ * The still has the shape it was given. A running player has it too, except that a side under {@link embedPlayerMinSide}
+ * grows to it, or to the room there is. It stays in the middle, and the player fills its own edges.
  */
 export function embedPlayerFrameStyle(fit: EmbedPlayerFit, ratio: number, playing: boolean): CSSProperties {
   const shape = { "--embed-player-ratio": String(ratio) } as CSSProperties;
@@ -34,7 +34,7 @@ export function embedPlayerFrameStyle(fit: EmbedPlayerFit, ratio: number, playin
   }
   const width = `min(100cqw, ${100 * ratio}cqh)`;
   if (!playing) return { ...shape, width };
-  return { width: sideOrRoom(width, "100cqw"), height: sideOrRoom(`min(100cqh, ${100 / ratio}cqw)`, "100cqh") };
+  return { width: notUnderMinSide(width, "100cqw"), height: notUnderMinSide(`min(100cqh, ${100 / ratio}cqw)`, "100cqh") };
 }
 
 /** Whole, never cropped: where its shape is not `ratio`, the frame shows beside it. */

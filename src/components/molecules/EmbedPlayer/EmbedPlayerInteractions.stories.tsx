@@ -158,17 +158,19 @@ const sizes = [
   // place, ratio, fit, the still, the player
   [{ width: 496, height: 594 }, 9 / 16, "box", [334.1, 594], [334.1, 594]],
   [{ width: 358, height: 523 }, 9 / 16, "box", [294.2, 523], [294.2, 523]],
-  [{ width: 288, height: 352 }, 9 / 16, "box", [198, 352], [288, 352]],
-  [{ width: 325, height: 242 }, 9 / 16, "box", [136.1, 242], [325, 242]],
+  [{ width: 288, height: 352 }, 9 / 16, "box", [198, 352], [200, 352]],
+  [{ width: 325, height: 242 }, 9 / 16, "box", [136.1, 242], [200, 242]],
+  [{ width: 325, height: 312 }, 9 / 16, "box", [175.5, 312], [200, 312]],
+  [{ width: 180, height: 300 }, 9 / 16, "box", [168.8, 300], [180, 300]],
   [{ width: 496, height: 594 }, 16 / 9, "box", [496, 279], [496, 279]],
-  [{ width: 288, height: 352 }, 16 / 9, "box", [288, 162], [288, 352]],
+  [{ width: 288, height: 352 }, 16 / 9, "box", [288, 162], [288, 200]],
   [{ width: 496 }, 16 / 9, "width", [496, 279], [496, 279]],
   [{ width: 358 }, 16 / 9, "width", [358, 201.4], [358, 201.4]],
   [{ width: 288 }, 16 / 9, "width", [288, 162], [288, 200]],
 ] as const;
 
 export const Sizes: Story = {
-  name: "whole in its place, and a player is never under 200px a side while there is room",
+  name: "whole in its place, and a player with a side under 200px grows to 200px, in the middle, or to the room there is",
   render: () => (
     <div className="grid gap-4">
       {sizes.map(([place, ratio, fit], index) => (
