@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.3 · Pattern — pinned option
+// @thewhatmatters/wmds@0.11.4 · Pattern — pinned option
 // Storybook: Components/Combobox → Pattern — pinned option (?path=/story/components-combobox--pinned-option)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

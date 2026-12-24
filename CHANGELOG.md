@@ -7,6 +7,16 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.11.4
+
+**EmbedPlayer: one grey behind a picture.**
+
+- Fixed: **EmbedPlayer** has the same grey ground as **Dialog.Body** `media` and a card (`bg-neutral`), where it was a darker one. A picture that doesn't fill its frame, or a video without one, no longer stands in a second box.
+
+### Consumer actions
+
+- None.
+
 ## 0.11.3
 
 **Keyboard focus shows in Windows high contrast.**
