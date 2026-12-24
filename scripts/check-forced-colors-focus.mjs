@@ -24,6 +24,8 @@ const setAside = [
   [/carousel--mixed-content/, "faded at the row's edge"],
   [/resource-detail--.*video/, "the browser's own video controls"],
   [/codeinput--states-reference/, "read-only: no focus shown in any colours"],
+  [/dialog-columns--(drawn|slides-phone)/, "a dialog's title: a place to start from, no ring in any colours"],
+  [/dialog-columns--waits-for-its-container/, "opened by a mouse, and Tab stays on its one control: no ring in any colours"],
   [/footerreveal--ruled-grid/, "shown: the ruled footer's lines run through a large link's outline"],
   [/footerreveal--/, "OPEN: the footer is still under the page when Tab reaches it, in any colours"],
 ];
