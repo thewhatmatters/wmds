@@ -354,3 +354,26 @@ export const ReducedMotion: Story = {
     expect(heard).toEqual(["Slide 4 of 5"]);
   },
 };
+
+export const BoxChangesWidth: Story = {
+  name: "a box that changes width by itself, as in a dialog that goes to two columns, keeps its slide",
+  render: () => (
+    <div data-test-box="" style={{ width: 640 }} className="[&>div]:w-full">
+      <Slides activeIndex={2} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const { row, count } = parts(canvasElement);
+    const box = canvasElement.querySelector<HTMLElement>("[data-test-box]")!;
+    await waitFor(() => expect(showing(row)).toBe("c"));
+    await wait(300);
+    onIndexChange.mockClear();
+    for (const width of [320, 640, 300]) {
+      box.style.width = `${width}px`;
+      await wait(400);
+      expect(showing(row), `${width}px`).toBe("c");
+      expect(count).toHaveTextContent("3 of 5");
+    }
+    expect(onIndexChange).not.toHaveBeenCalled();
+  },
+};

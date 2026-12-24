@@ -83,7 +83,7 @@ export function KitPosts({ theme, posts }: KitPostsProps) {
                   disabled={index === posts.length - 1}
                   onClick={() => setIndex(index + 1)}
                 />
-                <p aria-live="polite" className="type-supporting ms-2 text-muted">
+                <p aria-live="polite" className="type-supporting ms-1 text-muted">
                   <span className="max-sm:sr-only">Post </span>
                   {index + 1} of {posts.length}
                 </p>
@@ -96,7 +96,7 @@ export function KitPosts({ theme, posts }: KitPostsProps) {
               externalIcon={false}
               icon={<SquareArrowOutUpRight strokeWidth={2} />}
               render={<a href={post.href} />}
-              className="max-sm:!w-auto max-sm:justify-self-end -me-4 max-sm:me-0"
+              className="max-sm:!w-auto max-sm:justify-self-end -me-4 max-sm:-ms-2"
             >
               View on Instagram
             </Button>

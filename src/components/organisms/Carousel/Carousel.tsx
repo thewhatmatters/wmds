@@ -230,6 +230,8 @@ const defaultLabels: Required<CarouselLabels> = {
 const announceDelay = 400;
 
 interface CarouselMetrics {
+  /** The row's width when it was measured, in px. */
+  view: number;
   /** How far the row can scroll, in px. */
   max: number;
   /** Where the row rests — each item's leading edge. */
@@ -340,7 +342,7 @@ function CarouselRoot({
   const trackRef = useRef<HTMLDivElement>(null);
   const progressTrackRef = useRef<HTMLDivElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
-  const metrics = useRef<CarouselMetrics>({ max: 0, points: [0], offsets: [], direction: 1, loopWidth: 0, items: [] });
+  const metrics = useRef<CarouselMetrics>({ view: 0, max: 0, points: [0], offsets: [], direction: 1, loopWidth: 0, items: [] });
   const animation = useRef<ReturnType<typeof animate> | null>(null);
   /** Where an animated move is heading — a second key press steps on from there. */
   const target = useRef<number | null>(null);
@@ -412,7 +414,9 @@ function CarouselRoot({
     const atStart = position <= 1;
     const atEnd = position >= max - 1;
     setEnds((previous) => (previous.start === atStart && previous.end === atEnd ? previous : { start: atStart, end: atEnd }));
-    if (overlay) {
+    // A new width makes the browser move the row, and that scroll comes before the row is measured
+    // again: against the old places it reads as another slide. `measure` puts the shown one back.
+    if (overlay && viewport.clientWidth === metrics.current.view) {
       const index = carouselActiveIndex(metrics.current.offsets, position, max);
       const element = metrics.current.items[index];
       shownItem.current = element ? { element, index } : null;
@@ -619,7 +623,7 @@ function CarouselRoot({
         : (direction === 1
             ? firstClone.getBoundingClientRect().left - first.left
             : first.right - firstClone.getBoundingClientRect().right) / scale;
-    metrics.current = { max, direction, points: carouselSnapPoints(offsets, max), offsets, loopWidth, items };
+    metrics.current = { view, max, direction, points: carouselSnapPoints(offsets, max), offsets, loopWidth, items };
     if (overlay) holdShownRef.current();
 
     const progressTrack = progressTrackRef.current;

@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useRef, useState } from "react";
-import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
+import { expect, fireEvent, fn, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../components/atoms/Button/Button";
 import { Tooltip } from "../components/atoms/Tooltip/Tooltip";
+import { Carousel } from "../components/organisms/Carousel/Carousel";
 import { AlertDialog } from "../components/organisms/Dialog/AlertDialog";
 import { Dialog, type DialogPhoneMode, type DialogSize } from "../components/organisms/Dialog/Dialog";
 import { KitPosts, kitPosts } from "../storybook/KitPostsExample";
@@ -363,4 +364,109 @@ export const WaitsForItsContainer: Story = {
     expect(dialog.closest("[data-test-kit]")).not.toBeNull();
     expect(button.closest("[inert]")).not.toBeNull();
   },
+};
+
+const onSlide = fn();
+
+/** A carousel as the media, opened on a slide; its place is the app's (`slide`), as a card and its dialog share it. */
+function SlidesDialog({ start }: { start?: number }) {
+  const [slide, setSlide] = useState(start ?? 1);
+  const [open, setOpen] = useState(start != null);
+  return (
+    <>
+      {[1, 2].map((index) => (
+        <Button
+          key={index}
+          onClick={() => {
+            setSlide(index);
+            setOpen(true);
+          }}
+        >
+          {`Open on slide ${index + 1}`}
+        </Button>
+      ))}
+      <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog.Content size="xl" title="Carousel" initialFocus="dialog">
+          <Dialog.Body
+            label="Caption"
+            media={
+              <div className="relative h-[62dvh] overflow-hidden rounded-[var(--radius-card-body)]">
+                <Carousel
+                  controls="overlay"
+                  aria-label="Three slides"
+                  activeIndex={slide}
+                  onIndexChange={(index) => {
+                    onSlide(index);
+                    setSlide(index);
+                  }}
+                >
+                  {["#1f3fd6", "#7f9414", "#161616"].map((color) => (
+                    <Carousel.Item key={color}>
+                      <div data-slide="" className="size-full" style={{ background: color }} />
+                    </Carousel.Item>
+                  ))}
+                </Carousel>
+              </div>
+            }
+          >
+            <p className="whitespace-pre-line">{kitPosts[0].caption}</p>
+          </Dialog.Body>
+          <Dialog.Footer cancel={{ label: "Previous" }} primary={{ label: "Next" }} />
+        </Dialog.Content>
+      </Dialog>
+    </>
+  );
+}
+
+const slideAcross = () => {
+  const row = document.querySelector("[data-carousel-viewport]")!.getBoundingClientRect();
+  return [...document.querySelectorAll("[data-slide]")].findIndex((item) => Math.abs(item.getBoundingClientRect().left - row.left) <= 1);
+};
+
+/** Opened on slide 2 and on slide 3: there at once, and still there once everything has settled. */
+const opensOnItsSlide = async () => {
+  for (const index of [1, 2]) {
+    onSlide.mockClear();
+    await userEvent.click(await within(document.body).findByRole("button", { name: `Open on slide ${index + 1}` }));
+    const dialog = await dialogIn("Carousel");
+    await settled(dialog);
+    // Past the carousel's own rest, when a wrong slide would be reported.
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(slideAcross()).toBe(index);
+    expect(document.querySelector("[data-carousel-count]")).toHaveTextContent(`${index + 1} of 3`);
+    for (const [reported] of onSlide.mock.calls) expect(reported).toBe(index);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
+  }
+};
+
+const slidesA11y = {
+  // The arrows scroll the row but sit beside it, so axe can't see that it is reachable (as in **Carousel overlay**).
+  a11y: { config: { rules: [{ id: "scrollable-region-focusable", selector: "*:not(select, textarea, [data-carousel-overlay] [data-carousel-viewport])" }] } },
+};
+
+/** Drawn by `scripts/check-dialog-columns.mjs`. */
+export const Slides: StoryObj<{ start: number }> = {
+  args: { start: 1 },
+  parameters: slidesA11y,
+  render: ({ start }) => <SlidesDialog start={start} />,
+  play: async () => {
+    await settled(await dialogIn("Carousel"));
+  },
+};
+
+export const SlidesDesktop: Story = {
+  name: "1440 × 900: a carousel opened on slide 2 or 3 stays on it",
+  globals: { viewport: { value: "desktop", isRotated: false } },
+  parameters: slidesA11y,
+  render: () => <SlidesDialog />,
+  play: opensOnItsSlide,
+};
+
+export const SlidesPhone: Story = {
+  name: "390 × 844: a carousel opened on slide 2 or 3 stays on it",
+  globals: { viewport: { value: "phone", isRotated: false } },
+  parameters: slidesA11y,
+  render: () => <SlidesDialog />,
+  play: opensOnItsSlide,
 };

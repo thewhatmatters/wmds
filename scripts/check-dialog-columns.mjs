@@ -1,6 +1,6 @@
 // Dialog.Body `media` in Chromium and WebKit: where each part sits at the drawn sizes, what scrolls, the order of the Tab
 // stops, and that turning a phone, resizing or large text changes the layout only: a video plays on, a scrolled strip
-// inside the media, the focus and the place in the text stay. Then that no size makes the layout go back and forth.
+// inside the media, the slide of a carousel, the focus and the place in the text stay. Then that no size makes the layout go back and forth.
 // Usage: start Storybook, then `node scripts/check-dialog-columns.mjs http://localhost:6006`. Under a minute.
 import { chromium, webkit } from "playwright";
 
@@ -270,10 +270,35 @@ async function check(name, engine) {
     );
   };
 
-  await Promise.all([themes(), places(), stops(), turning(), reading("long"), reading("longest")]);
+  /** A carousel as the media keeps its slide: opened on 2 and 3, the window made narrower and wider, the phone turned. */
+  const slides = async () => {
+    const at = (page) => page.evaluate(() => {
+      const row = document.querySelector("[data-carousel-viewport]").getBoundingClientRect();
+      const across = [...document.querySelectorAll("[data-slide]")].findIndex((item) => Math.abs(item.getBoundingClientRect().left - row.left) <= 1);
+      return `${across + 1}, ${document.querySelector("[data-carousel-count]").textContent}`;
+    });
+    await Promise.all(
+      [1, 2].flatMap((start) =>
+        [[[1440, 900], [1000, 900], [700, 900], [1440, 900]], [[390, 844], [844, 390], [390, 844], [667, 375]], [[844, 390], [390, 844]]].map(async (sizes) => {
+          const page = await browser.newPage({ viewport: { width: sizes[0][0], height: sizes[0][1] } });
+          await page.goto(`${base}/iframe.html?id=internal-interactions-dialog-columns--slides&viewMode=story&args=start:${start}`);
+          await page.locator("[data-carousel-count]").waitFor();
+          for (const [index, [width, height]] of sizes.entries()) {
+            if (index > 0) await page.setViewportSize({ width, height });
+            await page.waitForTimeout(600);
+            const shown = await at(page);
+            expect(shown.startsWith(`${start + 1}, ${start + 1} of 3`), `carousel on slide ${start + 1}, ${sizes.slice(0, index + 1).map((size) => size.join("x")).join(" to ")}: shows ${shown}`);
+          }
+          await page.close();
+        }),
+      ),
+    );
+  };
+
+  await Promise.all([themes(), slides(), places(), stops(), turning(), reading("long"), reading("longest")]);
   const swept = await Promise.all([100, 125, 171].map(rest));
   await browser.close();
-  console.log(`${name}: themes, places, stops, turning, reading, ${swept.reduce((sum, count) => sum + count, 0)} sizes at rest`);
+  console.log(`${name}: themes, slides, places, stops, turning, reading, ${swept.reduce((sum, count) => sum + count, 0)} sizes at rest`);
 }
 
 await Promise.all([check("chromium", chromium), check("webkit", webkit)]);
