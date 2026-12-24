@@ -529,13 +529,18 @@ export function Combobox({
 
   /**
    * The person moved the list since it opened, since the last arrow key and since the last search. A press or the wheel
-   * alone is not it: the list must scroll after it (`handOnList`), which its own scrolling into view does not follow.
+   * alone is not it: the list must scroll with it (`handOnList`), which its own scrolling into view does not follow.
+   * Safari scrolls apart from the page, so the scroll can be told before its wheel: a scroll away from where the list
+   * put itself (`ownTop`) is kept (`movedAway`) for the wheel that comes after it.
    */
   const scrolledByHand = useRef(false);
   const handOnList = useRef(false);
+  const ownTop = useRef(0);
+  const movedAway = useRef(false);
   const followActiveRow = () => {
     scrolledByHand.current = false;
     handOnList.current = false;
+    movedAway.current = false;
   };
   const takeHand = () => {
     handOnList.current = true;
@@ -581,8 +586,7 @@ export function Combobox({
   const drawn = useRef(false);
   useLayoutEffect(() => {
     drawn.current = false;
-    scrolledByHand.current = false;
-    handOnList.current = false;
+    followActiveRow();
     const frame = window.requestAnimationFrame(() => {
       drawn.current = true;
     });
@@ -604,6 +608,10 @@ export function Combobox({
     if (!drawn.current && isPhone()) node.scrollTop = 0;
     node.querySelector('[role="option"][data-active]')?.scrollIntoView({ block: "nearest" });
   }, [menuOpen, maxHeight, hasMoreLine, moreLineAfterRows, total, query]);
+  // After the effect above and the menu's own (a new active row): where they left the list.
+  useLayoutEffect(() => {
+    ownTop.current = menuNode.current?.scrollTop ?? 0;
+  }, [menuOpen, maxHeight, hasMoreLine, moreLineAfterRows, total, query, menu.activeIndex]);
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.nativeEvent.isComposing || unavailable) return;
@@ -768,9 +776,13 @@ export function Combobox({
             className={dropdownMenuScrollerClasses}
             // A finger or the scroll bar (press), or the wheel.
             onPointerDown={takeHand}
-            onWheel={takeHand}
-            onScroll={() => {
+            onWheel={() => {
+              takeHand();
+              if (movedAway.current) scrolledByHand.current = true;
+            }}
+            onScroll={(event) => {
               if (handOnList.current) scrolledByHand.current = true;
+              else if (Math.abs(event.currentTarget.scrollTop - ownTop.current) > 1) movedAway.current = true;
             }}
           >
             {showListLine && lineAboveRows ? listLineNode : null}

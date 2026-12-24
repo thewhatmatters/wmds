@@ -420,7 +420,22 @@ const listKeepsPlace = async (page, engine, { text }) => {
       return [list.left + list.width / 2, list.top + list.height / 2];
     });
     await page.mouse.move(...box);
-    await page.mouse.wheel(0, 300);
+    // The first move brings the row under the pointer whole into view. WebKit drops a wheel press that comes within a few
+    // milliseconds of that: the event arrives, the list doesn't scroll.
+    await page.waitForTimeout(100);
+    // Press again only while the list has not scrolled at all. A list that scrolled and went back is never tried again.
+    await page.evaluate(() => {
+      window.listScrolled = false;
+      const list = document.querySelector("[data-dropdown-panel]").firstElementChild;
+      const from = list.scrollTop;
+      list.addEventListener("scroll", () => (window.listScrolled ||= Math.abs(list.scrollTop - from) > 1));
+    });
+    let arrived = false;
+    for (let press = 0; press < 5 && !arrived; press += 1) {
+      await page.mouse.wheel(0, 300);
+      arrived = await page.waitForFunction(() => window.listScrolled, null, { timeout: 1000 }).then(() => true, () => false);
+    }
+    check(`${engine} the wheel press scrolled the list (window ${height}px)`, arrived);
     await page.waitForTimeout(400);
     const start = await read();
     await page.setViewportSize({ width: 320, height });

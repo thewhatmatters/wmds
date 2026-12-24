@@ -111,3 +111,58 @@ export const SameBoxInEveryMode: Story = {
     }
   },
 };
+
+/**
+ * Safari scrolls apart from the page, so it can tell the page about the scroll before the wheel that made it. The list
+ * still counts as moved by the person: a new height leaves it there, until an arrow key or the next open.
+ */
+export const ScrollToldBeforeItsWheel: Story = {
+  name: "Combobox: a list scrolled by a wheel the page hears of after the scroll keeps its place at a new height",
+  render: () => <EditProfile />,
+  play: async () => {
+    const dialog = await within(document.body).findByRole("dialog", { name: "Edit profile" });
+    await opened(dialog);
+    const field = within(dialog).getByRole("combobox", { name: "Country" });
+    const root = document.documentElement;
+    const fontSize = root.style.fontSize;
+    const pause = () => new Promise((resolve) => setTimeout(resolve, 80));
+    const openList = async () => {
+      await userEvent.click(field);
+      const list = await within(document.body).findByRole("listbox", { name: "Country" });
+      await pause();
+      return list.closest<HTMLElement>("[data-dropdown-panel]")!;
+    };
+    /** Another text size gives the list another height, and it measures its place again. */
+    const newHeight = async (panel: HTMLElement, size: string) => {
+      const before = panel.style.maxHeight;
+      root.style.fontSize = size;
+      window.dispatchEvent(new Event("resize"));
+      await waitFor(() => expect(panel.style.maxHeight).not.toBe(before));
+      await pause();
+    };
+    try {
+      let panel = await openList();
+      let box = panel.firstElementChild as HTMLElement;
+      const scrolled = new Promise((resolve) => box.addEventListener("scroll", resolve, { once: true }));
+      box.scrollTop = 600;
+      await scrolled;
+      box.dispatchEvent(new WheelEvent("wheel", { bubbles: true }));
+      await newHeight(panel, "200%");
+      expect(box.scrollTop).toBeGreaterThan(500);
+      // An arrow key brings its row back into view.
+      await userEvent.keyboard("{ArrowDown}");
+      await waitFor(() => expect(box.scrollTop).toBeLessThan(200));
+      // Opened again, the list follows its row again: a wheel that moved nothing doesn't count.
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(document.querySelector("[role=listbox]")).toBeNull());
+      panel = await openList();
+      box = panel.firstElementChild as HTMLElement;
+      box.dispatchEvent(new WheelEvent("wheel", { bubbles: true }));
+      await newHeight(panel, "100%");
+      expect(box.scrollTop).toBeLessThan(200);
+      await userEvent.keyboard("{Escape}");
+    } finally {
+      root.style.fontSize = fontSize;
+    }
+  },
+};
