@@ -35,7 +35,10 @@ export interface DropdownMenuOptions {
   /** Positions the menu against the trigger (or a wider shell); called on open, scroll and resize. */
   measure: () => CSSProperties | null;
   focus: DropdownMenuFocus;
-  /** Row the menu opens on with `"initial"`: the selected option of a Select. Default: first enabled. */
+  /**
+   * Row the menu opens on: the selected option of a **Select**, the checked row of a **MoreMenu**. Default: the first
+   * enabled row (with `items` focus, ↑ on the trigger then opens on the last).
+   */
   initialIndex?: number;
   /** `trigger` focus only: Enter or Space on the trigger chooses the active row. */
   onChoose?: (index: number) => void;
@@ -92,6 +95,8 @@ export function useDropdownMenu({
   const typeAhead = useRef({ text: "", at: 0 });
   /** Where the pointer last moved over a row, to tell a real move from a scroll under it. */
   const pointerAt = useRef<{ x: number; y: number } | null>(null);
+  /** The active row changed because the pointer moved onto it: the list must not scroll under the pointer. */
+  const movedByPointer = useRef(false);
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [menuStyle, setMenuStyle] = useState<CSSProperties | null>(null);
@@ -197,6 +202,24 @@ export function useDropdownMenu({
     rowRefs.current[activeIndex]?.scrollIntoView?.({ block: "nearest" });
   }, [activeIndex, focus, open]);
 
+  // The same for roving focus, which moves without scrolling (the page must stay put). Only the list scrolls, and
+  // not again when the menu is measured anew, so a wheel or a finger can leave the active row behind.
+  const placed = menuStyle != null;
+  useLayoutEffect(() => {
+    const byPointer = movedByPointer.current;
+    movedByPointer.current = false;
+    if (!open || focus !== "items" || !placed || byPointer) return;
+    const list = menuRef.current;
+    const row = rowRefs.current[activeIndex];
+    if (list == null || row == null) return;
+    const view = list.getBoundingClientRect();
+    const box = row.getBoundingClientRect();
+    // The first row brings what stands over it (a header, a group's label) back too.
+    if (activeIndex === 0) list.scrollTop = 0;
+    else if (box.top < view.top) list.scrollTop -= view.top - box.top;
+    else if (box.bottom > view.bottom) list.scrollTop += box.bottom - view.bottom;
+  }, [activeIndex, focus, open, placed]);
+
   function isInside(node: Node | null) {
     // The menu element scrolls inside its panel; a press on the panel's border is inside too.
     const panel = menuRef.current?.closest("[data-dropdown-panel]") ?? menuRef.current;
@@ -236,7 +259,7 @@ export function useDropdownMenu({
       if (!onTrigger) return;
       if (key === "ArrowDown" || key === "ArrowUp") {
         event.preventDefault();
-        openMenu(focus === "trigger" ? "initial" : key === "ArrowDown" ? "first" : "last");
+        openMenu(focus === "trigger" || initialIndex != null ? "initial" : key === "ArrowDown" ? "first" : "last");
       } else if (focus === "trigger" && (key === "Home" || key === "End")) {
         event.preventDefault();
         openMenu(key === "Home" ? "first" : "last");
@@ -384,6 +407,7 @@ export function useDropdownMenu({
         pointerAt.current = { x: event.clientX, y: event.clientY };
         if (last != null && last.x === event.clientX && last.y === event.clientY) return;
         if (rows[index]?.disabled) return;
+        if (index !== activeIndex) movedByPointer.current = true;
         setActiveIndex((current) => (current === index ? current : index));
       },
     }),

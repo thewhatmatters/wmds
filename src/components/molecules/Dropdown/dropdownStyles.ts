@@ -80,6 +80,12 @@ export const dropdownItemLabelClasses = "min-w-0 flex-1 truncate text-left";
  */
 export const dropdownItemLabelFullClasses = "min-w-0 flex-1 text-left [overflow-wrap:break-word]";
 
+/** A row's second line, under the label. It wraps (no lone last word) and never widens the menu. */
+export const dropdownItemDescriptionClasses = cn(
+  typographyClass("caption"),
+  "block text-pretty text-muted [overflow-wrap:break-word]",
+);
+
 /** Off-DOM menu measure — no flex shrink so labels size to full copy. */
 export const dropdownItemMeasureLabelClasses = cn(typographyClass("body"), "whitespace-nowrap text-left");
 

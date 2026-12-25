@@ -1155,6 +1155,14 @@
       "source": "src/components/organisms/MoreMenu/MoreMenu.stories.tsx"
     },
     {
+      "id": "components-moremenu--account-switcher-pattern",
+      "title": "Components/MoreMenu",
+      "name": "Pattern — account switcher in the avatar menu",
+      "file": "patterns/components-moremenu--account-switcher-pattern.tsx",
+      "storybook": "?path=/story/components-moremenu--account-switcher-pattern",
+      "source": "src/components/organisms/MoreMenu/MoreMenu.stories.tsx"
+    },
+    {
       "id": "components-moremenu--action-menu",
       "title": "Components/MoreMenu",
       "name": "Pattern — action menu",
