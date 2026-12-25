@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.9 · Pattern — connect an account
+// @thewhatmatters/wmds@0.11.10 · Pattern — connect an account
 // Storybook: Components/ConnectionList → Pattern — connect an account (?path=/story/components-connectionlist--connect-pattern)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
