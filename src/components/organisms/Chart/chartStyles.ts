@@ -207,8 +207,11 @@ export const chartTooltipMissingValueClasses = `${typographyClass("caption")} sh
  * Cartesian host — ParentSize needs explicit height (not min-height alone). `touch-action` sits here because browsers
  * ignore it on SVG shapes: a vertical swipe over the chart still scrolls the page and pinch still zooms, while a
  * sideways drag stays with the plot and moves the tooltip.
+ *
+ * `isolate`: the plot's own layers (pins, no-data pills, the callout) are ordered inside the chart. Without it their
+ * z-index counts on the page, over the tooltip, which is at the end of `body` with none.
  */
-export const chartCartesianHostClasses = "relative w-full min-w-0 [touch-action:pan-y_pinch-zoom]";
+export const chartCartesianHostClasses = "relative isolate w-full min-w-0 [touch-action:pan-y_pinch-zoom]";
 
 /** HTML overlay for centered no-data pills — hatch lives in the SVG. */
 export const chartCartesianNoDataOverlayClasses =

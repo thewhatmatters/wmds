@@ -325,3 +325,78 @@ export const WeeklyDotPins: Story = {
     await expect(tallest("Dot pins")).toBeLessThan(tallest("Auto pins"));
   },
 };
+
+/** How many pins lie under the open tooltip; each of them must be painted under it. */
+async function pinsUnderTooltip(root: HTMLElement): Promise<number> {
+  const panel = await waitFor(() => {
+    const element = tooltipPanel();
+    expect(element).not.toBeNull();
+    return element!;
+  });
+  // Pins and tooltip let the pointer through, and so does `elementFromPoint`: switched on while it looks.
+  const style = document.createElement("style");
+  style.textContent = "[data-tooltip-side] *, [data-chart-pin], [data-chart-pin] * { pointer-events: auto !important; }";
+  document.head.append(style);
+  try {
+    const box = rectOf(panel);
+    let under = 0;
+    for (const pin of root.querySelectorAll("[data-chart-pin]")) {
+      const { left, right, top, bottom } = rectOf(pin);
+      const x = (left + right) / 2;
+      const y = (top + bottom) / 2;
+      if (x <= box.left || x >= box.right || y <= box.top || y >= box.bottom) continue;
+      under += 1;
+      expect(panel.contains(document.elementFromPoint(x, y)), `pin ${pin.getAttribute("data-chart-pin")}`).toBe(true);
+    }
+    return under;
+  } finally {
+    style.remove();
+  }
+}
+
+/** Opens every bar's tooltip, by mouse and then by keyboard; some pins must lie under it both ways. */
+async function expectTooltipOverPins(root: HTMLElement, mode: "dot" | "picture") {
+  await chartReady(root);
+  await waitFor(() => expect(root.querySelector(`[data-chart-pins='${mode}']`)).not.toBeNull());
+  const slots = [...root.querySelectorAll<SVGRectElement>("[data-bar-slot]")];
+  const hit = root.querySelector("svg[role='group'] rect[fill='transparent']:not([data-bar-slot])")!;
+  let byMouse = 0;
+  for (const slot of slots) {
+    const box = slot.getBoundingClientRect();
+    const coords = { clientX: box.left + box.width / 2, clientY: box.top + box.height * 0.7 };
+    await userEvent.pointer({ target: hit, coords });
+    byMouse += await pinsUnderTooltip(root);
+  }
+  await expect(byMouse).toBeGreaterThan(0);
+  await userEvent.unhover(hit);
+
+  let byKeyboard = 0;
+  slots.find((slot) => slot.getAttribute("tabindex") === "0")!.focus();
+  await userEvent.keyboard("{Home}");
+  for (let index = 0; index < slots.length; index++) {
+    byKeyboard += await pinsUnderTooltip(root);
+    await userEvent.keyboard("{ArrowRight}");
+  }
+  await expect(byKeyboard).toBeGreaterThan(0);
+  await userEvent.keyboard("{Escape}");
+}
+
+/** The tooltip lies over the dots of a weekly chart. */
+export const TooltipOverDots: Story = {
+  render: () => (
+    <div className="w-[45rem]">
+      <WeeklyPinsDemo />
+    </div>
+  ),
+  play: ({ canvasElement }) => expectTooltipOverPins(canvasElement, "dot"),
+};
+
+/** The tooltip lies over the pictures of a daily chart. */
+export const TooltipOverPictures: Story = {
+  render: () => (
+    <div className="w-[45rem]">
+      <PostPinsDemo days={7} />
+    </div>
+  ),
+  play: ({ canvasElement }) => expectTooltipOverPins(canvasElement, "picture"),
+};
