@@ -84,13 +84,13 @@ export const chartCalendarLegendScaleClasses = "flex items-center gap-[3px]";
 export const chartCalendarLegendSwatchClasses = "block size-3 rounded-[2px]";
 
 /**
- * Hover / keyboard-focus label — the chart tooltip's look on an opaque fill, one compact line (about 30px) so it
+ * Hover / keyboard-focus label — the chart tooltip's look, one compact line (about 30px) so it
  * fits between a card subtitle and the squares; placed by `placeTip`, never over the squares.
  */
 export const chartCalendarTooltipClasses = cn(
   "pointer-events-none absolute z-10 -translate-x-1/2 whitespace-nowrap",
-  // The chart tooltip's shape, border and shadow, on the opaque popover surface: it sits over the
-  // month labels, which must not show through it. The other chart tooltips stay translucent.
+  // The chart tooltip's solid surface, shape, border and shadow: it sits over the month labels, which must
+  // not show through it.
   "w-max rounded-lg border border-border/40 bg-popover px-2.5 py-0.5",
   "shadow-[var(--shadow-drop-sm),var(--shadow-inset-highlight)]",
 );

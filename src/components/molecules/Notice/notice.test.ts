@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Notice, noticeStoragePrefix, noticeTones } from "./Notice";
+import { noticeBodyClasses, noticeErrorBodyClasses, noticeToneClasses } from "./noticeStyles";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -121,5 +122,21 @@ describe("Notice", () => {
     window.localStorage.setItem(`${noticeStoragePrefix}k`, "1");
     const html = renderToString(createElement(Notice, { title: "Server", dismissKey: "k" }));
     expect(html).toContain("Server");
+  });
+
+  it("only the error tone reads the error variables, with the colours it had as the fallback", () => {
+    expect(noticeToneClasses.error).toBe(
+      "border-[color-mix(in_srgb,var(--color-error)_32%,transparent)] bg-[var(--notice-error-ground,color-mix(in_srgb,var(--color-error)_10%,var(--color-background-surface)))] [--text-link-underline:var(--notice-error-underline)]",
+    );
+    // The caption type of every tone, and no `text-muted` left to win over the variable.
+    expect([...new Set(noticeBodyClasses.split(" "))]).toEqual(["type-supporting", "text-muted"]);
+    expect(noticeErrorBodyClasses).toBe(
+      "type-supporting text-[color:var(--notice-error-body,var(--color-text-secondary))]",
+    );
+    for (const tone of noticeTones) {
+      const html = renderToString(createElement(Notice, { tone, title: "Title", children: "Copy" }));
+      expect(html.includes("--notice-error-ground"), tone).toBe(tone === "error");
+      expect(html.includes("--notice-error-body"), tone).toBe(tone === "error");
+    }
   });
 });

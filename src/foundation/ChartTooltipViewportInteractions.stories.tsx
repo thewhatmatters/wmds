@@ -115,3 +115,26 @@ export const OpensBelowWithRoom: Story = {
     await expectInsideViewport(panel);
   },
 };
+
+/** The panel is solid, white in light and dark in dark mode: nothing of the chart under it shows through. */
+export const Solid: Story = {
+  render: () => (
+    <div className="flex gap-4 p-4">
+      {(["light", "dark"] as const).map((theme) => (
+        <div key={theme} data-theme={theme === "dark" ? "dark" : undefined} data-scope={theme}>
+          <Chart.Tooltip.Content label="Dec 5" items={[{ key: "reach", label: "Reach", value: "549", color: "#333" }]} />
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    for (const [theme, color] of [
+      ["light", "rgb(255, 255, 255)"],
+      ["dark", "rgb(27, 27, 27)"],
+    ]) {
+      const panel = canvasElement.querySelector(`[data-scope='${theme}'] .rounded-lg`)!;
+      const { backgroundColor, backdropFilter } = getComputedStyle(panel);
+      await expect({ backgroundColor, backdropFilter }).toEqual({ backgroundColor: color, backdropFilter: "none" });
+    }
+  },
+};

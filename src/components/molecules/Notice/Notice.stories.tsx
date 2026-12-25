@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { CSSProperties } from "react";
 import { Button } from "../../atoms/Button/Button";
 import { TextLink } from "../../atoms/TextLink/TextLink";
 import { storyMetaDocsDefaults, withStoryCopySource } from "../../../lib/storyCopySource";
@@ -58,6 +59,16 @@ Notice
 
 The fill is the tone's colour mixed into the current surface, so the copy keeps its contrast in dark mode and inside a toned section.
 
+An app that wants its own fill for every \`error\` notice sets it once, as variables, in the same rule as its theme:
+
+| Variable | Read by | Default |
+|----------|---------|---------|
+| \`--notice-error-ground\` | the fill of \`tone="error"\` | the error colour at 10% in the surface |
+| \`--notice-error-body\` | the copy (\`children\`) of \`tone="error"\` | \`--color-text-secondary\`, as in every tone |
+| \`--notice-error-underline\` | the underline at rest of a **TextLink** in \`tone="error"\`; \`currentColor\` is the link's own colour | \`--color-border-emphasized\`, as on every **TextLink** |
+
+The title, the icon, the border and the other tones don't read them. With none set nothing changes.
+
 ## Best practices
 
 - **Do** keep the title to one line and the copy to one or two sentences.
@@ -65,6 +76,7 @@ The fill is the tone's colour mixed into the current surface, so the copy keeps 
 - **Do** set \`live\` only when the notice appears after the page loads, so screen readers announce it. A notice that is part of the page is read in order and is not announced.
 - **Don't** use \`error\` for emphasis. It is for something that failed.
 - **Don't** stack more than one notice in a section. Merge them, or keep the most important.
+- **Do** check the copy at 4.5:1 on a fill of your own, in every theme and on every toned **Band** that holds an error notice, and set \`--notice-error-body\` where it falls short. Set \`--notice-error-underline\` too when the link's underline is under 3:1 there.
 - **Don't** restyle with \`className\` — it is layout only.
         `.trim(),
       },
@@ -268,6 +280,43 @@ export const NarrowActions: Story = {
           >
             Pick one of the closest tags instead.
           </Notice>
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+/** The app's lines, in the rule that sets each theme. */
+const strongerError = {
+  light: { "--notice-error-ground": "var(--color-error-muted)", "--notice-error-underline": "currentColor" },
+  dark: {
+    "--notice-error-ground": "var(--color-error-muted)",
+    "--notice-error-body": "var(--color-text-primary)",
+    "--notice-error-underline": "currentColor",
+  },
+} as Record<"light" | "dark", CSSProperties>;
+
+export const ErrorVariables: Story = {
+  name: "Reference — error fill, copy and underline variables",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "The default error notice above the same notice with `--notice-error-ground: var(--color-error-muted)`, in light and in dark. In dark the muted copy would be 4.3:1 on that fill, so `--notice-error-body: var(--color-text-primary)` is set too. A link's underline would be 1.01:1 on the light fill, so `--notice-error-underline: currentColor` draws it in the link's own colour. Set them in the same rule as the theme, so a nested `data-theme` gets its own.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex w-full flex-col gap-6">
+      {(["light", "dark"] as const).map((theme) => (
+        <div key={theme} data-theme={theme} className="flex flex-col gap-4 bg-surface p-4">
+          {[undefined, strongerError[theme]].map((style, index) => (
+            <div key={index} style={style}>
+              <Notice tone="error" title="Sync failed">
+                We couldn&apos;t reach Instagram. <TextLink href="#check">Check the connection</TextLink>.
+              </Notice>
+            </div>
+          ))}
         </div>
       ))}
     </div>

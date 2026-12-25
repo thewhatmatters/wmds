@@ -10,7 +10,7 @@ import { scaleLinear, scaleTime } from "@visx/scale";
 import { resolveChartCartesianYDomain, type ChartCartesianYDomain } from "./chartCartesianDomain";
 import { AreaClosed, LinePath } from "@visx/shape";
 import { line } from "@visx/vendor/d3-shape";
-import { useTooltip, useTooltipInPortal } from "@visx/tooltip";
+import { useTooltip } from "@visx/tooltip";
 import { Clapperboard, GalleryHorizontalEnd, Image as ImageIcon, Type, type LucideIcon } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import {
@@ -100,6 +100,7 @@ import {
   type ChartCartesianPinType,
   type ChartCartesianRect,
 } from "./chartCartesianPins";
+import { ChartTooltipPortal } from "./ChartTooltipPortal";
 import { ChartTooltipContent } from "./ChartTooltipContent";
 import {
   chartCartesianHostClasses,
@@ -417,13 +418,13 @@ function ChartCartesianInner({
   tickFont = "sans",
   axes = "default",
   children,
-  TooltipInPortal,
+  tooltipHost,
 }: ChartCartesianProps & {
   width: number;
   height: number;
   animateEnter: boolean;
   verticalGrid: boolean;
-  TooltipInPortal: ReturnType<typeof useTooltipInPortal>["TooltipInPortal"];
+  tooltipHost: HTMLElement | null;
 }) {
   const keys = seriesKeys ?? Object.keys(config);
   // What the left tick labels ask for at larger text; the plot gives up the room.
@@ -533,7 +534,7 @@ function ChartCartesianInner({
       yScale,
       xAccessor: xAccessor!,
       yAccessor: yAccessor!,
-      TooltipInPortal,
+      tooltipHost,
       animateEnter,
       verticalGrid,
       yTickFormat,
@@ -572,7 +573,7 @@ function ChartCartesianInner({
       hasBars,
       pointLabel,
       curve,
-      TooltipInPortal,
+      tooltipHost,
       animateEnter,
       verticalGrid,
       yTickFormat,
@@ -694,13 +695,13 @@ export function ChartCartesian({
   children,
   "aria-label": ariaLabel = "Time series chart",
 }: ChartCartesianProps) {
-  const { containerRef, TooltipInPortal } = useTooltipInPortal({ scroll: true, detectBounds: false });
+  const [tooltipHost, setTooltipHost] = useState<HTMLElement | null>(null);
   const shouldReduceMotion = useReducedMotion();
   const shouldEnter = animate === "initial" && !shouldReduceMotion;
 
   return (
     <div
-      ref={containerRef}
+      ref={setTooltipHost}
       className={cn(chartCartesianHostClasses, className)}
       style={{ minHeight, height: minHeight }}
     >
@@ -741,7 +742,7 @@ export function ChartCartesian({
               calloutTone={calloutTone}
               tickFont={tickFont}
               axes={axes}
-              TooltipInPortal={TooltipInPortal}
+              tooltipHost={tooltipHost}
             >
               {children}
             </ChartCartesianInner>
@@ -1559,7 +1560,7 @@ export function ChartCartesianTooltipLayer() {
     xAccessor,
     yAccessor,
     periodKind,
-    TooltipInPortal,
+    tooltipHost,
     hasBars,
     barSlotWidth,
     pointLabel,
@@ -1993,17 +1994,13 @@ export function ChartCartesianTooltipLayer() {
             })
         : null}
       {tooltipOpen && tooltipData != null && tooltipItems.length > 0 ? (
-        <TooltipInPortal
-          unstyled
-          applyPositionStyle
-          left={tooltipLeft}
-          top={tooltipTop}
-          offsetLeft={0}
-          offsetTop={0}
+        <ChartTooltipPortal
+          host={tooltipHost}
+          left={tooltipLeft ?? 0}
+          top={tooltipTop ?? 0}
           // Zero-width anchor (`w-0`): the panel is placed by its own translate, so the wrapper's untranslated box
           // must not widen the page — a phone scrolled sideways while a last-day tooltip was open.
-          className={cn(chartTooltipPortalClasses, chartTooltipAnchorClasses)}
-          style={{ pointerEvents: "none" }}
+          className={chartTooltipAnchorClasses}
         >
           <div className={cn(tooltipPlacement, chartTooltipPortalClasses, chartTooltipPlacementWidthClasses)}>
             <div
@@ -2018,7 +2015,7 @@ export function ChartCartesianTooltipLayer() {
               <ChartCartesianTooltipPanel point={tooltipData.point} />
             </div>
           </div>
-        </TooltipInPortal>
+        </ChartTooltipPortal>
       ) : null}
     </>
   );

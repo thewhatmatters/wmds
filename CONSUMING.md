@@ -377,6 +377,21 @@ Set knobs for the whole app on `:root` in `brand.css` (below), or for one page o
 
 Derived radii (`--radius-control-inner`, `--radius-control-box`, `--radius-surface-md`, `--radius-surface-sm`, `--radius-card-shell`, `--radius-card-body`) follow the knobs; don't set them. See **Foundations → Shape → Design knobs — rectangular controls**.
 
+### Error notices
+
+Three variables change every **Notice** `tone="error"` in the app: the fill, `--notice-error-ground` (default: the error colour at 10% in the surface); the copy, `--notice-error-body` (default: `--color-text-secondary`); and the underline at rest of a **TextLink** in it, `--notice-error-underline` (default: the underline every **TextLink** has, `--color-border-emphasized`; `currentColor` is the link's own colour). WMDS sets none of them. Set them in the same rule as the theme, so a nested `data-theme` gets its own values, and keep the copy at 4.5:1 on the fill:
+
+```css
+:root {
+  --notice-error-ground: var(--color-error-muted);
+  --notice-error-underline: currentColor;
+}
+[data-theme="dark"] {
+  --notice-error-ground: var(--color-error-muted);
+  --notice-error-body: var(--color-text-primary);
+}
+```
+
 ### Brand kit (type and section colours)
 
 A client's brand on WMDS is a short `brand.css` (imported after `styles.css`, unlayered) that sets **allow-listed** knobs. Each knob is read by every component that needs it; nothing else is overridable, so contrast and layout stay guaranteed.

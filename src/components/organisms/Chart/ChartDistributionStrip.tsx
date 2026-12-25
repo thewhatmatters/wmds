@@ -1,9 +1,10 @@
+import { useState } from "react";
 import { AxisBottom } from "@visx/axis";
 import { GlyphDot } from "@visx/glyph";
 import { ParentSize } from "@visx/responsive";
 import { scaleLinear } from "@visx/scale";
 import { LinePath } from "@visx/shape";
-import { useTooltip, useTooltipInPortal } from "@visx/tooltip";
+import { useTooltip } from "@visx/tooltip";
 import { cn } from "../../../lib/cn";
 import {
   chartFormatAxisValue,
@@ -61,10 +62,7 @@ export function ChartDistributionStrip({
   minHeight = 240,
   className,
 }: ChartDistributionStripProps) {
-  const { containerRef, TooltipInPortal } = useTooltipInPortal({
-    scroll: true,
-    detectBounds: false,
-  });
+  const [host, setHost] = useState<HTMLElement | null>(null);
   const {
     tooltipOpen,
     tooltipLeft = 0,
@@ -88,7 +86,7 @@ export function ChartDistributionStrip({
   return (
     <div className={cn(chartExplorationRootClasses, className)}>
       <div
-        ref={containerRef}
+        ref={setHost}
         className={chartExplorationPlotHostClasses}
         style={{ height: minHeight, minHeight }}
       >
@@ -205,7 +203,7 @@ export function ChartDistributionStrip({
                 />
                 </svg>
                 <ChartHoverTooltip
-                  TooltipInPortal={TooltipInPortal}
+                  host={host}
                   open={tooltipOpen && tooltipData != null}
                   left={tooltipLeft}
                   top={tooltipTop}

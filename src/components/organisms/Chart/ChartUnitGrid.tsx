@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { ParentSize } from "@visx/responsive";
-import { useTooltip, useTooltipInPortal } from "@visx/tooltip";
+import { useTooltip } from "@visx/tooltip";
 import { cn } from "../../../lib/cn";
 import {
   chartUiTokens,
@@ -60,10 +61,7 @@ export function ChartUnitGrid({
   const hasData = units.some(Boolean);
   const unallocatedCount = units.filter((key) => key == null).length;
   const partByKey = new Map(parts.map((part) => [part.key, part]));
-  const { containerRef, TooltipInPortal } = useTooltipInPortal({
-    scroll: true,
-    detectBounds: false,
-  });
+  const [host, setHost] = useState<HTMLElement | null>(null);
   const {
     tooltipOpen,
     tooltipLeft = 0,
@@ -80,7 +78,7 @@ export function ChartUnitGrid({
   return (
     <div className={cn(chartExplorationRootClasses, className)}>
       <div
-        ref={containerRef}
+        ref={setHost}
         className={chartExplorationPlotHostClasses}
         style={{ height: minHeight, minHeight }}
       >
@@ -150,7 +148,7 @@ export function ChartUnitGrid({
                 })}
                 </svg>
                 <ChartHoverTooltip
-                  TooltipInPortal={TooltipInPortal}
+                  host={host}
                   open={tooltipOpen && tooltipData != null}
                   left={tooltipLeft}
                   top={tooltipTop}

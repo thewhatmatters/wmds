@@ -25,9 +25,14 @@ const textLinkProseHoverClasses: Record<TextLinkTone, string> = {
 export const textLinkFocusClasses =
   "focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-body";
 
-/** Prose — medium weight with a solid hairline underline that darkens on hover. */
+/**
+ * Prose — medium weight with a solid hairline underline that darkens on hover. The underline at rest reads
+ * `--text-link-underline`, which only a WMDS surface sets for the links on it (**Notice** `tone="error"`); unset, it is
+ * the emphasized border colour.
+ */
 const textLinkProseTreatment = cn(
-  "font-medium underline decoration-solid decoration-border-emphasized underline-offset-4",
+  "font-medium underline decoration-solid underline-offset-4",
+  "decoration-[color:var(--text-link-underline,var(--color-border-emphasized))]",
   "transition-[color,text-decoration-color]",
   motionTransition("fast"),
   textLinkFocusClasses,

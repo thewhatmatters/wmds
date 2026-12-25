@@ -261,7 +261,7 @@ Dashboard visualizations on **visx v4** — WMDS owns the **shell**; patterns ow
 | **Calendar heatmap** | \`Chart.CalendarHeatmap\` — one square per day, weeks as columns, five stepped shades, month labels, a legend and a table of weeks | Yes |
 | **Cartesian** | \`Chart.Cartesian\` + \`Chart.Cartesian.Area\` — daily / multi-series history | Yes |
 
-**Tooltip + legend** — **ADR-0015**. Hover Cartesian plots, UnitGrid cells, DistributionStrip marks, or Heatmap cells for the shared frosted tooltip. **Chart.Legend** uses the same \`ChartSeriesConfig\` / \`chartSeriesColor\` palette (**ADR-0013**). **SegmentedBar** has no tooltip.
+**Tooltip + legend** — **ADR-0015**. Hover Cartesian plots, UnitGrid cells, DistributionStrip marks, or Heatmap cells for the shared tooltip, a solid panel. **Chart.Legend** uses the same \`ChartSeriesConfig\` / \`chartSeriesColor\` palette (**ADR-0013**). **SegmentedBar** has no tooltip.
 
 **Card pattern stories** — use the state chips above each Card preview, or **Controls → Body state** (Docs and Canvas), to toggle initial skeleton, retrieving, and resolved.
 
@@ -768,7 +768,7 @@ export const TooltipLegendPairingReference: Story = {
     docs: {
       description: {
         story:
-          "Multi-series Cartesian specimen — frosted-glass **Chart.Tooltip.Content** over plot marks; legend below. Static wireframe until **Chart.Area** ships.",
+          "Multi-series Cartesian specimen — solid **Chart.Tooltip.Content** over plot marks; legend below. Static wireframe until **Chart.Area** ships.",
       },
     },
   },

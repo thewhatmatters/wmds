@@ -77,7 +77,7 @@ Helpers: **`chartSeriesConfigFromKeys()`**, types in **`chartTheme.ts`**.
 
 ### Tooltip surface and anatomy
 
-**Surface:** frosted glass — `color-mix` popover at ~72% opacity + `backdrop-blur-md` + inset highlight; solid popover fallback when blur is unsupported.
+**Surface:** solid — `bg-popover` (white in light, dark in dark mode), a hairline border, a soft shadow and the inset highlight. Nothing of the chart shows through it. (Amended 2026-12-25: until 0.11.10 it was frosted glass, the popover colour at 72% with a blur.)
 
 **`Chart.Tooltip.Content` rows:**
 
@@ -97,7 +97,7 @@ Helpers: **`chartSeriesConfigFromKeys()`**, types in **`chartTheme.ts`**.
 | `indicator?` | `dot` \| `line` \| `dashed` — default **`dot`** |
 | `hideLabel?` / `hideIndicator?` | Row chrome toggles (shadcn parity) |
 
-**Interaction:** `@visx/tooltip` + `@visx/event` bisect on x; vertical crosshair; tooltip anchored to topmost series Y at the crosshair (active dots per series). Portal via **`useTooltipInPortal`** with **`unstyled`** + **`applyPositionStyle`** — visx default tooltip chrome must **not** wrap **`Chart.Tooltip.Content`** (double padding/background). Panel: **`w-max min-w-[8rem]`**; row body **`justify-between gap-2`** — series name left, **`tabular-nums`** value right (shadcn **ChartTooltipContent** parity).
+**Interaction:** `@visx/tooltip` + `@visx/event` bisect on x; vertical crosshair; tooltip anchored to topmost series Y at the crosshair (active dots per series). Portal via **`ChartTooltipPortal`**: the place and the layer of **Tooltip** and **Popover** (`useFloatingLayer`, `z-50`), so in an open **Dialog**, **Sheet**, **Panel** or **Popover** the tooltip is above it and no scroll area cuts it. (Amended 2026-12-25: until 0.11.10 visx's `useTooltipInPortal` put it at the end of the page with no layer, under a **Dialog** at `z-[100]`.) The anchor carries the nearest `data-theme` around the chart when it is drawn outside it. No visx tooltip chrome wraps **`Chart.Tooltip.Content`** (double padding/background). Panel: **`w-max min-w-[8rem]`**; row body **`justify-between gap-2`** — series name left, **`tabular-nums`** value right (shadcn **ChartTooltipContent** parity).
 
 **Non-Cartesian marks:** `UnitGrid`, `DistributionStrip`, and `Heatmap` use the same portal and `Chart.Tooltip.Content` surface. The hovered mark receives a restrained active outline or size change; the panel exposes category/entity context plus the exact supplied value. `UnitGrid` keeps every unit in the active category fully opaque and reduces other categories to 28%, preserving the part-to-whole grouping while focusing comparison. Existing SVG titles and screen-reader summaries remain the non-pointer fallback.
 
@@ -156,7 +156,7 @@ Axis ticks use **`chartFormatAxisDateLabel(date, period?)`**: compact month/day 
 ## Consequences
 
 - **`Chart.Cartesian`**, **`Chart.Tooltip.Content`**, **`Chart.Legend`**, and **`chartSeriesConfigFrom*`** helpers export from **`src/index.ts`**.  
-- **`chartUiTokens.tooltipBg`** → **`--color-background-popover`**; frosted panel in **`chartTooltipPanelClasses`**.  
+- **`chartUiTokens.tooltipBg`** → **`--color-background-popover`**; solid panel in **`chartTooltipPanelClasses`**.  
 - **`Chart.stories.tsx`** — Reference (tooltip/legend) + Pattern (area, occupancy KPI/history Card with **body-state** toolbar). **`chartCardBodyStateStory.ts`** — story-only arg helpers. **`Card.stories.tsx`** — **Example — body slot (occupancy history / KPI)** (no state toolbar).
 - **`compositionShellExceptions`** includes **`ChartCartesian.tsx`** (visx SVG), same tier as SegmentedBar.  
 - **Patterns → Form controls** catalog documents Input / Select / Dropdown cross-tier map (ADR-0006).

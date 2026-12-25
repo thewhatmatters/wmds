@@ -130,20 +130,31 @@ export const chartTooltipAnchorAboveClasses = chartTooltipAnchorAboveRightClasse
 /** @deprecated Use chartTooltipAnchorBelowRightClasses */
 export const chartTooltipAnchorBelowClasses = chartTooltipAnchorBelowRightClasses;
 
+/**
+ * The portal anchor and all in it move at once: the anchor's place, the panel's side and its shift are measured right
+ * after they are set. With no transition of their own they would still get one under reduced motion, where the page's CSS
+ * gives every element a 0.01ms transition of every property: each box would be measured, and drawn, where it was before.
+ */
+export const chartTooltipStillClasses = "transition-none [&_*]:transition-none";
+
 /** Portal wrapper — must not capture pointer events or the SVG hit rect flickers hide/show. */
 export const chartTooltipPortalClasses = "pointer-events-none";
+
+/**
+ * The portal anchor's place and layer: `z-50`, the layer of **Tooltip** and **Popover**. On the page it scrolls with
+ * the page; in an overlay it is fixed, as the overlay is.
+ */
+export const chartTooltipLayerClasses = { page: "absolute z-50", overlay: "fixed z-50" } as const;
 
 /** The Cartesian tooltip's portal anchor — zero width, so only the translated panel takes room on the page. */
 export const chartTooltipAnchorClasses = "w-0";
 
-/** Floating tooltip panel — frosted glass on popover token (ADR-0015). */
+/** Floating tooltip panel — solid, on the popover token (ADR-0015). */
 export const chartTooltipPanelClasses = cn(
   "pointer-events-none w-max min-w-[8rem] rounded-lg px-2.5 py-2",
   "border border-border/40",
-  "bg-[color-mix(in_srgb,var(--color-background-popover)_72%,transparent)]",
+  "bg-popover",
   "shadow-[var(--shadow-drop-sm),var(--shadow-inset-highlight)]",
-  "backdrop-blur-md backdrop-saturate-150",
-  "[@supports_not_(backdrop-filter:blur(0))]:bg-popover",
   "forced-chart forced-colors:bg-[Canvas]",
 );
 
