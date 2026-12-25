@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.9 · Pattern — featured post picker
+// @thewhatmatters/wmds@0.11.10 · Pattern — featured post picker
 // Storybook: Components/Card/SelectableCard → Pattern — featured post picker (?path=/story/components-card-selectablecard--featured-post-picker-full)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

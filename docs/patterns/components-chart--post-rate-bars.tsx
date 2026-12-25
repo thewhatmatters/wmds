@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.9 · Pattern — rate per post
+// @thewhatmatters/wmds@0.11.10 · Pattern — rate per post
 // Storybook: Components/Chart → Pattern — rate per post (?path=/story/components-chart--post-rate-bars)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

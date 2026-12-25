@@ -7,6 +7,29 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.11.10
+
+**AlertDialog shows when there is more text.**
+
+- **AlertDialog** has **Dialog**'s hairlines while its text scrolls: above the buttons while text sits under them, and under the title while text has scrolled under it. There are none when everything fits. Nothing moves: size, padding and focus are as they were.
+- **Dialog**: the hairline above the footer comes back when content is added, or the window gets lower, while the body is scrolled to its end. Before, it waited for the next scroll.
+
+**Charts read in Windows high contrast.**
+
+SVG keeps its own colours in forced colours (`forced-colors: active`), so a chart kept the theme's: dark labels and lines on a black page. Every **Chart** part now takes the system's colours there; nothing changes in normal colours.
+
+- **Chart.Cartesian**: labels, the first line, the emphasised bar, pins and the previous period are the text colour, bars at rest a step quieter, the grid quieter still. Days without data show stripes, not a solid block.
+- **Several series**: the first two differ by shade, and from the third each line has a dash of its own, the same in **Chart.Legend** and the tooltip. This follows the series' place in `config`, whatever `color` it has.
+- `calloutTone="inverse"` is the normal callout there, a page-coloured panel with an edge, and `fill="velocity"` on **Chart.SegmentedBar** has no fade, so its end is clear.
+- **Chart.CalendarHeatmap**: five even steps from the page to the text colour, each square with a 1px edge, in the legend too. The focused day and the picked week have their own outlines.
+- **Chart.Heatmap**, **Chart.UnitGrid**, **Chart.SegmentedRing**, **Chart.SegmentedBar**, **Chart.DistributionStrip** and the legends show their marks and keys. In a unit grid the third part and later are hollow squares, so keep to three parts there or name the shares in text.
+
+**Tooltip, Dialog, AlertDialog, Sheet and Panel have an edge in Windows high contrast.** Forced colours remove the fill and the shadow they stood out with, so a tooltip's words stood on what was behind them, and a dialog or a **Popover**'s phone sheet ran into the page. Each is now a filled box with a 1px line inside the edge there. The sizes are the same, and nothing changes in normal colours. The lines over and under a dialog's body show only while something scrolls, as in normal colours.
+
+### Consumer actions
+
+- None.
+
 ## 0.11.9
 
 **Reduce Motion: chart labels and a tab's info button are drawn in place from the first frame.** With Reduce Motion on, an app's CSS gives every element a 0.01ms transition, so a size read or drawn right after a change is the old one for a few frames. Where things come to rest is the same as before, and nothing changes with motion on.
