@@ -221,16 +221,47 @@ async function expectButtonOnAnchor(canvasElement: HTMLElement) {
   const frames = async (count: number) => {
     for (let i = 0; i < count; i += 1) await new Promise((resolve) => requestAnimationFrame(resolve));
   };
+  /**
+   * The text at 200%, the card at `width`, and nothing moving for five frames: the size, the row's room and the button's
+   * place come one after the other, each a frame or more later, so a set number of frames can end between two of them.
+   */
+  const atRest = async (width?: number) => {
+    const end = performance.now() + 5000;
+    let last = "";
+    for (let same = 0; same < 5; ) {
+      expect(performance.now(), "the row comes to rest").toBeLessThan(end);
+      await frames(1);
+      const arrived =
+        getComputedStyle(document.documentElement).fontSize === "32px" &&
+        (width == null || card.getBoundingClientRect().width === width);
+      const anchor = tab.querySelector("[data-stat-label-row] [aria-hidden]");
+      const now = JSON.stringify([anchor, icon, tab].map((element) => element?.getBoundingClientRect()));
+      same = arrived && now === last ? same + 1 : 0;
+      last = now;
+    }
+  };
   await document.fonts.ready;
-  await frames(6);
+  await atRest();
   // Each new width places the button again, from where the last one put it.
   const places = [off()];
   for (const width of [220, 219, 218, 217]) {
     card.style.width = `${width}px`;
-    await frames(6);
+    await atRest(width);
     places.push(off());
   }
+  // From the corner onto the word: on every frame the button is in the corner or after the word, never beside it.
+  card.style.transition = "none";
+  card.style.width = "640px";
+  await waitFor(() => expect(tab.querySelector("[data-stat-label-inline]")).toBeNull());
+  await atRest(640);
+  card.style.width = "217px";
+  for (let i = 0; i < 12; i += 1) {
+    await frames(1);
+    if (tab.querySelector("[data-stat-label-inline]") != null) places.push(off());
+  }
+  expect(places.length, "the button went back after the word").toBeGreaterThan(5);
   card.style.width = "";
+  card.style.transition = "";
   for (const [x, y] of places) {
     expect(Math.abs(x!), `across, in ${JSON.stringify(places)}`).toBeLessThanOrEqual(1);
     expect(Math.abs(y!), `down, in ${JSON.stringify(places)}`).toBeLessThanOrEqual(1);

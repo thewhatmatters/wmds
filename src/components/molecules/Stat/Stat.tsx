@@ -65,6 +65,7 @@ import {
   statDividedLabelClasses,
   statDividedLabelRowGapClasses,
   statDividedTabReserveClasses,
+  statDividedTabRowClasses,
   statDividedInlineRowClasses,
   statDividedInlineLabelClasses,
   statDividedInlineAnchorClasses,
@@ -717,6 +718,7 @@ function StatBody({
             className={cn(
               inline ? statDividedInlineRowClasses : grouped ? statGroupedLabelRowClasses : statLabelRowClasses,
               !inline && tab?.reserveAction && statTabLabelRowReserveClasses,
+              cell && tab?.reserveAction && statDividedTabRowClasses,
               !inline && cell && (tab?.reserveAction ? statDividedTabReserveClasses : statDividedLabelRowGapClasses),
             )}
             data-stat-label-row={grouped || undefined}
