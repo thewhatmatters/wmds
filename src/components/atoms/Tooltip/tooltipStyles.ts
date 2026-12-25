@@ -1,7 +1,9 @@
+import { cn } from "../../../lib/cn";
+import { floatingStillClasses } from "../../../lib/floatingStill";
 import { motionTransition } from "../../../lib/motion";
 import { typographyClass } from "../../../lib/typography";
 
-export const tooltipPositionerClasses = "z-50 max-w-[min(16rem,calc(100vw-1rem))]";
+export const tooltipPositionerClasses = cn(floatingStillClasses, "z-50 max-w-[min(16rem,calc(100vw-1rem))]");
 
 /**
  * The label is the caption size on a 16px line (`caption-tight`, `--text-caption-leading` 1.3333), not the 20px
@@ -25,6 +27,7 @@ export const tooltipPopupClasses = [
  * over the label.
  */
 export const tooltipArrowClasses = [
+  floatingStillClasses,
   "-z-10 size-2 rotate-45 bg-accent",
   "data-[side=top]:-bottom-1 data-[side=bottom]:-top-1",
   "data-[side=left]:-right-1 data-[side=right]:-left-1",

@@ -1,4 +1,5 @@
 import { cn } from "../../../lib/cn";
+import { floatingStillClasses } from "../../../lib/floatingStill";
 import { motionTransition } from "../../../lib/motion";
 import { typographyClass } from "../../../lib/typography";
 
@@ -19,7 +20,7 @@ export type PopoverPhoneMode = (typeof popoverPhoneModes)[number];
 export const popoverSheetQuery = "(max-width: 639.98px)";
 
 /** `pointer-events-auto`: inside a Dialog's layer (which takes no presses itself) the panel still does. */
-export const popoverPositionerClasses = "pointer-events-auto z-50";
+export const popoverPositionerClasses = cn(floatingStillClasses, "pointer-events-auto z-50");
 
 /** Widths — never wider than the viewport less 16px each side. */
 export const popoverSizeClasses: Record<PopoverSize, string> = {
