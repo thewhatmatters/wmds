@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.5 · Pattern — tag picker
+// @thewhatmatters/wmds@0.11.6 · Pattern — tag picker
 // Storybook: Components/Combobox → Pattern — tag picker (?path=/story/components-combobox--tag-picker-pattern)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
