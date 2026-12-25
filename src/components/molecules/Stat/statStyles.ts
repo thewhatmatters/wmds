@@ -292,6 +292,13 @@ export const statDividedLabelRowGapClasses = "max-sm:gap-1";
 /** A `divided` tab's room for its placed button: 24px (16px glyph, 8px gap), 20px below `sm`. */
 export const statDividedTabReserveClasses = "max-sm:pe-5";
 
+/**
+ * A tab's label row when its button is placed by measuring: the row's room for the button goes at once. Eased (under
+ * reduced motion the page's CSS gives every element a 0.01ms transition of every property) the button would be placed
+ * after a word still set in the old room, and be drawn beside it until the next measure.
+ */
+export const statDividedTabRowClasses = "transition-none";
+
 /** Inline: the label row and the label are plain text flow (no clamp), so the button can follow the last word. */
 export const statDividedInlineRowClasses = "block";
 

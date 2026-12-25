@@ -1097,7 +1097,9 @@ export const PhoneScrolledByHand: Story = {
       await userEvent.click(field);
       const list = await waitFor(() => within(document.body).getByRole("listbox", { name: "Headings font" }));
       const scroller = list.closest<HTMLElement>("[data-dropdown-panel]")!.firstElementChild as HTMLElement;
-      const frames = () => new Promise((resolve) => setTimeout(resolve, 80));
+      const frames = async () => {
+        for (let i = 0; i < 5; i += 1) await new Promise((resolve) => requestAnimationFrame(resolve));
+      };
       const activeInView = () => {
         const row = list.querySelector("[data-active]")!.getBoundingClientRect();
         const box = scroller.getBoundingClientRect();
@@ -1106,8 +1108,11 @@ export const PhoneScrolledByHand: Story = {
       };
       const byHand = async (press: "wheel" | "pointerdown", to: number) => {
         scroller.dispatchEvent(press === "wheel" ? new WheelEvent("wheel", { bubbles: true }) : new PointerEvent("pointerdown", { bubbles: true }));
+        // The list knows it moved from its `scroll` event, which the browser sends with the next frame it draws. Nothing on
+        // a phone changes the visible screen between the two, so wait for the event itself, however late the frame is.
+        const told = new Promise((resolve) => scroller.addEventListener("scroll", resolve, { once: true }));
         scroller.scrollTop = to;
-        await frames();
+        await told;
       };
       await frames();
       activeInView();

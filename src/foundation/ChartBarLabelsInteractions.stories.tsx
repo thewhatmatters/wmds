@@ -63,20 +63,27 @@ function checkLabels(root: HTMLElement) {
 const lastLabels = (root: HTMLElement) =>
   [...root.querySelectorAll("[data-count]")].map((group) => [...group.querySelectorAll(".visx-axis-bottom .visx-axis-tick text")].at(-1)!.getBoundingClientRect().width);
 
+/** Every chart's plot is drawn where it was put, not on its way there: its gridlines start at its left edge. */
+function checkPlotWherePut(root: HTMLElement) {
+  for (const chart of root.querySelectorAll<SVGSVGElement>("svg[aria-label]")) {
+    const plot = chart.querySelector<SVGGElement>("g.visx-group")!;
+    const put = plot.transform.baseVal.consolidate()!.matrix.e;
+    const drawn = plot.querySelector(".visx-rows line")!.getBoundingClientRect().left - chart.getBoundingClientRect().left;
+    expect(Math.abs(drawn - put), `the plot is drawn at ${drawn}, put at ${put}`).toBeLessThan(0.5);
+  }
+}
+
 /**
- * The charts have taken the larger text: every label has grown past `before`, the left numbers have their room, and the
- * plot is drawn where it was put. With reduced motion each of these comes a frame after the other.
+ * The charts have taken the larger text: the page's own text size has arrived (with reduced motion it eases too, and
+ * passes sizes in between), every label has grown past `before`, and the left numbers have their room.
  */
 function checkAtRest(root: HTMLElement, before: number[]) {
+  expect(getComputedStyle(document.documentElement).fontSize).toBe("32px");
   lastLabels(root).forEach((width, index) => expect(width).toBeGreaterThan(before[index]! * 1.5));
   for (const chart of root.querySelectorAll<SVGSVGElement>("svg[aria-label]")) {
     for (const number of chart.querySelectorAll(".visx-axis-left .visx-axis-tick text")) {
       expect(number.getBoundingClientRect().left).toBeGreaterThanOrEqual(chart.getBoundingClientRect().left - 0.5);
     }
-    const plot = chart.querySelector<SVGGElement>("g.visx-group")!;
-    const put = plot.transform.baseVal.consolidate()!.matrix;
-    const drawn = new DOMMatrix(getComputedStyle(plot).transform);
-    expect([drawn.e, drawn.f]).toEqual([put.e, put.f]);
   }
 }
 
@@ -111,7 +118,19 @@ export const ReducedMotion: Story = {
     await waitFor(() => expect(canvasElement.querySelectorAll("svg[aria-label]")).toHaveLength(counts.length));
     const root = document.documentElement;
     const before = lastLabels(canvasElement);
+    // On every frame, also on the way there: the labels move at once, so a plot that eases leaves them beside their bars.
+    const eased: string[] = [];
+    let watching = 0;
+    const watch = () => {
+      try {
+        checkPlotWherePut(canvasElement);
+      } catch (error) {
+        eased.push((error as Error).message);
+      }
+      watching = requestAnimationFrame(watch);
+    };
     try {
+      watch();
       root.style.fontSize = "200%";
       await waitFor(() => {
         checkAtRest(canvasElement, before);
@@ -122,7 +141,9 @@ export const ReducedMotion: Story = {
         await new Promise((resolve) => requestAnimationFrame(resolve));
         checkLabels(canvasElement);
       }
+      expect(eased).toEqual([]);
     } finally {
+      cancelAnimationFrame(watching);
       root.style.fontSize = "";
     }
   },

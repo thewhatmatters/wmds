@@ -220,7 +220,13 @@ export const chartCartesianNoDataOverlayClasses =
 export const chartCartesianNoDataPillSlotClasses =
   "pointer-events-none absolute flex items-center justify-center";
 
-export const chartCartesianSvgClasses = "block max-w-full overflow-visible select-none";
+/**
+ * `transition-none`, on all of it: the date labels move at once, so the plot, its bars and the numbers must too. With no
+ * transition of their own they would still get one under reduced motion, where the page's CSS gives every element a 0.01ms
+ * transition of every property, and the labels would be drawn beside where they belong until it ends.
+ */
+export const chartCartesianSvgClasses =
+  "block max-w-full overflow-visible select-none transition-none [&_*]:transition-none";
 
 /** SVG axis tick labels — caption scale + tabular figures (Lieflat hairline / F3). */
 export const chartCartesianAxisTickLabelClasses = `${typographyClass("caption")} tabular-nums`;
