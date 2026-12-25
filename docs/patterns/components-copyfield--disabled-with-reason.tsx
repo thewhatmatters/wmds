@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.7 · Pattern — disabled with a reason
+// @thewhatmatters/wmds@0.11.8 · Pattern — disabled with a reason
 // Storybook: Components/CopyField → Pattern — disabled with a reason (?path=/story/components-copyfield--disabled-with-reason)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

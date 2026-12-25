@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.7 · Pattern — sort menu with a text trigger
+// @thewhatmatters/wmds@0.11.8 · Pattern — sort menu with a text trigger
 // Storybook: Components/MoreMenu → Pattern — sort menu with a text trigger (?path=/story/components-moremenu--sort-menu-pattern)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

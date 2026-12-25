@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.7 · Pattern — band cards in a row
+// @thewhatmatters/wmds@0.11.8 · Pattern — band cards in a row
 // Storybook: Components/Card/Card → Pattern — band cards in a row (?path=/story/components-card-card--band-row)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
