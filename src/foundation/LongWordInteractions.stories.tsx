@@ -158,7 +158,7 @@ export const PopoverTitleAt200: Story = {
 };
 
 const dotted = "@thesunday.supper_club.austin_tx";
-const underscored = "@maya_handmadeceramicsinportland";
+const underscored = "@mayasceramics_portland_oregon";
 
 /** The lines the text of an element, or a text node, is drawn on. */
 function linesOf(element: Node): string[] {
@@ -205,10 +205,11 @@ export const NoticeHandle: Story = {
   parameters: { viewport: { options: viewports } },
   render: () => (
     <div className="flex flex-col gap-4">
-      <div className="w-60">
+      {/* A set width: Linux draws a scrollbar, which takes some of the window's. */}
+      <div className="flex w-60 flex-col gap-4">
         <Notice title={`${dotted} stopped updating`} dismissible />
+        <Notice title={`We can’t read ${underscored} today`} />
       </div>
-      <Notice title={`We can’t read ${underscored} today`} />
       <Notice title="Shared with supper_club_atx. Version 3.5 is on pitchkit.so" />
     </div>
   ),
