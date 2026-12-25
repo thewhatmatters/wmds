@@ -7,6 +7,7 @@ import { DialogProvider, useDialogLabelIds } from "./DialogContext";
 import {
   alertDialogFooterPhoneClasses,
   alertDialogFooterRuledClasses,
+  alertDialogHeaderRuledClasses,
   alertDialogFooterWrapClasses,
   alertDialogCloseClasses,
   alertDialogCloseInStripClasses,
@@ -144,8 +145,10 @@ export function AlertDialog({
   /** State, not a ref: the portal mounts on open. */
   const [body, setBody] = useState<HTMLDivElement | null>(null);
   const [moreBelow, setMoreBelow] = useState(false);
-  useScrollEdges(body, mode, setMoreBelow);
-  const ruled = moreBelow && mode === "body";
+  const [moreAbove, setMoreAbove] = useState(false);
+  useScrollEdges(body, mode, setMoreBelow, setMoreAbove);
+  const footerRuled = moreBelow && mode === "body";
+  const headerRuled = moreAbove && mode === "body";
   const held = confirmStatus === "loading";
 
   function handleCancel() {
@@ -224,7 +227,7 @@ export function AlertDialog({
               }
               closeStrip={strip}
               onlyClose={showClose}
-              className={dialogHeaderInsetTopClasses}
+              className={cn(dialogHeaderInsetTopClasses, headerRuled && alertDialogHeaderRuledClasses)}
             />
 
             {/* No description and no children: no body, so the buttons sit under the title (the discard guard). */}
@@ -252,12 +255,12 @@ export function AlertDialog({
             ) : null}
 
             <footer
-              data-ruled={ruled ? "" : undefined}
+              data-ruled={footerRuled ? "" : undefined}
               className={cn(
                 overlayPanelDialogFooterClasses,
                 alertDialogFooterWrapClasses,
                 alertDialogFooterPhoneClasses,
-                ruled && alertDialogFooterRuledClasses,
+                footerRuled && alertDialogFooterRuledClasses,
               )}
             >
               <Button

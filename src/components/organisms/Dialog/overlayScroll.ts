@@ -445,13 +445,13 @@ export function useOverlayScroll(
 
 /**
  * A tall body: the footer's hairline shows while there is content below the fold, the header's while
- * content has scrolled under it. **AlertDialog** has the first alone.
+ * content has scrolled under it.
  */
 export function useScrollEdges(
   element: HTMLElement | null,
   mode: OverlayScrollMode,
   onBelow: (value: boolean) => void,
-  onAbove?: (value: boolean) => void,
+  onAbove: (value: boolean) => void,
 ) {
   // Re-checked when what scrolls changes, on every scroll, and when the room or the content changes while the same part
   // scrolls: text added under a body that is at its end makes no scroll event.
@@ -460,12 +460,12 @@ export function useScrollEdges(
     if (mode === "panel") {
       // Header and footer scroll with the body: no edge between them.
       onBelow(false);
-      onAbove?.(false);
+      onAbove(false);
       return undefined;
     }
     const update = () => {
       onBelow(element.scrollTop + element.clientHeight < element.scrollHeight - 1);
-      onAbove?.(element.scrollTop > 0.5);
+      onAbove(element.scrollTop > 0.5);
     };
     update();
     element.addEventListener("scroll", update, { passive: true });
