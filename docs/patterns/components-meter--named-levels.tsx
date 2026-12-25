@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.4 · Pattern — named levels
+// @thewhatmatters/wmds@0.11.5 · Pattern — named levels
 // Storybook: Components/Meter → Pattern — named levels (?path=/story/components-meter--named-levels)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
