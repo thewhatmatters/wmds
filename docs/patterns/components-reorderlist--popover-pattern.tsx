@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.11 · Pattern — order in a popover
+// @thewhatmatters/wmds@0.11.12 · Pattern — order in a popover
 // Storybook: Components/ReorderList → Pattern — order in a popover (?path=/story/components-reorderlist--popover-pattern)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
