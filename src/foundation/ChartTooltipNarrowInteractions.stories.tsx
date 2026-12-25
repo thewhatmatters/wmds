@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { expect, waitFor } from "storybook/test";
 import { Chart } from "../components/organisms/Chart/Chart";
 import { chartBarSeriesEntry, chartSeriesConfigFromKeys, type ChartSeriesConfig } from "../lib/chartTheme";
+import { notChecked } from "../storybook/notChecked";
 
 /**
  * An open chart tooltip and the width of the page: it stays at its point when the window gets narrower, and it never
@@ -89,10 +90,10 @@ function expectNoSidewaysScroll() {
   expect(page.scrollWidth, "the page's width").toBeLessThanOrEqual(page.clientWidth);
 }
 
-/** The width of the window, which is a frame in the test run and in Storybook. */
+/** The width of the window, which is a frame in the test run and in Storybook (not in a story opened on its own). */
 async function inWindowOf(width: number, run: () => Promise<void>) {
   const frame = window.frameElement as HTMLElement | null;
-  if (frame == null) return;
+  if (frame == null) return notChecked("an open tooltip while the window gets narrower", "a frame around the story");
   const before = frame.style.width;
   frame.style.width = `${width}px`;
   try {
