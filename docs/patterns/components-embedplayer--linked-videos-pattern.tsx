@@ -44,7 +44,7 @@ export function LinkedVideos({ videos, site, open, onOpenChange }: LinkedVideosP
               className={
                 video.upright
                   ? "h-[62dvh] rounded-[var(--radius-card-body)] bg-neutral"
-                  : "grid grid-cols-[minmax(0,1fr)] items-center rounded-[var(--radius-card-body)] bg-neutral h-[62dvh] max-sm:h-auto max-sm:bg-transparent"
+                  : "grid grid-cols-[minmax(0,1fr)] items-center rounded-[var(--radius-card-body)] bg-neutral h-[62dvh] max-sm:h-auto"
               }
             >
               <EmbedPlayer
@@ -53,6 +53,7 @@ export function LinkedVideos({ videos, site, open, onOpenChange }: LinkedVideosP
                 poster={video.picture}
                 ratio={video.upright ? 9 / 16 : 16 / 9}
                 fit={video.upright ? "box" : "width"}
+                ground={false}
                 allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
               />
             </div>

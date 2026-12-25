@@ -17,6 +17,7 @@ import {
   embedPlayerButtonPlaceClasses,
   embedPlayerFrameClasses,
   embedPlayerFrameStyle,
+  embedPlayerGroundClasses,
   embedPlayerIframeClasses,
   embedPlayerPosterClasses,
   embedPlayerRootClasses,
@@ -42,6 +43,11 @@ export interface EmbedPlayerProps {
   ratio?: number;
   /** `width` (default): as wide as its place. `box`: whole and centred in a place with a set width and height. */
   fit?: EmbedPlayerFit;
+  /**
+   * The grey behind a picture that doesn't fill the frame, or where there is none. Default `true`. `false` when the box
+   * around the player has a ground of its own (`bg-neutral`): the grey is see-through, and two would add up to a darker one.
+   */
+  ground?: boolean;
   /** The words on the play button. Default "Play video". */
   playLabel?: string;
   /** What the player may do, as the iframe's own `allow`: "autoplay; fullscreen". Nothing extra by default. */
@@ -109,6 +115,7 @@ export const EmbedPlayer = forwardRef<HTMLDivElement, EmbedPlayerProps>(function
     poster,
     ratio = 16 / 9,
     fit = "width",
+    ground = true,
     playLabel = "Play video",
     allow,
     referrerPolicy = "strict-origin-when-cross-origin",
@@ -162,7 +169,7 @@ export const EmbedPlayer = forwardRef<HTMLDivElement, EmbedPlayerProps>(function
       <div
         ref={frameRef}
         tabIndex={address == null ? -1 : undefined}
-        className={embedPlayerFrameClasses}
+        className={cn(embedPlayerFrameClasses, ground && embedPlayerGroundClasses)}
         style={embedPlayerFrameStyle(fit, ratio, playing)}
         data-slot="frame"
       >
