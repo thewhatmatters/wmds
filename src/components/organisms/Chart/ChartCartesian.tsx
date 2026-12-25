@@ -1593,7 +1593,7 @@ export function ChartCartesianTooltipLayer() {
     [periodKind, tooltipLabel, xAccessor],
   );
 
-  const { tooltipOpen, tooltipLeft, tooltipTop, tooltipData, showTooltip, hideTooltip } =
+  const { tooltipOpen, tooltipData, showTooltip, hideTooltip } =
     useTooltip<ChartCartesianTooltipDatum>();
 
   const lastSnapIndexRef = useRef<number | null>(null);
@@ -1629,28 +1629,9 @@ export function ChartCartesianTooltipLayer() {
         return;
       }
       lastSnapIndexRef.current = index;
-      const x = xScale(xAccessor(datum)) ?? 0;
-      const anchorY = anchorYFor(datum);
-      showTooltip({
-        tooltipData: { point: datum, index },
-        tooltipLeft: margin.left + x,
-        tooltipTop: margin.top + anchorY,
-      });
+      showTooltip({ tooltipData: { point: datum, index } });
     },
-    [
-      anchorYFor,
-      config,
-      data,
-      hideTooltip,
-      margin.left,
-      margin.top,
-      periodKind,
-      seriesKeys,
-      showTooltip,
-      xAccessor,
-      xScale,
-      yAccessor,
-    ],
+    [config, data, hideTooltip, periodKind, seriesKeys, showTooltip, yAccessor],
   );
 
   /** Bar charts: the slot that holds the tab stop (roving), and the slot elements arrows move focus between. */
@@ -1824,6 +1805,7 @@ export function ChartCartesianTooltipLayer() {
         })
       : [];
 
+  // From the scales on every render, not from when it opened: the tooltip stays at its point when the plot changes size.
   const crosshairX = tooltipData != null ? xScale(xAccessor(tooltipData.point)) ?? 0 : null;
   const anchorY = tooltipData != null ? anchorYFor(tooltipData.point) : null;
 
@@ -1996,8 +1978,8 @@ export function ChartCartesianTooltipLayer() {
       {tooltipOpen && tooltipData != null && tooltipItems.length > 0 ? (
         <ChartTooltipPortal
           host={tooltipHost}
-          left={tooltipLeft ?? 0}
-          top={tooltipTop ?? 0}
+          left={margin.left + (crosshairX ?? 0)}
+          top={margin.top + (anchorY ?? 0)}
           // Zero-width anchor (`w-0`): the panel is placed by its own translate, so the wrapper's untranslated box
           // must not widen the page — a phone scrolled sideways while a last-day tooltip was open.
           className={chartTooltipAnchorClasses}
