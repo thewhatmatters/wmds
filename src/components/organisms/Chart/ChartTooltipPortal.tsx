@@ -20,6 +20,9 @@ export interface ChartTooltipPortalProps {
  *
  * The anchor follows its point on the plot each frame while the tooltip is open: a scroll moves the plot, and so does
  * an overlay that is still opening. It moves by the distance it is off, so it needs no page or overlay offsets.
+ *
+ * In the same step it takes the `data-theme` around the chart (`themeToSet`), before the first paint and when that
+ * theme changes, so the panel, its text and its dots have the chart's colours.
  */
 export function ChartTooltipPortal({ host, left, top, className, children }: ChartTooltipPortalProps) {
   const layer = useFloatingLayer();
@@ -29,6 +32,12 @@ export function ChartTooltipPortal({ host, left, top, className, children }: Cha
     const anchor = anchorRef.current;
     if (anchor == null || host == null) return;
     let frame = 0;
+    const dress = () => {
+      const theme = themeToSet(host, anchor.parentElement);
+      if (anchor.dataset.theme === theme) return;
+      if (theme == null) delete anchor.dataset.theme;
+      else anchor.dataset.theme = theme;
+    };
     const place = () => {
       const plot = host.getBoundingClientRect();
       const now = anchor.getBoundingClientRect();
@@ -38,6 +47,7 @@ export function ChartTooltipPortal({ host, left, top, className, children }: Cha
       if (Math.abs(y) > 0.1) anchor.style.top = `${parseFloat(anchor.style.top) + y}px`;
     };
     const follow = () => {
+      dress();
       place();
       frame = requestAnimationFrame(follow);
     };
@@ -67,3 +77,12 @@ export function ChartTooltipPortal({ host, left, top, className, children }: Cha
 
 /** Constant, so a render never undoes the place the effect gave the anchor. */
 const anchorStart = { left: 0, top: 0 };
+
+/**
+ * The nearest theme around the chart, when the place the tooltip goes to is outside it. `undefined` when there is none
+ * or the tooltip is inside it too (a theme on `<html>`, or on an element that holds the overlay): it has it from there.
+ */
+function themeToSet(host: HTMLElement, target: HTMLElement | null): string | undefined {
+  const themed = host.closest<HTMLElement>("[data-theme]");
+  return themed == null || themed.contains(target) ? undefined : themed.dataset.theme;
+}
