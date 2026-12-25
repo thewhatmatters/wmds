@@ -12,10 +12,10 @@ function wordParts(word: string): string[] {
 }
 
 /**
- * Text in which a long word (a handle, an address) that doesn't fit on a line breaks after a dot or an underscore, not in
- * the middle of a word. A word that does fit stays whole and moves to the next line, as without this: that is what the
- * box around it is for; `text-pretty` there keeps a short end ("tx") off a line of its own. The text, its accessible name and what is copied stay the same (`<wbr>` holds no character).
- * Anything but a string is returned as it is.
+ * Text in which a long word (a handle, an address) can break after each dot and underscore, so it is not cut in the
+ * middle of a word while a part of it fits on the line. The words around it stay on the same lines as its parts. The
+ * text, its accessible name and what is copied stay the same (`<wbr>` holds no character). Anything but a string is
+ * returned as it is, and so is a string without such a word.
  */
 export function longWordBreaks(text: ReactNode): ReactNode {
   if (typeof text !== "string") return text;
@@ -26,14 +26,14 @@ export function longWordBreaks(text: ReactNode): ReactNode {
     parts[index]!.length === 1 ? (
       word
     ) : (
-      <span key={index} className="inline-block max-w-full text-pretty">
+      <Fragment key={index}>
         {parts[index]!.map((part, place) => (
           <Fragment key={place}>
             {place > 0 ? <wbr /> : null}
             {part}
           </Fragment>
         ))}
-      </span>
+      </Fragment>
     ),
   );
 }

@@ -158,7 +158,6 @@ export const PopoverTitleAt200: Story = {
 };
 
 const dotted = "@thesunday.supper_club.austin_tx";
-const underscored = "@mayasceramics_portland_oregon";
 
 /** The lines the text of an element, or a text node, is drawn on. */
 function linesOf(element: Node): string[] {
@@ -199,36 +198,47 @@ function copied(element: Node) {
   return text;
 }
 
+const handleTitles = [
+  `${dotted} stopped updating`,
+  "We can’t read @mayasceramicsandglazes_portland today",
+  "We can’t read @the.sunday_club today",
+];
+
 export const NoticeHandle: Story = {
-  name: "Notice at 320: a long handle breaks after a dot or an underscore; a word that fits stays whole",
-  globals: { viewport: { value: "phone320", isRotated: false } },
+  name: "Notice at 390 and 320: a long handle breaks after a dot or an underscore, the words after it go on in the line",
+  globals: { viewport: { value: "phone390", isRotated: false } },
   parameters: { viewport: { options: viewports } },
   render: () => (
+    // Set widths, a phone's less 40px a side: Linux draws a scrollbar, which takes some of the window's.
     <div className="flex flex-col gap-4">
-      {/* A set width: Linux draws a scrollbar, which takes some of the window's. */}
-      <div className="flex w-60 flex-col gap-4">
-        <Notice title={`${dotted} stopped updating`} dismissible />
-        <Notice title={`We can’t read ${underscored} today`} />
+      <div data-width="390" className="flex w-[310px] flex-col gap-4">
+        <Notice tone="error" title={handleTitles[0]} dismissible />
+        <Notice tone="error" title={handleTitles[1]} />
+        <Notice tone="error" title={handleTitles[2]} />
       </div>
-      <Notice title="Shared with supper_club_atx. Version 3.5 is on pitchkit.so" />
+      <div data-width="320" className="flex w-[240px] flex-col gap-4">
+        <Notice tone="error" title={handleTitles[2]} />
+      </div>
     </div>
   ),
   play: async ({ canvasElement }) => {
-    const [first, second, short] = [...canvasElement.querySelectorAll("p")];
-    // "tx" is not left on a line of its own.
-    await expect(await expectWholeWords(first!)).toEqual(["@thesunday.", "supper_club.", "austin_tx ", "stopped updating"]);
-    await expect((await expectWholeWords(second!)).length).toBeGreaterThan(1);
-    // Room for the word on a line of its own: it goes there whole, as it did.
-    await expect(linesOf(short!).filter((line) => line.includes("supper_club_atx."))).toHaveLength(1);
-    for (const [title, text] of [
-      [first!, `${dotted} stopped updating`],
-      [second!, `We can’t read ${underscored} today`],
-    ] as const) {
-      await expect(title.textContent).toBe(text);
-      await expect(copied(title)).toBe(text);
+    const at390 = within(canvasElement.querySelector<HTMLElement>('[data-width="390"]')!);
+    const at320 = within(canvasElement.querySelector<HTMLElement>('[data-width="320"]')!);
+    await document.fonts.ready;
+    // Each title is found by its own text: nothing is around the handle.
+    const [first, second, third] = handleTitles.map((text) => at390.getByText(text));
+    await expect(linesOf(first!)).toEqual(["@thesunday.supper_club.", "austin_tx stopped updating"]);
+    await expect(linesOf(second!)).toEqual(["We can’t read ", "@mayasceramicsandglazes_", "portland today"]);
+    await expect(linesOf(third!)).toEqual(["We can’t read @the.sunday_club ", "today"]);
+    await expect(linesOf(at320.getByText(handleTitles[2]!))).toEqual(["We can’t read @the.", "sunday_club today"]);
+    for (const [index, title] of [first!, second!, third!].entries()) {
+      await expect(title.textContent).toBe(handleTitles[index]);
+      await expect(copied(title)).toBe(handleTitles[index]);
     }
   },
 };
+
+const shortEnd = "@thesunday.supper_club.lisa_tx";
 
 export const MoreMenuHandle: Story = {
   name: "MoreMenu at 320 and a 32px root: a long handle breaks after a dot or an underscore, its name unchanged",
@@ -244,8 +254,8 @@ export const MoreMenuHandle: Story = {
           {
             label: "Accounts",
             items: [
-              { id: "demo", label: "@demo", selected: true },
-              { id: "supper", label: dotted, description: `Reconnect ${dotted} in Account.`, selected: false },
+              { id: "demo", label: "@demo", description: `Reconnect ${dotted}`, selected: true },
+              { id: "supper", label: shortEnd, selected: false },
             ],
           },
         ]}
@@ -254,15 +264,19 @@ export const MoreMenuHandle: Story = {
   ),
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Account menu" }));
-    const row = await within(document.body).findByRole("menuitemradio", {
-      name: /^@thesunday\.supper_club\.austin_tx ?, ?Reconnect @thesunday\.supper_club\.austin_tx in Account\.$/,
+    const labelled = await within(document.body).findByRole("menuitemradio", { name: shortEnd });
+    const described = within(document.body).getByRole("menuitemradio", {
+      name: /^@demo ?, ?Reconnect @thesunday\.supper_club\.austin_tx$/,
     });
-    const [label, , description] = [...row.querySelector("span:not([aria-hidden])")!.childNodes];
-    await expect((await expectWholeWords(label!)).length).toBeGreaterThan(1);
-    await expect((await expectWholeWords(description!)).length).toBeGreaterThan(1);
-    await expect(copied(label!)).toBe(dotted);
+    const label = within(labelled).getByText(shortEnd);
+    const labelLines = await expectWholeWords(label);
+    await expect(labelLines.length).toBeGreaterThan(1);
+    // "lisa_" fits on the second line and "lisa_tx" doesn't: "tx" is not left on a line of its own.
+    await expect(labelLines.at(-1)).not.toBe("tx");
+    await expect(copied(label)).toBe(shortEnd);
+    const description = within(described).getByText(`Reconnect ${dotted}`);
+    await expect((await expectWholeWords(description)).length).toBeGreaterThan(1);
     // A short label is the plain text it was.
-    const short = within(document.body).getByRole("menuitemradio", { name: "@demo" });
-    await expect(short.querySelector("wbr")).toBeNull();
+    await expect(described.querySelector("span:not([aria-hidden])")!.firstChild!.textContent).toBe("@demo");
   },
 };
