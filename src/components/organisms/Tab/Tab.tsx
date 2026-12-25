@@ -91,6 +91,8 @@ export interface TabGroupProps {
 
 interface TabContextValue {
   value: string;
+  /** With nothing selected, the tab the Tab key reaches: the first shown one that is not disabled. */
+  restValue: string | undefined;
   size: TabSize;
   variant: TabVariant;
   layout: TabLayout;
@@ -147,7 +149,7 @@ function TabItem({ value, children, count, end, disabled, panelId }: TabItemProp
       role="tab"
       aria-selected={selected}
       aria-controls={panelId}
-      tabIndex={selected ? 0 : -1}
+      tabIndex={selected || value === group.restValue ? 0 : -1}
       disabled={disabled}
       className={cn(
         tabItemClassesFor(group.variant, group.size, group.layout),
@@ -282,8 +284,13 @@ function TabGroup({
     selectValue(item.props.value, true);
   }
 
+  const restValue = itemsByValue.has(value)
+    ? undefined
+    : visibleItems.find((item) => !item.props.disabled)?.props.value;
+
   const context: TabContextValue = {
     value,
+    restValue,
     size,
     variant,
     layout,
