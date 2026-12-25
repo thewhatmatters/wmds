@@ -9,6 +9,7 @@ import { Stat } from "../../molecules/Stat/Stat";
 import { Select, type SelectOption } from "../../molecules/Select/Select";
 import { typographyClass } from "../../../lib/typography";
 import {
+  chartBarSeriesEntry,
   chartPeriodKindFromValue,
   chartSeriesColor,
   chartSeriesConfigFromKeys,
@@ -2156,6 +2157,30 @@ export const WeeklyPinsDots: Story = {
     },
   },
   render: () => <WeeklyPinsDemo />,
+};
+
+export const PinsKeyReference: Story = {
+  name: "Reference — a key for the pins",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "The legend beside a chart with pins: the bars' key, then `chartBarSeriesEntry(\"Pins mark the day you posted\", { barFill: \"series\", color: \"var(--color-border-emphasized)\", pinsKey: true })`. Colours tell the two squares apart, and in forced colours (Windows high contrast) there are none: with `pinsKey` the pins' key is there an 8px dot in the text colour, in the same box, so nothing in the row moves. In every other mode, and without the field, nothing changes. The entry is for **Chart.Legend**: leave it out of the config the chart draws.",
+      },
+    },
+  },
+  render: () => (
+    <Chart.Legend
+      config={{
+        reach: chartBarSeriesEntry("Reach per day"),
+        pins: chartBarSeriesEntry("Pins mark the day you posted", {
+          barFill: "series",
+          color: "var(--color-border-emphasized)",
+          pinsKey: true,
+        }),
+      }}
+    />
+  ),
 };
 
 export const PostPinsPhone: Story = {

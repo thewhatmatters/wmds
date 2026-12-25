@@ -273,8 +273,9 @@ export const chartLegendItemClasses = "flex items-center gap-2";
 
 export const chartLegendSwatchClasses = "size-2 shrink-0 rounded-full forced-chart-swatch forced-chart-series";
 
-/** A bar series' legend key — a square, the shape it draws. */
-export const chartLegendSwatchSquareClasses = "size-2 shrink-0 forced-chart-swatch forced-chart-series";
+/** A bar series' legend key — a square, the shape it draws. The pins' key is a dot in forced colours (`pinsKey`). */
+export const chartLegendSwatchSquareClasses =
+  "size-2 shrink-0 forced-chart-swatch forced-chart-series forced-colors:data-[forced-series=pins]:rounded-full";
 
 /** Reference series drawn as ticks — the legend key is the tick (12 × 2px, round ends). */
 export const chartLegendSwatchTickClasses = chartTooltipIndicatorTickClasses;
