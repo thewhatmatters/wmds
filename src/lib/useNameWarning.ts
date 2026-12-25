@@ -12,7 +12,11 @@ function hasLabelOfItsOwn(root: HTMLElement | null): boolean {
     // The words of the label alone: a select's own text in it ("Select…") is no name.
     const words = label.cloneNode(true) as HTMLLabelElement;
     words.querySelectorAll(controls).forEach((part) => part.remove());
-    return words.textContent.trim() !== "" || words.querySelector("[aria-label], img[alt]") != null;
+    if (words.textContent.trim() !== "") return true;
+    // Words read out, not drawn. `alt=""` marks a picture as decoration.
+    return [...words.querySelectorAll("[aria-label], img[alt]")].some((part) =>
+      ["aria-label", "alt"].some((name) => (part.getAttribute(name) ?? "").trim() !== ""),
+    );
   });
 }
 

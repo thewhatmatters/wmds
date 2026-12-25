@@ -1,6 +1,7 @@
-import { forwardRef, useCallback, useId, useRef, type TextareaHTMLAttributes } from "react";
+import { forwardRef, useId, useRef, type TextareaHTMLAttributes } from "react";
 import { cn } from "../../../lib/cn";
 import { typographyClass } from "../../../lib/typography";
+import { useMergedRefs } from "../../../lib/useMergedRefs";
 import { useNameWarning } from "../../../lib/useNameWarning";
 import { InputStatusBanner, warnStatusWithoutMessage } from "../inputShared/InputStatusBanner";
 import { InputTrailingAffordance } from "../inputShared/InputTrailingAffordance";
@@ -113,14 +114,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
   const generatedId = useId();
   const controlId = idProp ?? generatedId;
   const innerRef = useRef<HTMLTextAreaElement | null>(null);
-  const setRefs = useCallback(
-    (node: HTMLTextAreaElement | null) => {
-      innerRef.current = node;
-      if (typeof ref === "function") ref(node);
-      else if (ref != null) ref.current = node;
-    },
-    [ref],
-  );
+  const setRefs = useMergedRefs(innerRef, ref);
   useNameWarning(
     innerRef,
     (label ?? rest["aria-label"] ?? rest["aria-labelledby"]) != null,

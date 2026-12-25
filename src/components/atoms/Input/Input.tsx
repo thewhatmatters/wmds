@@ -1,6 +1,5 @@
 import {
   forwardRef,
-  useCallback,
   useId,
   useRef,
   type MouseEvent,
@@ -10,6 +9,7 @@ import {
 } from "react";
 import { cn } from "../../../lib/cn";
 import { typographyClass } from "../../../lib/typography";
+import { useMergedRefs } from "../../../lib/useMergedRefs";
 import { useNameWarning } from "../../../lib/useNameWarning";
 import { InputStatusBanner, warnStatusWithoutMessage } from "../inputShared/InputStatusBanner";
 import { InputTrailingAffordance } from "../inputShared/InputTrailingAffordance";
@@ -303,14 +303,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   ref,
 ) {
   const innerRef = useRef<HTMLInputElement | null>(null);
-  const setRefs = useCallback(
-    (node: HTMLInputElement | null) => {
-      innerRef.current = node;
-      if (typeof ref === "function") ref(node);
-      else if (ref != null) ref.current = node;
-    },
-    [ref],
-  );
+  const setRefs = useMergedRefs(innerRef, ref);
   // The app's own message, linked by aria-describedby, stands in for `message` when the icon is off.
   if (statusIcon || ariaDescribedBy == null) warnStatusWithoutMessage("Input", status, message);
   const generatedId = useId();
