@@ -12,7 +12,12 @@ export const chartSegmentBarHostClasses =
 /** CSS ticks drawn before the host has a width (SSR and the first paint). */
 export const chartSegmentBarFallbackClasses = "flex h-full w-full items-stretch gap-px";
 
-export const chartSegmentBarFallbackTickClasses = "min-w-0 flex-1 rounded-[2px] forced-chart-swatch";
+export const chartSegmentBarFallbackTickClasses =
+  "min-w-0 flex-1 rounded-[2px] forced-chart-swatch forced-colors:opacity-100!";
+
+/** The `velocity` fade: none in forced colours, where its end would be close to the track. */
+export const chartSegmentBarFadeStopClasses =
+  "forced-colors:[stop-color:CanvasText] forced-colors:[stop-opacity:1]";
 
 /** Segmented ring — fixed box, ticks in a 100×100 viewBox. sm 96 / md 160 / lg 192. */
 export const chartSegmentedRingFrameClasses = "relative inline-flex shrink-0 flex-col items-center forced-chart";
@@ -352,8 +357,11 @@ export const chartCartesianCalloutClasses = "pointer-events-none absolute z-[2]"
  * `calloutTone="inverse"` on the callout's positioned box — captures the ink and the surface before the panel inside
  * remaps the text roles, so the panel can fill with the ink and its content reads `text-fg` / `text-muted` on it.
  */
-export const chartCartesianCalloutInverseClasses =
-  "[--chart-callout-ink:var(--color-text-primary)] [--chart-callout-on-ink:var(--color-background-surface)]";
+export const chartCartesianCalloutInverseClasses = cn(
+  "[--chart-callout-ink:var(--color-text-primary)] [--chart-callout-on-ink:var(--color-background-surface)]",
+  // Forced colours put a Canvas box behind every word, so an ink panel can't hold text: there it is the normal callout.
+  "forced-colors:[--chart-callout-ink:Canvas] forced-colors:[--chart-callout-on-ink:CanvasText]",
+);
 
 /**
  * The inverse callout panel — ink fill, 12px corners, a soft shadow (`--shadow-chart-callout`). Inside, `text-fg`

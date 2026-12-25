@@ -238,6 +238,65 @@ export const BarsAndGaps: Story = {
   },
 };
 
+export const InverseCallout: Story = {
+  name: "an inverse callout is the normal callout: words and edge in the text colour on the page's",
+  render: () => (
+    <div className="max-w-3xl">
+      <Chart.Cartesian
+        data={barPoints}
+        config={barConfig}
+        aria-label="Reach per day"
+        minHeight={260}
+        animate="none"
+        barTone={(point) => (point.reach === 40 ? "emphasis" : "default")}
+        calloutIndex={2}
+        calloutMinWidth={0}
+        calloutTone="inverse"
+        calloutContent={() => (
+          <>
+            <p className="text-fg" data-testid="headline">Five tacos</p>
+            <p className="text-muted" data-testid="line">Reel</p>
+          </>
+        )}
+      />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const headline = await canvas.findByTestId("headline");
+    const panel = headline.closest(".shadow-chart-callout")!;
+    await inForcedColors(async () => {
+      expect(ground(panel)).toBe(ink("Canvas"));
+      expect(getComputedStyle(panel).outlineColor).toBe(ink(text));
+      expect(getComputedStyle(headline).color).toBe(ink(text));
+      expect(getComputedStyle(canvas.getByTestId("line")).color).toBe(ink(text));
+    });
+  },
+};
+
+export const SegmentedBarFade: Story = {
+  name: "a segmented bar's fade is one colour, clear of the track",
+  render: () => (
+    <div className="max-w-2xl">
+      <Chart.SegmentedBar value={60} max={100} fill="velocity" label="60% of capacity" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const stops = await waitFor(() => {
+      const found = [...canvasElement.querySelectorAll("svg stop")];
+      expect(found).toHaveLength(2);
+      return found;
+    });
+    const look = () => stops.map((stop) => [getComputedStyle(stop).stopColor, getComputedStyle(stop).stopOpacity]);
+    // Normal colours: the fade.
+    expect(new Set(look().map(([, opacity]) => opacity)).size).toBe(2);
+    await inForcedColors(async () => {
+      expect(look()).toEqual([[ink(text), "1"], [ink(text), "1"]]);
+      const track = canvasElement.querySelector("svg rect:last-of-type");
+      expect(fill(track)).toBe(ink(grid));
+    });
+  },
+};
+
 const days = Array.from({ length: 35 }, (_, day) => ({
   date: `2026-11-${String(day + 1).padStart(2, "0")}`,
   value: day % 5,
