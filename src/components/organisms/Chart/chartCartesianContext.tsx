@@ -1,4 +1,3 @@
-import type { UseTooltipInPortal } from "@visx/tooltip";
 import type { ScaleLinear, ScaleTime } from "@visx/vendor/d3-scale";
 import { createContext, useContext, type ReactElement, type ReactNode } from "react";
 import type {
@@ -43,7 +42,8 @@ export type ChartCartesianContextValue = {
   yScale: ScaleLinear<number, number>;
   xAccessor: (point: ChartCartesianPoint) => Date;
   yAccessor: (point: ChartCartesianPoint, key: string) => number;
-  TooltipInPortal: UseTooltipInPortal["TooltipInPortal"];
+  /** The plot host the tooltip is placed on (**ChartTooltipPortal**). */
+  tooltipHost: HTMLElement | null;
   /** When true, area series plays mount enter (path draw + fill fade). */
   animateEnter: boolean;
   /** Horizontal grid always; vertical dashed columns at x-axis ticks when true. */

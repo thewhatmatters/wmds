@@ -1,4 +1,3 @@
-import type { useTooltipInPortal } from "@visx/tooltip";
 import type { ChartTooltipItem } from "../../../lib/chartTheme";
 import { cn } from "../../../lib/cn";
 import {
@@ -9,9 +8,11 @@ import {
   chartTooltipPortalClasses,
 } from "./chartStyles";
 import { ChartTooltipContent } from "./ChartTooltipContent";
+import { ChartTooltipPortal } from "./ChartTooltipPortal";
 
 export interface ChartHoverTooltipProps {
-  TooltipInPortal: ReturnType<typeof useTooltipInPortal>["TooltipInPortal"];
+  /** The chart's plot host. */
+  host: HTMLElement | null;
   open: boolean;
   left: number;
   top: number;
@@ -21,7 +22,7 @@ export interface ChartHoverTooltipProps {
 }
 
 export function ChartHoverTooltip({
-  TooltipInPortal,
+  host,
   open,
   left,
   top,
@@ -42,19 +43,10 @@ export function ChartHoverTooltip({
       : chartTooltipAnchorAboveRightClasses;
 
   return (
-    <TooltipInPortal
-      unstyled
-      applyPositionStyle
-      left={left}
-      top={top}
-      offsetLeft={0}
-      offsetTop={0}
-      className={chartTooltipPortalClasses}
-      style={{ pointerEvents: "none" }}
-    >
+    <ChartTooltipPortal host={host} left={left} top={top}>
       <div className={cn(placement, chartTooltipPortalClasses)}>
         <ChartTooltipContent label={label} items={items} />
       </div>
-    </TooltipInPortal>
+    </ChartTooltipPortal>
   );
 }

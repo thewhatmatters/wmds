@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { HeatmapRect } from "@visx/heatmap";
 import { ParentSize } from "@visx/responsive";
-import { useTooltip, useTooltipInPortal } from "@visx/tooltip";
+import { useTooltip } from "@visx/tooltip";
 import { cn } from "../../../lib/cn";
 import {
   chartStroke,
@@ -69,10 +70,7 @@ export function ChartHeatmap({
   minHeight = 240,
   className,
 }: ChartHeatmapProps) {
-  const { containerRef, TooltipInPortal } = useTooltipInPortal({
-    scroll: true,
-    detectBounds: false,
-  });
+  const [host, setHost] = useState<HTMLElement | null>(null);
   const {
     tooltipOpen,
     tooltipLeft = 0,
@@ -109,7 +107,7 @@ export function ChartHeatmap({
   return (
     <div className={cn(chartExplorationRootClasses, className)}>
       <div
-        ref={containerRef}
+        ref={setHost}
         className={chartExplorationPlotHostClasses}
         style={{ height: minHeight, minHeight }}
       >
@@ -227,7 +225,7 @@ export function ChartHeatmap({
                 </HeatmapRect>
                 </svg>
                 <ChartHoverTooltip
-                  TooltipInPortal={TooltipInPortal}
+                  host={host}
                   open={tooltipOpen && tooltipData != null}
                   left={tooltipLeft}
                   top={tooltipTop}
