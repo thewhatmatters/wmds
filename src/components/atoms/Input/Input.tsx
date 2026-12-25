@@ -10,6 +10,7 @@ import {
 } from "react";
 import { cn } from "../../../lib/cn";
 import { typographyClass } from "../../../lib/typography";
+import { useNameWarning } from "../../../lib/useNameWarning";
 import { InputStatusBanner, warnStatusWithoutMessage } from "../inputShared/InputStatusBanner";
 import { InputTrailingAffordance } from "../inputShared/InputTrailingAffordance";
 import {
@@ -152,14 +153,6 @@ export interface InputProps
   /** Inside a parent pill (Search, CopyField) — no outer shell; the parent owns border and focus ring. */
   inline?: boolean;
   className?: InputLayoutClassName;
-}
-
-function assertInputA11y(
-  props: Pick<InputProps, "label" | "aria-label" | "aria-labelledby">,
-) {
-  if (props.label == null && props["aria-label"] == null && props["aria-labelledby"] == null) {
-    console.warn("[WMDS Input] Provide `label`, `aria-label`, or `aria-labelledby`.");
-  }
 }
 
 function assertEndBadge(hasEndBadge: boolean, autoComplete: string | undefined) {
@@ -322,7 +315,11 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   if (statusIcon || ariaDescribedBy == null) warnStatusWithoutMessage("Input", status, message);
   const generatedId = useId();
   const controlId = idProp ?? generatedId;
-  assertInputA11y({ label, "aria-label": rest["aria-label"], "aria-labelledby": rest["aria-labelledby"] });
+  useNameWarning(
+    innerRef,
+    (label ?? rest["aria-label"] ?? rest["aria-labelledby"]) != null,
+    "[WMDS Input] Provide `label`, `aria-label`, or `aria-labelledby`.",
+  );
   assertInputPattern({ status, message, messagePosition, loading, inline, label, description, endAction, endBadge });
 
   const hasMessage = message != null && message.length > 0 && status != null;

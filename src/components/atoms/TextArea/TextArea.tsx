@@ -1,6 +1,7 @@
-import { forwardRef, useId, type TextareaHTMLAttributes } from "react";
+import { forwardRef, useCallback, useId, useRef, type TextareaHTMLAttributes } from "react";
 import { cn } from "../../../lib/cn";
 import { typographyClass } from "../../../lib/typography";
+import { useNameWarning } from "../../../lib/useNameWarning";
 import { InputStatusBanner, warnStatusWithoutMessage } from "../inputShared/InputStatusBanner";
 import { InputTrailingAffordance } from "../inputShared/InputTrailingAffordance";
 import {
@@ -71,14 +72,6 @@ export interface TextAreaProps
   className?: TextAreaLayoutClassName;
 }
 
-function assertTextAreaA11y(
-  props: Pick<TextAreaProps, "label" | "aria-label" | "aria-labelledby">,
-) {
-  if (props.label == null && props["aria-label"] == null && props["aria-labelledby"] == null) {
-    console.warn("[WMDS TextArea] Provide `label`, `aria-label`, or `aria-labelledby`.");
-  }
-}
-
 function assertTextAreaPattern(
   props: Pick<TextAreaProps, "status" | "message" | "inline" | "label" | "description" | "liveStatus">,
 ) {
@@ -119,7 +112,20 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
   warnStatusWithoutMessage("TextArea", status, message);
   const generatedId = useId();
   const controlId = idProp ?? generatedId;
-  assertTextAreaA11y({ label, "aria-label": rest["aria-label"], "aria-labelledby": rest["aria-labelledby"] });
+  const innerRef = useRef<HTMLTextAreaElement | null>(null);
+  const setRefs = useCallback(
+    (node: HTMLTextAreaElement | null) => {
+      innerRef.current = node;
+      if (typeof ref === "function") ref(node);
+      else if (ref != null) ref.current = node;
+    },
+    [ref],
+  );
+  useNameWarning(
+    innerRef,
+    (label ?? rest["aria-label"] ?? rest["aria-labelledby"]) != null,
+    "[WMDS TextArea] Provide `label`, `aria-label`, or `aria-labelledby`.",
+  );
   assertTextAreaPattern({ status, message, inline, label, description, liveStatus });
 
   const hasMessage = message != null && message.length > 0 && status != null;
@@ -134,7 +140,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
     return (
       <textarea
         {...rest}
-        ref={ref}
+        ref={setRefs}
         id={controlId}
         rows={rows}
         disabled={disabled}
@@ -149,7 +155,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
   const textareaElement = (
     <textarea
       {...rest}
-      ref={ref}
+      ref={setRefs}
       id={controlId}
       rows={rows}
       disabled={disabled}
