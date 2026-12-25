@@ -136,14 +136,12 @@ export const chartTooltipPortalClasses = "pointer-events-none";
 /** The Cartesian tooltip's portal anchor — zero width, so only the translated panel takes room on the page. */
 export const chartTooltipAnchorClasses = "w-0";
 
-/** Floating tooltip panel — frosted glass on popover token (ADR-0015). */
+/** Floating tooltip panel — solid, on the popover token (ADR-0015). */
 export const chartTooltipPanelClasses = cn(
   "pointer-events-none w-max min-w-[8rem] rounded-lg px-2.5 py-2",
   "border border-border/40",
-  "bg-[color-mix(in_srgb,var(--color-background-popover)_72%,transparent)]",
+  "bg-popover",
   "shadow-[var(--shadow-drop-sm),var(--shadow-inset-highlight)]",
-  "backdrop-blur-md backdrop-saturate-150",
-  "[@supports_not_(backdrop-filter:blur(0))]:bg-popover",
   "forced-chart forced-colors:bg-[Canvas]",
 );
 

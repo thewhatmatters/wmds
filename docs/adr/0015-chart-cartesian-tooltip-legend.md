@@ -77,7 +77,7 @@ Helpers: **`chartSeriesConfigFromKeys()`**, types in **`chartTheme.ts`**.
 
 ### Tooltip surface and anatomy
 
-**Surface:** frosted glass — `color-mix` popover at ~72% opacity + `backdrop-blur-md` + inset highlight; solid popover fallback when blur is unsupported.
+**Surface:** solid — `bg-popover` (white in light, dark in dark mode), a hairline border, a soft shadow and the inset highlight. Nothing of the chart shows through it. (Amended 2026-12-25: until 0.11.10 it was frosted glass, the popover colour at 72% with a blur.)
 
 **`Chart.Tooltip.Content` rows:**
 
@@ -156,7 +156,7 @@ Axis ticks use **`chartFormatAxisDateLabel(date, period?)`**: compact month/day 
 ## Consequences
 
 - **`Chart.Cartesian`**, **`Chart.Tooltip.Content`**, **`Chart.Legend`**, and **`chartSeriesConfigFrom*`** helpers export from **`src/index.ts`**.  
-- **`chartUiTokens.tooltipBg`** → **`--color-background-popover`**; frosted panel in **`chartTooltipPanelClasses`**.  
+- **`chartUiTokens.tooltipBg`** → **`--color-background-popover`**; solid panel in **`chartTooltipPanelClasses`**.  
 - **`Chart.stories.tsx`** — Reference (tooltip/legend) + Pattern (area, occupancy KPI/history Card with **body-state** toolbar). **`chartCardBodyStateStory.ts`** — story-only arg helpers. **`Card.stories.tsx`** — **Example — body slot (occupancy history / KPI)** (no state toolbar).
 - **`compositionShellExceptions`** includes **`ChartCartesian.tsx`** (visx SVG), same tier as SegmentedBar.  
 - **Patterns → Form controls** catalog documents Input / Select / Dropdown cross-tier map (ADR-0006).
