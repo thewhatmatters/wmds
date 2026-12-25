@@ -8,6 +8,9 @@ export type NoticeTone = (typeof noticeTones)[number];
  * The tint is the status colour mixed into the current surface, not the fixed `*-muted` fill.
  * Inside a toned band or a dark theme the surface and `text-fg` swap together, so the body copy
  * keeps its contrast wherever the notice sits.
+ *
+ * The error tone reads `--notice-error-ground` first, and its body `--notice-error-body` (`noticeErrorBodyClasses`):
+ * an app sets them once, where it sets its theme. WMDS never sets them, so without them nothing changes.
  */
 export const noticeToneClasses: Record<NoticeTone, string> = {
   neutral: "border-border-emphasized bg-surface",
@@ -17,7 +20,7 @@ export const noticeToneClasses: Record<NoticeTone, string> = {
   warning:
     "border-[color-mix(in_srgb,var(--color-warning)_36%,transparent)] bg-[color-mix(in_srgb,var(--color-warning)_14%,var(--color-background-surface))]",
   error:
-    "border-[color-mix(in_srgb,var(--color-error)_32%,transparent)] bg-[color-mix(in_srgb,var(--color-error)_10%,var(--color-background-surface))]",
+    "border-[color-mix(in_srgb,var(--color-error)_32%,transparent)] bg-[var(--notice-error-ground,color-mix(in_srgb,var(--color-error)_10%,var(--color-background-surface)))]",
 };
 
 /**
@@ -56,6 +59,12 @@ export const noticeContentEndClasses = {
 export const noticeTitleClasses = `${typographyClass("ui-label")} text-fg`;
 
 export const noticeBodyClasses = `${typographyClass("caption")} text-muted`;
+
+/**
+ * The error tone's body: `caption` without its `text-muted`, whose colour is the fallback here. Both classes on one
+ * element would leave the colour to their order in the stylesheet.
+ */
+export const noticeErrorBodyClasses = "type-supporting text-[color:var(--notice-error-body,var(--color-text-secondary))]";
 
 /**
  * Under the copy, so a long link wraps instead of squeezing the text at 390px. In a narrow notice it takes
