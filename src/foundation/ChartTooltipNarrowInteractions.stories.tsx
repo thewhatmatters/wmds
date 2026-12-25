@@ -19,6 +19,10 @@ type Story = StoryObj<typeof meta>;
 
 const desktop = { viewport: { value: "desktop", isRotated: false } };
 const mobile = { viewport: { value: "mobile", isRotated: false } };
+const viewports = {
+  phone320: { name: "Phone 320", styles: { width: "320px", height: "640px" }, type: "mobile" as const },
+  phone360: { name: "Phone 360", styles: { width: "360px", height: "640px" }, type: "mobile" as const },
+};
 
 const lineConfig = chartSeriesConfigFromKeys([{ key: "reach", label: "Reach" }]);
 const barConfig: ChartSeriesConfig = { reach: chartBarSeriesEntry("Reach per day") };
@@ -187,3 +191,62 @@ async function keepsThePageWidth() {
 export const HeatmapAt390: Story = { globals: mobile, render: () => <Page><Heat /></Page>, play: keepsThePageWidth };
 export const UnitGridAt390: Story = { globals: mobile, render: () => <Page><Units /></Page>, play: keepsThePageWidth };
 export const DistributionStripAt390: Story = { globals: mobile, render: () => <Page><Strip /></Page>, play: keepsThePageWidth };
+
+const longConfig = chartSeriesConfigFromKeys([
+  { key: "reel", label: "Reels" },
+  { key: "photo", label: "Photos and carousels" },
+]);
+const LongUnits = () => (
+  <Chart.UnitGrid
+    parts={[
+      { key: "reel", value: 35 },
+      { key: "photo", value: 60 },
+    ]}
+    config={longConfig}
+    minHeight={220}
+    aria-label="Posts by type"
+  />
+);
+
+/**
+ * Every mark of a small phone's chart: the whole tooltip is in the window. Where it fits beside its mark it is there,
+ * 4px off; only where the window would cut it does it move, to the chart's edge.
+ */
+async function wholeAtEveryMark() {
+  await waitFor(() => expect(marks().length).toBeGreaterThan(3));
+  const room = document.documentElement.clientWidth;
+  // One of each place across: the rows under the first have the same ones.
+  const across = [...new Map(marks().map((mark) => [Math.round(middle(mark).x), mark])).values()];
+  const cut: string[] = [];
+  let beside = 0;
+  let moved = 0;
+  for (const mark of across) {
+    const { x, y } = middle(mark);
+    hover(mark, x, y);
+    await waitFor(() => expect(Math.abs((anchor()?.getBoundingClientRect().left ?? -99) - x)).toBeLessThanOrEqual(1));
+    const panel = anchor()!.querySelector(".bg-popover")!.getBoundingClientRect();
+    if (panel.left < 0 || panel.right > room) cut.push(`mark at ${Math.round(x)}: ${Math.round(panel.left)} to ${Math.round(panel.right)}`);
+    if (Math.min(Math.abs(panel.left - 4 - x), Math.abs(x - 4 - panel.right)) <= 1) beside += 1;
+    else moved += 1;
+    expectNoSidewaysScroll();
+  }
+  await expect(cut).toEqual([]);
+  await expect(beside).toBeGreaterThan(0);
+  await expect(moved).toBeGreaterThan(0);
+}
+
+const small = (value: keyof typeof viewports, padding: number, chart: ReactNode): Story => ({
+  globals: { viewport: { value, isRotated: false } },
+  parameters: { viewport: { options: viewports } },
+  render: () => (
+    <Page>
+      <div className="w-full" style={{ padding: `4rem ${padding}px` }}>{chart}</div>
+    </Page>
+  ),
+  play: wholeAtEveryMark,
+});
+
+export const UnitGridAt320: Story = small("phone320", 16, <LongUnits />);
+export const UnitGridAt360: Story = small("phone360", 16, <LongUnits />);
+export const HeatmapAt320: Story = small("phone320", 16, <Heat />);
+export const DistributionStripAt320: Story = small("phone320", 0, <Strip />);
