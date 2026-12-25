@@ -3,6 +3,9 @@ import {
   chartReferenceSeriesEntry,
   chartResolveMissingLabel,
   chartSeriesConfigFromKeys,
+  chartBarSeriesEntry,
+  chartForcedDashed,
+  chartForcedSeries,
   chartSeriesDisplayColor,
   chartTooltipItemsFromConfig,
   chartUiTokens,
@@ -80,7 +83,8 @@ describe("chartCartesianTooltipItems", () => {
       periodKind: "month",
     });
     expect(items.map((item) => item.key)).toEqual(["reach", "previous"]);
-    expect(items[0]).toEqual({ key: "reach", label: "Daily reach", color: config.reach!.color, value: "1,200" });
+    expect(items[0]).toEqual({ key: "reach", label: "Daily reach", color: config.reach!.color, value: "1,200", forcedSeries: "1" });
+    expect(items[1]).not.toHaveProperty("forcedSeries");
     expect(items[1]).toMatchObject({
       key: "previous",
       label: "Previous 30 days",
@@ -159,6 +163,21 @@ describe("chartCartesianTooltipItems", () => {
     expect(chartCartesianTooltipItems({ point, config: plain, seriesKeys: ["a", "b"], yAccessor })).toEqual(
       chartTooltipItemsFromConfig(plain, { a: 1234.5 }, ["a"]),
     );
+  });
+});
+
+describe("chartForcedSeries", () => {
+  it("numbers the lines in the config's order, past bars and references", () => {
+    const five = {
+      ...config,
+      bars: chartBarSeriesEntry("Bars"),
+      ...chartSeriesConfigFromKeys(["b", "c", "d"].map((key) => ({ key, label: key }))),
+    };
+    const places = Object.keys(five).map((key) => chartForcedSeries(five, key));
+    expect(places.filter((place) => place != null && place !== "bar")).toEqual(["1", "2", "3", "4"]);
+    expect(chartForcedSeries(five, "bars")).toBe("bar");
+    expect(chartForcedSeries(five, "previous")).toBeUndefined();
+    expect(["bar", "1", "2", "3", undefined].map(chartForcedDashed)).toEqual([false, false, false, true, false]);
   });
 });
 

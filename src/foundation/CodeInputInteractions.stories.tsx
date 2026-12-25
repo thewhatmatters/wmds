@@ -5,6 +5,7 @@ import { renderToString } from "react-dom/server";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { CodeInput, type CodeInputProps } from "../components/molecules/CodeInput/CodeInput";
 import { Field } from "../components/molecules/Field/Field";
+import { inForcedColors } from "../storybook/inForcedColors";
 
 const meta = {
   title: "Internal/Interactions/CodeInput",
@@ -326,20 +327,6 @@ export const ServerHtmlTyped: Story = {
     root.unmount();
   },
 };
-
-/** Runs in forced colours (Windows high contrast). Only the test run can switch them, and only in Chromium. */
-async function inForcedColors(run: () => Promise<void>) {
-  const emulate = (globalThis as { __wmdsEmulateForcedColors?: (value: "active" | "none") => Promise<void> })
-    .__wmdsEmulateForcedColors;
-  if (emulate == null || !CSS.supports("forced-color-adjust", "none")) return;
-  await emulate("active");
-  try {
-    await waitFor(() => expect(matchMedia("(forced-colors: active)").matches).toBe(true));
-    await run();
-  } finally {
-    await emulate("none");
-  }
-}
 
 const invisible = "rgba(0, 0, 0, 0)";
 

@@ -9,7 +9,7 @@ import type { ChartCalendarHeatmapLevel } from "./chartCalendarHeatmapModel";
  * and the five steps spread apart.
  */
 export const chartCalendarRootClasses = cn(
-  "flex w-full min-w-0 flex-col gap-3",
+  "flex w-full min-w-0 flex-col gap-3 forced-chart",
   "[--chart-calendar-color:var(--chart-calendar-tone)]",
   "[[data-theme=dark]_&]:[--chart-calendar-color:color-mix(in_oklab,var(--chart-calendar-tone),var(--color-text-primary)_50%)]",
   "[[data-theme=studio]_&]:[--chart-calendar-color:color-mix(in_oklab,var(--chart-calendar-tone),var(--color-text-primary)_50%)]",
@@ -40,25 +40,31 @@ export const chartCalendarGridClasses =
 export const chartCalendarCellClasses = cn(
   "block aspect-square w-full cursor-pointer rounded-[2px] outline-none",
   "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-0 focus-visible:outline-focus-ring",
+  "focus-visible:forced-focus-outline",
   "transition-[background-color] motion-reduce:transition-none",
   motionTransition("fast"),
 );
+
+/** In forced colours a square keeps its shade (five even steps from Canvas to CanvasText) and has a 1px edge inside it. */
+const chartCalendarForcedSquareClasses =
+  "forced-chart-swatch forced-colors:shadow-[inset_0_0_0_1px_var(--forced-chart-rest)]";
 
 /**
  * Five stepped shades of the series colour over the empty well. Level 0 is the well itself, so an
  * empty day still shows its square in light, dark and kit themes.
  */
 export const chartCalendarLevelClasses: Record<ChartCalendarHeatmapLevel, string> = {
-  0: "bg-muted-surface shadow-[inset_0_0_0_1px_var(--color-border)]",
-  1: "bg-[color-mix(in_oklab,var(--chart-calendar-color)_36%,var(--color-background-muted))]",
-  2: "bg-[color-mix(in_oklab,var(--chart-calendar-color)_60%,var(--color-background-muted))]",
-  3: "bg-[color-mix(in_oklab,var(--chart-calendar-color)_82%,var(--color-background-muted))]",
-  4: "bg-[var(--chart-calendar-color)]",
+  0: `${chartCalendarForcedSquareClasses} bg-muted-surface shadow-[inset_0_0_0_1px_var(--color-border)] forced-colors:bg-[Canvas]`,
+  1: `${chartCalendarForcedSquareClasses} bg-[color-mix(in_oklab,var(--chart-calendar-color)_36%,var(--color-background-muted))] forced-colors:bg-[color-mix(in_srgb,CanvasText_25%,Canvas)]`,
+  2: `${chartCalendarForcedSquareClasses} bg-[color-mix(in_oklab,var(--chart-calendar-color)_60%,var(--color-background-muted))] forced-colors:bg-[color-mix(in_srgb,CanvasText_50%,Canvas)]`,
+  3: `${chartCalendarForcedSquareClasses} bg-[color-mix(in_oklab,var(--chart-calendar-color)_82%,var(--color-background-muted))] forced-colors:bg-[color-mix(in_srgb,CanvasText_75%,Canvas)]`,
+  4: `${chartCalendarForcedSquareClasses} bg-[var(--chart-calendar-color)] forced-colors:bg-[CanvasText]`,
 };
 
 /** The picked week: a ring around its column, drawn over the cells and hidden from screen readers. */
 export const chartCalendarWeekRingClasses = cn(
   "pointer-events-none absolute rounded-[3px] ring-2 ring-fg",
+  "forced-colors:outline-2 forced-colors:outline-solid forced-colors:outline-[CanvasText]",
   "transition-[left] motion-reduce:transition-none",
   motionTransition("fast"),
 );

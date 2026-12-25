@@ -10,6 +10,8 @@ export const tooltipPositionerClasses = "z-50 max-w-[min(16rem,calc(100vw-1rem))
 export const tooltipPopupClasses = [
   typographyClass("caption-tight").replace("text-muted", "text-on-accent"),
   "pointer-events-none max-w-full rounded-md bg-accent px-2 py-1 text-balance shadow-sm",
+  // Forced colours take the fill and the shadow: a Canvas box with a 1px line inside its edge, so its size stays.
+  "forced-colors:bg-[Canvas] forced-colors:outline-1 forced-colors:-outline-offset-1 forced-colors:outline-[CanvasText]",
   "origin-[var(--transform-origin)] transition-[opacity,transform]",
   motionTransition("fast-min"),
   "data-starting-style:scale-95 data-starting-style:opacity-0",

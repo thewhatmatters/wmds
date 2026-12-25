@@ -7,10 +7,16 @@ import {
   type ChartSeriesConfig,
   type ChartSeriesConfigDelta,
   type ChartSeriesConfigEntry,
+  chartForcedDashed,
+  chartForcedSeries,
 } from "../../../lib/chartTheme";
 import { cn } from "../../../lib/cn";
+import { ChartForcedDash } from "./ChartForcedDash";
 import { ChartReferenceDash } from "./ChartReferenceDash";
 import {
+  chartForcedDashHiddenClasses,
+  chartForcedDashTabularItemClasses,
+  chartForcedHollowClasses,
   chartLegendClasses,
   chartLegendItemClasses,
   chartLegendLabelClasses,
@@ -49,7 +55,15 @@ function deltaClass(delta: ChartSeriesConfigDelta | undefined): string {
 }
 
 /** Swatch — a dot, a square for a bar series, or for a reference series the dash it draws (so the key reads without colour). */
-function ChartLegendSwatch({ entry }: { entry: ChartSeriesConfigEntry }) {
+function ChartLegendSwatch({
+  entry,
+  forcedSeries,
+  parts,
+}: {
+  entry: ChartSeriesConfigEntry;
+  forcedSeries: string | undefined;
+  parts: boolean;
+}) {
   if (isChartReferenceTickSeries(entry)) {
     return (
       <span
@@ -67,25 +81,40 @@ function ChartLegendSwatch({ entry }: { entry: ChartSeriesConfigEntry }) {
     );
   }
 
+  const dashed = chartForcedDashed(forcedSeries);
   return (
-    <span
-      className={isChartBarSeries(entry) ? chartLegendSwatchSquareClasses : chartLegendSwatchClasses}
-      style={{ backgroundColor: chartSeriesDisplayColor(entry) }}
-      aria-hidden
-    />
+    <>
+      <span
+        className={cn(
+          isChartBarSeries(entry) ? chartLegendSwatchSquareClasses : chartLegendSwatchClasses,
+          dashed && (parts ? chartForcedHollowClasses : chartForcedDashHiddenClasses),
+        )}
+        style={{ backgroundColor: chartSeriesDisplayColor(entry) }}
+        data-forced-series={dashed && parts ? undefined : forcedSeries}
+        aria-hidden
+      />
+      {dashed && !parts ? <ChartForcedDash series={forcedSeries!} /> : null}
+    </>
   );
 }
 
 /** Series key row — same config as **Chart.Tooltip.Content** (ADR-0015). */
-export function ChartLegend({
+export function ChartLegend(props: ChartLegendProps) {
+  return <ChartLegendRows {...props} />;
+}
+
+/** `parts`: the key of a **Chart.UnitGrid**, whose squares can't have a line's dash in forced colours. */
+export function ChartLegendRows({
   config,
   keys,
   variant = "series",
   className,
+  parts = false,
   ...props
-}: ChartLegendProps) {
+}: ChartLegendProps & { parts?: boolean }) {
   const legendKeys = keys ?? Object.keys(config);
   const tabular = variant === "tabular";
+  const dashedKeys = !parts && legendKeys.some((key) => chartForcedDashed(chartForcedSeries(config, key)));
 
   return (
     <div
@@ -101,8 +130,8 @@ export function ChartLegend({
 
         if (tabular) {
           return (
-            <div key={key} className={chartLegendTabularItemClasses} role="listitem">
-              <ChartLegendSwatch entry={entry} />
+            <div key={key} className={cn(chartLegendTabularItemClasses, dashedKeys && chartForcedDashTabularItemClasses)} role="listitem">
+              <ChartLegendSwatch entry={entry} forcedSeries={chartForcedSeries(config, key)} parts={parts} />
               <span className={chartLegendTabularLabelClasses}>{entry.label}</span>
               <span className={chartLegendTabularValueClasses}>{entry.value}</span>
               <span className={chartLegendTabularPercentClasses}>{entry.percent}</span>
@@ -113,7 +142,7 @@ export function ChartLegend({
 
         return (
           <div key={key} className={chartLegendItemClasses} role="listitem">
-            <ChartLegendSwatch entry={entry} />
+            <ChartLegendSwatch entry={entry} forcedSeries={chartForcedSeries(config, key)} parts={parts} />
             <span className={chartLegendLabelClasses}>{entry.label}</span>
           </div>
         );

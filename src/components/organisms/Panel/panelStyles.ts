@@ -4,7 +4,7 @@ import {
   cardLayoutShellClasses,
   cardLayoutShellTopClasses,
 } from "../../molecules/Card/cardStyles";
-import { dialogBackdropClasses } from "../Dialog/dialogStyles";
+import { dialogBackdropClasses, overlayPanelForcedEdgeClasses } from "../Dialog/dialogStyles";
 import {
   sheetPanelMotionTransition,
   sheetPanelMotionVariants,
@@ -34,6 +34,7 @@ export const panelShellClasses = cn(
   cardLayoutShellClasses,
   cardLayoutShellTopClasses(),
   "pointer-events-auto relative z-[1] h-full max-h-full min-h-0 bg-surface shadow-soft-card",
+  overlayPanelForcedEdgeClasses,
 );
 
 /** Cross-axis size — width on side panels (same tokens as **Sheet** `end` / `start`). */

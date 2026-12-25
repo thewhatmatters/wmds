@@ -3,19 +3,24 @@ import { cn } from "../../../lib/cn";
 import { motionTransition } from "../../../lib/motion";
 
 /** Responsive plot region — axis-agnostic; marks fill the frame. */
-export const chartFrameClasses = "relative w-full";
+export const chartFrameClasses = "relative w-full forced-chart";
 
 /** Segmented bar — fixed tick height; width comes from layout. */
 export const chartSegmentBarHostClasses =
-  "relative block w-full min-w-0 [height:var(--chart-segment-height,2rem)]";
+  "relative block w-full min-w-0 [height:var(--chart-segment-height,2rem)] forced-chart";
 
 /** CSS ticks drawn before the host has a width (SSR and the first paint). */
 export const chartSegmentBarFallbackClasses = "flex h-full w-full items-stretch gap-px";
 
-export const chartSegmentBarFallbackTickClasses = "min-w-0 flex-1 rounded-[2px]";
+export const chartSegmentBarFallbackTickClasses =
+  "min-w-0 flex-1 rounded-[2px] forced-chart-swatch forced-colors:opacity-100!";
+
+/** The `velocity` fade: none in forced colours, where its end would be close to the track. */
+export const chartSegmentBarFadeStopClasses =
+  "forced-colors:[stop-color:CanvasText] forced-colors:[stop-opacity:1]";
 
 /** Segmented ring — fixed box, ticks in a 100×100 viewBox. sm 96 / md 160 / lg 192. */
-export const chartSegmentedRingFrameClasses = "relative inline-flex shrink-0 flex-col items-center";
+export const chartSegmentedRingFrameClasses = "relative inline-flex shrink-0 flex-col items-center forced-chart";
 
 export const chartSegmentedRingSizeClasses = {
   sm: "size-24",
@@ -67,7 +72,7 @@ export const chartRankedBarFillClasses =
 
 /** Experimental non-Cartesian chart patterns. */
 export const chartExplorationRootClasses =
-  "flex h-full w-full min-w-0 flex-col gap-3";
+  "flex h-full w-full min-w-0 flex-col gap-3 forced-chart";
 export const chartExplorationPlotHostClasses =
   "relative min-h-0 w-full min-w-0 flex-auto";
 export const chartExplorationSvgClasses =
@@ -82,13 +87,13 @@ export const chartExplorationLegendClasses =
 export const chartExplorationLegendItemClasses =
   "flex items-center gap-2";
 export const chartExplorationLegendSwatchClasses =
-  "size-2 shrink-0 rounded-sm";
+  "size-2 shrink-0 rounded-sm forced-chart-swatch";
 export const chartExplorationLegendLabelClasses =
   `${typographyClass("caption")} text-muted`;
 export const chartHeatmapLegendScaleClasses =
   "flex items-center gap-1";
 export const chartHeatmapLegendSwatchClasses =
-  "size-3 rounded-[2px] bg-primary";
+  "size-3 rounded-[2px] bg-primary forced-chart-swatch";
 
 /** Occupancy-style KPI row — hero value + inline mono trend (no Badge). */
 export const chartKpiHeroRowClasses = "flex flex-wrap items-baseline gap-x-3 gap-y-1";
@@ -139,6 +144,7 @@ export const chartTooltipPanelClasses = cn(
   "shadow-[var(--shadow-drop-sm),var(--shadow-inset-highlight)]",
   "backdrop-blur-md backdrop-saturate-150",
   "[@supports_not_(backdrop-filter:blur(0))]:bg-popover",
+  "forced-chart forced-colors:bg-[Canvas]",
 );
 
 export const chartTooltipLabelClasses = `${typographyClass("caption")} mb-1 font-medium text-fg`;
@@ -150,12 +156,12 @@ export const chartTooltipRowClasses = "flex w-full min-w-0 items-center gap-1.5"
 export const chartTooltipRowBodyClasses =
   "flex min-w-0 flex-1 items-baseline justify-between gap-2";
 
-export const chartTooltipIndicatorDotClasses = "size-2 shrink-0 rounded-full";
+export const chartTooltipIndicatorDotClasses = "size-2 shrink-0 rounded-full forced-chart-swatch forced-chart-series";
 
-export const chartTooltipIndicatorLineClasses = "h-3 w-0.5 shrink-0 rounded-full";
+export const chartTooltipIndicatorLineClasses = "h-3 w-0.5 shrink-0 rounded-full forced-chart-swatch forced-chart-series";
 
 /** A bar series' key — a square, the shape it draws. */
-export const chartTooltipIndicatorSquareClasses = "size-2 shrink-0";
+export const chartTooltipIndicatorSquareClasses = "size-2 shrink-0 forced-chart-swatch forced-chart-series";
 
 /**
  * Reference series key box (**ChartReferenceDash**) — an 11 × 4px SVG holding the plotted dash
@@ -164,7 +170,7 @@ export const chartTooltipIndicatorSquareClasses = "size-2 shrink-0";
 export const chartTooltipReferenceIndicatorClasses = "block h-1 w-[11px] shrink-0";
 
 /** A reference series drawn as ticks (`mark: "tick"`) — a 12 × 2px rounded line, the tick it draws. */
-export const chartTooltipIndicatorTickClasses = "h-0.5 w-3 shrink-0 rounded-full";
+export const chartTooltipIndicatorTickClasses = "h-0.5 w-3 shrink-0 rounded-full forced-chart-swatch";
 
 /** Indicator column when a tooltip lists a tick row — 12px, the tick's width. */
 export const chartTooltipIndicatorSlotTickClasses = "flex w-3 shrink-0 items-center";
@@ -178,7 +184,7 @@ export const chartTooltipRowStackedClasses = "items-start";
 export const chartTooltipIndicatorSlotStackedClasses = "h-5";
 
 export const chartTooltipIndicatorDashedClasses =
-  "h-3 w-0 shrink-0 border-l-2 border-dashed bg-transparent";
+  "h-3 w-0 shrink-0 border-l-2 border-dashed bg-transparent forced-chart-swatch";
 
 export const chartTooltipNameClasses = `${typographyClass("caption")} min-w-0 text-muted whitespace-nowrap`;
 
@@ -211,7 +217,7 @@ export const chartTooltipMissingValueClasses = `${typographyClass("caption")} sh
  * `isolate`: the plot's own layers (pins, no-data pills, the callout) are ordered inside the chart. Without it their
  * z-index counts on the page, over the tooltip, which is at the end of `body` with none.
  */
-export const chartCartesianHostClasses = "relative isolate w-full min-w-0 [touch-action:pan-y_pinch-zoom]";
+export const chartCartesianHostClasses = "relative isolate w-full min-w-0 [touch-action:pan-y_pinch-zoom] forced-chart";
 
 /** HTML overlay for centered no-data pills — hatch lives in the SVG. */
 export const chartCartesianNoDataOverlayClasses =
@@ -250,14 +256,14 @@ export const chartCartesianWireframeClasses =
 export const chartCartesianWireframePlotClasses = "absolute inset-0 bg-[length:14px_14px] bg-body";
 
 /** Legend row below Cartesian plot — Card.Body typical placement. */
-export const chartLegendClasses = "flex flex-wrap items-center gap-x-4 gap-y-2";
+export const chartLegendClasses = "flex flex-wrap items-center gap-x-4 gap-y-2 forced-chart";
 
 export const chartLegendItemClasses = "flex items-center gap-2";
 
-export const chartLegendSwatchClasses = "size-2 shrink-0 rounded-full";
+export const chartLegendSwatchClasses = "size-2 shrink-0 rounded-full forced-chart-swatch forced-chart-series";
 
 /** A bar series' legend key — a square, the shape it draws. */
-export const chartLegendSwatchSquareClasses = "size-2 shrink-0";
+export const chartLegendSwatchSquareClasses = "size-2 shrink-0 forced-chart-swatch forced-chart-series";
 
 /** Reference series drawn as ticks — the legend key is the tick (12 × 2px, round ends). */
 export const chartLegendSwatchTickClasses = chartTooltipIndicatorTickClasses;
@@ -268,7 +274,7 @@ export const chartLegendReferenceSwatchClasses = chartTooltipReferenceIndicatorC
 export const chartLegendLabelClasses = `${typographyClass("caption")} text-muted`;
 
 /** Tabular legend — swatch, label, mono value, percent, delta. One row per series. */
-export const chartLegendTabularClasses = "flex w-full min-w-0 flex-col gap-2";
+export const chartLegendTabularClasses = "flex w-full min-w-0 flex-col gap-2 forced-chart";
 
 export const chartLegendTabularItemClasses =
   "grid grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] items-baseline gap-x-3";
@@ -345,7 +351,7 @@ export const chartCartesianPinFallbackClasses =
   "flex size-full items-center justify-center rounded-[5px] bg-muted-surface text-muted [&_svg]:size-3.5";
 
 /** A pin on a narrow slot — a 6px dot in the secondary ink. */
-export const chartCartesianPinDotClasses = "absolute size-1.5 rounded-full bg-muted";
+export const chartCartesianPinDotClasses = "absolute size-1.5 rounded-full bg-muted forced-mark";
 
 /** A picture pin's count badge, over its top-end corner. */
 export const chartCartesianPinBadgeClasses = "absolute -top-1.5 -end-1.5 flex";
@@ -357,8 +363,11 @@ export const chartCartesianCalloutClasses = "pointer-events-none absolute z-[2]"
  * `calloutTone="inverse"` on the callout's positioned box — captures the ink and the surface before the panel inside
  * remaps the text roles, so the panel can fill with the ink and its content reads `text-fg` / `text-muted` on it.
  */
-export const chartCartesianCalloutInverseClasses =
-  "[--chart-callout-ink:var(--color-text-primary)] [--chart-callout-on-ink:var(--color-background-surface)]";
+export const chartCartesianCalloutInverseClasses = cn(
+  "[--chart-callout-ink:var(--color-text-primary)] [--chart-callout-on-ink:var(--color-background-surface)]",
+  // Forced colours put a Canvas box behind every word, so an ink panel can't hold text: there it is the normal callout.
+  "forced-colors:[--chart-callout-ink:Canvas] forced-colors:[--chart-callout-on-ink:CanvasText]",
+);
 
 /**
  * The inverse callout panel — ink fill, 12px corners, a soft shadow (`--shadow-chart-callout`). Inside, `text-fg`
@@ -366,7 +375,35 @@ export const chartCartesianCalloutInverseClasses =
  */
 export const chartCartesianCalloutInversePanelClasses = cn(
   "pointer-events-none w-max rounded-xl py-2 ps-2 pe-3.5 shadow-chart-callout",
+  "forced-colors:outline-1 forced-colors:-outline-offset-1 forced-colors:outline-[CanvasText]",
   "bg-(--chart-callout-ink) text-(--chart-callout-on-ink)",
   "[--color-text-primary:var(--chart-callout-on-ink)]",
   "[--color-text-secondary:color-mix(in_srgb,var(--chart-callout-on-ink)_80%,transparent)]",
 );
+
+/** Forced colours only: a third or later line's key is its dash (**ChartForcedDash**), and its dot steps aside. */
+export const chartForcedDashKeyClasses = "h-1 w-6 shrink-0 not-forced-colors:hidden forced-chart-series";
+
+export const chartForcedDashKeyLineClasses = "forced-chart-line forced-chart-dash";
+
+export const chartForcedDashHiddenClasses = "forced-colors:hidden";
+
+/** A tabular legend with such a key: the column is as wide as the dash in every row, there only. */
+export const chartForcedDashTabularItemClasses = "forced-colors:grid-cols-[1.5rem_minmax(0,1fr)_auto_auto_auto]";
+
+/** A tooltip that lists such a line: every mark in a column as wide as the dash, there only. */
+export const chartForcedDashSlotClasses =
+  "contents forced-colors:flex forced-colors:w-6 forced-colors:shrink-0 forced-colors:items-center";
+
+/** A third part of a unit grid and its key, in forced colours: hollow, since a square has no dash. */
+export const chartForcedHollowClasses =
+  "forced-colors:fill-[Canvas]! forced-colors:stroke-[CanvasText]! forced-colors:bg-[Canvas]! forced-colors:shadow-[inset_0_0_0_1px_CanvasText]";
+
+/** A series' line, dashed line and fill: they take their ink and dash from the theme in forced colours, nothing else. */
+export const chartCartesianLineClasses = "forced-chart-series forced-chart-line";
+
+export const chartCartesianDashedLineClasses = `${chartCartesianLineClasses} forced-chart-dash`;
+
+export const chartForcedSeriesFillClasses = "forced-chart-series forced-chart-fill";
+
+export const chartForcedSeriesStopsClasses = "forced-chart-series forced-chart-stops";

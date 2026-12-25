@@ -13,7 +13,7 @@ import {
   type ChartSegmentPreset,
   type ChartTone,
 } from "../../../lib/chartTheme";
-import { chartFrameClasses, chartSegmentBarFallbackClasses, chartSegmentBarFallbackTickClasses, chartSegmentBarHostClasses } from "./chartStyles";
+import { chartFrameClasses, chartSegmentBarFadeStopClasses, chartSegmentBarFallbackClasses, chartSegmentBarFallbackTickClasses, chartSegmentBarHostClasses } from "./chartStyles";
 import { ChartSegmentedRing } from "./ChartSegmentedRing";
 import { ChartLegend } from "./ChartLegend";
 import { ChartTooltipContent } from "./ChartTooltipContent";
@@ -213,11 +213,13 @@ function ChartSegmentedBarInner({
                   offset="0%"
                   stopColor={fillColor}
                   stopOpacity={chartSegmentFillVariants.velocity.startOpacity}
+                  className={chartSegmentBarFadeStopClasses}
                 />
                 <stop
                   offset="100%"
                   stopColor={fillColor}
                   stopOpacity={chartSegmentFillVariants.velocity.endOpacity}
+                  className={chartSegmentBarFadeStopClasses}
                 />
               </>
             ) : (

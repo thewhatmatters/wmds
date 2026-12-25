@@ -182,7 +182,10 @@ const overlayPanelHeaderScrollRuleClasses = "m-0 w-full shrink-0 border-0 border
 
 export const overlayPanelHeaderScrollRuledClasses = cn(overlayPanelHeaderScrollRuleClasses, "border-border-emphasized");
 
-export const overlayPanelHeaderScrollUnruledClasses = cn(overlayPanelHeaderScrollRuleClasses, "border-transparent");
+/** No scroll line now, its 1px kept. Forced colours draw a transparent border, so there it is the panel's own colour. */
+const overlayUnruledClasses = "border-transparent forced-colors:border-[Canvas]";
+
+export const overlayPanelHeaderScrollUnruledClasses = cn(overlayPanelHeaderScrollRuleClasses, overlayUnruledClasses);
 
 /**
  * `headerRule="scrolled"` over a scrolling body — the content's own first line sits 12px under the header's text, or
@@ -354,6 +357,13 @@ export const dialogFrameHeaderEmptyUnderStripClasses = "group-data-[close-strip]
 /** Borderless **Dialog** / **AlertDialog** shell — 16px section rhythm (roomier than **Sheet** chrome). */
 export const dialogPanelShellClasses = "gap-4";
 
+/**
+ * **Dialog**, **AlertDialog**, **Sheet** and **Panel** in forced colours, which take the scrim's tone and the shadow: a 1px line
+ * inside the panel's edge, so its size stays. Also while the panel itself has the focus (`outline-none` otherwise).
+ */
+export const overlayPanelForcedEdgeClasses =
+  "forced-colors:outline-1 forced-colors:outline-solid! forced-colors:-outline-offset-1 forced-colors:outline-[CanvasText]";
+
 /** Dialog body scroll — horizontal inset + light vertical pad for copy blocks. */
 export const overlayPanelDialogBodyScrollClasses = cn(
   overlayPanelBodyScrollClasses,
@@ -479,7 +489,7 @@ export const dialogFrameCloseClasses = "-my-2.5 self-start";
 /** The hairline under the header: `border-emphasized` while the body has scrolled content under it, else transparent. */
 export const dialogFrameHeaderRuledClasses = "border-border-emphasized";
 
-export const dialogFrameHeaderUnruledClasses = "border-transparent";
+export const dialogFrameHeaderUnruledClasses = overlayUnruledClasses;
 
 /** `phone="full"`, in place of {@link dialogFrameHeaderPadYClasses}: below 640px the 56px row clears the status bar / notch. */
 export const dialogFrameHeaderPadYFullOnMobileClasses =
@@ -548,7 +558,7 @@ export const dialogFrameFooterNoticeClasses = "w-full min-w-0 basis-full";
  */
 export const dialogFrameFooterRuledClasses = "border-border-emphasized";
 
-export const dialogFrameFooterUnruledClasses = "border-transparent";
+export const dialogFrameFooterUnruledClasses = overlayUnruledClasses;
 
 /** `phone="full"` — 12px on top, and the bottom clears the home indicator. */
 /** Phone card footer: 16px under the buttons (8px over them). Exclusive with the full-screen footer. */

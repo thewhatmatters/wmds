@@ -1,8 +1,11 @@
 import { useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
-import type { ChartTooltipIndicator, ChartTooltipItem } from "../../../lib/chartTheme";
+import { chartForcedDashed, type ChartTooltipIndicator, type ChartTooltipItem } from "../../../lib/chartTheme";
 import { cn } from "../../../lib/cn";
+import { ChartForcedDash } from "./ChartForcedDash";
 import { ChartReferenceDash } from "./ChartReferenceDash";
 import {
+  chartForcedDashHiddenClasses,
+  chartForcedDashSlotClasses,
   chartTooltipIndicatorClasses,
   chartTooltipIndicatorSlotClasses,
   chartTooltipIndicatorSlotTickClasses,
@@ -64,6 +67,8 @@ export function ChartTooltipContent({
   const hasTickRow = !hideIndicator && items.some((item) => item.indicator === "tick");
   const hasDashedRow = hasTickRow || (!hideIndicator && items.some((item) => item.indicator === "dashed"));
 
+  const hasForcedDash = !hideIndicator && items.some((item) => chartForcedDashed(item.forcedSeries));
+
   useLayoutEffect(() => {
     if (!hasDetail || stacked.key === detailKey) {
       return;
@@ -92,7 +97,11 @@ export function ChartTooltipContent({
             <ChartReferenceDash color={item.color} />
           ) : (
             <span
-              className={chartTooltipIndicatorClasses(itemIndicator)}
+              className={chartTooltipIndicatorClasses(
+                itemIndicator,
+                chartForcedDashed(item.forcedSeries) ? chartForcedDashHiddenClasses : undefined,
+              )}
+              data-forced-series={item.forcedSeries}
               style={
                 itemIndicator === "dashed"
                   ? { borderColor: item.color }
@@ -101,6 +110,14 @@ export function ChartTooltipContent({
               aria-hidden
             />
           );
+          const forcedMark = hasForcedDash ? (
+            <span className={chartForcedDashSlotClasses}>
+              {mark}
+              {chartForcedDashed(item.forcedSeries) ? <ChartForcedDash series={item.forcedSeries!} /> : null}
+            </span>
+          ) : (
+            mark
+          );
           return (
             <li key={item.key} className={cn(chartTooltipRowClasses, isStacked && chartTooltipRowStackedClasses)}>
               {hasDashedRow && mark != null ? (
@@ -108,12 +125,13 @@ export function ChartTooltipContent({
                   className={cn(
                     hasTickRow ? chartTooltipIndicatorSlotTickClasses : chartTooltipIndicatorSlotClasses,
                     isStacked && chartTooltipIndicatorSlotStackedClasses,
+                    hasForcedDash && "forced-colors:w-6",
                   )}
                 >
-                  {mark}
+                  {forcedMark}
                 </span>
               ) : (
-                mark
+                forcedMark
               )}
               <span className={chartTooltipRowBodyClasses}>
                 <span

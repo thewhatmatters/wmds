@@ -9,6 +9,7 @@ import {
   type ChartPeriodKind,
   type ChartSeriesConfig,
   type ChartTooltipItem,
+  chartForcedSeries,
 } from "../../../lib/chartTheme";
 import { isValidElement } from "react";
 import type {
@@ -92,6 +93,7 @@ export function chartCartesianTooltipItems({
       key,
       label: entry.label,
       color: chartSeriesDisplayColor(entry),
+      ...(reference ? {} : { forcedSeries: chartForcedSeries(config, key) }),
       value: defined ? chartFormatSeriesValue(entry, yAccessor(point, key)) : missingLabel!,
       ...(reference ? { indicator: chartReferenceIndicator(entry) } : {}),
       ...(isChartBarSeries(entry) ? { indicator: "square" as const } : {}),
