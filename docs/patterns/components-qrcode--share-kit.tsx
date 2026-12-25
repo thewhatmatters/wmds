@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.3 · Pattern — share QR with save
+// @thewhatmatters/wmds@0.11.4 · Pattern — share QR with save
 // Storybook: Components/QrCode → Pattern — share QR with save (?path=/story/components-qrcode--share-kit)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

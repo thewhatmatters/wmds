@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.3 · Pattern — open sign on a picture
+// @thewhatmatters/wmds@0.11.4 · Pattern — open sign on a picture
 // Storybook: Components/Button/IconButton → Pattern — open sign on a picture (?path=/story/components-button-iconbutton--open-sign)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

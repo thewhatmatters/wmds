@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.3 · Pattern — value beside the track
+// @thewhatmatters/wmds@0.11.4 · Pattern — value beside the track
 // Storybook: Components/Slider → Pattern — value beside the track (?path=/story/components-slider--value-beside)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
