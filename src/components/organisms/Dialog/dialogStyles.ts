@@ -406,6 +406,25 @@ export const overlayPanelDialogFooterClasses = cn(
   dialogFooterInsetBottomClasses,
 );
 
+/**
+ * **AlertDialog**: the line of {@link dialogFrameFooterRuledClasses}, while the body has content below it. It is where the
+ * body ends, over the 1rem gap ({@link dialogPanelShellClasses}), and runs to the panel's edges, past
+ * {@link alertDialogPanelInsetXClasses}. Drawn over the gap, not as a border, so nothing moves when it shows.
+ */
+export const alertDialogFooterRuledClasses =
+  "relative before:pointer-events-none before:absolute before:-top-4 before:inset-x-[calc(-1*clamp(0px,100vw-14rem,0.5rem))] before:border-t before:border-border-emphasized";
+
+/**
+ * **AlertDialog**: the line of {@link dialogFrameHeaderRuledClasses}, while content has scrolled under the header. It is
+ * where the body begins, over the same gap, as {@link alertDialogFooterRuledClasses}. It has no `top` or `bottom` and rests
+ * on the header's end: with the strip the header can't be positioned (the close is placed in the panel), and the line takes
+ * its width from the panel itself.
+ */
+export const alertDialogHeaderRuledClasses = cn(
+  "not-group-data-[close-strip]/overlay:relative after:pointer-events-none after:absolute after:-mb-4 after:self-end after:border-b after:border-border-emphasized",
+  "after:inset-x-[calc(-1*clamp(0px,100vw-14rem,0.5rem))] group-data-[close-strip]/overlay:after:inset-x-0",
+);
+
 /** Footer shell when a scroll body precedes the footer. */
 export const overlayPanelFooterDelineatedShellClasses = "shrink-0 w-full";
 

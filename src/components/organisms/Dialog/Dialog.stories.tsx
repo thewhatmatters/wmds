@@ -69,7 +69,8 @@ Dialog (open / onOpenChange / unsaved)
 
 AlertDialog — same overlay, sm panel
 ├── title (17px semibold), description, optional children
-└── Cancel + confirm Buttons (share the row below 640px)
+└── Cancel + confirm Buttons (share the row below 640px); Dialog's border-emphasized hairlines: above them only
+    while the body has more below the fold, under the title only while content has scrolled under it
 \`\`\`
 
 ## Best practices

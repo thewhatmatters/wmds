@@ -4,7 +4,6 @@ import {
   isValidElement,
   useCallback,
   useContext,
-  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -22,7 +21,7 @@ import { OverlayContainerProvider, useOverlayContainer } from "../../../lib/floa
 import { AlertDialog } from "./AlertDialog";
 import { DialogProvider, useDialogContext, useDialogLabelIds } from "./DialogContext";
 import { DialogPortal } from "./DialogPortal";
-import { useOverlayScroll, type OverlayColumns, type OverlayScrollMode } from "./overlayScroll";
+import { useOverlayScroll, useScrollEdges, type OverlayColumns, type OverlayScrollMode } from "./overlayScroll";
 import {
   dialogBodyFlowsClasses,
   dialogBodyScrollsClasses,
@@ -284,35 +283,6 @@ function warnMediaBody() {
   if ((typeof process !== "undefined" && process.env?.NODE_ENV === "production") || warned.has("media")) return;
   warned.add("media");
   console.warn("[WMDS Dialog] Dialog.Body `media` needs to be the only body, with nothing beside it but Dialog.Footer: it is one column here.");
-}
-
-/**
- * A tall body: the footer's hairline shows while there is content below the fold, the header's while
- * content has scrolled under it.
- */
-function useScrollEdges(
-  element: HTMLElement | null,
-  mode: OverlayScrollMode,
-  onBelow: (value: boolean) => void,
-  onAbove: (value: boolean) => void,
-) {
-  // Re-checked when what scrolls changes (a resize, new content) and on every scroll.
-  useEffect(() => {
-    if (element == null) return undefined;
-    if (mode === "panel") {
-      // Header and footer scroll with the body: no edge between them.
-      onBelow(false);
-      onAbove(false);
-      return undefined;
-    }
-    const update = () => {
-      onBelow(element.scrollTop + element.clientHeight < element.scrollHeight - 1);
-      onAbove(element.scrollTop > 0.5);
-    };
-    update();
-    element.addEventListener("scroll", update, { passive: true });
-    return () => element.removeEventListener("scroll", update);
-  }, [element, mode, onBelow, onAbove]);
 }
 
 const DialogLabelsContext = createContext<string>(defaultLabels.close);
