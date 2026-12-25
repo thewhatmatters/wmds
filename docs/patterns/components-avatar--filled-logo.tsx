@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.6 · Pattern — one-colour logo
+// @thewhatmatters/wmds@0.11.7 · Pattern — one-colour logo
 // Storybook: Components/Avatar → Pattern — one-colour logo (?path=/story/components-avatar--filled-logo)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
