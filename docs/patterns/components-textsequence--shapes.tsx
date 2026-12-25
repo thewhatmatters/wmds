@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.8 · Shapes
+// @thewhatmatters/wmds@0.11.9 · Shapes
 // Storybook: Components/TextSequence → Shapes (?path=/story/components-textsequence--shapes)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
