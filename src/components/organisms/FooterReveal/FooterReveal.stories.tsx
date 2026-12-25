@@ -493,7 +493,6 @@ export const MarketingHeroPattern: Story = {
     await waitFor(() => {
       expect(openProjectModal).toHaveBeenCalled();
     });
-    await settleFiniteAnimations();
   },
 };
 
@@ -527,35 +526,6 @@ function expectGalleryMeetsFooter(root: ParentNode) {
   const main = root.querySelector("main");
   if (!(main instanceof HTMLElement)) throw new Error("guide host missing");
   expect(main.getBoundingClientRect().height).toBeLessThanOrEqual(1);
-}
-
-/**
- * The accessibility check after a play reads colours: let finite transitions (the nav collapsing after a scroll, the
- * hero) end first (normal motion runs in the test browser), so it never reads a fill mid-fade.
- */
-async function settleFiniteAnimations() {
-  const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
-  const running = () =>
-    document
-      .getAnimations()
-      .filter((animation) => animation.playState === "running" && animation.effect?.getTiming().iterations !== Infinity);
-  // A transition can start a frame or two after the last change (a scroll handler, a re-render): wait until two
-  // frames in a row have none running, up to 3s.
-  const deadline = performance.now() + 3000;
-  let quiet = 0;
-  while (quiet < 2 && performance.now() < deadline) {
-    const now = running();
-    if (now.length === 0) {
-      quiet += 1;
-    } else {
-      quiet = 0;
-      await Promise.race([
-        Promise.all(now.map((animation) => animation.finished.catch(() => undefined))),
-        new Promise((resolve) => setTimeout(resolve, 1000)),
-      ]);
-    }
-    await frame();
-  }
 }
 
 function scrollToY(top: number) {
@@ -611,7 +581,6 @@ export const ExpandFooterHandoff: Story = {
     const scale = canvasElement.querySelector<HTMLElement>("[data-footer-reveal='scale']");
     if (!scale) throw new Error("footer scale layer missing");
     expect(scale.getBoundingClientRect().top).toBeLessThanOrEqual(sectionBottom + 1);
-    await settleFiniteAnimations();
   },
 };
 

@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { MotionConfig } from "motion/react";
 import { storybookViewports } from "../src/lib/viewports";
+import { fontsLoaded } from "../src/storybook/fontsLoaded";
+import { pageAtRest } from "../src/storybook/pageAtRest";
 import "../src/styles/global.css";
 import "./docs.css";
 import "./docs-preview.css";
@@ -72,6 +74,10 @@ function PreviewShell({
 }
 
 const preview: Preview = {
+  /** Before the first story, so no play function measures text in a fallback font. */
+  beforeAll: () => fontsLoaded(),
+  /** Before the accessibility check, which is an `afterEach` of its addon: those run last to first. */
+  afterEach: () => pageAtRest(),
   globalTypes: {
     theme: {
       description: "Token set: light, dark, or a PitchKit kit theme (soft, paper, studio, report, pitchkit)",
