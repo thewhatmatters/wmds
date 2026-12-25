@@ -1,6 +1,6 @@
 {
   "package": "@thewhatmatters/wmds",
-  "version": "0.11.10",
+  "version": "0.11.11",
   "patterns": [
     {
       "id": "components-accordion--faq-reading",

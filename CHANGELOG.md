@@ -7,6 +7,30 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.11.11
+
+**Chart: the tooltip shows over a Dialog, Sheet, Panel or Popover.**
+
+- **Chart.Cartesian**, **Chart.UnitGrid**, **Chart.DistributionStrip**, **Chart.Heatmap**: in a chart inside an open **Dialog**, **Sheet**, **Panel** or **Popover** the tooltip opened behind it. Now it goes where **Tooltip** goes: into that overlay, on the same layer (`z-50`), so it is above it, takes its theme and is not cut where the overlay's content scrolls. It stays at its point while the content scrolls or the overlay is still opening. On the page it has that layer too, so it is above a sticky header.
+
+**Chart: the tooltip is solid.**
+
+- **Chart.Tooltip.Content**, in every chart that shows it, and the bar callout: the panel is solid (`--color-background-popover`: white in light, dark in dark mode). Before, the lines, bars and axis numbers under it showed through a blurred, see-through panel. The border, the shadow, the corners, the padding and the text are unchanged.
+- **Chart.Cartesian**, **Chart.UnitGrid**, **Chart.DistributionStrip**, **Chart.Heatmap** in a part of the page with its own `data-theme` (a kit in `studio`, a dark section): the tooltip has that theme's colours, dots, corners and shadow, on the page and in an overlay, and follows when the theme changes. Before, it had the page's: a light panel with a blue dot on a dark kit with an amber line. With no `data-theme` around the chart, or only one on `<html>`, nothing changes.
+
+**Notice: three variables for the error tone.**
+
+- **Notice** `tone="error"`: the fill reads `--notice-error-ground`, the copy (`children`) `--notice-error-body` and the underline at rest of a **TextLink** in it `--notice-error-underline` (`currentColor` for the link's own colour; on hover the underline is the link's colour as before). Without them all three keep the colours they had, in every theme and on every **Band** tone. **TextLink** outside an error notice is unchanged. The title, the icon, the border and the other tones don't read them.
+
+**Tab: the Tab key reaches a group with nothing selected.**
+
+- **Tab.Group** whose `value` matches no tab (an account page under the app's tabs): the Tab key skipped the whole group. Now it reaches the first tab that is not disabled, and the arrow keys go on from there. Nothing is selected until an arrow key, Enter, Space or a click. With a selected tab, and to the eye, nothing changes.
+
+### Consumer actions
+
+- None. If you raised `.visx-tooltip` with your own `z-index` to get it over a dialog, remove that rule.
+- None. To change every error notice in an app, set the variables in the same rule as its theme (CONSUMING.md → Error notices).
+
 ## 0.11.10
 
 **AlertDialog shows when there is more text.**

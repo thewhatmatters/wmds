@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.10 · Pattern — rate with a unit
+// @thewhatmatters/wmds@0.11.11 · Pattern — rate with a unit
 // Storybook: Components/Input → Pattern — rate with a unit (?path=/story/components-input--rate-with-unit)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
