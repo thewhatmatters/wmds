@@ -65,8 +65,6 @@ export function ChartDistributionStrip({
   const [host, setHost] = useState<HTMLElement | null>(null);
   const {
     tooltipOpen,
-    tooltipLeft = 0,
-    tooltipTop = 0,
     tooltipData,
     showTooltip,
     hideTooltip,
@@ -100,6 +98,8 @@ export function ChartDistributionStrip({
               range: [margin.left, width - margin.right],
               nice: true,
             });
+
+            const dotY = (index: number) => baseline - (index % 3) * 14;
 
             return (
               <>
@@ -147,15 +147,13 @@ export function ChartDistributionStrip({
                 ) : null}
 
                 {validItems.map((item, index) => {
-                  const y = baseline - (index % 3) * 14;
+                  const y = dotY(index);
                   const valueLabel =
                     item.valueLabel ?? valueFormatter(item.value);
                   const x = xScale(item.value);
                   const showPointTooltip = () => {
                     showTooltip({
                       tooltipData: { index, item },
-                      tooltipLeft: x,
-                      tooltipTop: y,
                     });
                   };
                   return (
@@ -205,8 +203,8 @@ export function ChartDistributionStrip({
                 <ChartHoverTooltip
                   host={host}
                   open={tooltipOpen && tooltipData != null}
-                  left={tooltipLeft}
-                  top={tooltipTop}
+                  left={tooltipData == null ? 0 : xScale(tooltipData.item.value)}
+                  top={dotY(tooltipData?.index ?? 0)}
                   chartWidth={width}
                   label={tooltipData?.item.label ?? ""}
                   items={

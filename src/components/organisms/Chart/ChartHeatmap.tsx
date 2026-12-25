@@ -58,6 +58,8 @@ interface HeatmapColumn {
 
 interface ChartHeatmapTooltipDatum {
   cell: HeatmapBin;
+  column: number;
+  row: number;
 }
 
 export function ChartHeatmap({
@@ -73,8 +75,6 @@ export function ChartHeatmap({
   const [host, setHost] = useState<HTMLElement | null>(null);
   const {
     tooltipOpen,
-    tooltipLeft = 0,
-    tooltipTop = 0,
     tooltipData,
     showTooltip,
     hideTooltip,
@@ -187,9 +187,7 @@ export function ChartHeatmap({
                             tooltipData.cell.columnKey === cell.bin.columnKey;
                           const showCellTooltip = () => {
                             showTooltip({
-                              tooltipData: { cell: cell.bin },
-                              tooltipLeft: x + cell.width / 2,
-                              tooltipTop: y,
+                              tooltipData: { cell: cell.bin, column: cell.column, row: cell.row },
                             });
                           };
                           return (
@@ -227,8 +225,8 @@ export function ChartHeatmap({
                 <ChartHoverTooltip
                   host={host}
                   open={tooltipOpen && tooltipData != null}
-                  left={tooltipLeft}
-                  top={tooltipTop}
+                  left={margin.left + (tooltipData?.column ?? 0) * binWidth + (binWidth - gap) / 2}
+                  top={margin.top + (tooltipData?.row ?? 0) * binHeight + gap}
                   chartWidth={width}
                   label={
                     tooltipData == null

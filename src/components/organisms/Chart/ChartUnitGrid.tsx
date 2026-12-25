@@ -64,8 +64,6 @@ export function ChartUnitGrid({
   const [host, setHost] = useState<HTMLElement | null>(null);
   const {
     tooltipOpen,
-    tooltipLeft = 0,
-    tooltipTop = 0,
     tooltipData,
     showTooltip,
     hideTooltip,
@@ -116,8 +114,6 @@ export function ChartUnitGrid({
                         value: part?.value ?? unallocatedCount,
                         color: tooltipColor,
                       },
-                      tooltipLeft: column * cellWidth + cellWidth / 2,
-                      tooltipTop: row * cellHeight + gap / 2,
                     });
                   };
                   return (
@@ -150,8 +146,8 @@ export function ChartUnitGrid({
                 <ChartHoverTooltip
                   host={host}
                   open={tooltipOpen && tooltipData != null}
-                  left={tooltipLeft}
-                  top={tooltipTop}
+                  left={((tooltipData?.index ?? 0) % safeColumns) * cellWidth + cellWidth / 2}
+                  top={Math.floor((tooltipData?.index ?? 0) / safeColumns) * cellHeight + gap / 2}
                   chartWidth={width}
                   label={tooltipData?.label ?? ""}
                   items={

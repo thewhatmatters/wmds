@@ -747,17 +747,8 @@ const focusLinkItems = scrollHorizontalMarketingItems.map((item, index) =>
     : item,
 );
 
-/** The page may scroll smoothly: wait until the value stops changing. */
-async function settled(read: () => number) {
-  let last = read();
-  for (let checks = 0; checks < 40; checks += 1) {
-    await new Promise((resolve) => setTimeout(resolve, 120));
-    const now = read();
-    if (checks > 0 && Math.abs(now - last) < 0.5) return;
-    last = now;
-  }
-  throw new Error("the page kept scrolling");
-}
+/** The gallery answers focus on the next frame. This one is asked for after it, so it has moved the page by then. */
+const focusAnswered = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
 export const FocusContract: Story = {
   tags: ["test", "!dev", "!autodocs"],
@@ -809,38 +800,44 @@ export const FocusContract: Story = {
     await waitFor(() => expect(action.getBoundingClientRect().right).toBeLessThan(0));
     action.focus();
     if (!action.matches(":focus-visible")) return;
-    await settled(() => window.scrollY);
-    onScreen(action);
-    // It rests at the start of the travel, where the intro is laid out.
+    await focusAnswered();
+    // It rests at the start of the travel, where the intro is laid out. The row follows the page a frame later.
     expect(Math.abs(window.scrollY - sectionTop())).toBeLessThan(1);
-    expect(track.getBoundingClientRect().left).toBeCloseTo(section.getBoundingClientRect().left, 0);
+    await waitFor(() => {
+      expect(track.getBoundingClientRect().left).toBeCloseTo(section.getBoundingClientRect().left, 0);
+      onScreen(action);
+    });
 
     // A link in a later tile is off to the right from here. Focus scrolls the travel to it.
     link.focus();
-    await settled(() => window.scrollY);
-    onScreen(link);
-    const tile = link.getBoundingClientRect();
-    // About centred: within 0.5px on macOS, but 7.3px off on Linux CI (cause not found; it reproduces on
-    // neither 1x nor 2x Chromium here). The contract is that the tile shows whole, checked by onScreen above.
-    expect(Math.abs(tile.left + tile.width / 2 - viewWidth() / 2)).toBeLessThan(16);
+    await focusAnswered();
+    await waitFor(() => {
+      onScreen(link);
+      const tile = link.getBoundingClientRect();
+      // About centred: within 0.5px on macOS, but 7.3px off on Linux CI (cause not found; it reproduces on
+      // neither 1x nor 2x Chromium here). The contract is that the tile shows whole, checked by onScreen above.
+      expect(Math.abs(tile.left + tile.width / 2 - viewWidth() / 2)).toBeLessThan(16);
+    });
     // Already on screen: focusing it again does not move the page.
     const held = window.scrollY - 40;
     window.scrollTo({ top: held, behavior: "instant" });
     link.blur();
     link.focus();
-    await settled(() => window.scrollY);
+    await focusAnswered();
     expect(Math.abs(window.scrollY - held)).toBeLessThan(1);
 
     // A control in `expanded` belongs to the full tile.
     reel.focus();
-    await settled(() => window.scrollY);
-    onScreen(reel);
-    expect(getComputedStyle(reel.closest("[data-scroll-horizontal-slot]") as Element).opacity).toBe("1");
+    await focusAnswered();
+    await waitFor(() => {
+      onScreen(reel);
+      expect(getComputedStyle(reel.closest("[data-scroll-horizontal-slot]") as Element).opacity).toBe("1");
+    });
 
     // Back to the action from the far end.
     action.focus();
-    await settled(() => window.scrollY);
-    onScreen(action);
+    await focusAnswered();
+    await waitFor(() => onScreen(action));
     window.scrollTo({ top: 0, behavior: "instant" });
   },
 };
