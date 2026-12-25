@@ -126,7 +126,7 @@ describe("Notice", () => {
 
   it("only the error tone reads the error variables, with the colours it had as the fallback", () => {
     expect(noticeToneClasses.error).toBe(
-      "border-[color-mix(in_srgb,var(--color-error)_32%,transparent)] bg-[var(--notice-error-ground,color-mix(in_srgb,var(--color-error)_10%,var(--color-background-surface)))]",
+      "border-[color-mix(in_srgb,var(--color-error)_32%,transparent)] bg-[var(--notice-error-ground,color-mix(in_srgb,var(--color-error)_10%,var(--color-background-surface)))] [--text-link-underline:var(--notice-error-underline)]",
     );
     // The caption type of every tone, and no `text-muted` left to win over the variable.
     expect([...new Set(noticeBodyClasses.split(" "))]).toEqual(["type-supporting", "text-muted"]);

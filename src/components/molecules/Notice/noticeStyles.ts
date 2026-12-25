@@ -11,6 +11,8 @@ export type NoticeTone = (typeof noticeTones)[number];
  *
  * The error tone reads `--notice-error-ground` first, and its body `--notice-error-body` (`noticeErrorBodyClasses`):
  * an app sets them once, where it sets its theme. WMDS never sets them, so without them nothing changes.
+ * `--notice-error-underline` goes to the links on it through **TextLink**'s own `--text-link-underline`; unset, that one
+ * has no value either and the link keeps its underline.
  */
 export const noticeToneClasses: Record<NoticeTone, string> = {
   neutral: "border-border-emphasized bg-surface",
@@ -20,7 +22,7 @@ export const noticeToneClasses: Record<NoticeTone, string> = {
   warning:
     "border-[color-mix(in_srgb,var(--color-warning)_36%,transparent)] bg-[color-mix(in_srgb,var(--color-warning)_14%,var(--color-background-surface))]",
   error:
-    "border-[color-mix(in_srgb,var(--color-error)_32%,transparent)] bg-[var(--notice-error-ground,color-mix(in_srgb,var(--color-error)_10%,var(--color-background-surface)))]",
+    "border-[color-mix(in_srgb,var(--color-error)_32%,transparent)] bg-[var(--notice-error-ground,color-mix(in_srgb,var(--color-error)_10%,var(--color-background-surface)))] [--text-link-underline:var(--notice-error-underline)]",
 };
 
 /**

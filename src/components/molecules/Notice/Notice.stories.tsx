@@ -65,8 +65,9 @@ An app that wants its own fill for every \`error\` notice sets it once, as varia
 |----------|---------|---------|
 | \`--notice-error-ground\` | the fill of \`tone="error"\` | the error colour at 10% in the surface |
 | \`--notice-error-body\` | the copy (\`children\`) of \`tone="error"\` | \`--color-text-secondary\`, as in every tone |
+| \`--notice-error-underline\` | the underline at rest of a **TextLink** in \`tone="error"\`; \`currentColor\` is the link's own colour | \`--color-border-emphasized\`, as on every **TextLink** |
 
-The title, the icon, the border and the other tones don't read them. With neither set nothing changes.
+The title, the icon, the border and the other tones don't read them. With none set nothing changes.
 
 ## Best practices
 
@@ -75,7 +76,7 @@ The title, the icon, the border and the other tones don't read them. With neithe
 - **Do** set \`live\` only when the notice appears after the page loads, so screen readers announce it. A notice that is part of the page is read in order and is not announced.
 - **Don't** use \`error\` for emphasis. It is for something that failed.
 - **Don't** stack more than one notice in a section. Merge them, or keep the most important.
-- **Do** check the copy at 4.5:1 on a fill of your own, in every theme and on every toned **Band** that holds an error notice, and set \`--notice-error-body\` where it falls short.
+- **Do** check the copy at 4.5:1 on a fill of your own, in every theme and on every toned **Band** that holds an error notice, and set \`--notice-error-body\` where it falls short. Set \`--notice-error-underline\` too when the link's underline is under 3:1 there.
 - **Don't** restyle with \`className\` — it is layout only.
         `.trim(),
       },
@@ -285,19 +286,23 @@ export const NarrowActions: Story = {
   ),
 };
 
-/** The app's two lines, in the rule that sets each theme. */
+/** The app's lines, in the rule that sets each theme. */
 const strongerError = {
-  light: { "--notice-error-ground": "var(--color-error-muted)" },
-  dark: { "--notice-error-ground": "var(--color-error-muted)", "--notice-error-body": "var(--color-text-primary)" },
+  light: { "--notice-error-ground": "var(--color-error-muted)", "--notice-error-underline": "currentColor" },
+  dark: {
+    "--notice-error-ground": "var(--color-error-muted)",
+    "--notice-error-body": "var(--color-text-primary)",
+    "--notice-error-underline": "currentColor",
+  },
 } as Record<"light" | "dark", CSSProperties>;
 
 export const ErrorVariables: Story = {
-  name: "Reference — error fill and copy variables",
+  name: "Reference — error fill, copy and underline variables",
   parameters: {
     docs: {
       description: {
         story:
-          "The default error notice above the same notice with `--notice-error-ground: var(--color-error-muted)`, in light and in dark. In dark the muted copy would be 4.3:1 on that fill, so `--notice-error-body: var(--color-text-primary)` is set too. Set both in the same rule as the theme, so a nested `data-theme` gets its own.",
+          "The default error notice above the same notice with `--notice-error-ground: var(--color-error-muted)`, in light and in dark. In dark the muted copy would be 4.3:1 on that fill, so `--notice-error-body: var(--color-text-primary)` is set too. A link's underline would be 1.01:1 on the light fill, so `--notice-error-underline: currentColor` draws it in the link's own colour. Set them in the same rule as the theme, so a nested `data-theme` gets its own.",
       },
     },
   },
@@ -308,7 +313,7 @@ export const ErrorVariables: Story = {
           {[undefined, strongerError[theme]].map((style, index) => (
             <div key={index} style={style}>
               <Notice tone="error" title="Sync failed">
-                We couldn&apos;t reach Instagram. Your numbers are from yesterday.
+                We couldn&apos;t reach Instagram. <TextLink href="#check">Check the connection</TextLink>.
               </Notice>
             </div>
           ))}

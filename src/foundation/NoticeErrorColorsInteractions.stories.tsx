@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { CSSProperties } from "react";
 import { expect } from "storybook/test";
 import { Band } from "../components/atoms/Band/Band";
+import { TextLink } from "../components/atoms/TextLink/TextLink";
 import { Notice } from "../components/molecules/Notice/Notice";
 import { inForcedColors } from "../storybook/inForcedColors";
 
@@ -20,14 +21,16 @@ const before: CSSProperties = {
   backgroundColor: "color-mix(in srgb, var(--color-error) 10%, var(--color-background-surface))",
 };
 
+/** The link is beside the copy, in the action. */
 function Pair() {
   return (
     <div data-pair="">
-      <Notice tone="error" title="Sync failed">
+      <Notice tone="error" title="Sync failed" action={<TextLink href="#check">Check it</TextLink>}>
         Your numbers are from yesterday.
       </Notice>
       <div data-before="" style={before}>
         <span className="text-muted">Your numbers are from yesterday.</span>
+        <span className="text-fg underline decoration-solid decoration-border-emphasized underline-offset-4">Check it</span>
       </div>
     </div>
   );
@@ -35,6 +38,12 @@ function Pair() {
 
 const themes = ["light", "dark", "soft", "paper", "studio", "report", "pitchkit"];
 const bands = ["default", "inverse", "field"] as const;
+
+/** A link's underline: its colour, line, thickness and distance. */
+function underline(link: Element) {
+  const { textDecorationColor, textDecorationLine, textDecorationStyle, textDecorationThickness, textUnderlineOffset } = getComputedStyle(link);
+  return [textDecorationColor, textDecorationLine, textDecorationStyle, textDecorationThickness, textUnderlineOffset];
+}
 
 function colors(pair: Element) {
   const notice = pair.querySelector("[data-tone='error']")!;
@@ -52,10 +61,11 @@ async function sameAsBefore(root: Element) {
   for (const pair of pairs) {
     const { now, then } = colors(pair);
     await expect(now).toEqual(then);
+    await expect(underline(pair.querySelector("a")!)).toEqual(underline(pair.querySelector("[data-before] .underline")!));
   }
 }
 
-/** Without the variables: today's fill and copy in every theme, on every Band tone and in forced colours. */
+/** Without the variables: today's fill, copy and underline in every theme, on every Band tone and in forced colours. */
 export const DefaultUnchanged: Story = {
   render: () => (
     <div>
@@ -82,7 +92,7 @@ export const DefaultUnchanged: Story = {
   },
 };
 
-/** With them: the app's fill and copy on the error tone, in each theme's own values; the title and other tones stay. */
+/** With them: the app's fill, copy and underline on the error tone, in each theme's own values; the title, other tones and other links stay. */
 export const AppVariables: Story = {
   render: () => (
     <div>
@@ -94,14 +104,16 @@ export const AppVariables: Story = {
           style={
             {
               "--notice-error-ground": "var(--color-error-muted)",
+              "--notice-error-underline": "currentColor",
               "--notice-error-body": theme === "dark" ? "var(--color-text-primary)" : undefined,
             } as CSSProperties
           }
         >
           <Pair />
-          <Notice tone="warning" title="Not connected">
+          <Notice tone="warning" title="Not connected" action={<TextLink href="#connect">Connect</TextLink>}>
             Connect Instagram.
           </Notice>
+          <TextLink href="#page">On the page</TextLink>
         </div>
       ))}
     </div>
@@ -117,5 +129,13 @@ export const AppVariables: Story = {
     await expect(light.error).toEqual(["rgb(250, 206, 203)", "rgb(64, 64, 64)"]);
     await expect(dark.error).toEqual(["rgba(255, 158, 151, 0.24)", "rgb(250, 250, 250)"]);
     await expect([light.error[0], dark.error[0]]).not.toContain(light.warning);
+    for (const theme of ["light", "dark"]) {
+      const scope = canvasElement.querySelector(`[data-theme='${theme}']`)!;
+      const usual = underline(scope.querySelector("[data-before] .underline")!);
+      const link = scope.querySelector("[data-tone='error'] a")!;
+      await expect(underline(link)).toEqual([getComputedStyle(link).color, ...usual.slice(1)]);
+      await expect(usual[0]).not.toBe(getComputedStyle(link).color);
+      for (const other of scope.querySelectorAll("[data-tone='warning'] a, a[href='#page']")) await expect(underline(other)).toEqual(usual);
+    }
   },
 };

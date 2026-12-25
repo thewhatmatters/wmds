@@ -379,11 +379,12 @@ Derived radii (`--radius-control-inner`, `--radius-control-box`, `--radius-surfa
 
 ### Error notices
 
-Two variables change the fill and the copy of every **Notice** `tone="error"` in the app: `--notice-error-ground` (default: the error colour at 10% in the surface) and `--notice-error-body` (default: `--color-text-secondary`). WMDS sets neither. Set them in the same rule as the theme, so a nested `data-theme` gets its own values, and keep the copy at 4.5:1 on the fill:
+Three variables change every **Notice** `tone="error"` in the app: the fill, `--notice-error-ground` (default: the error colour at 10% in the surface); the copy, `--notice-error-body` (default: `--color-text-secondary`); and the underline at rest of a **TextLink** in it, `--notice-error-underline` (default: the underline every **TextLink** has, `--color-border-emphasized`; `currentColor` is the link's own colour). WMDS sets none of them. Set them in the same rule as the theme, so a nested `data-theme` gets its own values, and keep the copy at 4.5:1 on the fill:
 
 ```css
 :root {
   --notice-error-ground: var(--color-error-muted);
+  --notice-error-underline: currentColor;
 }
 [data-theme="dark"] {
   --notice-error-ground: var(--color-error-muted);
