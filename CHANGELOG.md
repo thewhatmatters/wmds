@@ -7,6 +7,18 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.11.12
+
+**Chart tooltip: it stays at its point when the window gets narrower, and it never widens the page.**
+
+- An open tooltip of **Chart.Cartesian**, **Chart.Heatmap**, **Chart.UnitGrid** and **Chart.DistributionStrip** kept the place it opened at when the plot changed size, so after the window got narrower it was beside the page and the page scrolled sideways. It now follows its bar, dot or cell.
+- On a phone, the tooltip of a **Chart.Heatmap**, **Chart.UnitGrid** or **Chart.DistributionStrip** mark at the right end no longer makes the page wider than the screen.
+- Where a tooltip opens, its size and its look are unchanged.
+
+### Consumer actions
+
+- None.
+
 ## 0.11.11
 
 **Chart: the tooltip shows over a Dialog, Sheet, Panel or Popover.**

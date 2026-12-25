@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.11 · Pattern — long label that wraps
+// @thewhatmatters/wmds@0.11.12 · Pattern — long label that wraps
 // Storybook: Components/Badge → Pattern — long label that wraps (?path=/story/components-badge--long-label)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
