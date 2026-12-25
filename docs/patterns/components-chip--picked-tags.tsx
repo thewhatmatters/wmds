@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.5 · Pattern — picked tags
+// @thewhatmatters/wmds@0.11.6 · Pattern — picked tags
 // Storybook: Components/Chip → Pattern — picked tags (?path=/story/components-chip--picked-tags)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
