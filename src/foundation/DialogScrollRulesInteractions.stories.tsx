@@ -1,12 +1,14 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
 import { DescriptionList } from "../components/molecules/DescriptionList/DescriptionList";
+import { AlertDialog } from "../components/organisms/Dialog/AlertDialog";
 import { Dialog } from "../components/organisms/Dialog/Dialog";
 
 /**
  * **Dialog** scroll rules: the header's hairline shows while content sits under it, the footer's while
  * content sits below it, both `border-emphasized`; neither shows without a scroll. Rows inside keep
- * `border`. Run via `npm run test:interactions`.
+ * `border`. **AlertDialog** has the line above its buttons alone, on the same rule. Run via `npm run test:interactions`.
  */
 const meta = {
   title: "Internal/Interactions/Dialog scroll rules",
@@ -16,6 +18,7 @@ const meta = {
     wmdsLayout: "centered",
     viewport: {
       options: {
+        phone320: { name: "Phone 320", styles: { width: "320px", height: "640px" }, type: "mobile" as const },
         phone390: { name: "Phone 390", styles: { width: "390px", height: "844px" }, type: "mobile" as const },
         desktop1440: { name: "Desktop 1440", styles: { width: "1440px", height: "900px" }, type: "desktop" as const },
       },
@@ -162,4 +165,198 @@ export const NoScrollAt1440Dark: Story = {
   globals: { ...at1440, theme: "dark" },
   render: () => <RatesDialog rows={3} />,
   play: checkNoScroll,
+};
+
+function GrowingRates() {
+  const [rows, setRows] = useState(40);
+  return (
+    <>
+      <RatesDialog rows={rows} />
+      <button type="button" data-rows="60" onClick={() => setRows(60)} />
+    </>
+  );
+}
+
+export const RuleFollowsAddedContent: Story = {
+  name: "1440: rows added under a body at its end bring the footer rule back",
+  globals: at1440,
+  render: () => <GrowingRates />,
+  play: async () => {
+    const { footer, body } = await parts();
+    toEnd(body);
+    await waitFor(() => expect(footer).not.toHaveAttribute("data-ruled"));
+    setRows(60);
+    await waitFor(() => expect(footer).toHaveAttribute("data-ruled"));
+  },
+};
+
+/* ── AlertDialog: the line above the buttons ── */
+
+const ALERT = "Delete your account?";
+
+function DeleteAlert({ rows, placement }: { rows: number; placement?: "center" | "sheet-on-mobile" }) {
+  const [count, setCount] = useState(rows);
+  return (
+    <>
+      <AlertDialog
+        open
+        onOpenChange={() => undefined}
+        title={ALERT}
+        description="Every kit stops working right away. This can't be undone."
+        confirmLabel="Delete"
+        confirmRole="destructive"
+        placement={placement}
+        onConfirm={() => undefined}
+        showClose
+      >
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          {Array.from({ length: count }, (_, index) => (
+            <li key={index}>@account.{index + 1}</li>
+          ))}
+        </ul>
+      </AlertDialog>
+      <button type="button" data-rows="40" onClick={() => setCount(40)} />
+      <button type="button" data-rows="60" onClick={() => setCount(60)} />
+      <button type="button" data-rows="2" onClick={() => setCount(2)} />
+    </>
+  );
+}
+
+async function alertParts() {
+  const dialog = await within(document.body).findByRole("alertdialog", { name: ALERT });
+  await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"), { timeout: 3000 });
+  await waitFor(() => expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus());
+  const body = dialog.querySelector<HTMLElement>("[data-alert-dialog-body]")!;
+  const footer = dialog.querySelector<HTMLElement>("footer")!;
+  const panel = dialog.querySelector<HTMLElement>("[data-dialog-scroll]")!.parentElement!;
+  return { body, footer, panel };
+}
+
+/** The line's colour, or `null` with no line. */
+function alertRule(footer: HTMLElement) {
+  const line = getComputedStyle(footer, "::before");
+  return line.content === "none" || line.borderTopWidth !== "1px" ? null : line.borderTopColor;
+}
+
+const setRows = (rows: number) => document.querySelector<HTMLElement>(`[data-rows="${rows}"]`)!.click();
+const toEnd = (body: HTMLElement) => {
+  body.scrollTop = body.scrollHeight;
+};
+
+/** Every box in the panel: the line must not move one of them. */
+const boxes = (panel: HTMLElement) =>
+  [panel, ...panel.querySelectorAll<HTMLElement>("[data-dialog-scroll] > *, footer button")].map((element) => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return [x, y, width, height];
+  });
+
+async function checkAlertScrolls() {
+  const { body, footer, panel } = await alertParts();
+  await expect(body.scrollHeight).toBeGreaterThan(body.clientHeight + 40);
+  await waitFor(() => expect(alertRule(footer)).toBe(tokenColor("border-border-emphasized")));
+
+  // Where the text is cut, from one edge of the panel to the other.
+  const line = getComputedStyle(footer, "::before");
+  const footerBox = footer.getBoundingClientRect();
+  const panelBox = panel.getBoundingClientRect();
+  await expect(footerBox.top + parseFloat(line.top)).toBeCloseTo(body.getBoundingClientRect().bottom, 0);
+  await expect(footerBox.left + parseFloat(line.left)).toBeCloseTo(panelBox.left, 0);
+  await expect(parseFloat(line.width)).toBeCloseTo(panelBox.width, 0);
+  // Nothing in the panel can be scrolled sideways or down for it.
+  await expect(panel.scrollWidth).toBe(panel.clientWidth);
+  const ruled = boxes(panel);
+
+  toEnd(body);
+  await waitFor(() => expect(alertRule(footer)).toBeNull());
+  await expect(boxes(panel)).toEqual(ruled);
+
+  body.scrollTop = 0;
+  await waitFor(() => expect(alertRule(footer)).not.toBeNull());
+  await expect(boxes(panel)).toEqual(ruled);
+}
+
+async function checkAlertFits() {
+  const { body, footer } = await alertParts();
+  await expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight + 1);
+  await expect(footer).not.toHaveAttribute("data-ruled");
+  await expect(alertRule(footer)).toBeNull();
+}
+
+export const AlertRuleAt320: Story = {
+  name: "alert dialog, 320: a line above the buttons while text is under them",
+  globals: { viewport: { value: "phone320", isRotated: false } },
+  render: () => <DeleteAlert rows={40} />,
+  play: checkAlertScrolls,
+};
+
+export const AlertRuleSheetAt390Dark: Story = {
+  name: "alert dialog as a sheet, 390 dark: a line above the buttons while text is under them",
+  globals: { ...at390, theme: "dark" },
+  render: () => <DeleteAlert rows={40} placement="sheet-on-mobile" />,
+  play: checkAlertScrolls,
+};
+
+export const AlertRuleAt1440: Story = {
+  name: "alert dialog, 1440: a line above the buttons while text is under them",
+  globals: at1440,
+  render: () => <DeleteAlert rows={40} />,
+  play: checkAlertScrolls,
+};
+
+export const AlertFitsAt390: Story = {
+  name: "alert dialog, 390: no line when the text fits",
+  globals: at390,
+  render: () => <DeleteAlert rows={2} />,
+  play: checkAlertFits,
+};
+
+export const AlertRuleFollowsContent: Story = {
+  name: "alert dialog: the line follows changed content and a resize",
+  globals: at1440,
+  render: () => <DeleteAlert rows={2} />,
+  play: async () => {
+    await checkAlertFits();
+    const { body, footer, panel } = await alertParts();
+    setRows(40);
+    await waitFor(() => expect(alertRule(footer)).not.toBeNull());
+
+    // More text under a list a person has read to its end.
+    toEnd(body);
+    await waitFor(() => expect(alertRule(footer)).toBeNull());
+    setRows(60);
+    await waitFor(() => expect(alertRule(footer)).not.toBeNull());
+
+    // A lower panel, as in a lower window, at the end of the list.
+    toEnd(body);
+    await waitFor(() => expect(alertRule(footer)).toBeNull());
+    panel.style.maxHeight = "420px";
+    await waitFor(() => expect(alertRule(footer)).not.toBeNull());
+    panel.style.maxHeight = "";
+
+    setRows(2);
+    await waitFor(() => expect(alertRule(footer)).toBeNull());
+  },
+};
+
+export const AlertRuleForcedColors: Story = {
+  name: "alert dialog, forced colours: the line shows in the text colour, and none when the text fits",
+  globals: at390,
+  render: () => <DeleteAlert rows={40} />,
+  play: async () => {
+    const { body, footer } = await alertParts();
+    await waitFor(() => expect(footer).toHaveAttribute("data-ruled"));
+    // Only the test run can switch forced colours, and only Chromium has them.
+    const emulate = (globalThis as { __wmdsEmulateForcedColors?: (value: "active" | "none") => Promise<void> })
+      .__wmdsEmulateForcedColors;
+    if (emulate == null || !CSS.supports("forced-color-adjust", "none")) return;
+    await emulate("active");
+    try {
+      await waitFor(() => expect(matchMedia("(forced-colors: active)").matches).toBe(true));
+      await expect(alertRule(footer)).toBe(getComputedStyle(footer).color);
+      toEnd(body);
+      await waitFor(() => expect(alertRule(footer)).toBeNull());
+    } finally {
+      await emulate("none");
+    }
+  },
 };

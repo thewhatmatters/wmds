@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Button } from "../../atoms/Button/Button";
 import { Card } from "../../molecules/Card/Card";
 import { cn } from "../../../lib/cn";
@@ -6,6 +6,7 @@ import { DialogPortal } from "./DialogPortal";
 import { DialogProvider, useDialogLabelIds } from "./DialogContext";
 import {
   alertDialogFooterPhoneClasses,
+  alertDialogFooterRuledClasses,
   alertDialogFooterWrapClasses,
   alertDialogCloseClasses,
   alertDialogCloseInStripClasses,
@@ -29,7 +30,7 @@ import {
   overlayPartsHoldClasses,
   dialogCloseStripClasses,
 } from "./dialogStyles";
-import { useOverlayScroll } from "./overlayScroll";
+import { useOverlayScroll, useScrollEdges } from "./overlayScroll";
 import { OverlayPanelCloseButton, OverlayPanelHeader } from "./OverlayPanelHeader";
 
 export const alertDialogConfirmRoles = ["primary", "destructive"] as const;
@@ -140,6 +141,11 @@ export function AlertDialog({
     wholeWords: true,
   });
   const together = mode === "panel";
+  /** State, not a ref: the portal mounts on open. */
+  const [body, setBody] = useState<HTMLDivElement | null>(null);
+  const [moreBelow, setMoreBelow] = useState(false);
+  useScrollEdges(body, mode, setMoreBelow);
+  const ruled = moreBelow && mode === "body";
   const held = confirmStatus === "loading";
 
   function handleCancel() {
@@ -224,6 +230,7 @@ export function AlertDialog({
             {/* No description and no children: no body, so the buttons sit under the title (the discard guard). */}
             {description != null || children != null || notice != null ? (
               <div
+                ref={setBody}
                 className={together ? overlayPanelDialogBodyFlowClasses : overlayPanelDialogBodyScrollClasses}
                 data-alert-dialog-body=""
                 tabIndex={mode !== "none" ? 0 : undefined}
@@ -244,7 +251,15 @@ export function AlertDialog({
               </div>
             ) : null}
 
-            <footer className={cn(overlayPanelDialogFooterClasses, alertDialogFooterWrapClasses, alertDialogFooterPhoneClasses)}>
+            <footer
+              data-ruled={ruled ? "" : undefined}
+              className={cn(
+                overlayPanelDialogFooterClasses,
+                alertDialogFooterWrapClasses,
+                alertDialogFooterPhoneClasses,
+                ruled && alertDialogFooterRuledClasses,
+              )}
+            >
               <Button
                 size={buttonSize}
                 role="secondary"

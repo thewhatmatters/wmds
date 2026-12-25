@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { OverlayStart } from "../../../lib/dialogOverlay";
 import { isTextEntry, readDialogKeyboardOpen } from "./dialogKeyboard";
@@ -198,6 +198,9 @@ export function createLayoutHold() {
   };
 }
 
+/** On each body after its room or its content changed and what scrolls was read again. For {@link useScrollEdges}. */
+const measuredEvent = "wmds:overlay-measured";
+
 interface OverlayLayout {
   mode: OverlayScrollMode;
   /** The close has the first line to itself, in a strip the content never enters; the title starts under it. */
@@ -331,6 +334,7 @@ export function useOverlayScroll(
     let pause = 0;
     const look = () => {
       const changed = measure(hold, true);
+      for (const body of bodiesOf(scroller)) body.dispatchEvent(new Event(measuredEvent));
       if (changed == null) return;
       window.clearTimeout(pause);
       pause = window.setTimeout(() => {
@@ -437,6 +441,40 @@ export function useOverlayScroll(
   }, [bodiesOf, columns, scroller]);
 
   return { ...layout, setScroller };
+}
+
+/**
+ * A tall body: the footer's hairline shows while there is content below the fold, the header's while
+ * content has scrolled under it. **AlertDialog** has the first alone.
+ */
+export function useScrollEdges(
+  element: HTMLElement | null,
+  mode: OverlayScrollMode,
+  onBelow: (value: boolean) => void,
+  onAbove?: (value: boolean) => void,
+) {
+  // Re-checked when what scrolls changes, on every scroll, and when the room or the content changes while the same part
+  // scrolls: text added under a body that is at its end makes no scroll event.
+  useEffect(() => {
+    if (element == null) return undefined;
+    if (mode === "panel") {
+      // Header and footer scroll with the body: no edge between them.
+      onBelow(false);
+      onAbove?.(false);
+      return undefined;
+    }
+    const update = () => {
+      onBelow(element.scrollTop + element.clientHeight < element.scrollHeight - 1);
+      onAbove?.(element.scrollTop > 0.5);
+    };
+    update();
+    element.addEventListener("scroll", update, { passive: true });
+    element.addEventListener(measuredEvent, update);
+    return () => {
+      element.removeEventListener("scroll", update);
+      element.removeEventListener(measuredEvent, update);
+    };
+  }, [element, mode, onBelow, onAbove]);
 }
 
 /**

@@ -27,6 +27,7 @@ Shared internals live in **`src/lib/dialogOverlay.ts`** (focus trap, scroll lock
 ### Dialog / AlertDialog chrome
 
 - **No section hairlines** — brief, direct copy; spacing via `dialogPanelShellClasses` (`gap-4`) and `overlayPanelDialogFooterClasses` (`pt-2`).
+- **Amended 2026-12-24:** a **scroll rule** above the footer of **Dialog** and **AlertDialog**, `border-emphasized`, only while the body has content below the fold. Without it a list that ends exactly at the edge does not show that more follows. **Dialog** has one under its header too, while content has scrolled under it; **AlertDialog** does not.
 - **AlertDialog** — title + description in header (Card subheading + caption scale); single scroll-free stack; cancel receives initial focus.
 - **Dialog.Content** — optional scroll body between header and footer; body copy uses one horizontal inset (`overlayPanelDialogBodyScrollClasses`).
 
