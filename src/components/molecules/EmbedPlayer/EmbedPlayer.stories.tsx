@@ -44,6 +44,7 @@ The play button is the only thing over the still. It knows no video service. You
 | **Still** | \`poster\` — from your own address, or the visitor's browser contacts the other site for it |
 | **Shape** | \`ratio\` — \`16 / 9\` by default, \`9 / 16\` for an upright video. Give the still's own: it is shown whole, never cropped |
 | **Size** | \`fit="width"\` (default) fills the width; \`fit="box"\` shows it whole and centred in a place with a set width and height |
+| **Grey behind the picture** | The frame has its own. \`ground={false}\` when the box around the player has one (\`bg-neutral\`), so there is one grey and not a darker one on top |
 | **Can't play here** | No \`src\` — the still alone, with no button on it. Put the link to the video beside it, such as in the dialog's footer |
 | **What the player may do** | \`allow\` — nothing extra by default. For a video: \`"autoplay; encrypted-media; fullscreen; picture-in-picture"\` |
 | **What the other site learns** | \`referrerPolicy\` — see below |
@@ -80,6 +81,7 @@ EmbedPlayer
 
 - **Do** give the video's own title. "Video" says nothing in a list of frames.
 - **Do** serve the still yourself.
+- **Do** set \`ground={false}\` in a box with a ground of its own, and keep that ground at every width: it is all there is behind a missing still.
 - **Don't** put anything over the player: many services forbid it.
 - **Don't** leave out the link to the video when it can't play here: the still alone doesn't say where to go.
         `.trim(),
@@ -160,7 +162,7 @@ export function LinkedVideos({ videos, site, open, onOpenChange }: LinkedVideosP
               className={
                 video.upright
                   ? "h-[62dvh] rounded-[var(--radius-card-body)] bg-neutral"
-                  : "grid grid-cols-[minmax(0,1fr)] items-center rounded-[var(--radius-card-body)] bg-neutral h-[62dvh] max-sm:h-auto max-sm:bg-transparent"
+                  : "grid grid-cols-[minmax(0,1fr)] items-center rounded-[var(--radius-card-body)] bg-neutral h-[62dvh] max-sm:h-auto"
               }
             >
               <EmbedPlayer
@@ -169,6 +171,7 @@ export function LinkedVideos({ videos, site, open, onOpenChange }: LinkedVideosP
                 poster={video.picture}
                 ratio={video.upright ? 9 / 16 : 16 / 9}
                 fit={video.upright ? "box" : "width"}
+                ground={false}
                 allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
               />
             </div>
@@ -229,6 +232,24 @@ export const Upright: Story = {
       </div>
     ),
   ],
+};
+
+/** The box has the grey, the player none: an upright still, a wide one and none, for both fits. */
+export const InAGround: Story = {
+  name: "Reference — in a box with its own ground",
+  decorators: [],
+  parameters: { wmdsLayout: "padded" },
+  render: () => (
+    <div className="flex flex-wrap gap-4">
+      {[uprightStill, still, undefined].map((poster) =>
+        ([["box", 9 / 16], ["width", 16 / 9]] as const).map(([fit, ratio]) => (
+          <div key={`${fit}-${poster}`} className="grid h-[300px] w-[232px] items-center rounded-[var(--radius-card-body)] bg-neutral">
+            <EmbedPlayer title={`${fit}, ${poster ?? "no still"}`} src={player} poster={poster} ratio={ratio} fit={fit} ground={false} />
+          </div>
+        )),
+      )}
+    </div>
+  ),
 };
 
 export const CannotPlay: Story = { name: "Reference — can't play here", args: { src: undefined } };

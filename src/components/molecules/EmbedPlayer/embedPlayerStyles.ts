@@ -18,7 +18,10 @@ export const embedPlayerRootClasses: Record<EmbedPlayerFit, string> = {
  * The shape is a `::before` in the button's own cell, so a still too low for its button at large text
  * grows around it instead of cutting it (WebKit doesn't grow a box with an `aspect-ratio` of its own). */
 export const embedPlayerFrameClasses =
-  "relative isolate grid grid-cols-[minmax(0,1fr)] items-end overflow-hidden outline-none before:[grid-area:1/1] before:[aspect-ratio:var(--embed-player-ratio)] before:content-[''] rounded-[max(0px,calc(var(--radius-surface)-4px))] bg-neutral";
+  "relative isolate grid grid-cols-[minmax(0,1fr)] items-end overflow-hidden outline-none before:[grid-area:1/1] before:[aspect-ratio:var(--embed-player-ratio)] before:content-[''] rounded-[max(0px,calc(var(--radius-surface)-4px))]";
+
+/** The frame's grey. See-through, so on a box with the same grey it would add up to a darker one: `ground={false}` there. */
+export const embedPlayerGroundClasses = "bg-neutral";
 
 /** `side`, but not under the smallest while there is `room` for it. */
 const notUnderMinSide = (side: string, room: string) => `max(${side}, min(${embedPlayerMinSide}px, ${room}))`;

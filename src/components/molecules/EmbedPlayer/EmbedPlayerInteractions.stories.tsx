@@ -213,6 +213,53 @@ export const NoStill: Story = {
   },
 };
 
+const grounds = [
+  // fit, ratio, still
+  ["box", 9 / 16, "/sample/still-upright.svg"],
+  ["box", 9 / 16, still],
+  ["box", 9 / 16, undefined],
+  ["width", 16 / 9, "/sample/still-upright.svg"],
+  ["width", 16 / 9, still],
+  ["width", 16 / 9, undefined],
+] as const;
+
+export const OneGrey: Story = {
+  name: "ground={false} in a box with its own grey: one grey everywhere; by default the frame has the grey",
+  render: () => (
+    <div className="flex flex-wrap gap-4">
+      {[false, undefined].map((ground) =>
+        grounds.map(([fit, ratio, poster], index) => (
+          <div key={`${ground}-${index}`} className="grid h-[300px] w-[240px] items-center bg-neutral" data-testid="place">
+            <EmbedPlayer title={String(index)} src={page} poster={poster} ratio={ratio} fit={fit} ground={ground} />
+          </div>
+        )),
+      )}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const grey = (element: Element) => getComputedStyle(element).backgroundColor;
+    for (const [index, place] of canvas.getAllByTestId("place").entries()) {
+      place.scrollIntoView({ block: "center" });
+      const box = place.getBoundingClientRect();
+      const frame = frameOf(place).getBoundingClientRect();
+      /** Every ground of ours at a point, one on top of the other. */
+      const at = (x: number, y: number) =>
+        document
+          .elementsFromPoint(x, y)
+          .filter((element) => place.contains(element) && grey(element) !== "rgba(0, 0, 0, 0)")
+          .map(grey);
+      const middle = box.left + box.width / 2;
+      const inFrame = at(middle, frame.top + 6);
+      const beside = at(frame.left + 6, frame.top + frame.height / 2);
+      const outside = [at(box.left + 2, box.top + 2), at(box.right - 2, box.bottom - 2)];
+      const own = index < grounds.length ? [] : [grey(place)];
+      for (const point of outside) expect(point).toEqual([grey(place)]);
+      expect(inFrame, `in frame ${index}`).toEqual([grey(place), ...own]);
+      expect(beside, `beside the picture ${index}`).toEqual([grey(place), ...own]);
+    }
+  },
+};
+
 export const FocusRingAndLargeText: Story = {
   name: "the focus ring lies inside the pill; at 200% text the button stays on the still",
   render: () => (
