@@ -211,7 +211,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
             className={cn(
               checkboxIndeterminateBarSizeClasses[size],
               checkboxMarkClasses,
-              "rounded-full bg-current",
+              "rounded-full bg-current forced-mark",
             )}
           />
         ) : resolvedChecked ? (

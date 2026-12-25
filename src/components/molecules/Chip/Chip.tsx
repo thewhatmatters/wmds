@@ -10,6 +10,8 @@ import { useChipFilterGroup } from "./ChipFilterGroup";
 import {
   chipBaseClasses,
   chipFilledClasses,
+  chipFilterSelectedForcedClasses,
+  chipFilterUnselectedForcedClasses,
   chipIconGapClasses,
   chipReadOnlyClasses,
   chipRemovableGapClasses,
@@ -247,6 +249,7 @@ export function Chip({
         segmentedFocusRingClasses,
         segmentedDisabledClasses,
         isSelected ? chipSelectedClasses : chipUnselectedClasses,
+        isSelected ? chipFilterSelectedForcedClasses : chipFilterUnselectedForcedClasses,
         className,
       )}
       data-pattern={inGroup ? "filter" : "toggle"}

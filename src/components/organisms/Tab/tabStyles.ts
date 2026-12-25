@@ -67,9 +67,12 @@ export const tabItemClasses = cn(
 
 export const tabItemSelectedClasses = "font-medium text-fg";
 
+/** The selected pill tab in forced colours: the tab itself has the fill, in the thumb's shape. */
+export const tabPillItemSelectedClasses = "forced-chosen forced-chosen-focus";
+
 /** Shared active rule — Motion moves one underline beneath the selected label. */
 export const tabIndicatorClasses =
-  "pointer-events-none absolute inset-x-3 bottom-[-2px] h-0.5 rounded-full bg-fg";
+  "pointer-events-none absolute inset-x-3 bottom-[-2px] h-0.5 rounded-full bg-fg forced-mark";
 
 export const tabItemContentClasses = "relative z-10";
 
@@ -126,7 +129,7 @@ export const tabItemLayoutClasses: Record<TabLayout, string> = {
  * track is the cluster height (28 / 36 / 44px); the tabs fill it.
  */
 export const tabPillTrackClasses =
-  "inline-flex max-w-full min-w-0 items-stretch rounded-[var(--radius-control)] bg-body p-0.5 shadow-hairline";
+  "inline-flex max-w-full min-w-0 items-stretch rounded-[var(--radius-control)] bg-body p-0.5 shadow-hairline forced-track";
 
 /** The track's padding, left and right (`p-0.5`) — room the tabs can't use when fitting. */
 export const tabPillTrackInsetPx = 4;

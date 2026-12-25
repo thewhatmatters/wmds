@@ -80,10 +80,16 @@ export const switchTrackBaseClasses = cn(
 export const switchTrackUncheckedClasses = "border-border-control bg-border-control";
 
 /** On — filled primary track so state reads at a glance (reference switch pattern). */
-export const switchTrackCheckedClasses = "border-primary bg-primary shadow-none";
+export const switchTrackCheckedClasses = "border-primary bg-primary shadow-none forced-mark";
 
 /** Raised knob — surface + shadow; position animated via Motion (same tier as **SegmentedControl** thumb). */
 export const switchThumbClasses = "block rounded-full bg-surface shadow-raised";
+
+/** Forced colours: off is a knob in the text colour on an empty track; on is the track in that colour and an empty knob. */
+export const switchThumbUncheckedClasses = "forced-mark";
+
+/** The spinner in the knob's place, on the filled track of a switch that is on. */
+export const switchSpinnerCheckedClasses = "forced-colors:text-[Canvas]";
 
 export const switchTrackDisabledClasses = "opacity-50";
 

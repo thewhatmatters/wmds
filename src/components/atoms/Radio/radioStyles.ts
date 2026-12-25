@@ -48,7 +48,7 @@ export const radioCircleUncheckedClasses =
 export const radioCircleCheckedClasses =
   "border-primary bg-primary group-hover/radio:border-primary group-hover/radio:bg-primary";
 
-export const radioDotClasses = "rounded-full bg-primary-foreground";
+export const radioDotClasses = "rounded-full bg-primary-foreground forced-mark";
 
 export const radioCircleDisabledClasses = "opacity-50";
 

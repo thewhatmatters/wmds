@@ -28,10 +28,12 @@ import {
   switchStatusBannerClassesFor,
   switchSettingsTextColumnClasses,
   switchTextColumnClasses,
+  switchSpinnerCheckedClasses,
   switchThumbClasses,
   switchThumbRest,
   switchThumbSizeClasses,
   switchThumbTravel,
+  switchThumbUncheckedClasses,
   switchTrackClassesFor,
   type SwitchLayout,
   type SwitchSize,
@@ -196,11 +198,17 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
             animate={{ x: resolvedChecked ? thumbOffset : switchThumbRest }}
             transition={thumbSlideTransition}
           >
-            <Loader2 className="size-full animate-spin motion-reduce:animate-none text-fg" strokeWidth={2} />
+            <Loader2
+              className={cn(
+                "size-full animate-spin motion-reduce:animate-none text-fg",
+                resolvedChecked && switchSpinnerCheckedClasses,
+              )}
+              strokeWidth={2}
+            />
           </motion.span>
         ) : (
           <motion.span
-            className={cn(switchThumbClasses, switchThumbSizeClasses[size])}
+            className={cn(switchThumbClasses, !resolvedChecked && switchThumbUncheckedClasses, switchThumbSizeClasses[size])}
             animate={{ x: resolvedChecked ? thumbOffset : switchThumbRest }}
             transition={thumbSlideTransition}
           />

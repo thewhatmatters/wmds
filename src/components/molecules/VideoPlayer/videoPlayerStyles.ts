@@ -34,11 +34,11 @@ export const videoPlayerBarClasses =
  * it would lie on the picture, where nothing promises contrast. An outline, not a shadow, so forced colours keep it.
  */
 const focusInsideClasses =
-  "focus-visible:ring-0! focus-visible:ring-offset-0! focus-visible:[outline:2px_solid_var(--color-focus-ring)]! focus-visible:[outline-offset:-4px]! forced-colors:focus-visible:[outline-color:CanvasText]!";
+  "focus-visible:ring-0! focus-visible:ring-offset-0! focus-visible:[outline:2px_solid_var(--color-focus-ring)]! focus-visible:[outline-offset:-4px]! forced-colors:focus-visible:[outline-color:Highlight]!";
 
 /** The same ring on whatever takes the focus inside the action's pill. */
 const focusWithinActionClasses =
-  "[&_:focus-visible]:ring-0! [&_:focus-visible]:ring-offset-0! [&_:focus-visible]:[outline:2px_solid_var(--color-focus-ring)]! [&_:focus-visible]:[outline-offset:-4px]! forced-colors:[&_:focus-visible]:[outline-color:CanvasText]!";
+  "[&_:focus-visible]:ring-0! [&_:focus-visible]:ring-offset-0! [&_:focus-visible]:[outline:2px_solid_var(--color-focus-ring)]! [&_:focus-visible]:[outline-offset:-4px]! forced-colors:[&_:focus-visible]:[outline-color:Highlight]!";
 
 export const videoPlayerButtonClasses = `size-[44px]! ${focusInsideClasses}`;
 

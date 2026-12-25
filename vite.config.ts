@@ -41,12 +41,15 @@ export default defineConfig({
           name: 'storybook',
           // The width sweeps (FitSettlesInteractions) take up to 18s on CI.
           testTimeout: 40_000,
-          // Gives story play functions a real `prefers-reduced-motion` switch (see the setup file).
+          // Gives story play functions real `prefers-reduced-motion` and `forced-colors` switches (see the setup file).
           setupFiles: ['./.storybook/vitest.setup.ts'],
           browser: {
             commands: {
               emulateReducedMotion: async (ctx, value: 'reduce' | 'no-preference') => {
                 await ctx.page.emulateMedia({ reducedMotion: value });
+              },
+              emulateForcedColors: async (ctx, value: 'active' | 'none') => {
+                await ctx.page.emulateMedia({ forcedColors: value });
               },
             },
             enabled: true,

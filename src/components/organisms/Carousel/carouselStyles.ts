@@ -86,14 +86,14 @@ export const carouselProgressPlacementClasses: Record<Exclude<CarouselProgressPl
 };
 
 export const carouselProgressTrackClasses = cn(
-  "relative h-1 w-full rounded-full bg-neutral transition-[height]",
+  "relative h-1 w-full rounded-full bg-neutral forced-track transition-[height]",
   "group-data-[scrubbing]/carousel-progress:h-1.5",
   motionTransition("fast"),
 );
 
 /** The filled part: its width is the share of the row in view, its place the row's progress. */
 export const carouselProgressThumbClasses = cn(
-  "absolute inset-y-0 w-[calc(var(--carousel-thumb,0)*100%)] cursor-grab rounded-full bg-muted",
+  "absolute inset-y-0 w-[calc(var(--carousel-thumb,0)*100%)] cursor-grab rounded-full bg-muted forced-mark",
   "start-[calc(var(--carousel-progress,0)*(1_-_var(--carousel-thumb,0))*100%)]",
   "transition-colors group-hover/carousel-progress:bg-fg",
   "group-data-[scrubbing]/carousel-progress:cursor-grabbing group-data-[scrubbing]/carousel-progress:bg-fg",

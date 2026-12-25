@@ -80,17 +80,18 @@ export const buttonBaseClasses = `inline-flex ${buttonShellClasses}`;
 /** Under a `status` the resting label and the status share one cell, so the button is as large as the larger one. */
 export const buttonLayeredClasses = `inline-grid justify-normal justify-items-center ${buttonShellClasses}`;
 
+/** `forced-edge`: a role with a fill and no border has an edge in forced colours, where fills go. */
 export const buttonRoleClasses: Record<ButtonRole, string> = {
   primary:
-    "bg-primary text-primary-foreground not-aria-disabled:hover:bg-primary-hover not-aria-disabled:active:bg-primary-active",
+    "bg-primary text-primary-foreground forced-edge not-aria-disabled:hover:bg-primary-hover not-aria-disabled:active:bg-primary-active",
   secondary:
-    "bg-secondary text-secondary-foreground shadow-raised not-aria-disabled:hover:bg-secondary-hover not-aria-disabled:active:bg-secondary-active",
+    "bg-secondary text-secondary-foreground shadow-raised forced-edge not-aria-disabled:hover:bg-secondary-hover not-aria-disabled:active:bg-secondary-active",
   ghost:
     "bg-transparent text-ghost-foreground not-aria-disabled:hover:bg-ghost-hover not-aria-disabled:active:bg-ghost-active",
   destructive:
-    "bg-error text-on-error not-aria-disabled:hover:bg-error-hover not-aria-disabled:active:bg-error-active",
+    "bg-error text-on-error forced-edge not-aria-disabled:hover:bg-error-hover not-aria-disabled:active:bg-error-active",
   /** Light pill on the navy field. Brand ink on white: #011272 (light), #5566e0 (dark, 4.81:1). */
-  inverse: "bg-on-brand text-brand shadow-raised not-aria-disabled:hover:bg-on-brand-hover not-aria-disabled:active:bg-on-brand-hover",
+  inverse: "bg-on-brand text-brand shadow-raised forced-edge not-aria-disabled:hover:bg-on-brand-hover not-aria-disabled:active:bg-on-brand-hover",
   /** Hairline outline, transparent fill. Gallery intro action. */
   outline: "border border-fg bg-transparent text-fg not-aria-disabled:hover:bg-ghost-hover not-aria-disabled:active:bg-ghost-active",
   /**
@@ -210,7 +211,7 @@ export const buttonNavLayoutClasses =
 
 export function buttonNavStateClasses(selected: boolean): string {
   return selected
-    ? "bg-secondary text-secondary-foreground"
+    ? "bg-secondary text-secondary-foreground forced-chosen forced-chosen-focus"
     : "bg-transparent text-muted not-aria-disabled:hover:bg-ghost-hover not-aria-disabled:hover:text-fg";
 }
 

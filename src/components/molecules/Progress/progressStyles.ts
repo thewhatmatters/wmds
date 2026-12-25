@@ -11,16 +11,16 @@ export const progressValueClasses = "max-w-full shrink-0 type-supporting tabular
 
 /** Track: a soft mix of the text colour, so it reads on any surface. */
 export const progressTrackClasses: Record<ProgressSize, string> = {
-  sm: "relative h-1.5 w-full overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--color-text-primary)_10%,transparent)]",
-  md: "relative h-2 w-full overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--color-text-primary)_10%,transparent)]",
+  sm: "relative h-1.5 w-full overflow-hidden rounded-full forced-track bg-[color-mix(in_srgb,var(--color-text-primary)_10%,transparent)]",
+  md: "relative h-2 w-full overflow-hidden rounded-full forced-track bg-[color-mix(in_srgb,var(--color-text-primary)_10%,transparent)]",
 };
 
-export const progressFillClasses = cn("absolute inset-y-0 start-0 rounded-full bg-primary", "transition-[width] duration-medium ease-standard motion-reduce:transition-none");
+export const progressFillClasses = cn("absolute inset-y-0 start-0 rounded-full bg-primary forced-mark", "transition-[width] duration-medium ease-standard motion-reduce:transition-none");
 export const progressFillErrorClasses = "bg-error";
 
 /** No total: a third of the track drifting across; still under reduced motion (the words carry it). */
 export const progressIndeterminateClasses =
-  "absolute inset-y-0 w-1/3 rounded-full bg-primary animate-[progress-drift_1.6s_ease-in-out_infinite] motion-reduce:animate-none motion-reduce:start-0";
+  "absolute inset-y-0 w-1/3 rounded-full bg-primary forced-mark animate-[progress-drift_1.6s_ease-in-out_infinite] motion-reduce:animate-none motion-reduce:start-0";
 
 export const progressFooterClasses = "flex min-w-0 flex-wrap items-center justify-between gap-3";
 export const progressMetaClasses = "min-w-0 type-supporting text-muted";

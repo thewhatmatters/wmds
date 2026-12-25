@@ -71,19 +71,19 @@ export type SelectAppearance = (typeof selectAppearances)[number];
  */
 export const selectShellSoftClasses: Record<SelectSize, string> = {
   sm: cn(
-    "relative flex w-full min-w-0 items-center rounded-[var(--radius-control)] border-0 bg-muted-surface",
+    "relative flex w-full min-w-0 items-center rounded-[var(--radius-control)] border-0 bg-muted-surface forced-edge",
     inputSoloRadiusClasses.sm,
     "h-9",
     selectSoftShellFocusClasses,
   ),
   md: cn(
-    "relative flex w-full min-w-0 items-center rounded-[var(--radius-control)] border-0 bg-muted-surface",
+    "relative flex w-full min-w-0 items-center rounded-[var(--radius-control)] border-0 bg-muted-surface forced-edge",
     inputSoloRadiusClasses.md,
     "h-11",
     selectSoftShellFocusClasses,
   ),
   lg: cn(
-    "relative flex w-full min-w-0 items-center rounded-[var(--radius-control)] border-0 bg-muted-surface",
+    "relative flex w-full min-w-0 items-center rounded-[var(--radius-control)] border-0 bg-muted-surface forced-edge",
     inputSoloRadiusClasses.lg,
     "h-12",
     selectSoftShellFocusClasses,
@@ -96,7 +96,7 @@ export const selectShellSoftClasses: Record<SelectSize, string> = {
  */
 export const selectShellIconClasses = cn(
   "relative flex size-11 shrink-0 items-center justify-center rounded-full border-0",
-  "bg-secondary text-secondary-foreground shadow-raised",
+  "bg-secondary text-secondary-foreground shadow-raised forced-edge",
   "not-has-[:disabled]:hover:bg-secondary-hover not-has-[:disabled]:active:bg-secondary-active",
   motionTransition("fast"),
   selectSoftShellFocusClasses,

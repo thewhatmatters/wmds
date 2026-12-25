@@ -212,8 +212,8 @@ export const siteNavMeasureMoreClasses =
 /** Nav link — ghost pill; quiet ink until hover. Current page is the selected fill token. */
 export const siteNavLinkClasses = cn(
   "text-muted! hover:text-fg!",
-  "data-[active]:bg-fill-selected! data-[active]:text-fg!",
-  "aria-[current=page]:bg-fill-selected! aria-[current=page]:text-fg!",
+  "data-[active]:bg-fill-selected! data-[active]:text-fg! data-[active]:forced-chosen data-[active]:forced-chosen-focus",
+  "aria-[current=page]:bg-fill-selected! aria-[current=page]:text-fg! aria-[current=page]:forced-chosen aria-[current=page]:forced-chosen-focus",
 );
 
 /** Mega-menu trigger — keeps the hover surface while its panel is open. */
@@ -302,7 +302,7 @@ export const siteNavMobileListClasses = "flex flex-col";
  */
 export const siteNavMobileLinkClasses = cn(
   "min-h-14! w-full justify-start! text-fg! type-large!",
-  "aria-[current=page]:bg-fill-selected! aria-[current=page]:font-semibold!",
+  "aria-[current=page]:bg-fill-selected! aria-[current=page]:font-semibold! aria-[current=page]:forced-chosen aria-[current=page]:forced-chosen-focus",
 );
 
 /** The menu's main action, pinned to the bottom of the panel, full width. */

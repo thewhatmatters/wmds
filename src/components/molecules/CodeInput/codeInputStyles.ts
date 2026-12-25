@@ -119,10 +119,10 @@ export const codeInputCellActiveClasses = "shadow-[inset_0_0_0_2px_var(--color-p
 /** Cells inside a select-all (focus selects the code so retyping replaces it). */
 export const codeInputCellSelectedClasses = "bg-fill-selected forced-focus-outline-inset";
 
-export const codeInputCaretClasses = "code-caret pointer-events-none block h-[45%] w-0.5 rounded-full bg-fg";
+export const codeInputCaretClasses = "code-caret pointer-events-none block h-[45%] w-0.5 rounded-full bg-fg forced-mark";
 
 const codeInputDividerBaseClasses =
-  "absolute inset-y-0 start-[calc(var(--code-input-gap)-var(--code-input-space))] my-auto h-0.5 rounded-full bg-skeleton";
+  "absolute inset-y-0 start-[calc(var(--code-input-gap)-var(--code-input-space))] my-auto h-0.5 rounded-full bg-skeleton forced-mark";
 
 /** Decorative divider in the space before a group — 16×2 (12×2 on `md`), skeleton colour. */
 export const codeInputDividerClasses: Record<CodeInputSize, string> = {

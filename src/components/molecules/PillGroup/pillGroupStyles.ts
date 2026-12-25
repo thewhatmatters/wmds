@@ -23,7 +23,7 @@ export const pillGroupMutedClasses = cn(pillGroupShapeClasses, badgeMutedClasses
 /** Selected pill — the app's main colour, as a primary **Button**. Owned by PillGroup, not a Badge variant. */
 export const pillGroupSelectedClasses = cn(
   pillGroupShapeClasses,
-  "border border-transparent bg-primary text-primary-foreground",
+  "border border-transparent bg-primary text-primary-foreground forced-chosen",
 );
 
 /** Question above the pills (Dropdowns C2, C9). */
