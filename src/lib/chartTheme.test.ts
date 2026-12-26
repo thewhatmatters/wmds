@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  chartBarSeriesEntry,
+  chartForcedSeries,
   chartFormatAxisDateLabel,
   chartFormatTooltipLabel,
   chartTooltipItemsFromConfig,
+  type ChartSeriesConfig,
 } from "./chartTheme";
 
 describe("chart date labels", () => {
@@ -41,5 +44,17 @@ describe("chartTooltipItemsFromConfig", () => {
       label: "Typical",
       color: "var(--color-muted)",
     });
+  });
+});
+
+describe("chartForcedSeries", () => {
+  it("gives the key of the pins a look of its own, and no line's place", () => {
+    const config: ChartSeriesConfig = {
+      pins: { label: "Pins mark the day you posted", color: "grey", pinsKey: true },
+      reach: { label: "Reach", color: "navy" },
+      bars: chartBarSeriesEntry("Reach per day"),
+      barPins: chartBarSeriesEntry("Pins mark the day you posted", { pinsKey: true }),
+    };
+    expect(Object.keys(config).map((key) => chartForcedSeries(config, key))).toEqual(["pins", "1", "bar", "pins"]);
   });
 });

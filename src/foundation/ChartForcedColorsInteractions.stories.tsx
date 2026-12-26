@@ -339,3 +339,43 @@ export const Calendar: Story = {
     });
   },
 };
+
+const reachLegend = (reach: string, pins: string, pinsKey?: true): ChartSeriesConfig => ({
+  reach: chartBarSeriesEntry(reach),
+  pins: chartBarSeriesEntry(pins, { barFill: "series", color: "var(--color-border-emphasized)", pinsKey }),
+});
+
+/** The key of the pins is a dot in the text colour there, in the same 8px box: nothing in the row moves. */
+export const PinsKey: Story = {
+  name: "Legend — the pins' key is a dot, only in forced colours and only with pinsKey",
+  render: () => (
+    <div className="flex flex-col gap-4">
+      <Chart.Legend data-legend="day" config={reachLegend("Reach per day", "Pins mark the day you posted", true)} />
+      <Chart.Legend data-legend="week" config={reachLegend("Reach per week", "Pins mark the week you posted", true)} />
+      <Chart.Legend data-legend="without" config={reachLegend("Reach per day", "Pins mark the day you posted")} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const keys = (legend: string) => [...canvasElement.querySelectorAll<HTMLElement>(`[data-legend=${legend}] [role=listitem] > :first-child`)];
+    const boxes = () =>
+      [...canvasElement.querySelectorAll("[data-legend] *")].map((node) => {
+        const { x, y, width, height } = node.getBoundingClientRect();
+        return [x, y, width, height];
+      });
+    const look = (key: HTMLElement) => [getComputedStyle(key).borderRadius, ground(key)];
+    const atRest = boxes();
+    // Without forced colours the field changes nothing.
+    for (const legend of ["day", "week"]) await expect(keys(legend).map(look)).toEqual(keys("without").map(look));
+
+    await inForcedColors(async () => {
+      for (const legend of ["day", "week"]) {
+        const [reach, pins] = keys(legend);
+        await expect(ground(pins!)).toBe(ink(text));
+        await expect(parseFloat(getComputedStyle(pins!).borderRadius)).toBeGreaterThanOrEqual(4);
+        await expect(look(reach!)).toEqual(["0px", ink(rest)]);
+      }
+      await expect(keys("without").map(look)).toEqual([["0px", ink(rest)], ["0px", ink(rest)]]);
+      await expect(boxes()).toEqual(atRest);
+    });
+  },
+};

@@ -20,6 +20,7 @@ import {
 import { useDropdownMenu } from "../../molecules/Dropdown/useDropdownMenu";
 import { cn } from "../../../lib/cn";
 import { useFloatingLayer } from "../../../lib/floatingLayer";
+import { longWordBreaks } from "../../../lib/longWordBreaks";
 import { useFit } from "../../../lib/useFit";
 import {
   moreMenuAvatarFillClasses,
@@ -455,13 +456,13 @@ export function MoreMenu({
           )
         }
         end={item.end}
-        description={item.description}
+        description={longWordBreaks(item.description)}
         // A link that can't be followed has nowhere to go.
         render={reasoned ? undefined : linkRender(item)}
         // A press on a row that only says why it is off leaves the menu open, with the active row there.
         onClick={() => (reasoned ? menu.setActiveIndex(index) : runAction(item))}
       >
-        {item.label}
+        {longWordBreaks(item.label)}
         {item.newTab && !reasoned ? <span className="sr-only"> (opens in a new tab)</span> : null}
       </Dropdown.Item>
     );

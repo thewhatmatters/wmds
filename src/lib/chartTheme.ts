@@ -709,6 +709,12 @@ export type ChartSeriesConfigEntry = {
    * the dashed line. Cartesian only.
    */
   mark?: ChartSeriesReferenceMark;
+  /**
+   * The entry is the legend key of the chart's pins ("Pins mark the day you posted"), not a series that draws. It changes
+   * forced colours (Windows high contrast) only, where its colour is gone: the key is an 8px dot in the text colour, as
+   * the pins are, in the same box, so it differs from the bars' square. **Chart.Legend** only.
+   */
+  pinsKey?: boolean;
   /** Tabular legend — mono value, already formatted ("1,569"). */
   value?: string;
   /** Tabular legend — whole percent ("46%"). */
@@ -756,17 +762,22 @@ const forcedSeriesPlaces = 12;
  * A series' look in forced colours (Windows high contrast), where its colour is gone: `"bar"` for a bar series, else its
  * place among the config's lines or parts, from `"1"`. The theme's `forced-chart-series` turns it into an ink and a dash.
  * The plot, the legend and the tooltip read the same config, so they agree. `undefined` for a reference series, which has
- * its own dash or tick.
+ * its own dash or tick, and `"pins"` for the key of the pins, which takes no place.
  */
 export function chartForcedSeries(config: ChartSeriesConfig, key: string): string | undefined {
   const entry = config[key];
   if (entry == null || isChartReferenceSeries(entry)) {
     return undefined;
   }
+  if (entry.pinsKey) {
+    return "pins";
+  }
   if (isChartBarSeries(entry)) {
     return "bar";
   }
-  const lines = Object.keys(config).filter((name) => !isChartReferenceSeries(config[name]) && !isChartBarSeries(config[name]));
+  const lines = Object.keys(config).filter(
+    (name) => !isChartReferenceSeries(config[name]) && !isChartBarSeries(config[name]) && !config[name]?.pinsKey,
+  );
   return String((lines.indexOf(key) % forcedSeriesPlaces) + 1);
 }
 
@@ -787,11 +798,11 @@ export function chartFormatSeriesValue(entry: ChartSeriesConfigEntry | undefined
 
 /**
  * A bar series entry — `{ label, color: the bar grey, variant: "bar" }` plus optional `missingLabel`, `valueFormat`,
- * and `barFill: "series"` with a `color` (bars in a series colour).
+ * `barFill: "series"` with a `color` (bars in a series colour), and `pinsKey` for the legend key of the pins.
  */
 export function chartBarSeriesEntry(
   label: string,
-  options?: Pick<ChartSeriesConfigEntry, "missingLabel" | "barFill" | "valueFormat"> &
+  options?: Pick<ChartSeriesConfigEntry, "missingLabel" | "barFill" | "valueFormat" | "pinsKey"> &
     Partial<Pick<ChartSeriesConfigEntry, "color">>,
 ): ChartSeriesConfigEntry {
   return { label, color: chartUiTokens.bar, variant: "bar", ...options };

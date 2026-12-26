@@ -4,6 +4,7 @@ import { ButtonIcon } from "../../atoms/Button/ButtonIcon";
 import { Dropdown } from "../Dropdown/Dropdown";
 import { useDropdownMenu } from "../Dropdown/useDropdownMenu";
 import { cn } from "../../../lib/cn";
+import { useNameWarning } from "../../../lib/useNameWarning";
 import {
   dropdownMenuPlacement,
   readDropdownViewport,
@@ -113,12 +114,7 @@ export interface SelectProps {
   "aria-describedby"?: string;
 }
 
-function assertSelectA11y(
-  props: Pick<SelectProps, "label" | "aria-label" | "options">,
-) {
-  if (props.label == null && props["aria-label"] == null) {
-    console.warn("[WMDS Select] Provide `label` or `aria-label`.");
-  }
+function assertSelectOptions(props: Pick<SelectProps, "options">) {
   if (props.options.length === 0) {
     console.warn("[WMDS Select] `options` must not be empty.");
   }
@@ -185,7 +181,8 @@ export function Select({
   const isControlled = valueProp !== undefined;
   const value = isControlled ? valueProp : uncontrolledValue;
 
-  assertSelectA11y({ label, "aria-label": ariaLabel, options });
+  assertSelectOptions({ options });
+  useNameWarning(shellRef, (label ?? ariaLabel) != null, "[WMDS Select] Provide `label` or `aria-label`.");
 
   const selectedOption = findOption(options, value);
   const selectedLabel = selectedOption?.label;
@@ -258,7 +255,7 @@ export function Select({
 
   const nativeControl = (
     <div style={widthStyle} className={cn(selectRootClasses, className)}>
-      <div className={cn(shellClasses, disabled && selectShellDisabledClasses)}>
+      <div ref={shellRef} className={cn(shellClasses, disabled && selectShellDisabledClasses)}>
         <select
           id={controlId}
           name={name}

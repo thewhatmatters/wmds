@@ -1,4 +1,5 @@
 import { cn } from "../../../lib/cn";
+import { floatingStillClasses } from "../../../lib/floatingStill";
 import { typographyClass } from "../../../lib/typography";
 
 export const toastPositions = [
@@ -31,8 +32,10 @@ export const toastLayouts = ["stack", "list"] as const;
 export type ToastLayout = (typeof toastLayouts)[number];
 
 /** `Toaster` with `above`: the place is set in script (`useToastPlace`), 16px from each side at least. */
-export const toastAnchoredViewportClasses =
-  "pointer-events-none fixed left-0 top-0 z-[70] w-max max-w-[calc(100vw-2rem)]";
+export const toastAnchoredViewportClasses = cn(
+  floatingStillClasses,
+  "pointer-events-none fixed left-0 top-0 z-[70] w-max max-w-[calc(100vw-2rem)]",
+);
 
 /** Each toast there has its own width, so a card that leaves doesn't move the pill that comes back. */
 export const toastAnchoredItemClasses: Record<ToastShape, string> = {

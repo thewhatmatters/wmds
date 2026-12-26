@@ -1,6 +1,5 @@
 import {
   forwardRef,
-  useCallback,
   useId,
   useRef,
   type MouseEvent,
@@ -10,6 +9,8 @@ import {
 } from "react";
 import { cn } from "../../../lib/cn";
 import { typographyClass } from "../../../lib/typography";
+import { useMergedRefs } from "../../../lib/useMergedRefs";
+import { useNameWarning } from "../../../lib/useNameWarning";
 import { InputStatusBanner, warnStatusWithoutMessage } from "../inputShared/InputStatusBanner";
 import { InputTrailingAffordance } from "../inputShared/InputTrailingAffordance";
 import {
@@ -152,14 +153,6 @@ export interface InputProps
   /** Inside a parent pill (Search, CopyField) — no outer shell; the parent owns border and focus ring. */
   inline?: boolean;
   className?: InputLayoutClassName;
-}
-
-function assertInputA11y(
-  props: Pick<InputProps, "label" | "aria-label" | "aria-labelledby">,
-) {
-  if (props.label == null && props["aria-label"] == null && props["aria-labelledby"] == null) {
-    console.warn("[WMDS Input] Provide `label`, `aria-label`, or `aria-labelledby`.");
-  }
 }
 
 function assertEndBadge(hasEndBadge: boolean, autoComplete: string | undefined) {
@@ -310,19 +303,16 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   ref,
 ) {
   const innerRef = useRef<HTMLInputElement | null>(null);
-  const setRefs = useCallback(
-    (node: HTMLInputElement | null) => {
-      innerRef.current = node;
-      if (typeof ref === "function") ref(node);
-      else if (ref != null) ref.current = node;
-    },
-    [ref],
-  );
+  const setRefs = useMergedRefs(innerRef, ref);
   // The app's own message, linked by aria-describedby, stands in for `message` when the icon is off.
   if (statusIcon || ariaDescribedBy == null) warnStatusWithoutMessage("Input", status, message);
   const generatedId = useId();
   const controlId = idProp ?? generatedId;
-  assertInputA11y({ label, "aria-label": rest["aria-label"], "aria-labelledby": rest["aria-labelledby"] });
+  useNameWarning(
+    innerRef,
+    (label ?? rest["aria-label"] ?? rest["aria-labelledby"]) != null,
+    "[WMDS Input] Provide `label`, `aria-label`, or `aria-labelledby`.",
+  );
   assertInputPattern({ status, message, messagePosition, loading, inline, label, description, endAction, endBadge });
 
   const hasMessage = message != null && message.length > 0 && status != null;

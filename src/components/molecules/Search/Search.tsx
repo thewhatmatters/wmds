@@ -1,6 +1,7 @@
 import { forwardRef, useId, useRef, useState, type InputHTMLAttributes, type ReactElement } from "react";
 import { cn } from "../../../lib/cn";
 import { useFit } from "../../../lib/useFit";
+import { useNameWarning } from "../../../lib/useNameWarning";
 import { Button, type ButtonRole } from "../../atoms/Button/Button";
 import { type ButtonStatus } from "../../atoms/Button/buttonStatusStyles";
 import { Input } from "../../atoms/Input/Input";
@@ -115,9 +116,11 @@ export const Search = forwardRef<HTMLInputElement, SearchProps>(function Search(
   warnStatusWithoutMessage("Search", status, message);
   const hasMessage = status != null && message != null && message.length > 0;
   const describedBy = [inputProps["aria-describedby"], hasMessage ? messageId : undefined].filter(Boolean).join(" ") || undefined;
-  if (label == null && inputProps["aria-label"] == null && inputProps["aria-labelledby"] == null) {
-    console.warn("[WMDS Search] Provide `label` (it can stay hidden), `aria-label`, or `aria-labelledby`.");
-  }
+  useNameWarning(
+    rootRef,
+    (label ?? inputProps["aria-label"] ?? inputProps["aria-labelledby"]) != null,
+    "[WMDS Search] Provide `label` (it can stay hidden), `aria-label`, or `aria-labelledby`.",
+  );
 
   // One tree whether or not a message shows, so React keeps the same <input>: what people typed and the focus
   // survive the band opening (Errors and validation V4).

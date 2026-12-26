@@ -11,6 +11,7 @@ import { CircleCheck, CircleX, Info, TriangleAlert, X } from "lucide-react";
 import { Badge, type BadgeVariant } from "../../atoms/Badge/Badge";
 import { IconButton } from "../../atoms/IconButton/IconButton";
 import { cn } from "../../../lib/cn";
+import { longWordBreaks } from "../../../lib/longWordBreaks";
 import {
   noticeActionClasses,
   noticeActionDismissClasses,
@@ -207,7 +208,7 @@ export function Notice({
           noticeContentEndClasses[dismissible ? "dismiss" : "none"],
         )}
       >
-        {title != null ? <p className={noticeTitleClasses}>{title}</p> : null}
+        {title != null ? <p className={noticeTitleClasses}>{longWordBreaks(title)}</p> : null}
         {children != null ? <div className={tone === "error" ? noticeErrorBodyClasses : noticeBodyClasses}>{children}</div> : null}
       </div>
       {action != null ? <div className={cn(noticeActionClasses, noticeStartClasses[iconElement != null ? "icon" : "none"], dismissible && noticeActionDismissClasses)}>
