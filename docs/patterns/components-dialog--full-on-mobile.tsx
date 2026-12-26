@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.15 · Pattern — full screen on phones
+// @thewhatmatters/wmds@0.12.0 · Pattern — full screen on phones
 // Storybook: Components/Dialog → Pattern — full screen on phones (?path=/story/components-dialog--full-on-mobile)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
