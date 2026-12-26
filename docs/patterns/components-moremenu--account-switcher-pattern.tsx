@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.14 · Pattern — account switcher in the avatar menu
+// @thewhatmatters/wmds@0.11.15 · Pattern — account switcher in the avatar menu
 // Storybook: Components/MoreMenu → Pattern — account switcher in the avatar menu (?path=/story/components-moremenu--account-switcher-pattern)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
