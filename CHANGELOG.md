@@ -7,6 +7,22 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.11.15
+
+**Chart.Cartesian: the tooltip no longer closes when the pointer is on one of its dots.**
+
+- The dots the tooltip draws on a line (the previous period, an average, or a plain line chart) caught the pointer, so the tooltip closed and opened again as the mouse moved along the chart, and a tap on a dot closed it. They now pass the pointer on. The chart looks the same.
+
+**FooterReveal: every link can be reached in a window lower than the footer.**
+
+- In a low window (a phone on its side, a short window, large text) the footer stuck by its bottom edge, so its top stayed above the window and its first links could not be reached by anyone. It now comes out from its top, and the rest of it scrolls like any page. **FooterReveal.Brand**, **FooterReveal.Ruled** and an app's own footer, reduced motion too.
+- Keyboard focus there scrolls until the page has left the footer, then only as far as the focused control needs, clear of a pinned **SiteNav**.
+- A window as high as the footer or higher is unchanged.
+
+### Consumer actions
+
+- None.
+
 ## 0.11.14
 
 **FooterReveal: a control that takes keyboard focus comes out from under the page.**

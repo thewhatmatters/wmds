@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.14 · Pattern — header band table card
+// @thewhatmatters/wmds@0.11.15 · Pattern — header band table card
 // Storybook: Components/Card/Card → Pattern — header band table card (?path=/story/components-card-card--band-table-card)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.14 · Pattern — terminal frame
+// @thewhatmatters/wmds@0.11.15 · Pattern — terminal frame
 // Storybook: Components/Card/Card → Pattern — terminal frame (?path=/story/components-card-card--terminal-frame)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
