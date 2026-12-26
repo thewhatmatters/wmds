@@ -7,6 +7,37 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.11.13
+
+**Chart.Legend: a dot for the key of the pins in high contrast.**
+
+- **`pinsKey: true`** on a series entry (also an option of **`chartBarSeriesEntry`**) says that a legend entry is the key of the chart's pins ("Pins mark the day you posted"). In forced colours (Windows high contrast) its key is an 8px dot in the text colour, in the same 8px box, so it differs from the bars' grey square and nothing in the row moves. In every other mode, and without the field, the legend is as it was.
+
+**Chart.UnitGrid, Chart.Heatmap, Chart.DistributionStrip: the tooltip is whole on small phones.**
+
+- Near the middle of these charts, in a window of 320 or 360px, the window cut the start of the tooltip (up to 46px). Such a tooltip now moves to the edge of its chart, as the tooltip of a line or bar chart does. A tooltip that fits beside its mark stays exactly where it was.
+
+**Input, TextArea, Search, Select: no false warning about a missing name.**
+
+- The console said "Provide `label`, `aria-label`, or `aria-labelledby`" for a field that a label of the app's own names: a `label` with `htmlFor`, a `label` around the field, or **Field**'s. Now it looks at the page first and warns only when nothing names the field, once instead of on every render (in an effect, so not in the server's log). The fields themselves are unchanged. A label that is empty, or holds only a picture with `alt=""` or an empty `aria-label`, is no name. **Combobox** still asks for `label` or `aria-label`: its list takes its name from them.
+
+**Input, TextArea: a `ref` function's cleanup runs.**
+
+- In React 19 a `ref` function may return a cleanup. **Input** never ran it, and called the function with `null` instead. Now the cleanup runs once when the field goes, and the function isn't called with `null`. Ref objects, and ref functions that return nothing (called with `null`), work as before. **TextArea** already ran the cleanup and still does, now through the same code.
+
+**Tooltip, Popover, HoverCard, Toast: no frame at the old place under reduced motion.**
+
+- With reduced motion, an open **Tooltip**, **Popover**, **HoverCard**, or **Toast** `above` an element was drawn for one frame at its old place each time what it sits by moved (a scroll, a change of size). Now it moves in the same frame, as it does with motion on. The fades are unchanged.
+
+**MoreMenu, Notice: a long handle breaks after a dot or an underscore.**
+
+- A handle or an address that doesn't fit on its line in a **MoreMenu** row (`label`, `description`) or a **Notice** `title` broke in the middle of a word ("@mayasceramicsandglazes_portlan / d"). A word of 12 characters or more now breaks after a dot or an underscore when it has one, and the words after it go on in the same line. Such a word may also break there where it moved whole to the next line before ("We can't read @the. / sunday_club today"). A part that is longer than the line still breaks inside.
+- The accessible name and the copied text are the same. It works for text given as a string.
+
+### Consumer actions
+
+- A legend with a key for the pins: add `pinsKey: true` to that entry.
+
 ## 0.11.12
 
 **Chart tooltip: it stays at its point when the window gets narrower, and it never widens the page.**

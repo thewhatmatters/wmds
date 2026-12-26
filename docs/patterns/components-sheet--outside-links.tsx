@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.12 · Pattern — links outside the sheet
+// @thewhatmatters/wmds@0.11.13 · Pattern — links outside the sheet
 // Storybook: Components/Sheet → Pattern — links outside the sheet (?path=/story/components-sheet--outside-links)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
