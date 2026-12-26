@@ -84,6 +84,8 @@ interface FooterRevealContextValue {
   rootRef: RefObject<HTMLDivElement | null>;
   contentRef: RefObject<HTMLDivElement | null>;
   footerRef: RefObject<HTMLElement | null>;
+  /** The footer's height in px; `null` until it is measured (the server render). */
+  footerHeight: number | null;
   scale: MotionValue<number>;
   filter: MotionValue<string>;
   opacityWillChange: MotionValue<string>;
@@ -136,12 +138,15 @@ export function useFooterRevealProgress(): MotionValue<number> {
  * isolate wrapper, and scrubs opacity, scale, and blur across one footer-height
  * of scroll. Content starts near `blur(12px)` and transparent, then sharpens.
  * Reduced motion shows the footer fully opaque at scale 1 with no blur.
+ * A footer higher than the window sticks by its top edge: the cover leaves it from the top, and the rest of it
+ * scrolls like any page. By the bottom edge its top would stay above the window, out of reach for everyone.
  */
 function FooterRevealRoot({ children, className }: FooterRevealProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLElement>(null);
   const [revealAt, setRevealAt] = useState(0.35);
+  const [footerHeight, setFooterHeight] = useState<number | null>(null);
   /**
    * OS `prefers-reduced-motion` wins. `MotionConfig reducedMotion="always"`
    * also reduces. The default config value is `"never"` (no provider); that
@@ -156,6 +161,7 @@ function FooterRevealRoot({ children, className }: FooterRevealProps) {
     if (!footer || typeof ResizeObserver === "undefined") return;
 
     const update = () => {
+      setFooterHeight(footer.offsetHeight);
       setRevealAt(footerRevealAt(footer.offsetHeight, window.innerHeight || 1));
     };
 
@@ -192,6 +198,7 @@ function FooterRevealRoot({ children, className }: FooterRevealProps) {
     rootRef,
     contentRef,
     footerRef,
+    footerHeight,
     scale,
     filter,
     opacityWillChange,
@@ -244,14 +251,37 @@ function FooterRevealField({ children }: { children?: ReactNode }) {
 const focusRingRoom = 8;
 
 /**
+ * How far to scroll in a window lower than the footer, so that `target` and its ring show: at least until the page has
+ * left the footer, and past that the least distance, up or down. Clear of a pinned site nav too (`scroll-padding`).
+ */
+function lowWindowScroll(content: HTMLElement, footer: HTMLElement, target: HTMLElement): number {
+  const footerBox = footer.getBoundingClientRect();
+  const box = target.getBoundingClientRect();
+  // The footer may still be scaled about its bottom edge; it is not once the page has left it.
+  const layer = footer.querySelector<HTMLElement>("[data-footer-reveal='scale']");
+  const drawn = layer != null && layer.offsetHeight > 0 ? layer.getBoundingClientRect().height / layer.offsetHeight : 1;
+  const inFooter = (y: number) => footerBox.height - (footerBox.bottom - y) / drawn;
+  const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+
+  // From here on, distances from the place where the page has just left the footer.
+  const left = content.getBoundingClientRect().bottom;
+  const lowest = inFooter(box.top) - focusRingRoom - padding;
+  const highest = inFooter(box.bottom) + focusRingRoom - window.innerHeight;
+  const place = Math.max(0, Math.min(Math.max(-left, highest), lowest));
+  return left + place;
+}
+
+/**
  * The sticky footer is always "in view" for the browser, so it does not scroll to a control the page still
  * covers. On keyboard focus this goes to the end of the page, where the whole footer is out and sharp.
+ * In a window lower than the footer no place shows all of it: there the page goes to where it has just left the
+ * footer, then only as far as the control needs (`lowWindowScroll`).
  * A press leaves the page where it is: what was pressed is already in sight.
  * So does coming back to the window: the browser gives the focus back to the element that had it, and the
  * person may have scrolled away from it to read.
  */
 function useShowFocusedControl() {
-  const { rootRef, contentRef, reveal } = useFooterRevealContext("FooterReveal.Footer");
+  const { rootRef, contentRef, footerRef, reveal } = useFooterRevealContext("FooterReveal.Footer");
   const pressed = useRef(false);
   /** The element that had the focus when the window lost it. */
   const left = useRef<Element | null>(null);
@@ -300,7 +330,13 @@ function useShowFocusedControl() {
     frame.current = requestAnimationFrame(() => {
       const root = rootRef.current;
       const content = contentRef.current;
-      if (!root || !content || document.activeElement !== target) return;
+      const footer = footerRef.current;
+      if (!root || !content || !footer || document.activeElement !== target) return;
+      if (footer.offsetHeight > window.innerHeight) {
+        const top = lowWindowScroll(content, footer, target);
+        if (Math.abs(top) >= 1) window.scrollBy({ top, behavior: "instant" });
+        return;
+      }
       const covered =
         content.getBoundingClientRect().bottom > target.getBoundingClientRect().top - focusRingRoom;
       if (covered || reveal.get() < 1) root.scrollIntoView({ block: "end", behavior: "instant" });
@@ -309,7 +345,7 @@ function useShowFocusedControl() {
 }
 
 function FooterRevealFooter({ children, className }: FooterRevealFooterProps) {
-  const { footerRef, reveal, reduceMotion, scale, filter, opacityWillChange, contentWillChange } =
+  const { footerRef, footerHeight, reveal, reduceMotion, scale, filter, opacityWillChange, contentWillChange } =
     useFooterRevealContext("FooterReveal.Footer");
   const showFocused = useShowFocusedControl();
 
@@ -318,6 +354,7 @@ function FooterRevealFooter({ children, className }: FooterRevealFooterProps) {
       ref={footerRef}
       onFocus={showFocused}
       className={footerRevealStickyClasses}
+      style={footerHeight != null ? { bottom: `min(0px, calc(100dvh - ${footerHeight}px))` } : undefined}
       data-footer-reveal="sticky"
     >
       {reduceMotion ? (

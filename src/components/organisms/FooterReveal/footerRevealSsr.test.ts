@@ -55,6 +55,13 @@ describe("footer reveal reduced motion SSR", () => {
     container.remove();
   });
 
+  it("sticks by the bottom edge until the footer is measured", () => {
+    stubReducedMotion(true);
+    const footer = /<footer[^>]*>/.exec(renderToString(footerTree()))![0];
+    expect(footer).toContain("bottom-0");
+    expect(footer).not.toContain("style=");
+  });
+
   it("renders the CTA as a button unless ctaHref is passed", () => {
     stubReducedMotion(true);
     const html = renderToString(footerTree());
