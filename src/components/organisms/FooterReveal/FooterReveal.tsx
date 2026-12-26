@@ -247,32 +247,52 @@ const focusRingRoom = 8;
  * The sticky footer is always "in view" for the browser, so it does not scroll to a control the page still
  * covers. On keyboard focus this goes to the end of the page, where the whole footer is out and sharp.
  * A press leaves the page where it is: what was pressed is already in sight.
+ * So does coming back to the window: the browser gives the focus back to the element that had it, and the
+ * person may have scrolled away from it to read.
  */
 function useShowFocusedControl() {
   const { rootRef, contentRef, reveal } = useFooterRevealContext("FooterReveal.Footer");
   const pressed = useRef(false);
+  /** The element that had the focus when the window lost it. */
+  const left = useRef<Element | null>(null);
+  /** The focus event now being handled is the browser giving the focus back to that element. */
+  const returned = useRef(false);
   const frame = useRef(0);
 
   useEffect(() => {
     // A text field matches :focus-visible after a press too, so the last input is remembered.
     const onPointer = () => {
       pressed.current = true;
+      left.current = null;
     };
     const onKey = () => {
       pressed.current = false;
+      left.current = null;
+    };
+    const onLeave = () => {
+      left.current = document.activeElement;
+    };
+    // Every focus on the page, before the footer's own onFocus: only the first one after a return can be it.
+    const onFocusIn = (event: globalThis.FocusEvent) => {
+      returned.current = left.current !== null && event.target === left.current;
+      left.current = null;
     };
     window.addEventListener("pointerdown", onPointer, true);
     window.addEventListener("keydown", onKey, true);
+    window.addEventListener("blur", onLeave);
+    window.addEventListener("focusin", onFocusIn, true);
     return () => {
       cancelAnimationFrame(frame.current);
       window.removeEventListener("pointerdown", onPointer, true);
       window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("blur", onLeave);
+      window.removeEventListener("focusin", onFocusIn, true);
     };
   }, []);
 
   return (event: FocusEvent<HTMLElement>) => {
     const target = event.target;
-    if (pressed.current || !target.matches(":focus-visible")) return;
+    if (pressed.current || returned.current || !target.matches(":focus-visible")) return;
     // A dialog opened from the footer sends its focus here too.
     if (!event.currentTarget.contains(target)) return;
     cancelAnimationFrame(frame.current);

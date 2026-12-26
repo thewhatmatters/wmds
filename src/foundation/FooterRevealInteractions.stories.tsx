@@ -1,7 +1,9 @@
 import { MotionConfig } from "motion/react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { expect, userEvent, waitFor } from "storybook/test";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Button } from "../components/atoms/Button/Button";
+import { Dialog } from "../components/organisms/Dialog/Dialog";
 import { FooterReveal } from "../components/organisms/FooterReveal/FooterReveal";
 import { footerRevealWordmarkFillsFrame } from "../components/organisms/FooterReveal/footerRevealWordmark";
 import { footerRevealBrandSample, footerRevealRuledSample } from "../storybook/footerRevealSample";
@@ -341,5 +343,146 @@ export const PointerFocusStays: Story = {
     // Leave the page with the footer sharp: the contrast check reads what is on screen.
     scrollToY(document.documentElement.scrollHeight);
     await waitFor(() => expect(shownState(canvasElement, email).sharp).toBe(true));
+  },
+};
+
+/** What a browser sends when someone goes to another tab or app: the element stays `document.activeElement`. */
+function leaveWindow() {
+  const focused = document.activeElement!;
+  focused.dispatchEvent(new FocusEvent("blur"));
+  focused.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+  window.dispatchEvent(new FocusEvent("blur"));
+}
+
+/** And on coming back: the window first, then the element that has the focus. */
+function returnToWindow() {
+  const focused = document.activeElement!;
+  window.dispatchEvent(new FocusEvent("focus"));
+  focused.dispatchEvent(new FocusEvent("focus"));
+  focused.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+}
+
+export const ReturnToWindowStays: Story = {
+  name: "coming back to the window does not scroll",
+  render: () => (
+    <KeyboardFixture field={footerRevealFieldClasses}>
+      <OwnFooter />
+    </KeyboardFixture>
+  ),
+  play: async ({ canvasElement }) => {
+    const one = canvasElement.querySelector<HTMLElement>("[href='#one']")!;
+    canvasElement.querySelector<HTMLElement>("[href='#page']")!.focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(one);
+    await waitFor(() => expect(shownState(canvasElement, one)).toEqual(shown));
+
+    // Twice: each return is a new one.
+    for (let i = 0; i < 2; i += 1) {
+      scrollToY(0);
+      await frames(4);
+      expect(shownState(canvasElement, one).covered).toBeGreaterThan(0);
+      leaveWindow();
+      await frames(2);
+      returnToWindow();
+      await frames(6);
+      expect(document.activeElement).toBe(one);
+      expect(window.scrollY).toBe(0);
+    }
+
+    // Tab away and back is a new focus: the link comes out again.
+    await userEvent.tab({ shift: true });
+    expect(document.activeElement).not.toBe(one);
+    scrollToY(0);
+    await frames(4);
+    await userEvent.tab();
+    expect(document.activeElement).toBe(one);
+    await waitFor(() => expect(shownState(canvasElement, one)).toEqual(shown));
+  },
+};
+
+export const ReturnToAnotherControl: Story = {
+  name: "coming back to another control shows it",
+  render: () => (
+    <KeyboardFixture field={footerRevealFieldClasses}>
+      <OwnFooter />
+    </KeyboardFixture>
+  ),
+  play: async ({ canvasElement }) => {
+    const pageLink = canvasElement.querySelector<HTMLElement>("[href='#page']")!;
+    const one = canvasElement.querySelector<HTMLElement>("[href='#one']")!;
+    pageLink.focus();
+    await userEvent.tab();
+    await waitFor(() => expect(shownState(canvasElement, one)).toEqual(shown));
+
+    // The app moves the focus into the page while the window is away; the link is then no longer the one to skip.
+    scrollToY(0);
+    await frames(4);
+    leaveWindow();
+    pageLink.focus({ preventScroll: true });
+    returnToWindow();
+    await frames(6);
+    expect(window.scrollY).toBe(0);
+    one.focus({ preventScroll: true });
+    await waitFor(() => expect(shownState(canvasElement, one)).toEqual(shown));
+
+    // The other way round: the focus comes back to a footer link that did not have it.
+    pageLink.focus();
+    scrollToY(0);
+    await frames(4);
+    leaveWindow();
+    one.focus({ preventScroll: true });
+    returnToWindow();
+    await waitFor(() => expect(shownState(canvasElement, one)).toEqual(shown));
+  },
+};
+
+function FooterDialog() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="px-[var(--grid-margin)] py-16">
+      <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog.Trigger>
+          <Button role="inverse">Contact</Button>
+        </Dialog.Trigger>
+        <Dialog.Content title="Contact">
+          <Dialog.Body>
+            <p>Write to us.</p>
+          </Dialog.Body>
+        </Dialog.Content>
+      </Dialog>
+    </div>
+  );
+}
+
+export const DialogFromFooter: Story = {
+  name: "a dialog opened from the footer gives the focus back",
+  render: () => (
+    <KeyboardFixture field={footerRevealFieldClasses}>
+      <FooterDialog />
+    </KeyboardFixture>
+  ),
+  play: async ({ canvasElement }) => {
+    const footer = canvasElement.querySelector<HTMLElement>("[data-footer-reveal='sticky']")!;
+    const trigger = footer.querySelector("button")!;
+    canvasElement.querySelector<HTMLElement>("[href='#page']")!.focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(trigger);
+    await waitFor(() => expect(shownState(canvasElement, trigger)).toEqual(shown));
+
+    // Once as it is, once with the window left and come back to while the dialog is open.
+    for (const away of [false, true]) {
+      await userEvent.keyboard("{Enter}");
+      await waitFor(() =>
+        expect(document.querySelector("[role='dialog']")!.contains(document.activeElement)).toBe(true),
+      );
+      if (away) {
+        leaveWindow();
+        returnToWindow();
+      }
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(document.querySelector("[role='dialog']")).toBeNull());
+      await waitFor(() => expect(document.activeElement).toBe(trigger));
+      await waitFor(() => expect(shownState(canvasElement, trigger)).toEqual(shown));
+    }
   },
 };
