@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.15 · Pattern — row
+// @thewhatmatters/wmds@0.12.0 · Pattern — row
 // Storybook: Components/Button/Button → Pattern — row (?path=/story/components-button-button--row-layout)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

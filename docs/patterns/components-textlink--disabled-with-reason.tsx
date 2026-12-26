@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.15 · Pattern — disabled with a reason
+// @thewhatmatters/wmds@0.12.0 · Pattern — disabled with a reason
 // Storybook: Components/TextLink → Pattern — disabled with a reason (?path=/story/components-textlink--disabled-with-reason)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.15 · Pattern — post beside its caption
+// @thewhatmatters/wmds@0.12.0 · Pattern — post beside its caption
 // Storybook: Components/Dialog → Pattern — post beside its caption (?path=/story/components-dialog--post-beside-caption)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

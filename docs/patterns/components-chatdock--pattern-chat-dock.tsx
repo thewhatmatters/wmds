@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.15 · Pattern — chat dock
+// @thewhatmatters/wmds@0.12.0 · Pattern — chat dock
 // Storybook: Components/ChatDock → Pattern — chat dock (?path=/story/components-chatdock--pattern-chat-dock)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

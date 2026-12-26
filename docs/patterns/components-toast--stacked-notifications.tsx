@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.15 · Pattern — stacked notifications
+// @thewhatmatters/wmds@0.12.0 · Pattern — stacked notifications
 // Storybook: Components/Toast → Pattern — stacked notifications (?path=/story/components-toast--stacked-notifications)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
