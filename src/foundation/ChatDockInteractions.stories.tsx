@@ -677,7 +677,7 @@ function TestGate({ onClose }: { onClose: () => void }) {
         <div role="group" aria-label="Services" className="flex flex-col">
           {gateOptions.map((option) => (
             <div key={option} className="flex items-center py-3">
-              <Checkbox size="md" label={option} checked={chosen.includes(option)} onChange={() => toggle(option)} />
+              <Checkbox size="sm" label={option} checked={chosen.includes(option)} onChange={() => toggle(option)} />
             </div>
           ))}
         </div>

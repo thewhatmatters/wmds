@@ -238,7 +238,7 @@ export const FilledTags: Story = {
         {tags.map((tag) => (
           <Chip
             key={tag}
-            size="sm"
+            size="xs"
             appearance="filled"
             removeLabel={tag === "Beekeeping" ? "Remove Beekeeping, waiting" : undefined}
             onRemove={() => setTags(tags.filter((item) => item !== tag))}
@@ -252,7 +252,7 @@ export const FilledTags: Story = {
             )}
           </Chip>
         ))}
-        <Chip size="sm" onRemove={() => undefined}>
+        <Chip size="xs" onRemove={() => undefined}>
           Surface
         </Chip>
       </div>

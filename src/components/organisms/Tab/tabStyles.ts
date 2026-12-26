@@ -3,7 +3,7 @@ import { cn } from "../../../lib/cn";
 import { motionTransition } from "../../../lib/motion";
 import { typographyClass } from "../../../lib/typography";
 
-export const tabSizes = ["sm", "md", "lg"] as const;
+export const tabSizes = ["xs", "sm", "md"] as const;
 export type TabSize = (typeof tabSizes)[number];
 
 /** Flex row: the tablist, then More beside it (More is not a tab, so it sits outside the tablist). */
@@ -22,19 +22,19 @@ export const tabListClasses = cn(
 );
 
 /**
- * On a touch screen an invisible layer above and below brings `sm` (28px) and `md` (36px) tabs, and More,
- * to a 44px tap area without changing their height or width; `lg` is 44px already.
+ * On a touch screen an invisible layer above and below brings `xs` (28px) and `sm` (36px) tabs, and More,
+ * to a 44px tap area without changing their height or width; `md` is 44px already.
  */
 export const tabItemSizeClasses: Record<TabSize, string> = {
-  sm: cn(
-    clusterHeightClasses.sm,
+  xs: cn(
+    clusterHeightClasses.xs,
     "px-2.5 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2 pointer-coarse:after:content-['']",
   ),
-  md: cn(
-    clusterHeightClasses.md,
+  sm: cn(
+    clusterHeightClasses.sm,
     "px-3 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1 pointer-coarse:after:content-['']",
   ),
-  lg: cn(clusterHeightClasses.lg, "px-4"),
+  md: cn(clusterHeightClasses.md, "px-4"),
 };
 
 /** What every tab shares, in either variant. */
@@ -135,25 +135,25 @@ export const tabPillTrackClasses =
 export const tabPillTrackInsetPx = 4;
 
 export const tabPillTrackSizeClasses: Record<TabSize, string> = {
+  xs: clusterHeightClasses.xs,
   sm: clusterHeightClasses.sm,
   md: clusterHeightClasses.md,
-  lg: clusterHeightClasses.lg,
 };
 
 /**
- * `layout="stretch-mobile"` at `size="lg"`: below `md` the track is 48px, so each tab is drawn 44px
+ * `layout="stretch-mobile"` at `size="md"`: below `md` the track is 48px, so each tab is drawn 44px
  * tall across a phone (the touch-target height, not only its tap area); from `md` the 44px track.
  */
-export const tabPillTrackStretchMobileLgClasses = "max-md:min-h-12";
+export const tabPillTrackStretchMobileMdClasses = "max-md:min-h-12";
 
 /**
  * A pill tab is 24 / 32 / 40px tall inside its track. On a touch screen an invisible layer centred on
  * it brings the tap area to 44px without changing the track (as **SegmentedControl** does).
  */
 export const tabPillItemSizeClasses: Record<TabSize, string> = {
-  sm: "h-full px-2.5",
-  md: "h-full px-3",
-  lg: "h-full px-4",
+  xs: "h-full px-2.5",
+  sm: "h-full px-3",
+  md: "h-full px-4",
 };
 
 /**
@@ -162,11 +162,11 @@ export const tabPillItemSizeClasses: Record<TabSize, string> = {
  */
 export const tabPillItemStretchSizeClasses: Record<TabLayout, Record<TabSize, string>> = {
   hug: tabPillItemSizeClasses,
-  stretch: { sm: "h-full px-2", md: "h-full px-2", lg: "h-full px-2" },
+  stretch: { xs: "h-full px-2", sm: "h-full px-2", md: "h-full px-2" },
   "stretch-mobile": {
-    sm: "h-full px-2.5 max-md:px-2",
-    md: "h-full px-3 max-md:px-2",
-    lg: "h-full px-4 max-md:px-2",
+    xs: "h-full px-2.5 max-md:px-2",
+    sm: "h-full px-3 max-md:px-2",
+    md: "h-full px-4 max-md:px-2",
   },
 };
 

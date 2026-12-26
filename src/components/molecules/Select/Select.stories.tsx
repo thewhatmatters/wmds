@@ -74,7 +74,7 @@ Input-matched **pill trigger** + floating **listbox** panel — rounded menu, in
 
 - **Do** use a dropdown for 7 or more answers, alphabetical unless they have a natural order. Up to 6: **RadioGroup** or **CheckboxGroup**. Never a dropdown for yes/no (Dropdowns C7).
 - **Do** let form Selects be native (the default with \`name\` or \`autoComplete\`, or pass \`native\`): the phone's own picker, type-to-jump, and autofill (C8). Keep the custom listbox for toolbars, filters and menus with icons or counts.
-- **Do** use \`size="sm"\` beside **Chip sm** / **IconButton xs** in Card headers.
+- **Do** use \`size="sm"\` beside **Chip sm** / **IconButton sm** in Card headers.
 - **Do** pass stable \`value\` strings — \`label\` is trigger copy; \`start\` shows before it, \`end\` is menu-only.
 - **Do** read **Components/Dropdown** for row anatomy before custom menus.
 - **Don't** restyle the menu with \`className\` — layout width/margin only on the root.
@@ -261,7 +261,7 @@ export const PeriodFilter: Story = {
   parameters: {
     docs: {
       description: {
-        story: "**`size=\"sm\"`** — pairs with **Chip sm** / cluster **sm** in Card headers and filter rails.",
+        story: "**`size=\"sm\"`** — 36px, the height of **Chip** `sm` and **Button** `sm` in filter rails.",
       },
     },
   },

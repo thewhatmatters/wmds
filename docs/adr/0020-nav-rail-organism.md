@@ -27,7 +27,7 @@ Ship **NavRail** as an **organism** under `src/components/organisms/NavRail/`.
 
 ### Composition
 
-- **IconButton** at cluster **md** (`navRailClusterTier`) — ghost role on accent
+- **IconButton** at cluster **md** (36px, now named **sm**: ADR-0011; `navRailClusterTier`) — ghost role on accent
 - Static active indicator `<span>` behind button — not button fill
 - Brand band uses **`pageHeaderAppBandHeightClasses`** (56px)
 

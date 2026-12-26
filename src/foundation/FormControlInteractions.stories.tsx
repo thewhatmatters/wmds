@@ -79,7 +79,7 @@ export const CheckboxCount: Story = {
     const [values, setValues] = useState<string[]>([]);
     return (
       <div className="flex w-64 flex-col gap-6">
-        <CheckboxGroup label="Topic" size="sm" values={values} onValuesChange={setValues}>
+        <CheckboxGroup label="Topic" size="xs" values={values} onValuesChange={setValues}>
           <CheckboxGroup.Item value="guides" label="Guides" count={2} />
           <CheckboxGroup.Item value="notes" label="Notes" count={1} countLabel="1 post" />
         </CheckboxGroup>
@@ -163,7 +163,7 @@ export const SegmentedControlSwitch: Story = {
   render: function SegmentedControlSwitchExample() {
     const [value, setValue] = useState("rounded");
     return (
-      <SegmentedControl aria-label="Card shape" value={value} onValueChange={setValue} size="sm">
+      <SegmentedControl aria-label="Card shape" value={value} onValueChange={setValue} size="xs">
         <SegmentedControl.Item value="rounded">Rounded</SegmentedControl.Item>
         <SegmentedControl.Item value="pill">Pill</SegmentedControl.Item>
       </SegmentedControl>
@@ -437,7 +437,7 @@ export const SwitchFitsRow: Story = {
     <div className="flex w-80 flex-col gap-4">
       {(["ltr", "rtl"] as const).map((dir) => (
         <div key={dir} dir={dir} className="flex flex-col gap-2" data-switch-dir={dir}>
-          {(["sm", "md"] as const).map((size) =>
+          {(["xs", "sm"] as const).map((size) =>
             [false, true].map((on) => (
               <Switch
                 key={`${size}-${on}`}
@@ -520,7 +520,7 @@ export const SwitchTextSize: Story = {
     <div className="flex flex-col gap-4">
       {(["ltr", "rtl"] as const).map((dir) => (
         <div key={dir} dir={dir} className="flex gap-4" data-switch-dir={dir}>
-          {(["sm", "md"] as const).map((size) =>
+          {(["xs", "sm"] as const).map((size) =>
             [false, true].map((on) => (
               <span key={`${size}-${on}`} data-switch-size={size}>
                 <Switch size={size} label={`${size} ${on ? "on" : "off"}`} defaultChecked={on} />
@@ -528,8 +528,8 @@ export const SwitchTextSize: Story = {
             )),
           )}
           {/* PitchKit holds the small switch in a 2rem box: the track never gets wider than it. */}
-          <div className="w-8" data-switch-box data-switch-size="sm">
-            <Switch size="sm" label="In a 2rem box" labelHidden defaultChecked />
+          <div className="w-8" data-switch-box data-switch-size="xs">
+            <Switch size="xs" label="In a 2rem box" labelHidden defaultChecked />
           </div>
         </div>
       ))}
@@ -542,9 +542,9 @@ export const SwitchTextSize: Story = {
       return { track, knob: track.querySelector<HTMLElement>("span.rounded-full")! };
     };
     // At 100% every size is what it was in pixels.
-    const expected = { sm: { track: [32, 18], knob: 14 }, md: { track: [40, 22], knob: 18 } } as const;
+    const expected = { xs: { track: [32, 18], knob: 14 }, sm: { track: [40, 22], knob: 18 } } as const;
     for (const input of inputs) {
-      const size = input.closest<HTMLElement>("[data-switch-size]")!.dataset.switchSize as "sm" | "md";
+      const size = input.closest<HTMLElement>("[data-switch-size]")!.dataset.switchSize as "xs" | "sm";
       const { track, knob } = parts(input);
       const t = track.getBoundingClientRect();
       await expect([t.width, t.height]).toEqual([...expected[size].track]);

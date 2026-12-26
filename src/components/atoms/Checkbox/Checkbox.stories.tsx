@@ -35,7 +35,7 @@ const meta = {
   },
   args: {
     label: "Accept terms and conditions",
-    size: "md",
+    size: "sm",
     disabled: false,
     loading: false,
     labelHidden: false,
@@ -57,6 +57,7 @@ Boolean toggle — box + label row; optional description and status message belo
 | **With description** | \`description\` — caption under label |
 | **Count** | \`count\` — muted number at the row's end (filters); \`countLabel\` sets what screen readers hear |
 | **Indeterminate** | \`indeterminate\` — mixed / select-all parent |
+| **Size** | \`size\` — \`xs\` 28px, \`sm\` 36px (default) row, the shared size names |
 | **Hidden label** | \`labelHidden\` — icon-only or table row (label stays for SR) |
 | **Validation** | \`status\` + \`message\` — flat band below row |
 | **Loading** | \`loading\` — spinner inside box |
@@ -227,21 +228,21 @@ export const ValidationError: Story = {
 export const Sizes: Story = {
   name: "Reference — sizes",
   render: function SizeCheckboxRows() {
-    const [sm, setSm] = useState(false);
-    const [md, setMd] = useState(true);
+    const [xs, setXs] = useState(false);
+    const [sm, setSm] = useState(true);
     return (
       <div className="flex flex-col gap-4">
         <Checkbox
           label="Compact checkbox"
-          size="sm"
-          checked={sm}
-          onChange={(event) => setSm(event.target.checked)}
+          size="xs"
+          checked={xs}
+          onChange={(event) => setXs(event.target.checked)}
         />
         <Checkbox
           label="Default checkbox"
-          size="md"
-          checked={md}
-          onChange={(event) => setMd(event.target.checked)}
+          size="sm"
+          checked={sm}
+          onChange={(event) => setSm(event.target.checked)}
         />
       </div>
     );

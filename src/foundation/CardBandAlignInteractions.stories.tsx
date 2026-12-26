@@ -94,7 +94,7 @@ function ViewSwitch() {
   return (
     <SegmentedControl
       aria-label="View"
-      size="sm"
+      size="xs"
       value={view}
       onValueChange={setView}
     >

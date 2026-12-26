@@ -219,7 +219,6 @@ const besides = (size: "xs" | "sm"): Array<[name: string, before: ReactNode, aft
   const icon = <IconButton size={size} icon={<Plus />} aria-label="Add" />;
   const menu = <MoreMenu size={size} aria-label="More" items={more} onAction={() => {}} />;
   const field = (node: ReactNode) => <div className="w-32 shrink-0">{node}</div>;
-  const chip = size === "xs" ? "sm" : "md";
   return [
     ["menu, menu", menu, menu],
     ["menu, icon", menu, icon],
@@ -230,9 +229,9 @@ const besides = (size: "xs" | "sm"): Array<[name: string, before: ReactNode, aft
     ["icon, button 44", icon, <Button>Save</Button>],
     ["button, menu", <Button size={size}>Save</Button>, menu],
     ["menu, button", menu, <Button size={size}>Save</Button>],
-    ["chip, icon", <Chip size={chip} selected={false} onSelectedChange={() => {}}>Food</Chip>, icon],
-    ["icon, chip", icon, <Chip size={chip} selected={false} onSelectedChange={() => {}}>Food</Chip>],
-    ["picked chip, icon", <Chip size={chip} onRemove={() => {}}>Food</Chip>, icon],
+    ["chip, icon", <Chip size={size} selected={false} onSelectedChange={() => {}}>Food</Chip>, icon],
+    ["icon, chip", icon, <Chip size={size} selected={false} onSelectedChange={() => {}}>Food</Chip>],
+    ["picked chip, icon", <Chip size={size} onRemove={() => {}}>Food</Chip>, icon],
     ["input, icon", <Input className="w-32" aria-label="Name" size="sm" />, icon],
     ["icon, input", icon, <Input className="w-32" aria-label="Name" size="sm" />],
     ["select, icon", <Select aria-label="State" size="sm" options={towns} defaultValue="a" />, icon],
@@ -396,7 +395,7 @@ export const FiveMore: Story = {
       </div>
       <ReorderList aria-label="Widgets" order={widgets} onOrderChange={() => {}}>
         {widgets.map((name) => (
-          <ReorderList.Item key={name} value={name} name={name} end={<Switch size="sm" label="" labelHidden aria-label={name} checked onChange={() => {}} />}>
+          <ReorderList.Item key={name} value={name} name={name} end={<Switch size="xs" label="" labelHidden aria-label={name} checked onChange={() => {}} />}>
             {name}
           </ReorderList.Item>
         ))}

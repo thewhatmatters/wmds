@@ -83,7 +83,7 @@ Expandable **task / action rows** — composes **Accordion** for disclosure, the
 | **Status rows** | \`variant="list"\` + \`status="done" \\| "running" \\| …\` |
 | **Capsules** | \`variant="capsule"\` — separated rounded rows (with or without **Card**) |
 | **Action details** | \`detailsLayout="actions"\` + \`TaskRows.Detail variant="button"\` ( **Button** \`size="xs"\`) |
-| **Tag chips** | \`detailsLayout="chips"\` + read-only **Chip** \`size="sm"\` |
+| **Tag chips** | \`detailsLayout="chips"\` + read-only **Chip** \`size="xs"\` |
 | **Controlled expand** | \`open\` + \`onOpenChange\` on \`TaskRows.Item\` |
 
 See **Anatomy** for a live specimen and slot reference tables.
@@ -108,7 +108,7 @@ TaskRows
 - **Do** use \`variant="list"\` for agent / progress flows with \`status\`.
 - **Do** use \`variant="capsule"\` for separated expandable rows — standalone or in **Card.Body**.
 - **Do** use \`icon\` + \`status="none"\` for expand-only rows without task status UI.
-- **Do** use read-only **Chip** \`size="sm"\` inside \`detailsLayout="chips"\` — tags sit below \`ui-label\` row titles, not beside them.
+- **Do** use read-only **Chip** \`size="xs"\` inside \`detailsLayout="chips"\` — tags sit below \`ui-label\` row titles, not beside them.
 - **Do** use \`TaskRows.Detail\` with \`onPress\` for external actions — labels stay on one line (do not wrap).
 - **Don't** rely on cursor alone for expandable rows — the trigger band uses \`hover:bg-ghost-hover\`.
 - **Don't** use \`status="done"\` when the row is not a task/progress flow.
@@ -481,7 +481,7 @@ export const TagChips: Story = {
     {
       docs: {
         description: {
-          story: "Read-only **Chip** `size=\"sm\"` in `detailsLayout=\"chips\"` — tags and attributes, not filters.",
+          story: "Read-only **Chip** `size=\"xs\"` in `detailsLayout=\"chips\"` — tags and attributes, not filters.",
         },
       },
     },
@@ -490,13 +490,13 @@ import { Chip, TaskRows } from "@thewhatmatters/wmds";
 
 <TaskRows variant="list">
   <TaskRows.Item label="Weekend market booth" meta="Sat–Sun" defaultOpen detailsLayout="chips">
-    <Chip readOnly size="sm">
+    <Chip readOnly size="xs">
       Outdoor
     </Chip>
-    <Chip readOnly size="sm">
+    <Chip readOnly size="xs">
       Produce
     </Chip>
-    <Chip readOnly size="sm">
+    <Chip readOnly size="xs">
       Card accepted
     </Chip>
   </TaskRows.Item>
@@ -507,13 +507,13 @@ import { Chip, TaskRows } from "@thewhatmatters/wmds";
     <div className="max-w-md p-4">
       <TaskRows variant="list">
         <TaskRows.Item label="Weekend market booth" meta="Sat–Sun" defaultOpen detailsLayout="chips">
-          <Chip readOnly size="sm">
+          <Chip readOnly size="xs">
             Outdoor
           </Chip>
-          <Chip readOnly size="sm">
+          <Chip readOnly size="xs">
             Produce
           </Chip>
-          <Chip readOnly size="sm">
+          <Chip readOnly size="xs">
             Card accepted
           </Chip>
         </TaskRows.Item>

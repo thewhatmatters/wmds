@@ -43,7 +43,7 @@ function FocusExample() {
   const [page, setPage] = useState("kit");
   return (
     <div className="w-[342px]">
-      <Tab.Group aria-label="Kit pages" value={page} onValueChange={setPage} variant="pill" size="lg" layout="stretch">
+      <Tab.Group aria-label="Kit pages" value={page} onValueChange={setPage} variant="pill" size="md" layout="stretch">
         <Tab value="insights">Insights</Tab>
         <Tab value="kit">Kit</Tab>
         <Tab value="pitches">Pitches</Tab>

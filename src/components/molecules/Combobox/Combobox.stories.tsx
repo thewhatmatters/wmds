@@ -784,7 +784,7 @@ function TagPicker({ tags, value, onValueChange, onSuggest, max = 5 }: TagPicker
         <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Your tags">
           {value.map((tag) => (
             <li key={tag}>
-              <Chip size="sm" onRemove={() => onValueChange(value.filter((item) => item !== tag))}>
+              <Chip size="xs" onRemove={() => onValueChange(value.filter((item) => item !== tag))}>
                 {tags.find((item) => item.value === tag)?.label ?? tag}
               </Chip>
             </li>
@@ -875,7 +875,7 @@ export function TagPicker({ tags, value, onValueChange, onSuggest, max = 5 }: Ta
         <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Your tags">
           {value.map((tag) => (
             <li key={tag}>
-              <Chip size="sm" onRemove={() => onValueChange(value.filter((item) => item !== tag))}>
+              <Chip size="xs" onRemove={() => onValueChange(value.filter((item) => item !== tag))}>
                 {tags.find((item) => item.value === tag)?.label ?? tag}
               </Chip>
             </li>

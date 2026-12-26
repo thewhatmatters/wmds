@@ -8,7 +8,7 @@ import { CheckboxGroup } from "@thewhatmatters/wmds";
 export function TopicFilter() {
   const [values, setValues] = useState<string[]>([]);
   return (
-    <CheckboxGroup label="Topic" size="sm" values={values} onValuesChange={setValues}>
+    <CheckboxGroup label="Topic" size="xs" values={values} onValuesChange={setValues}>
       <CheckboxGroup.Item value="guides" label="Guides" count={2} countLabel="2 posts" />
       <CheckboxGroup.Item value="notes" label="Notes" count={1} countLabel="1 post" />
       <CheckboxGroup.Item value="news" label="News" count={1} countLabel="1 post" />

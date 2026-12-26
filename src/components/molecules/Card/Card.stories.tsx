@@ -540,7 +540,7 @@ export const HeaderSlots: Story = {
     docs: {
       description: {
         story:
-          "**Header** is two horizontal slots. `start` and `end` take any cluster — title + subtitle, **SegmentedControl** view switcher, **MoreMenu** kebab, Badge. **MoreMenu** and other overflow triggers always live in `end` (right), including when `start` is omitted. **SegmentedControl** / filter **Chip** at **`sm`** pair with **MoreMenu** / **IconButton** **`xs`** (cluster sm, 28px) — see **Foundations → Cluster**.",
+          "**Header** is two horizontal slots. `start` and `end` take any cluster — title + subtitle, **SegmentedControl** view switcher, **MoreMenu** kebab, Badge. **MoreMenu** and other overflow triggers always live in `end` (right), including when `start` is omitted. **SegmentedControl** / filter **Chip** at **`xs`** pair with **MoreMenu** / **IconButton** **`xs`** (28px) — see **Foundations → Cluster**.",
       },
     },
   },
@@ -586,7 +586,7 @@ export const HeaderSlots: Story = {
               <>
                 <SegmentedControl
                   aria-label="Market detail view"
-                  size="sm"
+                  size="xs"
                   value={view}
                   onValueChange={setView}
                 >
@@ -599,7 +599,7 @@ export const HeaderSlots: Story = {
                 </SegmentedControl>
                 <MoreMenu
                   aria-label="More market actions"
-                  size={iconButtonSizeForCluster("sm")}
+                  size={iconButtonSizeForCluster("xs")}
                   items={overflowItems}
                   onAction={() => undefined}
                 />
@@ -621,7 +621,7 @@ export const HeaderSlots: Story = {
             end={
               <MoreMenu
                 aria-label="More selected-post actions"
-                size={iconButtonSizeForCluster("sm")}
+                size={iconButtonSizeForCluster("xs")}
                 items={overflowItems}
                 onAction={() => undefined}
               />
@@ -1850,7 +1850,7 @@ export function ReachPerDayCard({ days, range }: { days: ReachDay[]; range: stri
         info={\`\${range}. Reach is each day's count, added up. A tick marks the same day in the previous 30 days.\`}
         aside={view === "chart" ? <Chart.Legend config={legendConfig} /> : null}
         end={
-          <SegmentedControl aria-label="View" size="sm" value={view} onValueChange={setView}>
+          <SegmentedControl aria-label="View" size="xs" value={view} onValueChange={setView}>
             <SegmentedControl.Item
               value="chart"
               start={
@@ -2003,7 +2003,7 @@ export const BandChartCard: Story = {
       docs: {
         description: {
           story:
-            '**Card** `variant="band"`: a 52px header band on the muted fill — **Card.Header** `title`, `info` (an **IconButton** `xs` with a **Tooltip**: the range and what the chart counts, "Nov 22 to Dec 21. Reach is each day\'s count, added up."), `aside` (**Chart.Legend**; "Pins mark posts" joins it only while the chart has pins) and `end` (a **SegmentedControl** `sm` Chart / Table switch) — over a **Card.Inset** surface panel 6px inside the card. The table view is the same inset with `padding="none"` and a **Table** `inset` under a **TableHeader** `tone="muted"`. The band shows the title only — no range or subtitle line. Below 64rem of card width the legend takes its own line.',
+            '**Card** `variant="band"`: a 52px header band on the muted fill — **Card.Header** `title`, `info` (an **IconButton** `xs` with a **Tooltip**: the range and what the chart counts, "Nov 22 to Dec 21. Reach is each day\'s count, added up."), `aside` (**Chart.Legend**; "Pins mark posts" joins it only while the chart has pins) and `end` (a **SegmentedControl** `xs` Chart / Table switch) — over a **Card.Inset** surface panel 6px inside the card. The table view is the same inset with `padding="none"` and a **Table** `inset` under a **TableHeader** `tone="muted"`. The band shows the title only — no range or subtitle line. Below 64rem of card width the legend takes its own line.',
         },
       },
     },

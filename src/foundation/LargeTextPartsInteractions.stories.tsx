@@ -214,7 +214,7 @@ export const CodeBeforeScripts: Story = {
 function Segments({
   label,
   options,
-  size = "sm",
+  size = "xs",
   layout,
 }: {
   label: string;
@@ -250,8 +250,8 @@ function SegmentedBands() {
             <Card.Inset>{label}</Card.Inset>
           </Card>
         ))}
-        <Segments label="On the page" size="md" options={["Fresh start", "Refresh it"]} />
-        <Segments label="Stretched" size="md" layout="stretch" options={["Overview", "Breakdown"]} />
+        <Segments label="On the page" size="sm" options={["Fresh start", "Refresh it"]} />
+        <Segments label="Stretched" size="sm" layout="stretch" options={["Overview", "Breakdown"]} />
       </div>
     </LargeText>
   );
@@ -455,7 +455,7 @@ function RangePage() {
     <LargeText>
       <main className="absolute inset-x-0 top-0 px-[16px] py-4">
         <div className="@container w-full min-w-0" data-testid="range">
-          <SegmentedControl aria-label="Date range" size="sm" value={range} onValueChange={setRange}>
+          <SegmentedControl aria-label="Date range" size="xs" value={range} onValueChange={setRange}>
             {ranges.map(({ value, full, short }) => (
               <SegmentedControl.Item key={value} value={value}>
                 <span className="sr-only">{full}</span>

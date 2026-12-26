@@ -103,7 +103,7 @@ export function ThemeSpecimen({ theme, label }: { theme: ThemeId; label: string 
       <Card padding="md">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className={cardTitleClasses}>Barton Bean Roasters</h3>
-          <Chip readOnly size="sm">
+          <Chip readOnly size="xs">
             2.6K views per frame · 140 code redemptions
           </Chip>
           <Badge emphasis="muted">Jun 2026</Badge>

@@ -151,7 +151,7 @@ function ChartCardBodyStateToolbar({
         className="self-start"
       >
         {chartCardBodyStates.map((state) => (
-          <Chip key={state} value={state} size="sm">
+          <Chip key={state} value={state} size="xs">
             {chartCardBodyStateLabels[state]}
           </Chip>
         ))}

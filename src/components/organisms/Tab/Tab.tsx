@@ -41,7 +41,7 @@ import {
   tabPillTrackClasses,
   tabPillTrackInsetPx,
   tabPillTrackSizeClasses,
-  tabPillTrackStretchMobileLgClasses,
+  tabPillTrackStretchMobileMdClasses,
   tabRootClasses,
   tabTrackLayoutClasses,
   type TabLayout,
@@ -77,7 +77,7 @@ export interface TabGroupProps {
   /**
    * `underline` (default): muted labels, a rule under the selected one. `pill`: the tabs sit in a
    * rounded track (the **SegmentedControl** well) and the selected tab is a raised pill that slides
-   * to the next one (no slide under reduced motion). The track is the `size` height: `lg` is 44px.
+   * to the next one (no slide under reduced motion). The track is the `size` height: `md` is 44px.
    */
   variant?: TabVariant;
   /**
@@ -214,7 +214,7 @@ function TabGroup({
   "aria-label": ariaLabel,
   value,
   onValueChange,
-  size = "md",
+  size = "sm",
   variant = "underline",
   layout = "hug",
   children,
@@ -341,7 +341,7 @@ function TabGroup({
           className={cn(
             tabPillTrackClasses,
             tabPillTrackSizeClasses[size],
-            size === "lg" && layout === "stretch-mobile" && tabPillTrackStretchMobileLgClasses,
+            size === "md" && layout === "stretch-mobile" && tabPillTrackStretchMobileMdClasses,
             tabTrackLayoutClasses[layout],
           )}
         >

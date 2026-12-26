@@ -53,11 +53,11 @@ Tab.Group
 - Keep labels concise, but do not truncate destinations to force them into the viewport.
 - Keep the active tab visible; overflow promotion handles selections from More.
 - Use \`count\` for compact totals.
-- Pick the height with \`size\`: \`sm\` 28px, \`md\` 36px (default), \`lg\` 44px. On a touch screen \`sm\` and \`md\` tabs, and More, get an invisible layer that makes the tap area 44px tall, so a phone keeps \`md\`'s narrower tabs; \`lg\` is 44px everywhere but each tab is 8px wider.
+- Pick the height with \`size\`: \`xs\` 28px, \`sm\` 36px (default), \`md\` 44px, the shared size names. On a touch screen \`xs\` and \`sm\` tabs, and More, get an invisible layer that makes the tap area 44px tall, so a phone keeps \`sm\`'s narrower tabs; \`md\` is 44px everywhere but each tab is 8px wider.
 - More appears only when the tabs don't fit their row; tabs that fit, to the fraction of a pixel, all show.
 - Use \`end\` for one small mark after the label — a **Badge** \`size="xs"\` \`mono\` ("Pro", a 16px pill), never a control. The tab's content is its name — never an \`aria-label\` — so the visible words, a mono "PRO" included, stay in the name; a visually hidden comma before \`end\` reads "Pitches, Pro". It also shows in More and counts toward the fit. An icon-only \`end\` takes its own \`aria-label\` (read after the comma), or \`aria-hidden\` when it only decorates (no comma).
 - Render the controlled panel outside Tab.Group and connect it with \`panelId\`.
-- \`variant="pill"\` draws the tabs in a rounded track (the **SegmentedControl** well) with the selected tab as a raised pill that slides to the next one — page tabs in a top bar. It is still a \`tablist\`: arrow keys move, \`end\`, counts, the fit and More all work. Under reduced motion the pill moves without sliding. The track is the \`size\` height (\`lg\` 44px; on a touch screen \`sm\` and \`md\` tabs get a 44px tap area). Page tabs, each with a URL, navigate in \`onValueChange\`. Not **SegmentedControl**, which is a setting, not navigation.
+- \`variant="pill"\` draws the tabs in a rounded track (the **SegmentedControl** well) with the selected tab as a raised pill that slides to the next one — page tabs in a top bar. It is still a \`tablist\`: arrow keys move, \`end\`, counts, the fit and More all work. Under reduced motion the pill moves without sliding. The track is the \`size\` height (\`md\` 44px; on a touch screen \`xs\` and \`sm\` tabs get a 44px tap area). Page tabs, each with a URL, navigate in \`onValueChange\`. Not **SegmentedControl**, which is a setting, not navigation.
 - \`layout="stretch"\` fills the container and shares it equally between the tabs (a long label keeps its width; the rest share what is left). \`layout="stretch-mobile"\` does that below \`md\` and hugs the labels from \`md\` — three page tabs across a phone, a centred pill in a desktop top bar (\`className="justify-center"\`).
         `.trim(),
       },
@@ -228,7 +228,7 @@ function PagePillTabs({ width = "100%", layout = "stretch-mobile" }: { width?: s
         value={page}
         onValueChange={setPage}
         variant="pill"
-        size="lg"
+        size="md"
         layout={layout}
         className="justify-center"
       >
@@ -279,7 +279,7 @@ export function KitPageTabs({ page, onNavigate }: KitPageTabsProps) {
         if (isKitPage(value)) onNavigate(value);
       }}
       variant="pill"
-      size="lg"
+      size="md"
       layout="stretch-mobile"
       className="justify-center"
     >
@@ -308,7 +308,7 @@ export const PagePill: Story = {
       docs: {
         description: {
           story:
-            "`variant=\"pill\"`: the page tabs of a top bar — a rounded track, the selected page a raised pill. `size=\"lg\"` is 44px; `layout=\"stretch-mobile\"` makes three equal tabs across a phone and a centred pill from `md`. Each tab navigates in `onValueChange` (the app's router); arrow keys move between them. The pill slides; under reduced motion it moves at once.",
+            "`variant=\"pill\"`: the page tabs of a top bar — a rounded track, the selected page a raised pill. `size=\"md\"` is 44px; `layout=\"stretch-mobile\"` makes three equal tabs across a phone and a centred pill from `md`. Each tab navigates in `onValueChange` (the app's router); arrow keys move between them. The pill slides; under reduced motion it moves at once.",
         },
       },
     },
@@ -378,7 +378,7 @@ export const PagePillTopBar: Story = {
             value={page}
             onValueChange={setPage}
             variant="pill"
-            size="lg"
+            size="md"
             layout="stretch-mobile"
             className="justify-center"
           >

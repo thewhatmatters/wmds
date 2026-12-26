@@ -47,8 +47,8 @@ export interface CheckboxGroupProps {
 }
 
 const statusBannerSizeForCheckboxGroup: Record<CheckboxSize, InputSize> = {
-  sm: "sm",
-  md: "md",
+  xs: "sm",
+  sm: "md",
 };
 
 function assertCheckboxGroupPattern(
@@ -69,7 +69,7 @@ function CheckboxGroupRoot({
   values,
   onValuesChange,
   orientation = "vertical",
-  size = "md",
+  size = "sm",
   disabled = false,
   status,
   message,

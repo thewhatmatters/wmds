@@ -65,7 +65,7 @@ export const OverflowKeepsItsWidth: Story = {
 
     return (
       <div className="w-[240px]" data-testid="holder">
-        <Tab.Group aria-label="Packages" value={value} onValueChange={setValue} size="lg">
+        <Tab.Group aria-label="Packages" value={value} onValueChange={setValue} size="md">
           <Tab value="essentials">Essentials</Tab>
           <Tab value="studio">Studio</Tab>
           <Tab value="partners">Partners</Tab>
@@ -228,7 +228,7 @@ export const EndLabelInNameDark: Story = {
 };
 
 
-function ThreeTabs({ width, size }: { width: number; size?: "sm" | "md" | "lg" }) {
+function ThreeTabs({ width, size }: { width: number; size?: "xs" | "sm" | "md" }) {
   const [value, setValue] = useState("today");
   return (
     <div style={{ width }} data-testid="column">
@@ -280,7 +280,7 @@ function PillTabs({ width, layout = "stretch" }: { width: number; layout?: "hug"
   const [value, setValue] = useState("kit");
   return (
     <div style={{ width }}>
-      <Tab.Group aria-label="Kit pages" value={value} onValueChange={setValue} variant="pill" size="lg" layout={layout}>
+      <Tab.Group aria-label="Kit pages" value={value} onValueChange={setValue} variant="pill" size="md" layout={layout}>
         <Tab value="insights">Insights</Tab>
         <Tab value="kit">Kit</Tab>
         <Tab
@@ -385,7 +385,7 @@ function TopBarTabs({ variant }: { variant: "pill" | "underline" }) {
             value={value}
             onValueChange={setValue}
             variant={variant}
-            size="lg"
+            size="md"
             layout="stretch-mobile"
             className="justify-center"
           >

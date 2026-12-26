@@ -24,16 +24,20 @@ const meta = {
         component: `
 ## Control heights (ADR-0011)
 
-Every control has one of four heights: **28, 36, 44 or 48px**. Controls of one height share a row, a text size and the distance from their edge to their words.
+Controls have one of four heights: **28, 36, 44 or 48px**. A \`size\` name is the same height on all of them, so controls with one name share a row, a text size and the distance from their edge to their words. The two exceptions are under the table.
 
-| Height | Where | Button, IconButton | Input, Select, Combobox | SegmentedControl, Chip, Tab | Side padding (Button) | Text |
-|---|---|---|---|---|---|---|
-| **28px** | A card's header | \`xs\` | none | \`sm\` | 12px | 12px |
-| **36px** | Inside a card | \`sm\` | \`sm\` | \`md\` | 14px | 14px |
-| **44px** | A dialog, a phone | \`md\` | \`md\` | \`lg\` | 18px | 14px |
-| **48px** | The one main action on a page | \`lg\` | \`lg\` | none | 28px | 16px |
+| \`size\` | Height | Where | Controls | Side padding (Button) | Text |
+|---|---|---|---|---|---|
+| \`xs\` | **28px** | A card's header | Button, IconButton, MoreMenu, SegmentedControl, Chip, Tab, Switch, Checkbox, Radio | 12px | 12px |
+| \`sm\` | **36px** | Inside a card | The same, and Input, TextArea, Select, Combobox, Search | 14px | 14px |
+| \`md\` | **44px** | A dialog, a phone | Button, IconButton, MoreMenu, SegmentedControl, Chip, Tab, Input, TextArea, Select, Combobox, Search | 18px | 14px |
+| \`lg\` | **48px** | The one main action on a page | Button, IconButton, MoreMenu, Input, TextArea, Select, Combobox, Search | 28px | 16px |
 
-The \`size\` names differ, so choose by height. For a row of 28, 36 or 44px controls the helpers \`iconButtonSizeForCluster()\` and \`buttonSizeForCluster()\` give the name for a **cluster tier** (\`sm\` 28px, \`md\` 36px, \`lg\` 44px; tokens \`--cluster-height-sm\`, \`-md\`, \`-lg\`).
+**CodeInput** is the exception: its \`md\` and \`lg\` cells are 56 and 64px. A **TextArea** holds several lines, so it is taller: at least 80, 96 and 112px at \`sm\`, \`md\` and \`lg\`.
+
+The default is \`sm\` on **SegmentedControl**, **Chip**, **Tab**, **Switch**, **Checkbox**, **Radio** (and their groups) and **MoreMenu**, and \`md\` on **Button**, **IconButton** and the fields. In one row, set the same size on each. For **Switch**, **Checkbox** and **Radio** the height is the row's, and the words are 14px at both sizes.
+
+A **cluster tier** is the same name for the three heights that share a row (\`xs\`, \`sm\`, \`md\`; tokens \`--cluster-height-xs\`, \`-sm\`, \`-md\`). **Avatar** has its own names: \`avatarSizeForCluster()\` gives the one for a tier.
 
 ### On a phone and on touch
 
@@ -57,13 +61,13 @@ interface HeightRow {
   where: string;
   button: ButtonSize;
   field: "sm" | "md" | "lg" | null;
-  segmented: "sm" | "md" | "lg" | null;
+  segmented: "xs" | "sm" | "md" | null;
 }
 
 const heightRows: HeightRow[] = [
-  { height: 28, where: "Card header", button: "xs", field: null, segmented: "sm" },
-  { height: 36, where: "Inside a card", button: "sm", field: "sm", segmented: "md" },
-  { height: 44, where: "Dialog, kit bar, phone", button: "md", field: "md", segmented: "lg" },
+  { height: 28, where: "Card header", button: "xs", field: null, segmented: "xs" },
+  { height: 36, where: "Inside a card", button: "sm", field: "sm", segmented: "sm" },
+  { height: 44, where: "Dialog, kit bar, phone", button: "md", field: "md", segmented: "md" },
   { height: 48, where: "One main action", button: "lg", field: "lg", segmented: null },
 ];
 
@@ -171,7 +175,7 @@ export const PhoneSize: Story = {
         <Card.Header
           title="Posts"
           end={
-            <SegmentedControl aria-label="View" size="sm" value={view} onValueChange={setView}>
+            <SegmentedControl aria-label="View" size="xs" value={view} onValueChange={setView}>
               <SegmentedControl.Item value="chart">Chart</SegmentedControl.Item>
               <SegmentedControl.Item value="table">Table</SegmentedControl.Item>
             </SegmentedControl>
@@ -223,20 +227,20 @@ export const PairingTable: Story = {
   ),
 };
 
-export const ClusterSm: Story = {
-  name: "Specimen — cluster sm (28px)",
-  render: function ClusterSmRender() {
+export const ClusterXs: Story = {
+  name: "Specimen — cluster xs (28px)",
+  render: function ClusterXsRender() {
     const [view, setView] = useState("list");
 
     return (
       <div className="flex flex-wrap items-center gap-2">
-        <Chip size="sm" selected>
+        <Chip size="xs" selected>
           Overview
         </Chip>
-        <Chip size="sm">Hours</Chip>
+        <Chip size="xs">Hours</Chip>
         <SegmentedControl
           aria-label="View"
-          size="sm"
+          size="xs"
           value={view}
           onValueChange={setView}
         >
@@ -244,7 +248,7 @@ export const ClusterSm: Story = {
           <SegmentedControl.Item value="grid">Grid</SegmentedControl.Item>
         </SegmentedControl>
         <IconButton
-          size={iconButtonSizeForCluster("sm")}
+          size={iconButtonSizeForCluster("xs")}
           role="ghost"
           icon={<EllipsisVertical strokeWidth={2} />}
           aria-label="More actions"
@@ -258,16 +262,16 @@ export const ClusterSm: Story = {
   },
 };
 
-export const ClusterMd: Story = {
-  name: "Specimen — cluster md (36px)",
+export const ClusterSm: Story = {
+  name: "Specimen — cluster sm (36px)",
   render: () => (
     <div className="flex flex-wrap items-center gap-2">
-      <Chip size="md" selected>
+      <Chip size="sm" selected>
         Overview
       </Chip>
-      <Chip size="md">Hours</Chip>
+      <Chip size="sm">Hours</Chip>
       <IconButton
-        size={iconButtonSizeForCluster("md")}
+        size={iconButtonSizeForCluster("sm")}
         role="ghost"
         icon={<EllipsisVertical strokeWidth={2} />}
         aria-label="More actions"
@@ -280,16 +284,16 @@ export const ClusterMd: Story = {
   ),
 };
 
-export const ClusterLg: Story = {
-  name: "Specimen — cluster lg (44px)",
+export const ClusterMd: Story = {
+  name: "Specimen — cluster md (44px)",
   render: () => (
     <div className="flex flex-wrap items-center gap-2">
-      <Chip size="lg" selected>
+      <Chip size="md" selected>
         Overview
       </Chip>
-      <Chip size="lg">Hours</Chip>
+      <Chip size="md">Hours</Chip>
       <IconButton
-        size={iconButtonSizeForCluster("lg")}
+        size={iconButtonSizeForCluster("md")}
         role="ghost"
         icon={<EllipsisVertical strokeWidth={2} />}
         aria-label="More actions"

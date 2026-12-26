@@ -71,8 +71,8 @@ export interface CheckboxProps
 
 /** Maps checkbox size to status banner density — matches Input `md` band scale. */
 const statusBannerSizeForCheckbox: Record<CheckboxSize, InputSize> = {
-  sm: "sm",
-  md: "md",
+  xs: "sm",
+  sm: "md",
 };
 
 function assertCheckboxPattern(props: Pick<CheckboxProps, "status" | "message">) {
@@ -87,7 +87,7 @@ function assertCheckboxPattern(props: Pick<CheckboxProps, "status" | "message">)
  */
 export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox(
   {
-    size = "md",
+    size = "sm",
     label,
     labelHidden = false,
     description,

@@ -113,7 +113,7 @@ FilterPanel (context only)
 ├── FilterPanel.Trigger — Button · count          (className: where it shows, e.g. "md:hidden")
 ├── FilterPanel.Rail — aside[aria-labelledby]      (className: "hidden md:col-span-3 md:block")
 │   ├── SectionCaption (h2) · end: Clear all (ghost, xs, disabled until a filter is on)
-│   └── Accordion plain flush → Accordion.Item per group → CheckboxGroup (labelHidden, sm) → Item count
+│   └── Accordion plain flush → Accordion.Item per group → CheckboxGroup (labelHidden, xs) → Item count
 └── FilterPanel.Sheet — Sheet (bottom) → the same groups; footer Clear all · Show N
 \`\`\`
 

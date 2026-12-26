@@ -69,8 +69,8 @@ export interface SwitchProps
 }
 
 const statusBannerSizeForSwitch: Record<SwitchSize, InputSize> = {
-  sm: "sm",
-  md: "md",
+  xs: "sm",
+  sm: "md",
 };
 
 function assertSwitchPattern(props: Pick<SwitchProps, "status" | "message">) {
@@ -85,7 +85,7 @@ function assertSwitchPattern(props: Pick<SwitchProps, "status" | "message">) {
  */
 export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
   {
-    size = "md",
+    size = "sm",
     layout = "inline",
     label,
     labelHidden = false,

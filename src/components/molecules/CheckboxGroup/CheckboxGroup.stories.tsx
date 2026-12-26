@@ -38,7 +38,7 @@ const meta = {
   args: {
     label: "Alert type",
     orientation: "vertical",
-    size: "md",
+    size: "sm",
     disabled: false,
     labelHidden: false,
   },
@@ -122,7 +122,7 @@ export const OptionCounts: Story = {
   render: function OptionCountsCheckboxGroup() {
     const [values, setValues] = useState<string[]>([]);
     return (
-      <CheckboxGroup label="Topic" size="sm" values={values} onValuesChange={setValues}>
+      <CheckboxGroup label="Topic" size="xs" values={values} onValuesChange={setValues}>
         <CheckboxGroup.Item value="guides" label="Guides" count={2} countLabel="2 posts" />
         <CheckboxGroup.Item value="notes" label="Notes" count={1} countLabel="1 post" />
         <CheckboxGroup.Item value="news" label="News" count={1} countLabel="1 post" />
@@ -136,7 +136,7 @@ import { CheckboxGroup } from "@thewhatmatters/wmds";
 export function TopicFilter() {
   const [values, setValues] = useState<string[]>([]);
   return (
-    <CheckboxGroup label="Topic" size="sm" values={values} onValuesChange={setValues}>
+    <CheckboxGroup label="Topic" size="xs" values={values} onValuesChange={setValues}>
       <CheckboxGroup.Item value="guides" label="Guides" count={2} countLabel="2 posts" />
       <CheckboxGroup.Item value="notes" label="Notes" count={1} countLabel="1 post" />
       <CheckboxGroup.Item value="news" label="News" count={1} countLabel="1 post" />
@@ -198,15 +198,15 @@ export const Disabled: Story = {
 export const Sizes: Story = {
   name: "Reference — sizes",
   render: function SizeCheckboxGroups() {
+    const [xs, setXs] = useState(["a"]);
     const [sm, setSm] = useState(["a"]);
-    const [md, setMd] = useState(["a"]);
     return (
       <div className="flex flex-col gap-6">
-        <CheckboxGroup label="Compact" size="sm" values={sm} onValuesChange={setSm}>
+        <CheckboxGroup label="Compact" size="xs" values={xs} onValuesChange={setXs}>
           <CheckboxGroup.Item value="a" label="Option A" />
           <CheckboxGroup.Item value="b" label="Option B" />
         </CheckboxGroup>
-        <CheckboxGroup label="Default" size="md" values={md} onValuesChange={setMd}>
+        <CheckboxGroup label="Default" size="sm" values={sm} onValuesChange={setSm}>
           <CheckboxGroup.Item value="a" label="Option A" />
           <CheckboxGroup.Item value="b" label="Option B" />
         </CheckboxGroup>

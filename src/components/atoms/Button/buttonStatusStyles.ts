@@ -58,9 +58,9 @@ export function resolveStatusLabels(overrides?: Partial<ButtonStatusLabels>): Bu
 
 /** Status morph sizing — aligns with cluster scale for xs/sm/md (ADR-0011). */
 export const buttonStatusSizeClasses = withPhoneSize({
-  xs: `${clusterHeightClasses.sm} ${buttonHorizontalPadding.xs} py-1 text-xs leading-none`,
-  sm: `${clusterHeightClasses.md} ${buttonHorizontalPadding.sm} py-1.5 text-sm leading-none`,
-  md: `${clusterHeightClasses.lg} ${buttonHorizontalPadding.md} py-2.5 text-sm leading-none`,
+  xs: `${clusterHeightClasses.xs} ${buttonHorizontalPadding.xs} py-1 text-xs leading-none`,
+  sm: `${clusterHeightClasses.sm} ${buttonHorizontalPadding.sm} py-1.5 text-sm leading-none`,
+  md: `${clusterHeightClasses.md} ${buttonHorizontalPadding.md} py-2.5 text-sm leading-none`,
   lg: `min-h-12 ${buttonHorizontalPadding.lg} py-3 text-base leading-none`,
 }, "max-sm:h-auto max-sm:min-h-11 max-sm:px-4.5 max-sm:py-2.5 max-sm:text-sm");
 

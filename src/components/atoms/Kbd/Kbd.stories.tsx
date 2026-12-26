@@ -159,7 +159,7 @@ function NumberedChoicesDemo() {
         >
           <Checkbox
             className="min-w-0 flex-1"
-            size="md"
+            size="sm"
             label={option.label}
             checked={values.includes(option.value)}
             onChange={(event) => toggle(option.value, event.target.checked)}
@@ -221,7 +221,7 @@ export function NumberedChoices() {
         <div key={option.value} className="flex w-full items-center gap-3 border-b border-border py-3 last:border-b-0">
           <Checkbox
             className="min-w-0 flex-1"
-            size="md"
+            size="sm"
             label={option.label}
             checked={values.includes(option.value)}
             onChange={(event) => toggle(option.value, event.target.checked)}

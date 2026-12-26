@@ -131,7 +131,7 @@ export interface MoreMenuProps {
    */
   groups?: MoreMenuGroup[];
   onAction?: (id: string) => void;
-  /** Toolbar size — default **`sm`** (cluster md); use **`xs`** beside **SegmentedControl** / **Chip** `sm`. */
+  /** Toolbar size — default **`sm`** (36px); use **`xs`** beside **SegmentedControl** / **Chip** `xs`. */
   size?: IconButtonSize;
   disabled?: boolean;
   /**

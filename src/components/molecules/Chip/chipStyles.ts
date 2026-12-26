@@ -1,7 +1,7 @@
 import { motionTransition } from "../../../lib/motion";
 import { clusterMinHeightClasses } from "../../../lib/clusterScale";
 
-export const chipSizes = ["sm", "md", "lg"] as const;
+export const chipSizes = ["xs", "sm", "md"] as const;
 
 export type ChipSize = (typeof chipSizes)[number];
 
@@ -17,15 +17,15 @@ export const chipBaseClasses =
   motionTransition("fast");
 
 export const chipSizeClasses: Record<ChipSize, string> = {
-  sm: `${clusterMinHeightClasses.sm} gap-1 px-2.5 py-1 text-xs leading-4`,
-  md: `${clusterMinHeightClasses.md} gap-1.5 px-3 py-1.5 text-sm leading-5`,
-  lg: `${clusterMinHeightClasses.lg} gap-2 px-4 py-2 text-sm leading-5`,
+  xs: `${clusterMinHeightClasses.xs} gap-1 px-2.5 py-1 text-xs leading-4`,
+  sm: `${clusterMinHeightClasses.sm} gap-1.5 px-3 py-1.5 text-sm leading-5`,
+  md: `${clusterMinHeightClasses.md} gap-2 px-4 py-2 text-sm leading-5`,
 };
 
 export const chipIconGapClasses: Record<ChipSize, string> = {
-  sm: "gap-1",
-  md: "gap-1.5",
-  lg: "gap-2",
+  xs: "gap-1",
+  sm: "gap-1.5",
+  md: "gap-2",
 };
 
 export const chipSelectedClasses = "cursor-pointer bg-surface text-fg shadow-hairline";
@@ -45,9 +45,9 @@ export const chipReadOnlyClasses =
 
 /** Removable shell — same height/typography as filter chips; trailing inset for dismiss. */
 export const chipRemovableGapClasses: Record<ChipSize, string> = {
-  sm: `${clusterMinHeightClasses.sm} gap-0.5 py-0.5 pl-2.5 pr-1 text-xs leading-4`,
-  md: `${clusterMinHeightClasses.md} gap-1 py-0.5 pl-3 pr-2 text-sm leading-5`,
-  lg: `${clusterMinHeightClasses.lg} gap-1 py-0.5 pl-4 pr-2.5 text-sm leading-5`,
+  xs: `${clusterMinHeightClasses.xs} gap-0.5 py-0.5 pl-2.5 pr-1 text-xs leading-4`,
+  sm: `${clusterMinHeightClasses.sm} gap-1 py-0.5 pl-3 pr-2 text-sm leading-5`,
+  md: `${clusterMinHeightClasses.md} gap-1 py-0.5 pl-4 pr-2.5 text-sm leading-5`,
 };
 
 /**
@@ -59,13 +59,16 @@ export const chipFilledClasses = "bg-neutral text-fg";
 /** A removable chip's label: a label that wraps lines up at the start, like the text around it. */
 export const chipRemovableLabelClasses = "min-w-0 text-start";
 
+/** The remove ×: an **IconButton** `inset`, whose own sizes are circles of 20 / 24 / 28px (`sm` / `md` / `lg`). */
+export const chipRemoveInsetSizes = { xs: "sm", sm: "md", md: "lg" } as const satisfies Record<ChipSize, string>;
+
 /**
  * The remove × on a touch screen (`pointer: coarse`): an invisible layer makes the tap area 44 × 44px
  * around the 20 / 24 / 28px circle. It reaches 4px past the chip's end (half the usual 8px gap between
  * chips) and the rest toward the label, so it never takes a tap meant for the next chip in the row.
  */
 export const chipRemoveTapAreaClasses: Record<ChipSize, string> = {
-  sm: "relative pointer-coarse:after:absolute pointer-coarse:after:-inset-y-3 pointer-coarse:after:-left-4 pointer-coarse:after:-right-2 pointer-coarse:after:content-['']",
-  md: "relative pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:-left-2 pointer-coarse:after:-right-3 pointer-coarse:after:content-['']",
-  lg: "relative pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2 pointer-coarse:after:-left-0.5 pointer-coarse:after:-right-3.5 pointer-coarse:after:content-['']",
+  xs: "relative pointer-coarse:after:absolute pointer-coarse:after:-inset-y-3 pointer-coarse:after:-left-4 pointer-coarse:after:-right-2 pointer-coarse:after:content-['']",
+  sm: "relative pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:-left-2 pointer-coarse:after:-right-3 pointer-coarse:after:content-['']",
+  md: "relative pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2 pointer-coarse:after:-left-0.5 pointer-coarse:after:-right-3.5 pointer-coarse:after:content-['']",
 };

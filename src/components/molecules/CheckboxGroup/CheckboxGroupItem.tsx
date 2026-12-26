@@ -27,7 +27,7 @@ export function CheckboxGroupItem({
 }: CheckboxGroupItemProps) {
   const context = useCheckboxGroupContext();
   const groupDisabled = context?.disabled ?? false;
-  const size = context?.size ?? "md";
+  const size = context?.size ?? "sm";
   const values = context?.values;
   const onValuesChange = context?.onValuesChange;
 

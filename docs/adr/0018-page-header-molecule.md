@@ -21,7 +21,7 @@ Stat docs previously told apps to compose section chrome with raw heading utilit
 |---------|---------|-----------------|-----------|
 | **app** | `<header>` | 56px band, `--grid-margin` inset, inset bottom hairline | `h1` |
 | **page** | `<header>` | Flexible row — section above content | `h2` |
-| **toolbar** | `role="toolbar"` | Cluster min-height row (`md` / 36px) | optional `span` (`ui-label`) |
+| **toolbar** | `role="toolbar"` | Cluster min-height row (`sm` / 36px) | optional `span` (`ui-label`) |
 
 Export **`pageHeaderAppBandHeightClasses`** for layouts that must align adjacent navigation or identity rows to the same 56px band.
 

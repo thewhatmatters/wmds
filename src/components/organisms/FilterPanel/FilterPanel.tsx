@@ -118,7 +118,7 @@ function FilterPanelGroups() {
           <CheckboxGroup
             label={group.label}
             labelHidden
-            size="sm"
+            size="xs"
             values={selection[group.id] ?? []}
             onValuesChange={(values) => onSelectionChange({ ...selection, [group.id]: values })}
           >

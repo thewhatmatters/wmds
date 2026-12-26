@@ -11,7 +11,7 @@ WMDS ≠ “use Tailwind however you want.” Tailwind powers **component intern
 
 - Use exported components and **named patterns** — copy the matching **Pattern** story in Storybook; do not invent variants.
 - **Button:** `role`, `layout` (`pill` | **`row`** for flat detail/settings lines), `size`, and one of `status` | `icon` | `count` (mutually exclusive where documented).
-- **TaskRows details:** `TaskRows.Detail variant="row"` (composes **`Button layout="row"`**); `variant="button"` in `detailsLayout="actions"` ( **`Button size="xs"`** ); read-only **`Chip size="sm"`** in `detailsLayout="chips"`.
+- **TaskRows details:** `TaskRows.Detail variant="row"` (composes **`Button layout="row"`**); `variant="button"` in `detailsLayout="actions"` ( **`Button size="xs"`** ); read-only **`Chip size="xs"`** in `detailsLayout="chips"`.
 - Copy **Pattern — …** stories; do not re-create the same UI with raw `bg-*` / `text-*` classes.
 - `className` on a component is for **layout** (width, margin), not for inventing new variants or colors.
 - New visual language → new/extended component + Storybook spec (+ ADR if tier or token changes).

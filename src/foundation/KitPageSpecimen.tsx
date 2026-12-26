@@ -164,13 +164,13 @@ export function KitPageSpecimen({ theme, label }: { theme: KitPageTheme; label: 
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Chip readOnly size="sm">
+                <Chip readOnly size="xs">
                   Cheap eats
                 </Chip>
-                <Chip readOnly size="sm">
+                <Chip readOnly size="xs">
                   Coffee
                 </Chip>
-                <Chip readOnly size="sm">
+                <Chip readOnly size="xs">
                   Patios
                 </Chip>
               </div>

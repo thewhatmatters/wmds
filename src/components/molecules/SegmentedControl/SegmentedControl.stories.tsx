@@ -24,7 +24,7 @@ const meta = {
   },
   args: {
     "aria-label": "Card shape",
-    size: "md",
+    size: "sm",
     layout: "hug",
     disabled: false,
   },
@@ -45,7 +45,7 @@ Connected **segmented control** — one track, sliding inset thumb, mutually exc
 | **Equal-width rail** | \`layout="stretch"\` + \`className="w-full max-w-xs"\` on the track |
 | **Controlled** | \`value\` + \`onValueChange\` |
 
-**Sizes:** \`sm\` | \`md\` (default) | \`lg\` — **cluster tiers** (**Foundations → Cluster**): 28 / 36 / 44px outer track, same as **Chip**. Prop names match cluster directly (\`sm\` = cluster sm) — unlike **Button** (\`xs\` / \`sm\` / \`md\`). **Badge** \`sm\` / \`md\` is a smaller inline label scale — not header-cluster pairing.
+**Sizes:** \`xs\` 28px | \`sm\` 36px (default) | \`md\` 44px outer track — the shared size names (**Foundations → Cluster**), so a **Button** or **Chip** of the same name has the same height. **Badge** \`sm\` / \`md\` is a smaller inline label scale — not header-cluster pairing.
 
 **Touch:** on a touch screen each segment's tap area is 44px tall at every size. The track keeps its height; the extra room is an invisible layer that reaches up to 8px above and below the track, so don't stack another control closer than that.
 
@@ -91,7 +91,7 @@ function CardShapeToggle() {
   const [shape, setShape] = useState("rounded");
 
   return (
-    <SegmentedControl aria-label="Card shape" value={shape} onValueChange={setShape} size="sm">
+    <SegmentedControl aria-label="Card shape" value={shape} onValueChange={setShape} size="xs">
       <SegmentedControl.Item value="rounded">Rounded</SegmentedControl.Item>
       <SegmentedControl.Item value="pill">Pill</SegmentedControl.Item>
     </SegmentedControl>
@@ -108,7 +108,7 @@ function CardShapeToggle() {
     const [shape, setShape] = useState("rounded");
 
     return (
-      <SegmentedControl aria-label="Card shape" value={shape} onValueChange={setShape} size="sm">
+      <SegmentedControl aria-label="Card shape" value={shape} onValueChange={setShape} size="xs">
         <SegmentedControl.Item value="rounded">Rounded</SegmentedControl.Item>
         <SegmentedControl.Item value="pill">Pill</SegmentedControl.Item>
       </SegmentedControl>
@@ -196,7 +196,7 @@ function ReportViewSwitcher() {
   const [view, setView] = useState("chart");
 
   return (
-    <SegmentedControl aria-label="Report view" value={view} onValueChange={setView} size="sm">
+    <SegmentedControl aria-label="Report view" value={view} onValueChange={setView} size="xs">
       <SegmentedControl.Item
         value="list"
         start={
@@ -242,7 +242,7 @@ function ReportViewSwitcher() {
     const [view, setView] = useState("chart");
 
     return (
-      <SegmentedControl aria-label="Report view" value={view} onValueChange={setView} size="sm">
+      <SegmentedControl aria-label="Report view" value={view} onValueChange={setView} size="xs">
         <SegmentedControl.Item
           value="list"
           start={
@@ -283,7 +283,7 @@ export const SizeReference: Story = {
   parameters: {
     docs: {
       description: {
-        story: "Cluster-aligned heights — **sm** (28px), **md** (36px), **lg** (44px).",
+        story: "The shared size names — **xs** (28px), **sm** (36px, default), **md** (44px).",
       },
     },
   },
@@ -317,7 +317,7 @@ export const Disabled: Story = {
       value="rounded"
       onValueChange={() => undefined}
       disabled
-      size="sm"
+      size="xs"
     >
       <SegmentedControl.Item value="rounded">Rounded</SegmentedControl.Item>
       <SegmentedControl.Item value="pill">Pill</SegmentedControl.Item>
