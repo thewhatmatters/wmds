@@ -3,12 +3,14 @@ import {
   forwardRef,
   useCallback,
   useId,
+  useRef,
   useState,
   type ChangeEvent,
   type InputHTMLAttributes,
 } from "react";
 import { Check, Loader2 } from "lucide-react";
 import { cn } from "../../../lib/cn";
+import { useMergedRefs } from "../../../lib/useMergedRefs";
 import { InputStatusBanner, warnStatusWithoutMessage } from "../inputShared/InputStatusBanner";
 import {
   checkboxBoxClassesFor,
@@ -127,18 +129,16 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
   const describedBy =
     [rest["aria-describedby"], descriptionId, messageId].filter(Boolean).join(" ") || undefined;
 
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const mergeRefs = useMergedRefs(inputRef, ref);
   const setIndeterminateRef = useCallback(
     (node: HTMLInputElement | null) => {
       if (node) {
         node.indeterminate = indeterminate;
       }
-      if (typeof ref === "function") {
-        ref(node);
-      } else if (ref != null) {
-        ref.current = node;
-      }
+      return mergeRefs(node);
     },
-    [indeterminate, ref],
+    [indeterminate, mergeRefs],
   );
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {

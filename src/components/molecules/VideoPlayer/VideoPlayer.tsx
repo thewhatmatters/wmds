@@ -14,6 +14,7 @@ import {
   type RefObject,
 } from "react";
 import { cn } from "../../../lib/cn";
+import { useMergedRefs } from "../../../lib/useMergedRefs";
 import { resolveReducedMotion } from "../../../lib/reducedMotion";
 import { useDelayedLoading } from "../../../lib/useDelayedLoading";
 import { useFit } from "../../../lib/useFit";
@@ -525,14 +526,7 @@ export const VideoPlayer = forwardRef<HTMLDivElement, VideoPlayerProps>(function
     }
   }, [state, hasPosition, hasAction]);
 
-  const setPlayRef = useCallback(
-    (button: HTMLButtonElement | null) => {
-      barPlayRef.current = button;
-      if (typeof playRef === "function") playRef(button);
-      else if (playRef != null) playRef.current = button;
-    },
-    [playRef],
-  );
+  const setPlayRef = useMergedRefs(barPlayRef, playRef ?? null);
 
   // Written after it is on the page, or a screen reader misses it; loading only when it takes a moment.
   // Someone who stopped it sees play at once, and no spinner.

@@ -15,6 +15,7 @@ import {
 import { CircleAlert } from "lucide-react";
 import { ButtonIcon } from "../../atoms/Button/ButtonIcon";
 import { cn } from "../../../lib/cn";
+import { useMergedRefs } from "../../../lib/useMergedRefs";
 import {
   activeCodeCells,
   caretAfterNormalize,
@@ -175,14 +176,7 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(function C
   const value = normalizeCodeDigits(isControlled ? valueProp : uncontrolled, maxLength);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const setRefs = useCallback(
-    (node: HTMLInputElement | null) => {
-      inputRef.current = node;
-      if (typeof forwardedRef === "function") forwardedRef(node);
-      else if (forwardedRef != null) forwardedRef.current = node;
-    },
-    [forwardedRef],
-  );
+  const setRefs = useMergedRefs(inputRef, forwardedRef);
 
   const [focused, setFocused] = useState(false);
   const [selection, setSelection] = useState<CodeSelection>({ start: 0, end: 0 });
