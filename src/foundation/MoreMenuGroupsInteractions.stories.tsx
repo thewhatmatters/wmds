@@ -290,9 +290,65 @@ export const NameGivesWay: Story = {
     expect(at("12rem").name.scrollWidth).toBeGreaterThan(at("12rem").name.clientWidth);
     expect(getComputedStyle(at("12rem").name).textOverflow).toBe("ellipsis");
     expect(at("7rem").name).not.toBeVisible();
-    // Room again: the name is back.
+    // Room again: the name is back. The first measurements are over, so it is the new width that brings it.
+    await frames(4);
     canvas.getByTestId("7rem").style.width = "24rem";
     await waitFor(() => expect(at("7rem").name).toBeVisible());
+  },
+};
+
+/** Lets the measurements of a change run: each takes a frame, and a new shape may ask for one more. */
+async function frames(count: number) {
+  for (let frame = 0; frame < count; frame += 1) await new Promise((resolve) => requestAnimationFrame(resolve));
+}
+
+export const NameComesBack: Story = {
+  name: "avatar.label — the name comes back when a box further out gets wider, or a neighbour gives way or leaves",
+  render: () => (
+    <div data-testid="page" style={{ width: "24rem" }}>
+      <div className="flex items-center">
+        <div data-testid="neighbour" className="shrink-0" style={{ width: "4rem", height: "1rem" }} />
+        <div className="flex min-w-0">
+          <MoreMenu
+            aria-label={`Account menu, ${long}`}
+            avatar={{ name: "Sunday", label: long }}
+            items={[{ id: "account", label: "Account" }]}
+          />
+        </div>
+      </div>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: `Account menu, ${long}` });
+    const name = within(button).getByText(long);
+    const page = canvas.getByTestId("page");
+    const row = page.firstElementChild!;
+    const neighbour = canvas.getByTestId("neighbour");
+    const hidden = async () => {
+      await waitFor(() => expect(name).not.toBeVisible());
+      await frames(4);
+      expect(name).not.toBeVisible();
+    };
+    const shown = () => waitFor(() => expect(name).toBeVisible());
+    await shown();
+
+    page.style.width = "10rem";
+    await hidden();
+    page.style.width = "24rem";
+    await shown();
+
+    neighbour.style.width = "18rem";
+    await hidden();
+    neighbour.style.width = "4rem";
+    await shown();
+
+    // One that came later counts too, also when it is taken away.
+    const late = document.createElement("div");
+    late.style.cssText = "width:14rem;height:1rem;flex:none";
+    row.append(late);
+    await hidden();
+    late.remove();
+    await shown();
   },
 };
 

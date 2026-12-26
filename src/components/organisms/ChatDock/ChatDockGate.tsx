@@ -11,6 +11,7 @@ import {
 import { AnimatePresence, MotionConfigContext, motion, type Variants } from "motion/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { motionTransitionProp } from "../../../lib/motion";
+import { useMergedRefs } from "../../../lib/useMergedRefs";
 import { Button } from "../../atoms/Button/Button";
 import { IconButton } from "../../atoms/IconButton/IconButton";
 import { cardSubtitleClasses, cardTitleClasses } from "../../molecules/Card/Card";
@@ -140,6 +141,7 @@ export const ChatDockGate = forwardRef<HTMLDivElement, ChatDockGateProps>(functi
   }
 
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const setRefs = useMergedRefs(rootRef, ref);
 
   // On mount and on each step, the conversation brings the gate into view.
   useLayoutEffect(() => {
@@ -183,11 +185,7 @@ export const ChatDockGate = forwardRef<HTMLDivElement, ChatDockGateProps>(functi
 
   return (
     <div
-      ref={(node) => {
-        rootRef.current = node;
-        if (typeof ref === "function") ref(node);
-        else if (ref != null) ref.current = node;
-      }}
+      ref={setRefs}
       className={chatDockGateClasses}
       role="group"
       aria-labelledby={titleId}

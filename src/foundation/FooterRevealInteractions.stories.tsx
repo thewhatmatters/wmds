@@ -1,10 +1,17 @@
 import { MotionConfig } from "motion/react";
-import { expect, waitFor } from "storybook/test";
+import { useState, type ReactNode } from "react";
+import { expect, userEvent, waitFor } from "storybook/test";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Button } from "../components/atoms/Button/Button";
+import { Dialog } from "../components/organisms/Dialog/Dialog";
 import { FooterReveal } from "../components/organisms/FooterReveal/FooterReveal";
 import { footerRevealWordmarkFillsFrame } from "../components/organisms/FooterReveal/footerRevealWordmark";
-import { footerRevealBrandSample } from "../storybook/footerRevealSample";
-import { footerRevealFieldClasses } from "../components/organisms/FooterReveal/footerRevealStyles";
+import { footerRevealBrandSample, footerRevealRuledSample } from "../storybook/footerRevealSample";
+import {
+  footerRevealFieldClasses,
+  footerRevealFieldLinkClasses,
+  footerRevealRuledFieldClasses,
+} from "../components/organisms/FooterReveal/footerRevealStyles";
 
 /**
  * Browser interaction tests — `npm run test:interactions`.
@@ -193,5 +200,289 @@ export const ReducedMotion: Story = {
     expect(readBlur(canvasElement)).toBeLessThan(0.5);
     expect(fadeLayer(canvasElement).style.willChange === "auto" || fadeLayer(canvasElement).style.willChange === "").toBe(true);
     expect(scaleLayer(canvasElement).style.willChange === "auto" || scaleLayer(canvasElement).style.willChange === "").toBe(true);
+  },
+};
+
+async function frames(count: number) {
+  for (let i = 0; i < count; i += 1) await new Promise((done) => requestAnimationFrame(done));
+}
+
+function KeyboardFixture({ field, children }: { field: string; children: ReactNode }) {
+  return (
+    <FooterReveal>
+      <FooterReveal.Content>
+        <p className="type-body text-fg">
+          <a href="#page">Page link</a>
+        </p>
+      </FooterReveal.Content>
+      <FooterReveal.Footer className={field}>{children}</FooterReveal.Footer>
+    </FooterReveal>
+  );
+}
+
+/** How far the page still covers the control, and how sharp the footer around it is. */
+function shownState(root: HTMLElement, control: Element) {
+  const cover = root.querySelector("[data-footer-reveal='content']")!.getBoundingClientRect();
+  const box = control.getBoundingClientRect();
+  return {
+    covered: Math.max(0, Math.round(cover.bottom - box.top)),
+    inWindow: box.top >= 0 && box.bottom <= window.innerHeight,
+    sharp: readOpacity(root) > 0.99 && readBlur(root) < 0.1,
+  };
+}
+
+const shown = { covered: 0, inWindow: true, sharp: true };
+
+/** Tab from the page through every control of the footer, and back into the page. */
+async function tabThroughFooter({ canvasElement }: { canvasElement: HTMLElement }) {
+  scrollToY(0);
+  await frames(4);
+  const pageLink = canvasElement.querySelector<HTMLElement>("[href='#page']")!;
+  const footer = canvasElement.querySelector<HTMLElement>("[data-footer-reveal='sticky']")!;
+  const controls = [...footer.querySelectorAll<HTMLElement>("a, button")];
+  expect(controls.length).toBeGreaterThan(1);
+
+  pageLink.focus();
+  for (const control of controls) {
+    await userEvent.tab();
+    expect(document.activeElement).toBe(control);
+    await waitFor(() => expect(shownState(canvasElement, control)).toEqual(shown));
+  }
+
+  // Straight to the last one from the top, as Shift+Tab from under the page does.
+  scrollToY(0);
+  controls[0]!.focus();
+  await userEvent.tab();
+  await waitFor(() => expect(shownState(canvasElement, controls[1]!)).toEqual(shown));
+
+  await userEvent.tab({ shift: true });
+  await userEvent.tab({ shift: true });
+  expect(document.activeElement).toBe(pageLink);
+}
+
+export const KeyboardBrand: Story = {
+  name: "keyboard focus — brand footer",
+  render: () => (
+    <KeyboardFixture field={footerRevealFieldClasses}>
+      <FooterReveal.Brand {...footerRevealBrandSample} />
+    </KeyboardFixture>
+  ),
+  play: tabThroughFooter,
+};
+
+export const KeyboardRuled: Story = {
+  name: "keyboard focus — ruled footer",
+  render: () => (
+    <KeyboardFixture field={footerRevealRuledFieldClasses}>
+      <FooterReveal.Ruled {...footerRevealRuledSample} />
+    </KeyboardFixture>
+  ),
+  play: tabThroughFooter,
+};
+
+function OwnFooter() {
+  return (
+    <div className="flex flex-col items-start gap-4 px-[var(--grid-margin)] py-16">
+      <a href="#one" className={footerRevealFieldLinkClasses}>
+        One
+      </a>
+      <a href="#two" className={footerRevealFieldLinkClasses}>
+        Two
+      </a>
+      <label className="type-label">
+        Email <input type="email" className="bg-surface text-fg" />
+      </label>
+    </div>
+  );
+}
+
+export const KeyboardOwnFooter: Story = {
+  name: "keyboard focus — an app's own footer",
+  render: () => (
+    <KeyboardFixture field={footerRevealFieldClasses}>
+      <OwnFooter />
+    </KeyboardFixture>
+  ),
+  play: tabThroughFooter,
+};
+
+export const KeyboardReducedMotion: Story = {
+  name: "keyboard focus — reduced motion",
+  render: () => (
+    <MotionConfig reducedMotion="always">
+      <KeyboardFixture field={footerRevealFieldClasses}>
+        <OwnFooter />
+      </KeyboardFixture>
+    </MotionConfig>
+  ),
+  play: tabThroughFooter,
+};
+
+export const PointerFocusStays: Story = {
+  name: "a press in the footer does not scroll",
+  render: () => (
+    <KeyboardFixture field={footerRevealFieldClasses}>
+      <OwnFooter />
+    </KeyboardFixture>
+  ),
+  play: async ({ canvasElement }) => {
+    const footer = canvasElement.querySelector<HTMLElement>("[data-footer-reveal='sticky']")!;
+    const email = footer.querySelector("input")!;
+    // Halfway: the field is out from under the page, the footer is not sharp yet.
+    scrollToY(revealStart(canvasElement) + footer.offsetHeight / 2);
+    await frames(4);
+    const at = window.scrollY;
+    expect(shownState(canvasElement, email)).toEqual({ ...shown, sharp: false });
+
+    // A text field shows its focus after a press too, so :focus-visible alone does not tell the two apart.
+    await userEvent.click(email);
+    expect(email.matches(":focus-visible")).toBe(true);
+    await frames(6);
+    expect(window.scrollY).toBe(at);
+
+    // Leave the page with the footer sharp: the contrast check reads what is on screen.
+    scrollToY(document.documentElement.scrollHeight);
+    await waitFor(() => expect(shownState(canvasElement, email).sharp).toBe(true));
+  },
+};
+
+/** What a browser sends when someone goes to another tab or app: the element stays `document.activeElement`. */
+function leaveWindow() {
+  const focused = document.activeElement!;
+  focused.dispatchEvent(new FocusEvent("blur"));
+  focused.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+  window.dispatchEvent(new FocusEvent("blur"));
+}
+
+/** And on coming back: the window first, then the element that has the focus. */
+function returnToWindow() {
+  const focused = document.activeElement!;
+  window.dispatchEvent(new FocusEvent("focus"));
+  focused.dispatchEvent(new FocusEvent("focus"));
+  focused.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+}
+
+export const ReturnToWindowStays: Story = {
+  name: "coming back to the window does not scroll",
+  render: () => (
+    <KeyboardFixture field={footerRevealFieldClasses}>
+      <OwnFooter />
+    </KeyboardFixture>
+  ),
+  play: async ({ canvasElement }) => {
+    const one = canvasElement.querySelector<HTMLElement>("[href='#one']")!;
+    canvasElement.querySelector<HTMLElement>("[href='#page']")!.focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(one);
+    await waitFor(() => expect(shownState(canvasElement, one)).toEqual(shown));
+
+    // Twice: each return is a new one.
+    for (let i = 0; i < 2; i += 1) {
+      scrollToY(0);
+      await frames(4);
+      expect(shownState(canvasElement, one).covered).toBeGreaterThan(0);
+      leaveWindow();
+      await frames(2);
+      returnToWindow();
+      await frames(6);
+      expect(document.activeElement).toBe(one);
+      expect(window.scrollY).toBe(0);
+    }
+
+    // Tab away and back is a new focus: the link comes out again.
+    await userEvent.tab({ shift: true });
+    expect(document.activeElement).not.toBe(one);
+    scrollToY(0);
+    await frames(4);
+    await userEvent.tab();
+    expect(document.activeElement).toBe(one);
+    await waitFor(() => expect(shownState(canvasElement, one)).toEqual(shown));
+  },
+};
+
+export const ReturnToAnotherControl: Story = {
+  name: "coming back to another control shows it",
+  render: () => (
+    <KeyboardFixture field={footerRevealFieldClasses}>
+      <OwnFooter />
+    </KeyboardFixture>
+  ),
+  play: async ({ canvasElement }) => {
+    const pageLink = canvasElement.querySelector<HTMLElement>("[href='#page']")!;
+    const one = canvasElement.querySelector<HTMLElement>("[href='#one']")!;
+    pageLink.focus();
+    await userEvent.tab();
+    await waitFor(() => expect(shownState(canvasElement, one)).toEqual(shown));
+
+    // The app moves the focus into the page while the window is away; the link is then no longer the one to skip.
+    scrollToY(0);
+    await frames(4);
+    leaveWindow();
+    pageLink.focus({ preventScroll: true });
+    returnToWindow();
+    await frames(6);
+    expect(window.scrollY).toBe(0);
+    one.focus({ preventScroll: true });
+    await waitFor(() => expect(shownState(canvasElement, one)).toEqual(shown));
+
+    // The other way round: the focus comes back to a footer link that did not have it.
+    pageLink.focus();
+    scrollToY(0);
+    await frames(4);
+    leaveWindow();
+    one.focus({ preventScroll: true });
+    returnToWindow();
+    await waitFor(() => expect(shownState(canvasElement, one)).toEqual(shown));
+  },
+};
+
+function FooterDialog() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="px-[var(--grid-margin)] py-16">
+      <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog.Trigger>
+          <Button role="inverse">Contact</Button>
+        </Dialog.Trigger>
+        <Dialog.Content title="Contact">
+          <Dialog.Body>
+            <p>Write to us.</p>
+          </Dialog.Body>
+        </Dialog.Content>
+      </Dialog>
+    </div>
+  );
+}
+
+export const DialogFromFooter: Story = {
+  name: "a dialog opened from the footer gives the focus back",
+  render: () => (
+    <KeyboardFixture field={footerRevealFieldClasses}>
+      <FooterDialog />
+    </KeyboardFixture>
+  ),
+  play: async ({ canvasElement }) => {
+    const footer = canvasElement.querySelector<HTMLElement>("[data-footer-reveal='sticky']")!;
+    const trigger = footer.querySelector("button")!;
+    canvasElement.querySelector<HTMLElement>("[href='#page']")!.focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(trigger);
+    await waitFor(() => expect(shownState(canvasElement, trigger)).toEqual(shown));
+
+    // Once as it is, once with the window left and come back to while the dialog is open.
+    for (const away of [false, true]) {
+      await userEvent.keyboard("{Enter}");
+      await waitFor(() =>
+        expect(document.querySelector("[role='dialog']")!.contains(document.activeElement)).toBe(true),
+      );
+      if (away) {
+        leaveWindow();
+        returnToWindow();
+      }
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(document.querySelector("[role='dialog']")).toBeNull());
+      await waitFor(() => expect(document.activeElement).toBe(trigger));
+      await waitFor(() => expect(shownState(canvasElement, trigger)).toEqual(shown));
+    }
   },
 };

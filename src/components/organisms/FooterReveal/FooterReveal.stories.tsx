@@ -36,6 +36,8 @@ As the cover's bottom edge meets the viewport bottom, the footer scrubs from tra
 
 \`prefers-reduced-motion\`: the footer stays fully visible — opacity 1, scale 1, no blur.
 
+Keyboard focus: a link or button in the footer that takes focus while the page still covers it brings the page to its end, so the focused control is out and sharp. A press never moves the page.
+
 | Slot | Purpose |
 |------|---------|
 | **FooterReveal.Content** | Page body. Opaque (\`bg-body\` by default). Do not clip overflow on the root |

@@ -1984,14 +1984,17 @@ export function ChartCartesianTooltipLayer() {
           // must not widen the page — a phone scrolled sideways while a last-day tooltip was open.
           className={chartTooltipAnchorClasses}
         >
-          <div className={cn(tooltipPlacement, chartTooltipPortalClasses, chartTooltipPlacementWidthClasses)}>
+          <div
+            className={cn(tooltipPlacement, chartTooltipPortalClasses, chartTooltipPlacementWidthClasses)}
+            // The side and the shift on one box: a box left where the shift started would stick out and widen the page.
+            style={
+              tooltipShift !== 0 || (verticalFit?.shiftY ?? 0) !== 0
+                ? { transform: `translate(${tooltipShift}px, ${verticalFit?.shiftY ?? 0}px)` }
+                : undefined
+            }
+          >
             <div
               ref={tooltipPanelRef}
-              style={
-                tooltipShift !== 0 || (verticalFit?.shiftY ?? 0) !== 0
-                  ? { transform: `translate(${tooltipShift}px, ${verticalFit?.shiftY ?? 0}px)` }
-                  : undefined
-              }
               data-tooltip-side={verticalFit?.side ?? (preferredBelow ? "below" : "above")}
             >
               <ChartCartesianTooltipPanel point={tooltipData.point} />

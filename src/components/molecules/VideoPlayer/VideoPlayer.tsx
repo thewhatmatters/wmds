@@ -14,6 +14,7 @@ import {
   type RefObject,
 } from "react";
 import { cn } from "../../../lib/cn";
+import { useMergedRefs } from "../../../lib/useMergedRefs";
 import { resolveReducedMotion } from "../../../lib/reducedMotion";
 import { useDelayedLoading } from "../../../lib/useDelayedLoading";
 import { useFit } from "../../../lib/useFit";
@@ -28,6 +29,7 @@ import {
   videoPlayerBarClasses,
   videoPlayerButtonClasses,
   videoPlayerFrameClasses,
+  videoPlayerGroundClasses,
   videoPlayerFrameStyle,
   videoPlayerPositionClasses,
   videoPlayerPosterClasses,
@@ -89,6 +91,11 @@ export interface VideoPlayerProps {
   ratio?: number;
   /** `width` (default): as wide as its place. `box`: whole and centred in a place with a set width and height. */
   fit?: VideoPlayerFit;
+  /**
+   * The grey behind a cover or a video that doesn't fill the frame, or where there is none. Default `true`. `false` when
+   * the box around the player has a ground of its own (`bg-neutral`), or a missing cover shows two greys.
+   */
+  ground?: boolean;
   /** Start by itself. Never with reduced motion. Leave the sound off, or a browser will. Default `false`. */
   autoPlay?: boolean;
   /** Start again at the end. Default `false`. */
@@ -258,6 +265,7 @@ export const VideoPlayer = forwardRef<HTMLDivElement, VideoPlayerProps>(function
     poster,
     ratio = 9 / 16,
     fit = "width",
+    ground = true,
     autoPlay = false,
     loop = false,
     muted: mutedProp,
@@ -525,14 +533,7 @@ export const VideoPlayer = forwardRef<HTMLDivElement, VideoPlayerProps>(function
     }
   }, [state, hasPosition, hasAction]);
 
-  const setPlayRef = useCallback(
-    (button: HTMLButtonElement | null) => {
-      barPlayRef.current = button;
-      if (typeof playRef === "function") playRef(button);
-      else if (playRef != null) playRef.current = button;
-    },
-    [playRef],
-  );
+  const setPlayRef = useMergedRefs(barPlayRef, playRef ?? null);
 
   // Written after it is on the page, or a screen reader misses it; loading only when it takes a moment.
   // Someone who stopped it sees play at once, and no spinner.
@@ -554,7 +555,11 @@ export const VideoPlayer = forwardRef<HTMLDivElement, VideoPlayerProps>(function
 
   return (
     <div ref={ref} id={id} className={cn(videoPlayerRootClasses[fit], className)} data-video-player={state}>
-      <div className={videoPlayerFrameClasses} style={videoPlayerFrameStyle(fit, shape)} data-slot="frame">
+      <div
+        className={cn(videoPlayerFrameClasses, ground && videoPlayerGroundClasses)}
+        style={videoPlayerFrameStyle(fit, shape)}
+        data-slot="frame"
+      >
         <video
           ref={videoRef}
           className={videoPlayerVideoClasses}

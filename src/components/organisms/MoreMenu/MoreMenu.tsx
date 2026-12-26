@@ -20,7 +20,7 @@ import {
 import { useDropdownMenu } from "../../molecules/Dropdown/useDropdownMenu";
 import { cn } from "../../../lib/cn";
 import { useFloatingLayer } from "../../../lib/floatingLayer";
-import { longWordBreaks } from "../../../lib/longWordBreaks";
+import { breaksAmongWords, longWordBreaks } from "../../../lib/longWordBreaks";
 import { useFit } from "../../../lib/useFit";
 import {
   moreMenuAvatarFillClasses,
@@ -40,6 +40,8 @@ import {
   moreMenuNamedRootClasses,
   moreMenuNamedTriggerClasses,
   moreMenuNamedWordsClasses,
+  moreMenuPlainWrapClasses,
+  moreMenuPlainWrapRowClasses,
   moreMenuReasonRowClasses,
   moreMenuRootClasses,
   moreMenuLinkTriggerClasses,
@@ -447,7 +449,10 @@ export function MoreMenu({
         disabled={item.disabled && !reasoned}
         aria-disabled={reasoned || undefined}
         aria-describedby={reasoned ? `${reasonId}-${index}` : undefined}
-        className={item.disabledReason != null ? moreMenuReasonRowClasses : undefined}
+        className={cn(
+          item.disabledReason != null && moreMenuReasonRowClasses,
+          breaksAmongWords(item.label) && moreMenuPlainWrapRowClasses,
+        )}
         start={
           groups != null && item.start != null ? (
             <span className={moreMenuGroupStartClasses}>{item.start}</span>
@@ -456,7 +461,13 @@ export function MoreMenu({
           )
         }
         end={item.end}
-        description={longWordBreaks(item.description)}
+        description={
+          breaksAmongWords(item.description) ? (
+            <span className={moreMenuPlainWrapClasses}>{longWordBreaks(item.description)}</span>
+          ) : (
+            longWordBreaks(item.description)
+          )
+        }
         // A link that can't be followed has nowhere to go.
         render={reasoned ? undefined : linkRender(item)}
         // A press on a row that only says why it is off leaves the menu open, with the active row there.

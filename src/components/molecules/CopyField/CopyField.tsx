@@ -1,6 +1,5 @@
 import {
   forwardRef,
-  useCallback,
   useEffect,
   useId,
   useRef,
@@ -16,6 +15,7 @@ import { Button, buttonStatusHoldMs, type ButtonStatus } from "../../atoms/Butto
 import { Input } from "../../atoms/Input/Input";
 import { DisabledReason } from "../../atoms/Tooltip/DisabledReason";
 import { cn } from "../../../lib/cn";
+import { useMergedRefs } from "../../../lib/useMergedRefs";
 import { useFit } from "../../../lib/useFit";
 import {
   copyFieldButtonClasses,
@@ -168,14 +168,7 @@ export const CopyField = forwardRef<HTMLInputElement, CopyFieldProps>(function C
   const differs = !disabled && shown !== value;
   const reason = disabled ? disabledReason : null;
 
-  const setField = useCallback(
-    (node: HTMLInputElement | null) => {
-      fieldRef.current = node;
-      if (typeof ref === "function") ref(node);
-      else if (ref != null) ref.current = node;
-    },
-    [ref],
-  );
+  const setField = useMergedRefs(fieldRef, ref);
 
   useEffect(() => {
     mountedRef.current = true;

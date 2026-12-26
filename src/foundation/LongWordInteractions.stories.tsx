@@ -240,6 +240,12 @@ export const NoticeHandle: Story = {
 
 const shortEnd = "@thesunday.supper_club.lisa_tx";
 
+/** The open menu at a set width: its own follows the window, and a story may be opened in one of any width. */
+function setMenuWidth(menu: HTMLElement, width: number) {
+  const panel = menu.closest<HTMLElement>("[data-dropdown-panel]")!;
+  for (const side of ["width", "min-width", "max-width"]) panel.style.setProperty(side, `${width}px`, "important");
+}
+
 export const MoreMenuHandle: Story = {
   name: "MoreMenu at 320 and a 32px root: a long handle breaks after a dot or an underscore, its name unchanged",
   globals: { viewport: { value: "phone320", isRotated: false } },
@@ -264,6 +270,8 @@ export const MoreMenuHandle: Story = {
   ),
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Account menu" }));
+    // As in a window of 320px.
+    setMenuWidth(await within(document.body).findByRole("menu"), 304);
     const labelled = await within(document.body).findByRole("menuitemradio", { name: shortEnd });
     const described = within(document.body).getByRole("menuitemradio", {
       name: /^@demo ?, ?Reconnect @thesunday\.supper_club\.austin_tx$/,
@@ -278,5 +286,58 @@ export const MoreMenuHandle: Story = {
     await expect((await expectWholeWords(description)).length).toBeGreaterThan(1);
     // A short label is the plain text it was.
     await expect(described.querySelector("span:not([aria-hidden])")!.firstChild!.textContent).toBe("@demo");
+  },
+};
+
+const stopped = `${dotted} stopped updating`;
+const cannotRead = "We can’t read @mayasceramicsandglazes_portland today";
+const reconnect = `Reconnect ${dotted} in Account.`;
+
+export const MoreMenuHandleAmongWords: Story = {
+  name: "MoreMenu: a long handle among other words stays whole when it fits on the line; other rows wrap as they did",
+  render: () => (
+    <MoreMenu
+      aria-label="Account menu"
+      avatar={{ name: "Demo" }}
+      onAction={() => undefined}
+      groups={[
+        {
+          label: "Accounts",
+          items: [
+            { id: "stopped", label: stopped, selected: true },
+            { id: "read", label: cannotRead, selected: false },
+            { id: "described", label: "@demo", description: reconnect, selected: false },
+            { id: "alone", label: dotted, description: dotted, selected: false },
+            { id: "words", label: "Disconnect this account", description: "It stops updating.", selected: false },
+          ],
+        },
+      ]}
+    />
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Account menu" }));
+    const menu = await within(document.body).findByRole("menu");
+    await document.fonts.ready;
+    setMenuWidth(menu, 296);
+    const row = (index: number) => within(menu).getAllByRole("menuitemradio")[index]!;
+    await expect(linesOf(within(row(0)).getByText(stopped))[0]!.trimEnd()).toBe(dotted);
+    await expect(linesOf(within(row(1)).getByText(cannotRead))).toEqual([
+      "We can’t read ",
+      "@mayasceramicsandglazes_portland ",
+      "today",
+    ]);
+    const description = within(row(2)).getByText(reconnect);
+    await expect(linesOf(description)[0]!.trimEnd()).toBe(`Reconnect ${dotted}`);
+    await expect(copied(description)).toBe(reconnect);
+    await expect(row(2)).toHaveAccessibleName(
+      expect.stringMatching(/^@demo ?, ?Reconnect @thesunday\.supper_club\.austin_tx in Account\.$/),
+    );
+
+    // The lines of a handle alone, and of words without one, are still evened out.
+    const wrapping = (element: Element) => getComputedStyle(element).getPropertyValue("text-wrap");
+    const [label, description3] = within(row(3)).getAllByText(dotted);
+    await expect([label!, description3!].map(wrapping)).toEqual(["pretty", "pretty"]);
+    await expect(wrapping(within(row(4)).getByText("Disconnect this account"))).toBe("pretty");
+    await expect(wrapping(within(row(4)).getByText("It stops updating."))).toBe("pretty");
   },
 };

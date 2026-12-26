@@ -11,10 +11,12 @@ import {
 import {
   createContext,
   useContext,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
+  type FocusEvent,
   type MouseEventHandler,
   type ReactNode,
   type RefObject,
@@ -79,6 +81,7 @@ interface FooterRevealContextValue {
   /** 0 covered → 1 uncovered. Stays at 1 when reduced motion is on. */
   reveal: MotionValue<number>;
   reduceMotion: boolean;
+  rootRef: RefObject<HTMLDivElement | null>;
   contentRef: RefObject<HTMLDivElement | null>;
   footerRef: RefObject<HTMLElement | null>;
   scale: MotionValue<number>;
@@ -135,6 +138,7 @@ export function useFooterRevealProgress(): MotionValue<number> {
  * Reduced motion shows the footer fully opaque at scale 1 with no blur.
  */
 function FooterRevealRoot({ children, className }: FooterRevealProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLElement>(null);
   const [revealAt, setRevealAt] = useState(0.35);
@@ -185,6 +189,7 @@ function FooterRevealRoot({ children, className }: FooterRevealProps) {
   const value: FooterRevealContextValue = {
     reveal,
     reduceMotion,
+    rootRef,
     contentRef,
     footerRef,
     scale,
@@ -195,7 +200,11 @@ function FooterRevealRoot({ children, className }: FooterRevealProps) {
 
   return (
     <FooterRevealContext.Provider value={value}>
-      <div className={cn(footerRevealRootClasses, className)} data-footer-reveal="root">
+      <div
+        ref={rootRef}
+        className={cn(footerRevealRootClasses, className)}
+        data-footer-reveal="root"
+      >
         {children}
       </div>
     </FooterRevealContext.Provider>
@@ -231,13 +240,83 @@ function FooterRevealField({ children }: { children?: ReactNode }) {
   );
 }
 
+/** Room for the focus ring between a focused control and the edge of the page above it. */
+const focusRingRoom = 8;
+
+/**
+ * The sticky footer is always "in view" for the browser, so it does not scroll to a control the page still
+ * covers. On keyboard focus this goes to the end of the page, where the whole footer is out and sharp.
+ * A press leaves the page where it is: what was pressed is already in sight.
+ * So does coming back to the window: the browser gives the focus back to the element that had it, and the
+ * person may have scrolled away from it to read.
+ */
+function useShowFocusedControl() {
+  const { rootRef, contentRef, reveal } = useFooterRevealContext("FooterReveal.Footer");
+  const pressed = useRef(false);
+  /** The element that had the focus when the window lost it. */
+  const left = useRef<Element | null>(null);
+  /** The focus event now being handled is the browser giving the focus back to that element. */
+  const returned = useRef(false);
+  const frame = useRef(0);
+
+  useEffect(() => {
+    // A text field matches :focus-visible after a press too, so the last input is remembered.
+    const onPointer = () => {
+      pressed.current = true;
+      left.current = null;
+    };
+    const onKey = () => {
+      pressed.current = false;
+      left.current = null;
+    };
+    const onLeave = () => {
+      left.current = document.activeElement;
+    };
+    // Every focus on the page, before the footer's own onFocus: only the first one after a return can be it.
+    const onFocusIn = (event: globalThis.FocusEvent) => {
+      returned.current = left.current !== null && event.target === left.current;
+      left.current = null;
+    };
+    window.addEventListener("pointerdown", onPointer, true);
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("blur", onLeave);
+    window.addEventListener("focusin", onFocusIn, true);
+    return () => {
+      cancelAnimationFrame(frame.current);
+      window.removeEventListener("pointerdown", onPointer, true);
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("blur", onLeave);
+      window.removeEventListener("focusin", onFocusIn, true);
+    };
+  }, []);
+
+  return (event: FocusEvent<HTMLElement>) => {
+    const target = event.target;
+    if (pressed.current || returned.current || !target.matches(":focus-visible")) return;
+    // A dialog opened from the footer sends its focus here too.
+    if (!event.currentTarget.contains(target)) return;
+    cancelAnimationFrame(frame.current);
+    // After the browser's own scroll for this focus.
+    frame.current = requestAnimationFrame(() => {
+      const root = rootRef.current;
+      const content = contentRef.current;
+      if (!root || !content || document.activeElement !== target) return;
+      const covered =
+        content.getBoundingClientRect().bottom > target.getBoundingClientRect().top - focusRingRoom;
+      if (covered || reveal.get() < 1) root.scrollIntoView({ block: "end", behavior: "instant" });
+    });
+  };
+}
+
 function FooterRevealFooter({ children, className }: FooterRevealFooterProps) {
   const { footerRef, reveal, reduceMotion, scale, filter, opacityWillChange, contentWillChange } =
     useFooterRevealContext("FooterReveal.Footer");
+  const showFocused = useShowFocusedControl();
 
   return (
     <footer
       ref={footerRef}
+      onFocus={showFocused}
       className={footerRevealStickyClasses}
       data-footer-reveal="sticky"
     >

@@ -71,6 +71,11 @@ export const moreMenuGroupStartClasses =
 /** A row with a `disabledReason`: the content is dimmed, not the row's fill, so the keyboard's place stays clear. */
 export const moreMenuReasonRowClasses = "aria-disabled:cursor-default! aria-disabled:[&>*]:opacity-70";
 
+/** A long handle among other words (`breaksAmongWords`): whole when it fits on the line, not broken to even out the lines. */
+export const moreMenuPlainWrapRowClasses = "text-wrap";
+/** The same for a second line, which sets its own wrapping around this. */
+export const moreMenuPlainWrapClasses = "block text-wrap";
+
 /** Widest the menu grows for a header — a longer name or handle truncates. */
 export const moreMenuMaxWidthPx = 288;
 
