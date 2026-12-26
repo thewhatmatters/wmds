@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.13 · Pattern — rank over a photo
+// @thewhatmatters/wmds@0.11.14 · Pattern — rank over a photo
 // Storybook: Components/Badge → Pattern — rank over a photo (?path=/story/components-badge--over-a-photo)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

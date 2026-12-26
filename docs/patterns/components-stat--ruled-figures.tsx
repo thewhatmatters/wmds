@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.13 · Pattern — ruled figures
+// @thewhatmatters/wmds@0.11.14 · Pattern — ruled figures
 // Storybook: Components/Stat → Pattern — ruled figures (?path=/story/components-stat--ruled-figures)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

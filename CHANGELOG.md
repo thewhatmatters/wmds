@@ -7,6 +7,37 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.11.14
+
+**FooterReveal: a control that takes keyboard focus comes out from under the page.**
+
+- A link or button in the footer could take keyboard focus while the page still covered it, so the focus ring was nowhere to be seen. Tabbing into **FooterReveal.Footer** now goes to the end of the page, where the footer is out and sharp. The same for **FooterReveal.Brand**, **FooterReveal.Ruled**, an app's own footer, and reduced motion.
+- Mouse and touch are unchanged: a press never moves the page.
+
+**MoreMenu: a long handle among other words stays whole when it fits on the line.**
+
+- A row's `label` or `description` that holds a long handle and other words ("@thesunday.supper_club.austin_tx stopped updating") evened out its lines, and broke the handle to do so although it fitted. Such a text now fills each line first. A row with a handle alone, and a row without a long handle, wrap as before.
+
+**CodeInput, CopyField, Checkbox, ChatDock.Gate, VideoPlayer (`playRef`): a ref function's cleanup runs.**
+
+- In React 19 a ref function may return a cleanup. These five never ran it, and called the function with `null` instead, as **Input** did before 0.11.13. Now the cleanup runs once when the element goes. Ref objects, and ref functions that return nothing (called with `null`), work as before.
+
+**MoreMenu, SegmentedControl: the full form comes back when there is room again.**
+
+- The account button of a **MoreMenu** with `avatar.label` hides the name when it doesn't fit. When only a box around it got wider, or a neighbour gave way, the name stayed away until the window changed size. It now comes back at every change of room. The same for a **SegmentedControl** `layout="hug"` whose options had gone one per row.
+
+**Chart: an open tooltip no longer makes a phone page too wide.**
+
+- With the tooltip of a bar or a point just left of the middle open, a page 340 to 430px wide got up to 51px wider and slid sideways: the panel was moved back into the chart, the box around it was not. Now they move together. The panel stands where it did.
+
+**VideoPlayer: `ground={false}` for a box that has its own grey.**
+
+- The player's frame has a grey of its own behind the picture. In a box with a ground (`bg-neutral`) a cover that didn't load showed two greys. `ground={false}` leaves the frame's out, the same prop as on **EmbedPlayer**. Without it nothing changes.
+
+### Consumer actions
+
+- If a **VideoPlayer** sits in a box with its own ground, add `ground={false}` to it. Keep the box's ground at every width.
+
 ## 0.11.13
 
 **Chart.Legend: a dot for the key of the pins in high contrast.**
