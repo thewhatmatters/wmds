@@ -15,9 +15,21 @@ function holdHeight(element: HTMLElement): () => void {
   };
 }
 
+/** The element, all it sits in, and what sits beside one of those in a row: when none of these changes, its room doesn't. */
+function aroundOf(element: HTMLElement): Set<Element> {
+  const around = new Set<Element>([element]);
+  for (let box = element.parentElement; box != null; box = box.parentElement) {
+    around.add(box);
+    if (/flex|grid/.test(getComputedStyle(box).display)) for (const neighbour of box.children) around.add(neighbour);
+    if (box === element.ownerDocument.body) break;
+  }
+  return around;
+}
+
 /**
  * Keeps `data-fit` on an element at the first shape its content fits in, before the browser paints: when it renders,
- * when its place or its own text changes size, and when the fonts arrive.
+ * when its room or its own text changes size, and when the fonts arrive. An element as wide as its words, in a box as
+ * wide as it is, doesn't get wider with its room, nor does that box: so the room is watched further out ({@link aroundOf}).
  *
  * Measured, because CSS can't ask it: no query compares the width of the words with the room they have. Only the
  * choice is measured; each shape is plain CSS on the same elements (`data-[fit=…]:`), so focus and order stay.
@@ -75,15 +87,40 @@ export function useFit<T extends HTMLElement>(
     const element = ref.current;
     if (element == null || typeof ResizeObserver === "undefined") return undefined;
     let frame = 0;
+    /** What is watched, and how wide it was. */
+    const widths = new Map<Element, number>();
     // On the next frame: a new shape resizes what is observed, and doing that inside the observer is a
     // "ResizeObserver loop" error in the browser. A window resize is handled before its own frame is drawn.
-    const sizes = new ResizeObserver(() => {
+    const sizes = new ResizeObserver((entries) => {
+      let changed = false;
+      for (const { target, contentRect } of entries) {
+        // Further out only a width says something about the room: a page changes height all the time.
+        const near = target === element || target === element.parentElement;
+        if (near || widths.get(target) !== contentRect.width) changed = true;
+        if (widths.has(target)) widths.set(target, contentRect.width);
+      }
+      if (!changed) return;
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(fit);
+      frame = requestAnimationFrame(() => {
+        fit();
+        watch();
+      });
     });
-    sizes.observe(element);
-    // An element as wide as its words doesn't change when its place gets wider.
-    if (element.parentElement != null) sizes.observe(element.parentElement);
+    /** Again after each change: a neighbour may have come or gone. */
+    function watch() {
+      const around = aroundOf(element!);
+      for (const box of widths.keys()) {
+        if (around.has(box)) continue;
+        sizes.unobserve(box);
+        widths.delete(box);
+      }
+      for (const box of around) {
+        if (widths.has(box)) continue;
+        widths.set(box, Number.NaN);
+        sizes.observe(box);
+      }
+    }
+    watch();
     const view = element.ownerDocument.defaultView;
     view?.addEventListener("resize", fit);
     void document.fonts?.ready.then(fit);
