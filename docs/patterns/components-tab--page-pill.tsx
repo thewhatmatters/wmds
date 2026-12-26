@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.12 · Pattern — page tabs as a pill
+// @thewhatmatters/wmds@0.11.13 · Pattern — page tabs as a pill
 // Storybook: Components/Tab → Pattern — page tabs as a pill (?path=/story/components-tab--page-pill)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
