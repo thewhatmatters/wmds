@@ -135,13 +135,13 @@ export const buttonHorizontalPadding: Record<ButtonSize, string> = {
 };
 
 /**
- * Touch-friendly heights — xs/sm/md align to cluster sm/md/lg (ADR-0011); lg is extended. Every size is a least
+ * Touch-friendly heights — xs/sm/md are the cluster tiers xs/sm/md (ADR-0011); lg is extended. Every size is a least
  * height: a label that wraps (a narrow notice at 200% text) makes the button taller instead of spilling out of it.
  */
 export const buttonSizeClasses = withPhoneSize({
-  xs: `${clusterMinHeightClasses.sm} ${buttonHorizontalPadding.xs} py-1 text-xs leading-none`,
-  sm: `${clusterMinHeightClasses.md} ${buttonHorizontalPadding.sm} py-1.5 text-sm leading-none`,
-  md: `${clusterMinHeightClasses.lg} ${buttonHorizontalPadding.md} py-2.5 text-sm leading-none`,
+  xs: `${clusterMinHeightClasses.xs} ${buttonHorizontalPadding.xs} py-1 text-xs leading-none`,
+  sm: `${clusterMinHeightClasses.sm} ${buttonHorizontalPadding.sm} py-1.5 text-sm leading-none`,
+  md: `${clusterMinHeightClasses.md} ${buttonHorizontalPadding.md} py-2.5 text-sm leading-none`,
   lg: `min-h-12 ${buttonHorizontalPadding.lg} py-3 text-base leading-none`,
 }, "max-sm:min-h-11 max-sm:px-4.5 max-sm:py-2.5 max-sm:text-sm");
 
@@ -176,11 +176,11 @@ export const buttonLayeredIconColumnClasses = withPhoneSize({
   lg: "grid-cols-[1.125rem_auto]",
 }, "max-sm:grid-cols-[1rem_auto]");
 
-/** Square hit targets — xs/sm/md align to cluster sm/md/lg; lg is FAB extended (48px). */
+/** Square hit targets — xs/sm/md are the cluster tiers xs/sm/md; lg is FAB extended (48px). */
 export const iconButtonSizeClasses = withPhoneSize({
-  xs: clusterSquareClasses.sm,
-  sm: clusterSquareClasses.md,
-  md: clusterSquareClasses.lg,
+  xs: clusterSquareClasses.xs,
+  sm: clusterSquareClasses.sm,
+  md: clusterSquareClasses.md,
   lg: "size-12 shrink-0",
 }, "max-sm:size-11");
 

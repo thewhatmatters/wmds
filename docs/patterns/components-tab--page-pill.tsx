@@ -31,7 +31,7 @@ export function KitPageTabs({ page, onNavigate }: KitPageTabsProps) {
         if (isKitPage(value)) onNavigate(value);
       }}
       variant="pill"
-      size="lg"
+      size="md"
       layout="stretch-mobile"
       className="justify-center"
     >

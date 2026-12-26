@@ -52,8 +52,8 @@ export interface RadioGroupProps {
 }
 
 const statusBannerSizeForRadioGroup: Record<RadioSize, InputSize> = {
-  sm: "sm",
-  md: "md",
+  xs: "sm",
+  sm: "md",
 };
 
 function assertRadioGroupPattern(props: Pick<RadioGroupProps, "status" | "message">) {
@@ -70,7 +70,7 @@ function RadioGroupRoot({
   onValueChange,
   name,
   orientation = "vertical",
-  size = "md",
+  size = "sm",
   disabled = false,
   status,
   message,

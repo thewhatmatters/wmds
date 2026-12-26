@@ -1,6 +1,6 @@
 // Touch-target check in Chromium and WebKit with a coarse pointer: Popover's Close (anchored, and the
-// bottom Sheet below sm), md Tab rows, InlineEdit text blocks, a standalone Stat's info button, Dialog buttons,
-// Switch (sm and md) and its settings row, Button and IconButton xs and sm. Each control must answer elementFromPoint across a 44px box
+// bottom Sheet below sm), sm Tab rows, InlineEdit text blocks, a standalone Stat's info button, Dialog buttons,
+// Switch (xs and sm) and its settings row, Button and IconButton xs and sm. Each control must answer elementFromPoint across a 44px box
 // centred on it. Usage: start Storybook, then `node scripts/check-touch-targets.mjs http://localhost:6006`.
 import { chromium, webkit } from "playwright";
 
@@ -59,14 +59,14 @@ for (const [engine, type] of [["chromium", chromium], ["webkit", webkit]]) {
     await page.getByRole("tab").first().waitFor();
     for (const name of ["Today", "Insights"]) {
       // Tabs sit side by side, so only the height grows; the width is the tab's own.
-      report(`${engine} ${width} Tab "${name}" (md)`, await hitBox(page, page.getByRole("tab", { name })), 0, 44);
+      report(`${engine} ${width} Tab "${name}" (sm)`, await hitBox(page, page.getByRole("tab", { name })), 0, 44);
     }
 
     await page.goto(story("components-tab--page-pill"), { waitUntil: "networkidle" });
     await page.getByRole("tab").first().waitFor();
     for (const name of ["Insights", "Kit"]) {
       const result = await hitBox(page, page.getByRole("tab", { name }));
-      report(`${engine} ${width} Tab pill "${name}" (lg)`, result, 0, 44);
+      report(`${engine} ${width} Tab pill "${name}" (md)`, result, 0, 44);
       // stretch-mobile draws the tab itself 44px tall on a phone, not only its tap area.
       if (width < 768) {
         const drawn = Number(result.box.split("x")[1]);

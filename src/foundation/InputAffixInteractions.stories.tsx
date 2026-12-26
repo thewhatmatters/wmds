@@ -251,9 +251,9 @@ function coarseDeclarations(token: string): string | null {
 function SwitchFixture() {
   return (
     <div className="flex flex-col gap-6">
-      <Switch size="sm" label="Small with a label" />
-      <Switch size="sm" label="Small, label hidden" labelHidden />
-      <Switch size="md" label="Medium, label hidden" labelHidden />
+      <Switch size="xs" label="Small with a label" />
+      <Switch size="xs" label="Small, label hidden" labelHidden />
+      <Switch size="sm" label="Medium, label hidden" labelHidden />
     </div>
   );
 }
@@ -288,7 +288,7 @@ export const SwitchTouchTapArea: Story = {
       expect(Math.round(area.height)).toBe(44);
       expect(Math.abs(area.left + area.width / 2 - (track.left + track.width / 2))).toBeLessThanOrEqual(0.5);
       expect(Math.abs(area.top + area.height / 2 - (track.top + track.height / 2))).toBeLessThanOrEqual(0.5);
-      // A tap just inside the layer, above the box (7px for sm, 3px for md), lands on the switch and toggles it.
+      // A tap just inside the layer, above the box (7px for xs, 3px for sm), lands on the switch and toggles it.
       const before = (input as HTMLInputElement).checked;
       const target = document.elementFromPoint(track.left + track.width / 2, track.top - ((44 - h) / 2 - 1));
       expect(target).toBe(input);
@@ -307,7 +307,7 @@ export const SwitchSettingsRowTouch: Story = {
   render: () => (
     <div className="flex w-72 flex-col gap-6">
       <Switch layout="settings" label="Weekly digest" />
-      <Switch layout="settings" size="sm" label="Small" />
+      <Switch layout="settings" size="xs" label="Small" />
       <Switch layout="settings" label="Offline copy" description="Keeps a copy on this phone." />
     </div>
   ),

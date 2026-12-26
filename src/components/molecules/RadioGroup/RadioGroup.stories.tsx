@@ -38,7 +38,7 @@ const meta = {
   args: {
     label: "Notification preference",
     orientation: "vertical",
-    size: "md",
+    size: "sm",
     disabled: false,
     labelHidden: false,
   },

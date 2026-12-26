@@ -24,11 +24,11 @@ WMDS **Status** `variant="dot"` already covers semantic presence tones — Avata
 |------|-----|---------|
 | `xsm` | 20 | |
 | `sm` | 24 | dropdown rows |
-| `md` | 36 | **default** — pairs with cluster **md** |
+| `md` | 36 | **default** — pairs with cluster **sm** (36px) |
 | `lg` | 48 | emphasis |
 | `xl` | 128 | profile hero |
 
-Helper: **`avatarSizeForCluster(tier)`** maps cluster sm/md/lg → avatar sm/md/lg.
+Helper: **`avatarSizeForCluster(tier)`** maps cluster xs/sm/md → avatar sm/md/lg (tier names since 2026-12-26, ADR-0011).
 
 ### Documentation
 

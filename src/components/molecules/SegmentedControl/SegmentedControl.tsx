@@ -37,7 +37,7 @@ function SegmentedControlRoot({
   "aria-label": ariaLabel,
   value,
   onValueChange,
-  size = "md",
+  size = "sm",
   layout = "hug",
   disabled,
   children,

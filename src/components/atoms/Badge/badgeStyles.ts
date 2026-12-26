@@ -48,9 +48,9 @@ export const badgeStatusDotPulseClass = "animate-status-dot-pulse";
 /** Cluster heights so a status pill sits with Chip, not the 20px label badge. */
 export const badgeStatusSizeClasses: Record<BadgeSize, string> = {
   /** A status pill keeps the cluster height: `xs` draws as `sm`. */
-  xs: `${clusterHeightClasses.sm} gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs leading-none tabular-nums`,
-  sm: `${clusterHeightClasses.sm} gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs leading-none tabular-nums`,
-  md: `${clusterHeightClasses.md} gap-2 rounded-[var(--radius-control)] px-3 text-sm leading-none tabular-nums`,
+  xs: `${clusterHeightClasses.xs} gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs leading-none tabular-nums`,
+  sm: `${clusterHeightClasses.xs} gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs leading-none tabular-nums`,
+  md: `${clusterHeightClasses.sm} gap-2 rounded-[var(--radius-control)] px-3 text-sm leading-none tabular-nums`,
 };
 
 /** Shared shell — Astryx-style compact pill labels. */

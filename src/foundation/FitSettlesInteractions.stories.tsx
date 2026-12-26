@@ -186,7 +186,7 @@ const segments = (rootSize: number): Story => ({
   name: `SegmentedControl, ${rootSize / 0.16}% text: one choice at every width`,
   render: () => (
     <Sweep rootSize={rootSize}>
-      <SegmentedControl aria-label="Range" size="sm" value="30d" onValueChange={() => {}}>
+      <SegmentedControl aria-label="Range" size="xs" value="30d" onValueChange={() => {}}>
         {["7d", "30d", "90d", "1y"].map((range) => (
           <SegmentedControl.Item key={range} value={range}>
             {range}

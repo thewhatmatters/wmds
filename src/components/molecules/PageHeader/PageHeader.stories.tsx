@@ -9,7 +9,7 @@ import { buttonSizeForCluster } from "../../../lib/clusterScale";
 import { storyCopySource, storyMetaDocsDefaults } from "../../../lib/storyCopySource";
 import { PageHeader, pageHeaderVariants } from "./PageHeader";
 
-const headerClusterTier = "sm" as const;
+const headerClusterTier = "xs" as const;
 
 const meta = {
   title: "Components/PageHeader",
@@ -41,7 +41,7 @@ Horizontal page chrome — \`start\` | title | \`end\` slots for titles and clus
 | **Page header** | \`page\` | In-page section title + actions above content |
 | **Toolbar header** | \`toolbar\` | Compact control row — filters, view switchers; \`role="toolbar"\`; \`aria-label\` when no title |
 
-Pair \`end\` controls at one **cluster** tier — **SegmentedControl** \`size\` matches tier name; **Button** / **Avatar** via \`buttonSizeForCluster\` / \`avatarSizeForCluster\`.
+Give the \`end\` controls one \`size\`: the same name is the same height on **SegmentedControl**, **Button** and **Chip**. **Avatar** has its own names: \`avatarSizeForCluster\` gives the one for that height.
 
 ## Anatomy
 
@@ -133,7 +133,7 @@ import {
   SegmentedControl,
 } from "@thewhatmatters/wmds";
 
-const tier = "sm";
+const tier = "xs";
 
 export function InsightsAppHeader() {
   const [period, setPeriod] = useState("30d");
@@ -206,7 +206,7 @@ export const ToolbarHeader: Story = {
         start={
           <>
             <Chip
-              size="sm"
+              size="xs"
               selected={filter.includes("active")}
               onSelectedChange={() =>
                 setFilter((current) =>
@@ -219,7 +219,7 @@ export const ToolbarHeader: Story = {
               Active
             </Chip>
             <Chip
-              size="sm"
+              size="xs"
               selected={filter.includes("draft")}
               onSelectedChange={() =>
                 setFilter((current) =>
@@ -259,10 +259,10 @@ export function InsightsToolbar() {
       aria-label="Insights filters"
       start={
         <>
-          <Chip size="sm" selected={filter.includes("active")} onSelectedChange={() => toggle("active")}>
+          <Chip size="xs" selected={filter.includes("active")} onSelectedChange={() => toggle("active")}>
             Active
           </Chip>
-          <Chip size="sm" selected={filter.includes("draft")} onSelectedChange={() => toggle("draft")}>
+          <Chip size="xs" selected={filter.includes("draft")} onSelectedChange={() => toggle("draft")}>
             Draft
           </Chip>
         </>

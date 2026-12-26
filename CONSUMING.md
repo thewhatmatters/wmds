@@ -304,7 +304,7 @@ import {
 | `LinkTile` | `title`, `href` / `render`, `external`, `media`, `ratio`, `meta`, `tag`, `source`, `loading` | Components/LinkTile — **Pattern — resource tile**, **Pattern — router link** |
 | `TileGrid` | `layout` (`masonry` / `uniform`), `columns`, `empty`, `busy`, `TileGrid.Item` | Components/TileGrid — **Pattern — tile grid**. With filters: **Guides/Filter panel → Pattern — filtered grid** |
 | `FilterPanel` | `groups`, `selection`, `onSelectionChange`, `resultsLabel`, `labels`; `FilterPanel.Rail` / `.Trigger` / `.Sheet`; `useFilterSelection`, `matchesFilterSelection`, `countFilterOptions` | Components/FilterPanel — **Pattern — filter panel** |
-| `TaskRows` | `variant`, `status`, `meta`, `detailsLayout`, `TaskRows.Detail` | Components/TaskRows — **Pattern — status rows**, **capsules**, **action details** (`Detail variant="button"`), **tag chips** (`Chip readOnly size="sm"`), detail lines (`Detail` + `onPress` → `Button layout="row"`) |
+| `TaskRows` | `variant`, `status`, `meta`, `detailsLayout`, `TaskRows.Detail` | Components/TaskRows — **Pattern — status rows**, **capsules**, **action details** (`Detail variant="button"`), **tag chips** (`Chip readOnly size="xs"`), detail lines (`Detail` + `onPress` → `Button layout="row"`) |
 | `Badge` | `variant`, `size`, `emphasis` (`solid` \| `muted` \| `outline`), `mono`, `render` (tag links), `count`, `icon`, `avatar`, `iconOnly` | Components/Badge — copy a **Pattern** story. `avatar={{ src, alt }}` is a leading round **Avatar** sized to the badge (`badgeAvatarSize`: sm → 20px, md → 24px) and is mutually exclusive with `icon`. Pass `alt=""` when the label already speaks the word. |
 | `Status` | `variant`, `tone`, `label`, `besideLabel`, `pulsing`, `active`, `step` | Components/Status — `variant="ring"` or `variant="dot"` |
 | `FooterReveal` | `FooterReveal.Content`, `FooterReveal.Footer`, `FooterReveal.Brand` (`headline`, `ctaLabel`, `onCtaClick`, optional `ctaHref`, `wordmark`, `socialLinks`), `footerRevealFieldClasses` | Components/FooterReveal — **Pattern — marketing page** and **Pattern — marketing hero**. Cover sits on the page background; the brand field sticks underneath and sharpens from 12px of blur. Field is `bg-brand` / `text-on-brand` (`#011272`). The wordmark is `--color-brand-soft`, spans the footer width, and is cropped at the bottom edge. CTA is **Button** `role="inverse"` `type="button"` (`onCtaClick` opens the project modal). Pass `ctaHref` only to render a link. Reduced motion stays sharp, including the server render (the SSR snapshot is sharp, so a Next page does not hydrate a leftover blur). The root does not clip, so **GridOverlay** guides still cover the hero. The marketing hero's guide `grid-page` uses `!py-0` so the expanded gallery tile meets the footer with no page-background strip. |
@@ -319,14 +319,16 @@ See **`src/package.manifest.ts`** for the export contract.
 
 ### Control heights
 
-Controls are 28, 36, 44 or 48px high. Choose by where they sit, then take the `size` that gives that height:
+Controls are 28, 36, 44 or 48px high. A `size` name is the same height on every control:
 
-| Height | Where | `Button`, `IconButton` | `Input`, `Select`, `Combobox` | `SegmentedControl`, `Chip`, `Tab` |
-|--------|-------|------------------------|-------------------------------|-----------------------------------|
-| 28px | A card's header | `xs` | none | `sm` |
-| 36px | Inside a card | `sm` | `sm` | `md` |
-| 44px | A dialog, a phone | `md` | `md` | `lg` |
-| 48px | The one main action | `lg` | `lg` | none |
+| `size` | Height | Where | Controls |
+|--------|--------|-------|----------|
+| `xs` | 28px | A card's header | `Button`, `IconButton`, `SegmentedControl`, `Chip`, `Tab.Group`, `Switch`, `Checkbox`, `Radio` |
+| `sm` | 36px | Inside a card | The same, and `Input`, `Select`, `Combobox`, `Search` |
+| `md` | 44px | A dialog, a phone | `Button`, `IconButton`, `SegmentedControl`, `Chip`, `Tab.Group`, `Input`, `Select`, `Combobox`, `Search` |
+| `lg` | 48px | The one main action | `Button`, `IconButton`, `Input`, `Select`, `Combobox`, `Search` |
+
+Without a `size`, `SegmentedControl`, `Chip`, `Tab.Group`, `Switch`, `Checkbox`, `Radio` and their groups are `sm`; `Button`, `IconButton` and the fields are `md`.
 
 - **Touch:** `Button` and `IconButton` at 28 and 36px take taps in an unseen area 44px high. Don't add your own. Keep rows of 28px buttons 16px apart and rows of 36px buttons 8px apart, so the areas don't overlap. Leave 8px between a small `IconButton` and a control that is not right beside it in the markup (in a labelled field, or two or more wrappers deep).
 - **Search:** `sm` 36, `md` 44, `lg` 48px, the same as `Input`. `MoreMenu` with an `avatar` is 44px.
@@ -334,15 +336,15 @@ Controls are 28, 36, 44 or 48px high. Choose by where they sit, then take the `s
 
 ### Cluster scale in detail rails
 
-Inside expanded **TaskRows** (and other dense rows), use the **sm / xs** cluster tier so controls sit below row titles — not beside them at default sizes:
+Inside expanded **TaskRows** (and other dense rows), use `size="xs"` (28px) so controls sit below row titles — not beside them at default sizes:
 
 | Detail content | Compose |
 |----------------|---------|
 | External app / map actions | `TaskRows.Detail variant="button"` → **Button** `size="xs"` |
-| Tags / attributes | `Chip readOnly size="sm"` in `detailsLayout="chips"` |
+| Tags / attributes | `Chip readOnly size="xs"` in `detailsLayout="chips"` |
 | Label / meta line with tap action | `TaskRows.Detail` + `onPress` → **Button** `layout="row"` `role="ghost"` |
 
-Card headers and filter rails use **sm / md / lg** cluster pairing — see **Control heights** above, **Foundations → Cluster** and **ADR-0011**.
+Controls in one row take one `size` — see **Control heights** above, **Foundations → Cluster** and **ADR-0011**.
 
 ## Icons
 

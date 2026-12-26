@@ -481,7 +481,7 @@ export const TagChips: Story = {
     {
       docs: {
         description: {
-          story: "Read-only **Chip** `size=\"sm\"` in `detailsLayout=\"chips\"` — tags and attributes, not filters.",
+          story: "Read-only **Chip** `size=\"xs\"` in `detailsLayout=\"chips\"` — tags and attributes, not filters.",
         },
       },
     },
@@ -490,13 +490,13 @@ import { Chip, TaskRows } from "@thewhatmatters/wmds";
 
 <TaskRows variant="list">
   <TaskRows.Item label="Weekend market booth" meta="Sat–Sun" defaultOpen detailsLayout="chips">
-    <Chip readOnly size="sm">
+    <Chip readOnly size="xs">
       Outdoor
     </Chip>
-    <Chip readOnly size="sm">
+    <Chip readOnly size="xs">
       Produce
     </Chip>
-    <Chip readOnly size="sm">
+    <Chip readOnly size="xs">
       Card accepted
     </Chip>
   </TaskRows.Item>
@@ -507,13 +507,13 @@ import { Chip, TaskRows } from "@thewhatmatters/wmds";
     <div className="max-w-md p-4">
       <TaskRows variant="list">
         <TaskRows.Item label="Weekend market booth" meta="Sat–Sun" defaultOpen detailsLayout="chips">
-          <Chip readOnly size="sm">
+          <Chip readOnly size="xs">
             Outdoor
           </Chip>
-          <Chip readOnly size="sm">
+          <Chip readOnly size="xs">
             Produce
           </Chip>
-          <Chip readOnly size="sm">
+          <Chip readOnly size="xs">
             Card accepted
           </Chip>
         </TaskRows.Item>

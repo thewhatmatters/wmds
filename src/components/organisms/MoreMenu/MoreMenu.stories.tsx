@@ -181,7 +181,7 @@ export function MarketCardHeader() {
           <>
             <SegmentedControl
               aria-label="Market detail view"
-              size="sm"
+              size="xs"
               value={view}
               onValueChange={setView}
             >
@@ -241,7 +241,7 @@ export function MarketCardHeader() {
             <>
               <SegmentedControl
                 aria-label="Market detail view"
-                size="sm"
+                size="xs"
                 value={view}
                 onValueChange={setView}
               >
@@ -250,7 +250,7 @@ export function MarketCardHeader() {
               </SegmentedControl>
               <MoreMenu
                 aria-label="More market actions"
-                size={iconButtonSizeForCluster("sm")}
+                size={iconButtonSizeForCluster("xs")}
                 items={[...demoItems.slice(0, 2)]}
                 onAction={() => undefined}
               />

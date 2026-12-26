@@ -2,7 +2,7 @@ import { clusterHeightClasses } from "../../../lib/clusterScale";
 import { motionTransition } from "../../../lib/motion";
 import { cn } from "../../../lib/cn";
 
-export const segmentedControlSizes = ["sm", "md", "lg"] as const;
+export const segmentedControlSizes = ["xs", "sm", "md"] as const;
 
 export type SegmentedControlSize = (typeof segmentedControlSizes)[number];
 
@@ -33,19 +33,19 @@ export const segmentedControlTrackStackedClasses =
 
 /** Track shell — same pixel heights as **Chip** / cluster table (28 / 36 / 44px). */
 export const segmentedControlTrackSizeClasses: Record<SegmentedControlSize, string> = {
+  xs: clusterHeightClasses.xs,
   sm: clusterHeightClasses.sm,
   md: clusterHeightClasses.md,
-  lg: clusterHeightClasses.lg,
 };
 
 /**
  * Segment label typography + horizontal pad — matches **Chip** filter shells at each tier.
- * `size` prop names align 1:1 with cluster tiers (unlike **Button** xs/sm/md).
+ * `size` names are **Button**'s: `xs` 28, `sm` 36, `md` 44px.
  */
 export const segmentedControlItemSizeClasses: Record<SegmentedControlSize, string> = {
-  sm: "px-2.5 text-xs leading-none",
-  md: "px-3 text-sm leading-none",
-  lg: "px-4 text-sm leading-none",
+  xs: "px-2.5 text-xs leading-none",
+  sm: "px-3 text-sm leading-none",
+  md: "px-4 text-sm leading-none",
 };
 
 /**
@@ -96,16 +96,16 @@ export const segmentedControlItemBodyStretchClasses = "w-full";
 
 /** Gap between start | label | end — matches **Chip** icon gaps at each tier. */
 export const segmentedControlItemGapClasses: Record<SegmentedControlSize, string> = {
-  sm: "gap-1",
-  md: "gap-1.5",
-  lg: "gap-2",
+  xs: "gap-1",
+  sm: "gap-1.5",
+  md: "gap-2",
 };
 
 /** Leading slot — icon or swatch from stories; wrap Lucide in **ButtonIcon** / **BadgeIcon**. */
 export const segmentedControlItemStartClasses: Record<SegmentedControlSize, string> = {
-  sm: "flex shrink-0 items-center text-current [&>svg]:size-3 [&>svg]:shrink-0 [&>svg]:stroke-current",
-  md: "flex shrink-0 items-center text-current [&>svg]:size-3.5 [&>svg]:shrink-0 [&>svg]:stroke-current",
-  lg: "flex shrink-0 items-center text-current [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:stroke-current",
+  xs: "flex shrink-0 items-center text-current [&>svg]:size-3 [&>svg]:shrink-0 [&>svg]:stroke-current",
+  sm: "flex shrink-0 items-center text-current [&>svg]:size-3.5 [&>svg]:shrink-0 [&>svg]:stroke-current",
+  md: "flex shrink-0 items-center text-current [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:stroke-current",
 };
 
 export const segmentedControlItemLabelClasses = "min-w-0 truncate";

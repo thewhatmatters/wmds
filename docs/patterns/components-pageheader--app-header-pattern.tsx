@@ -13,7 +13,7 @@ import {
   SegmentedControl,
 } from "@thewhatmatters/wmds";
 
-const tier = "sm";
+const tier = "xs";
 
 export function InsightsAppHeader() {
   const [period, setPeriod] = useState("30d");

@@ -111,7 +111,7 @@ export function ReachPerDayCard({
         end={
           <SegmentedControl
             aria-label="View"
-            size="sm"
+            size="xs"
             value={view}
             onValueChange={setView}
           >

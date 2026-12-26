@@ -30,7 +30,7 @@ const meta = {
   },
   args: {
     label: "Email alerts",
-    size: "md",
+    size: "sm",
     disabled: false,
     labelHidden: false,
   },
@@ -118,7 +118,7 @@ export const Sizes: Story = {
         <Radio
           name="size-demo"
           value="sm"
-          size="sm"
+          size="xs"
           label="Compact radio"
           checked={value === "sm"}
           onChange={() => setValue("sm")}

@@ -113,7 +113,7 @@ const categories = [
   className="scroll-fade-x flex gap-2 overflow-x-auto py-1"
 >
   {categories.map((category) => (
-    <Chip key={category} readOnly size="sm">
+    <Chip key={category} readOnly size="xs">
       {category}
     </Chip>
   ))}
@@ -126,7 +126,7 @@ const categories = [
         className="scroll-fade-x flex gap-2 overflow-x-auto py-1"
       >
         {categories.map((category) => (
-          <Chip key={category} readOnly size="sm">
+          <Chip key={category} readOnly size="xs">
             {category}
           </Chip>
         ))}

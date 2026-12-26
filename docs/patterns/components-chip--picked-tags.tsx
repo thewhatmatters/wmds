@@ -16,7 +16,7 @@ export function PickedTags({ tags, onRemove }: PickedTagsProps) {
       {tags.map((tag) => (
         <li key={tag.value} className="max-w-full">
           <Chip
-            size="sm"
+            size="xs"
             appearance="filled"
             icon={tag.waiting ? <Clock strokeWidth={2} /> : undefined}
             removeLabel={tag.waiting ? `Remove ${tag.label}, waiting` : undefined}

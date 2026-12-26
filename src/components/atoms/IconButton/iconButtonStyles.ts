@@ -45,7 +45,7 @@ export const iconButtonFabClasses = "shadow-soft-card";
 export const iconButtonToolbarGroupClasses =
   "inline-flex items-center gap-1 rounded-[var(--radius-control)] border border-border bg-surface p-1";
 
-/** Inset dismiss hit targets — removable Chip trailing × (pairs with sm | md | lg). */
+/** Inset dismiss hit targets — removable Chip trailing × (`sm` | `md` | `lg` in a Chip `xs` | `sm` | `md`). */
 export const iconButtonInsetHitClasses: Record<"sm" | "md" | "lg", string> = {
   sm: "size-5",
   md: "size-6",

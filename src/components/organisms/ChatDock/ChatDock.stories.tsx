@@ -382,7 +382,7 @@ export function StartProjectGate({ request, close, complete, onSubmit, renderCal
             <div key={service.value} className="flex w-full items-center gap-3 border-b border-border py-3 last:border-b-0">
               <Checkbox
                 className="min-w-0 flex-1"
-                size="md"
+                size="sm"
                 label={service.label}
                 checked={chosen.includes(service.value)}
                 onChange={() => toggleService(service.value)}
@@ -400,7 +400,7 @@ export function StartProjectGate({ request, close, complete, onSubmit, renderCal
             <div key={option.value} className="flex w-full items-center gap-3 border-b border-border py-3 last:border-b-0">
               <Radio
                 className="min-w-0 flex-1"
-                size="md"
+                size="sm"
                 name={budgetName}
                 value={option.value}
                 label={option.label}
@@ -733,7 +733,7 @@ function StartProjectGate({ request, close, complete, onSubmit, renderCalendar, 
             <div key={service.value} className="flex w-full items-center gap-3 border-b border-border py-3 last:border-b-0">
               <Checkbox
                 className="min-w-0 flex-1"
-                size="md"
+                size="sm"
                 label={service.label}
                 checked={chosen.includes(service.value)}
                 onChange={() => toggleService(service.value)}
@@ -751,7 +751,7 @@ function StartProjectGate({ request, close, complete, onSubmit, renderCalendar, 
             <div key={option.value} className="flex w-full items-center gap-3 border-b border-border py-3 last:border-b-0">
               <Radio
                 className="min-w-0 flex-1"
-                size="md"
+                size="sm"
                 name={budgetName}
                 value={option.value}
                 label={option.label}

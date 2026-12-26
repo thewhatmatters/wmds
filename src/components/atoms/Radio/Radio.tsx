@@ -49,8 +49,8 @@ export interface RadioProps
 }
 
 const statusBannerSizeForRadio: Record<RadioSize, InputSize> = {
-  sm: "sm",
-  md: "md",
+  xs: "sm",
+  sm: "md",
 };
 
 function assertRadioPattern(props: Pick<RadioProps, "status" | "message">) {
@@ -65,7 +65,7 @@ function assertRadioPattern(props: Pick<RadioProps, "status" | "message">) {
  */
 export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
   {
-    size = "md",
+    size = "sm",
     label,
     labelHidden = false,
     description,

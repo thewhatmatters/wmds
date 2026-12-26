@@ -74,7 +74,7 @@ export function ReachPerDayCard({ days, range }: { days: ReachDay[]; range: stri
         info={`${range}. Reach is each day's count, added up. A tick marks the same day in the previous 30 days.`}
         aside={view === "chart" ? <Chart.Legend config={legendConfig} /> : null}
         end={
-          <SegmentedControl aria-label="View" size="sm" value={view} onValueChange={setView}>
+          <SegmentedControl aria-label="View" size="xs" value={view} onValueChange={setView}>
             <SegmentedControl.Item
               value="chart"
               start={

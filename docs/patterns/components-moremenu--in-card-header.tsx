@@ -29,7 +29,7 @@ export function MarketCardHeader() {
           <>
             <SegmentedControl
               aria-label="Market detail view"
-              size="sm"
+              size="xs"
               value={view}
               onValueChange={setView}
             >

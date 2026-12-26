@@ -8,7 +8,7 @@ import {
   type InputStatus,
 } from "../Input/inputShellStyles";
 
-export const switchSizes = ["sm", "md"] as const;
+export const switchSizes = ["xs", "sm"] as const;
 
 export type SwitchSize = (typeof switchSizes)[number];
 
@@ -16,10 +16,10 @@ export const switchLayouts = ["inline", "settings"] as const;
 
 export type SwitchLayout = (typeof switchLayouts)[number];
 
-/** Row rhythm — aligns with cluster sm (28px) / md (36px) tiers. */
+/** Row rhythm — aligns with `xs` (28px) / `sm` (36px). */
 export const switchRowSizeClasses: Record<SwitchSize, string> = {
-  sm: "min-h-7 gap-2",
-  md: "min-h-9 gap-2.5",
+  xs: "min-h-7 gap-2",
+  sm: "min-h-9 gap-2.5",
 };
 
 /**
@@ -27,33 +27,33 @@ export const switchRowSizeClasses: Record<SwitchSize, string> = {
  * switch ends on the row's edge — never past it.
  */
 export const switchHitTargetSizeClasses: Record<SwitchSize, string> = {
-  sm: "h-7 w-8",
-  md: "h-9 w-10",
+  xs: "h-7 w-8",
+  sm: "h-9 w-10",
 };
 
 /**
- * Pill track — 32 × 18px (`sm`) and 40 × 22px (`md`) at 100% text. The track, the knob and its travel are all in
+ * Pill track — 32 × 18px (`xs`) and 40 × 22px (`sm`) at 100% text. The track, the knob and its travel are all in
  * rem, so at a larger text size the whole switch grows together (only the 1px border stays a pixel).
  */
 export const switchTrackSizeClasses: Record<SwitchSize, string> = {
-  sm: "h-[1.125rem] w-8 rounded-full p-0.5",
-  md: "h-[1.375rem] w-10 rounded-full p-0.5",
+  xs: "h-[1.125rem] w-8 rounded-full p-0.5",
+  sm: "h-[1.375rem] w-10 rounded-full p-0.5",
 };
 
-/** The knob: 14px (`sm`) and 18px (`md`) at 100% text. */
+/** The knob: 14px (`xs`) and 18px (`sm`) at 100% text. */
 export const switchThumbSizeClasses: Record<SwitchSize, string> = {
-  sm: "size-3.5",
-  md: "size-[1.125rem]",
+  xs: "size-3.5",
+  sm: "size-[1.125rem]",
 };
 
 /**
  * The knob's travel when on: the track's width less its padding, the knob and 2px (the start border and 1px of
- * room at the end), so the on knob ends 1px from the track's end at any text size — 14px (`sm`) and 18px (`md`) at
+ * room at the end), so the on knob ends 1px from the track's end at any text size — 14px (`xs`) and 18px (`sm`) at
  * 100%. Off is the same expression at zero, so the slide interpolates between the two.
  */
 export const switchThumbTravel: Record<SwitchSize, string> = {
-  sm: "calc(1rem - 2px)",
-  md: "calc(1.25rem - 2px)",
+  xs: "calc(1rem - 2px)",
+  sm: "calc(1.25rem - 2px)",
 };
 
 export const switchThumbRest = "calc(0rem - 0px)";
@@ -111,13 +111,13 @@ export const switchSettingsTextColumnClasses = "[overflow-wrap:break-word]";
 export const switchLabelWithDescriptionClasses = cn(switchLabelClasses, "leading-tight");
 
 export const switchDescriptionRowClasses: Record<SwitchSize, string> = {
-  sm: "flex min-w-0 items-start gap-2",
-  md: "flex min-w-0 items-start gap-2.5",
+  xs: "flex min-w-0 items-start gap-2",
+  sm: "flex min-w-0 items-start gap-2.5",
 };
 
 export const switchHitTargetDescriptionAlignClasses: Record<SwitchSize, string> = {
-  sm: "mt-px",
-  md: "mt-0.5",
+  xs: "mt-px",
+  sm: "mt-0.5",
 };
 
 export const switchRowBaseClasses = "group/switch relative flex w-full cursor-pointer";
@@ -143,8 +143,8 @@ const switchCoarseTapArea =
   "pointer-coarse:inset-auto pointer-coarse:left-1/2 pointer-coarse:top-1/2 pointer-coarse:h-[max(44px,100%)] pointer-coarse:w-[max(44px,100%)] pointer-coarse:-translate-1/2";
 
 export const switchCoarseTapAreaClasses: Record<SwitchSize, string> = {
+  xs: switchCoarseTapArea,
   sm: switchCoarseTapArea,
-  md: switchCoarseTapArea,
 };
 
 export const switchFocusRingClasses =

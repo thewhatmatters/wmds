@@ -19,10 +19,10 @@ export function InsightsToolbar() {
       aria-label="Insights filters"
       start={
         <>
-          <Chip size="sm" selected={filter.includes("active")} onSelectedChange={() => toggle("active")}>
+          <Chip size="xs" selected={filter.includes("active")} onSelectedChange={() => toggle("active")}>
             Active
           </Chip>
-          <Chip size="sm" selected={filter.includes("draft")} onSelectedChange={() => toggle("draft")}>
+          <Chip size="xs" selected={filter.includes("draft")} onSelectedChange={() => toggle("draft")}>
             Draft
           </Chip>
         </>

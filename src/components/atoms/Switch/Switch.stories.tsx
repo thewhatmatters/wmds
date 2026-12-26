@@ -58,7 +58,7 @@ const meta = {
   },
   args: {
     label: "Enable notifications",
-    size: "md",
+    size: "sm",
     layout: "inline",
     disabled: false,
     loading: false,
@@ -79,6 +79,7 @@ Instant on/off — pill track + sliding thumb for settings and preferences.
 | **Inline** | \`layout="inline"\` (default) — control leading, label trailing (Checkbox rhythm) |
 | **Settings row** | \`layout="settings"\` — label + description left, switch trailing |
 | **With description** | \`description\` — caption under label |
+| **Size** | \`size\` — \`xs\` 28px, \`sm\` 36px (default) row, the size names of every control |
 | **Hidden label** | \`labelHidden\` — table/toolbar row (label stays for SR) |
 | **Validation** | \`status\` + \`message\` — flat band below row |
 | **Loading** | \`loading\` — spinner on thumb while saving |
@@ -220,21 +221,21 @@ export const ValidationError: Story = {
 export const Sizes: Story = {
   name: "Reference — sizes",
   render: function SizeSwitchRows() {
-    const [sm, setSm] = useState(false);
-    const [md, setMd] = useState(true);
+    const [xs, setXs] = useState(false);
+    const [sm, setSm] = useState(true);
     return (
       <div className="flex flex-col gap-4">
         <Switch
           label="Compact switch"
-          size="sm"
-          checked={sm}
-          onChange={(event) => setSm(event.target.checked)}
+          size="xs"
+          checked={xs}
+          onChange={(event) => setXs(event.target.checked)}
         />
         <Switch
           label="Default switch"
-          size="md"
-          checked={md}
-          onChange={(event) => setMd(event.target.checked)}
+          size="sm"
+          checked={sm}
+          onChange={(event) => setSm(event.target.checked)}
         />
       </div>
     );
@@ -391,7 +392,7 @@ export const TouchTapArea: Story = {
     docs: {
       description: {
         story:
-          "On a touch screen (`pointer: coarse`) every Switch takes taps in a 44 × 44px area centred on its track — the invisible input is set to 44 × 44px (or the box's own size, when larger text makes it bigger) over the 32 × 28px (`sm`) or 40 × 36px (`md`) box, which is exactly the track's width; Safari gets the same area, since the size is explicit. The track, the box and the row keep their size, so an `sm` row stays 28px tall; with a mouse nothing changes. A `layout=\"settings\"` row is at least 44px tall on touch, and all of it toggles. The dashed square is that area, drawn here on the input (Storybook only).",
+          "On a touch screen (`pointer: coarse`) every Switch takes taps in a 44 × 44px area centred on its track — the invisible input is set to 44 × 44px (or the box's own size, when larger text makes it bigger) over the 32 × 28px (`xs`) or 40 × 36px (`sm`) box, which is exactly the track's width; Safari gets the same area, since the size is explicit. The track, the box and the row keep their size, so an `xs` row stays 28px tall; with a mouse nothing changes. A `layout=\"settings\"` row is at least 44px tall on touch, and all of it toggles. The dashed square is that area, drawn here on the input (Storybook only).",
       },
     },
   },
@@ -402,7 +403,7 @@ export const TouchTapArea: Story = {
           {/* Storybook only: the input drawn at its touch size, so the dashed square is the real 44px area. */}
           <span className="flex h-11 items-center [&_input]:!inset-auto [&_input]:!top-1/2 [&_input]:!left-1/2 [&_input]:!h-[max(44px,100%)] [&_input]:!w-[max(44px,100%)] [&_input]:!-translate-1/2 [&_input]:!opacity-100 [&_input]:appearance-none [&_input]:bg-transparent [&_input]:outline-1 [&_input]:outline-dashed [&_input]:outline-border-control"
           >
-            <Switch size={size} label={`Size ${size}`} labelHidden defaultChecked={size === "md"} />
+            <Switch size={size} label={`Size ${size}`} labelHidden defaultChecked={size === "sm"} />
           </span>
           <span className="type-supporting text-muted">{size}</span>
         </span>

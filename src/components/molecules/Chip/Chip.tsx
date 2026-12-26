@@ -16,6 +16,7 @@ import {
   chipReadOnlyClasses,
   chipRemovableGapClasses,
   chipRemovableLabelClasses,
+  chipRemoveInsetSizes,
   chipRemoveTapAreaClasses,
   chipSelectedClasses,
   chipSizeClasses,
@@ -61,11 +62,11 @@ export interface ChipProps {
 }
 
 function ChipLeadingIcon({ size, icon }: { size: ChipSize; icon: ReactElement }) {
-  if (size === "lg") {
+  if (size === "md") {
     return <ButtonIcon size="sm">{icon}</ButtonIcon>;
   }
 
-  return <BadgeIcon size={size === "sm" ? "sm" : "md"}>{icon}</BadgeIcon>;
+  return <BadgeIcon size={size === "xs" ? "sm" : "md"}>{icon}</BadgeIcon>;
 }
 
 function resolveChipLabel(children: ReactNode): string {
@@ -137,7 +138,7 @@ function toggleInGroup(
  */
 export function Chip({
   children,
-  size = "md",
+  size = "sm",
   value,
   selected: selectedProp,
   onSelectedChange,
@@ -207,7 +208,7 @@ export function Chip({
         <span className={chipRemovableLabelClasses}>{children}</span>
         <IconButton
           inset
-          size={size}
+          size={chipRemoveInsetSizes[size]}
           role="ghost"
           icon={<X strokeWidth={2} />}
           aria-label={removeName}

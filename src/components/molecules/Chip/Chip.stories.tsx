@@ -22,7 +22,7 @@ const meta = {
   },
   args: {
     children: "Open today",
-    size: "md",
+    size: "sm",
     disabled: false,
     readOnly: false,
   },
@@ -43,7 +43,7 @@ const meta = {
 | **Read-only label** | \`readOnly\` — SNAP on a list row (use Badge if never chip-shaped) |
 | **Picked tags** | \`onRemove\` + \`appearance="filled"\` — the grey fill, no hairline; \`removeLabel\` names the × when \`children\` is not one string |
 
-**Sizes:** \`sm\` | \`md\` (default) | \`lg\` — \`lg\` meets 44px touch target (ADR-0003).
+**Sizes:** \`xs\` 28px | \`sm\` 36px (default) | \`md\` 44px — the size names of every control (**Foundations → Cluster**). \`md\` meets the 44px touch target (ADR-0003).
 
 Optional **\`icon\`** (Lucide) and **\`count\`** on filter/toggle chips — not with \`onRemove\`.
 
@@ -175,7 +175,7 @@ export function PickedTags({ tags, onRemove }: PickedTagsProps) {
       {tags.map((tag) => (
         <li key={tag.value} className="max-w-full">
           <Chip
-            size="sm"
+            size="xs"
             appearance="filled"
             icon={tag.waiting ? <Clock strokeWidth={2} /> : undefined}
             removeLabel={tag.waiting ? \`Remove \${tag.label}, waiting\` : undefined}
@@ -208,7 +208,7 @@ export function PickedTags({ tags, onRemove }: PickedTagsProps) {
         {tags.map((tag) => (
           <li key={tag.value} className="max-w-full">
             <Chip
-              size="sm"
+              size="xs"
               appearance="filled"
               icon={tag.waiting ? <Clock strokeWidth={2} /> : undefined}
               removeLabel={tag.waiting ? `Remove ${tag.label}, waiting` : undefined}
@@ -250,7 +250,7 @@ export const LongLabelWraps: Story = {
   render: () => (
     <div className="flex w-[343px] max-w-full flex-wrap items-center gap-2 border border-dashed border-border p-2">
       <span className="font-medium">Barton Bean Roasters</span>
-      <Chip readOnly size="sm">
+      <Chip readOnly size="xs">
         2.6K views per frame · 140 code redemptions · 18% saved the post
       </Chip>
       <Chip selected>Weeknight cooking under twenty dollars for two people</Chip>
@@ -263,13 +263,13 @@ export const Sizes: Story = {
   name: "Sizes",
   render: () => (
     <div className="flex flex-wrap items-center gap-2">
-      <Chip size="sm" selected>
+      <Chip size="xs" selected>
         Small
       </Chip>
-      <Chip size="md" selected>
+      <Chip size="sm" selected>
         Medium
       </Chip>
-      <Chip size="lg" selected>
+      <Chip size="md" selected>
         Large
       </Chip>
     </div>

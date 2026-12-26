@@ -1,7 +1,7 @@
 # ADR-0011: Cluster control scale
 
 **Status:** Accepted  
-**Date:** 2026-09-04 (amended 2026-12-23: four control heights)
+**Date:** 2026-09-04 (amended 2026-12-23: four control heights; 2026-12-26: one set of size names)
 
 ## Context
 
@@ -62,6 +62,22 @@ Controls that share a row had different heights, text sizes and side padding at 
 - **Search** is 36, 44 and 48px (it was 40, 44 and 56), with a real Button size inside. **MoreMenu**'s avatar is 44px and the picture fills it (it was a 36px picture in a 40px circle). **Carousel**'s buttons on a picture are 36px (32). **ReorderList**'s arrows are 36px with a mouse (32) and 44px on touch. **FilterPanel**'s sheet buttons are 44px (36), as in Dialog.Footer.
 - **One tap area:** `src/lib/tapArea.ts`.
 - **Size names do not change here**, and the tier values in `clusterScale.ts` stay: Badge, PageHeader and Avatar read them too.
+
+## Amendment: one set of size names (2026-12-26)
+
+`sm` was 28px on some controls and 36px on others. Every control now uses **Button**'s names, and the names in the sections above are replaced by this table. No height, padding or text size changes.
+
+| `size` | Height | Controls |
+|--------|--------|----------|
+| `xs` | 28px | Button, IconButton, SegmentedControl, Chip, Tab, Switch, Checkbox, Radio |
+| `sm` | 36px | The same, and Input, Select, Combobox, Search |
+| `md` | 44px | Button, IconButton, SegmentedControl, Chip, Tab, Input, Select, Combobox, Search |
+| `lg` | 48px | Button, IconButton, Input, Select, Combobox, Search |
+
+- **SegmentedControl**, **Chip**, **Tab**: `sm` → `xs`, `md` → `sm`, `lg` → `md`. **Switch**, **Checkbox**, **Radio** and the two groups: `sm` → `xs`, `md` → `sm`. The default keeps its 36px and is now `sm`.
+- **No alias.** An old `sm` would mean two heights. An old `lg` (and `md` on Switch, Checkbox and Radio) fails the type check.
+- **Cluster tiers** follow: `xs`, `sm`, `md`, with `--cluster-height-xs`, `-sm`, `-md`. Badge, PageHeader and Avatar read the new tier for the same height.
+- **Not renamed**, because the name is not one of the four heights: Badge, Avatar, Kbd, **IconButton** `inset` (20 / 24 / 28px, a part of a Chip or a field) and `2xs`, and **CodeInput** (cells of 56 and 64px).
 
 ## Consequences
 

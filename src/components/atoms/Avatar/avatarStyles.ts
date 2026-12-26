@@ -116,11 +116,11 @@ export const avatarPresenceAnchorClasses = cn(
 
 export const avatarPresenceRingClasses = "rounded-full ring-2 ring-surface forced-colors:outline-2 forced-colors:outline-[Canvas]";
 
-/** Cluster row pairing — md cluster → md avatar (36px). */
+/** Cluster row pairing, by height. **Avatar** has its own size names: a 36px row (tier `sm`) takes the 36px avatar (`md`). */
 export const avatarSizeForClusterMap: Record<ClusterTier, AvatarSize> = {
-  sm: "sm",
-  md: "md",
-  lg: "lg",
+  xs: "sm",
+  sm: "md",
+  md: "lg",
 };
 
 export function avatarSizeForCluster(tier: ClusterTier): AvatarSize {

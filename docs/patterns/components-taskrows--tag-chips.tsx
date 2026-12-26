@@ -6,13 +6,13 @@ import { Chip, TaskRows } from "@thewhatmatters/wmds";
 
 <TaskRows variant="list">
   <TaskRows.Item label="Weekend market booth" meta="Sat–Sun" defaultOpen detailsLayout="chips">
-    <Chip readOnly size="sm">
+    <Chip readOnly size="xs">
       Outdoor
     </Chip>
-    <Chip readOnly size="sm">
+    <Chip readOnly size="xs">
       Produce
     </Chip>
-    <Chip readOnly size="sm">
+    <Chip readOnly size="xs">
       Card accepted
     </Chip>
   </TaskRows.Item>

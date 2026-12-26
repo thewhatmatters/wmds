@@ -43,7 +43,7 @@ Circular identity for a person or team — photo, initials, or fallback icon. Pr
 |------|-----|------|
 | \`xsm\` | 20 | Inline mention beside copy |
 | \`sm\` | 24 | **Dropdown** / **Select** row \`start\` |
-| \`md\` | 36 | **Default** — pairs with cluster **md** (\`avatarSizeForCluster\`) |
+| \`md\` | 36 | **Default** — beside 36px controls (\`avatarSizeForCluster("sm")\`) |
 | \`lg\` | 48 | Comment headers, emphasis rows |
 | \`xl\` | 128 | Profile / settings hero |
 

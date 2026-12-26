@@ -18,7 +18,7 @@ export const pageHeaderShellClasses: Record<PageHeaderVariant, string> = {
   page: "flex items-center justify-between gap-4",
   toolbar: cn(
     "flex items-center justify-between gap-2",
-    clusterMinHeightClasses.md,
+    clusterMinHeightClasses.sm,
   ),
 };
 

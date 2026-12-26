@@ -8,31 +8,31 @@ import {
   type InputStatus,
 } from "../Input/inputShellStyles";
 
-export const radioSizes = ["sm", "md"] as const;
+export const radioSizes = ["xs", "sm"] as const;
 
 export type RadioSize = (typeof radioSizes)[number];
 
-/** Row rhythm — aligns with cluster sm (28px) / md (36px) tiers. */
+/** Row rhythm — aligns with `xs` (28px) / `sm` (36px). */
 export const radioRowSizeClasses: Record<RadioSize, string> = {
   // Dropdowns C3: on touch screens every row is a 44px target (the whole label is clickable).
-  sm: "min-h-7 gap-2 pointer-coarse:min-h-11",
-  md: "min-h-9 gap-2.5 pointer-coarse:min-h-11",
+  xs: "min-h-7 gap-2 pointer-coarse:min-h-11",
+  sm: "min-h-9 gap-2.5 pointer-coarse:min-h-11",
 };
 
 export const radioHitTargetSizeClasses: Record<RadioSize, string> = {
-  sm: "size-7 pointer-coarse:size-9",
-  md: "size-9",
+  xs: "size-7 pointer-coarse:size-9",
+  sm: "size-9",
 };
 
 export const radioCircleSizeClasses: Record<RadioSize, string> = {
-  // C3: the box is at least 24px wherever it's tapped; sm stays 18px for dense mouse UI.
-  sm: "size-[18px] rounded-full pointer-coarse:size-6",
-  md: "size-6 rounded-full",
+  // C3: the box is at least 24px wherever it's tapped; xs stays 18px for dense mouse UI.
+  xs: "size-[18px] rounded-full pointer-coarse:size-6",
+  sm: "size-6 rounded-full",
 };
 
 export const radioDotSizeClasses: Record<RadioSize, string> = {
-  sm: "size-2",
-  md: "size-2.5",
+  xs: "size-2",
+  sm: "size-2.5",
 };
 
 export const radioCircleBaseClasses = cn(
@@ -61,13 +61,13 @@ export const radioTextColumnClasses = "flex min-w-0 flex-col gap-px";
 export const radioLabelWithDescriptionClasses = cn(radioLabelClasses, "leading-tight");
 
 export const radioDescriptionRowClasses: Record<RadioSize, string> = {
-  sm: "flex min-w-0 items-start gap-2",
-  md: "flex min-w-0 items-start gap-2.5",
+  xs: "flex min-w-0 items-start gap-2",
+  sm: "flex min-w-0 items-start gap-2.5",
 };
 
 export const radioHitTargetDescriptionAlignClasses: Record<RadioSize, string> = {
-  sm: "mt-px",
-  md: "mt-0.5",
+  xs: "mt-px",
+  sm: "mt-0.5",
 };
 
 export const radioRowBaseClasses = "group/radio relative flex w-full cursor-pointer";

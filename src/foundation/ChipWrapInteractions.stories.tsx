@@ -20,12 +20,12 @@ export const LongLabelWrapsInRow: Story = {
   render: () => (
     <div data-testid="row" className="flex w-[343px] flex-wrap items-center gap-2">
       <span>Barton Bean Roasters</span>
-      <Chip readOnly size="sm">
+      <Chip readOnly size="xs">
         {longResult}
       </Chip>
       <Chip selected>Weeknight cooking under twenty dollars for two people</Chip>
       <Chip onRemove={() => undefined}>Austin, San Antonio, Houston and Round Rock</Chip>
-      <Chip readOnly size="sm">
+      <Chip readOnly size="xs">
         Short
       </Chip>
     </div>
@@ -46,8 +46,8 @@ export const LongLabelWrapsInRow: Story = {
       expect(box.left).toBeGreaterThanOrEqual(rowBox.left - 0.5);
     }
     // The long label took more than one line.
-    expect(canvas.getByText(longResult).getBoundingClientRect().height).toBeGreaterThan(clusterHeightPx.sm);
+    expect(canvas.getByText(longResult).getBoundingClientRect().height).toBeGreaterThan(clusterHeightPx.xs);
     // A short chip keeps its one-line cluster height.
-    expect(canvas.getByText("Short").getBoundingClientRect().height).toBe(clusterHeightPx.sm);
+    expect(canvas.getByText("Short").getBoundingClientRect().height).toBe(clusterHeightPx.xs);
   },
 };

@@ -261,7 +261,7 @@ export const PeriodFilter: Story = {
   parameters: {
     docs: {
       description: {
-        story: "**`size=\"sm\"`** — pairs with **Chip sm** / cluster **sm** in Card headers and filter rails.",
+        story: "**`size=\"sm\"`** — 36px, the height of **Chip** `sm` and **Button** `sm` in filter rails.",
       },
     },
   },

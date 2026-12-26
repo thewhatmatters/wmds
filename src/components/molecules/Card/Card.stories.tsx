@@ -586,7 +586,7 @@ export const HeaderSlots: Story = {
               <>
                 <SegmentedControl
                   aria-label="Market detail view"
-                  size="sm"
+                  size="xs"
                   value={view}
                   onValueChange={setView}
                 >
@@ -599,7 +599,7 @@ export const HeaderSlots: Story = {
                 </SegmentedControl>
                 <MoreMenu
                   aria-label="More market actions"
-                  size={iconButtonSizeForCluster("sm")}
+                  size={iconButtonSizeForCluster("xs")}
                   items={overflowItems}
                   onAction={() => undefined}
                 />
@@ -621,7 +621,7 @@ export const HeaderSlots: Story = {
             end={
               <MoreMenu
                 aria-label="More selected-post actions"
-                size={iconButtonSizeForCluster("sm")}
+                size={iconButtonSizeForCluster("xs")}
                 items={overflowItems}
                 onAction={() => undefined}
               />
@@ -1850,7 +1850,7 @@ export function ReachPerDayCard({ days, range }: { days: ReachDay[]; range: stri
         info={\`\${range}. Reach is each day's count, added up. A tick marks the same day in the previous 30 days.\`}
         aside={view === "chart" ? <Chart.Legend config={legendConfig} /> : null}
         end={
-          <SegmentedControl aria-label="View" size="sm" value={view} onValueChange={setView}>
+          <SegmentedControl aria-label="View" size="xs" value={view} onValueChange={setView}>
             <SegmentedControl.Item
               value="chart"
               start={
