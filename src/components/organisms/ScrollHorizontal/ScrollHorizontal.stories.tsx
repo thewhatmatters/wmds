@@ -778,7 +778,8 @@ export const FocusContract: Story = {
     const section = canvasElement.querySelector<HTMLElement>("[data-scroll-horizontal]");
     const track = section?.querySelector<HTMLElement>("[data-scroll-horizontal-track]");
     if (!section || !track) throw new Error("gallery missing");
-    if (section.dataset.reduce === "true") return;
+    // The travel is what this checks, so a run without it, or without visible focus, is a failure and not a pass.
+    expect(section.dataset.reduce).not.toBe("true");
     const action = [...section.querySelectorAll("button")].find((node) => node.textContent?.includes("Start a project"));
     const link = section.querySelector<HTMLElement>("li a");
     const reel = section.querySelector<HTMLElement>("[data-scroll-horizontal-slot] button");
@@ -799,7 +800,7 @@ export const FocusContract: Story = {
     window.scrollTo({ top: sectionTop() + window.innerHeight * 1.2, behavior: "instant" });
     await waitFor(() => expect(action.getBoundingClientRect().right).toBeLessThan(0));
     action.focus();
-    if (!action.matches(":focus-visible")) return;
+    expect(action.matches(":focus-visible")).toBe(true);
     await focusAnswered();
     // It rests at the start of the travel, where the intro is laid out. The row follows the page a frame later.
     expect(Math.abs(window.scrollY - sectionTop())).toBeLessThan(1);
