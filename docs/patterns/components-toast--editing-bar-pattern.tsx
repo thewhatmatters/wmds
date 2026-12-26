@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.13 · Pattern — editing bar
+// @thewhatmatters/wmds@0.11.14 · Pattern — editing bar
 // Storybook: Components/Toast → Pattern — editing bar (?path=/story/components-toast--editing-bar-pattern)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

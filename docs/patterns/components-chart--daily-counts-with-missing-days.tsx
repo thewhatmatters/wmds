@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.13 · Pattern — daily counts with missing days
+// @thewhatmatters/wmds@0.11.14 · Pattern — daily counts with missing days
 // Storybook: Components/Chart → Pattern — daily counts with missing days (?path=/story/components-chart--daily-counts-with-missing-days)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 

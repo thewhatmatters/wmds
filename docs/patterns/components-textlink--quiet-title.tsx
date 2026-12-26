@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.11.13 · Pattern — quiet title link
+// @thewhatmatters/wmds@0.11.14 · Pattern — quiet title link
 // Storybook: Components/TextLink → Pattern — quiet title link (?path=/story/components-textlink--quiet-title)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
