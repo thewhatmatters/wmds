@@ -37,3 +37,12 @@ export function longWordBreaks(text: ReactNode): ReactNode {
     ),
   );
 }
+
+/**
+ * A long word with such places among other words. There `text-wrap: pretty` would break the handle, though it fits on the
+ * line, to even out the lines: that text wraps plainly. A handle alone keeps `pretty`, so a short end ("tx") isn't left
+ * on a line of its own.
+ */
+export function breaksAmongWords(text: ReactNode): boolean {
+  return typeof text === "string" && /\s/.test(text.trim()) && longWordBreaks(text) !== text;
+}
