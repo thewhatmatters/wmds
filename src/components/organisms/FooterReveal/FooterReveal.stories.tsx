@@ -36,7 +36,7 @@ As the cover's bottom edge meets the viewport bottom, the footer scrubs from tra
 
 \`prefers-reduced-motion\`: the footer stays fully visible — opacity 1, scale 1, no blur.
 
-Keyboard focus: a link or button in the footer that takes focus while the page still covers it brings the page to its end, so the focused control is out and sharp. A press never moves the page.
+Keyboard focus: a link or button in the footer that takes focus while the page still covers it brings the page to its end, so the focused control is out and sharp. In a window lower than the footer, the footer comes out from its top and the rest of it scrolls; keyboard focus goes only as far as the control needs. A press never moves the page.
 
 | Slot | Purpose |
 |------|---------|
