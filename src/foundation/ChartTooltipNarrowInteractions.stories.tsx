@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 import { expect, waitFor } from "storybook/test";
 import { Chart } from "../components/organisms/Chart/Chart";
-import { chartBarSeriesEntry, chartSeriesConfigFromKeys, type ChartSeriesConfig } from "../lib/chartTheme";
+import { chartBarSeriesEntry, chartReferenceSeriesEntry, chartSeriesConfigFromKeys, type ChartSeriesConfig } from "../lib/chartTheme";
 import { notChecked } from "../storybook/notChecked";
 
 /**
@@ -22,6 +22,8 @@ const desktop = { viewport: { value: "desktop", isRotated: false } };
 const mobile = { viewport: { value: "mobile", isRotated: false } };
 const viewports = {
   phone320: { name: "Phone 320", styles: { width: "320px", height: "640px" }, type: "mobile" as const },
+  phone390: { name: "Phone 390", styles: { width: "390px", height: "640px" }, type: "mobile" as const },
+  phone430: { name: "Phone 430", styles: { width: "430px", height: "640px" }, type: "mobile" as const },
   phone360: { name: "Phone 360", styles: { width: "360px", height: "640px" }, type: "mobile" as const },
 };
 
@@ -251,3 +253,64 @@ export const UnitGridAt320: Story = small("phone320", 16, <LongUnits />);
 export const UnitGridAt360: Story = small("phone360", 16, <LongUnits />);
 export const HeatmapAt320: Story = small("phone320", 16, <Heat />);
 export const DistributionStripAt320: Story = small("phone320", 0, <Strip />);
+
+const monthConfig: ChartSeriesConfig = {
+  reach: chartBarSeriesEntry("Reach per day"),
+  previous: chartReferenceSeriesEntry("Previous 30 days", { dateKey: "previousDate" }),
+};
+const month = Array.from({ length: 30 }, (_, day) => ({
+  date: new Date(2026, 10, 26 + day),
+  previousDate: new Date(2026, 9, 27 + day),
+  reach: 400 + ((day * 137) % 600),
+  previous: 500 + ((day * 71) % 300),
+}));
+const Month = () => (
+  <Chart.Cartesian data={month} config={monthConfig} animate="none" minHeight={220} aria-label="Reach per day" />
+);
+
+/** Every bar, by pointer or by tap: the page is as wide as the window, and the panel is whole, inside the chart. */
+const pageStaysAsWide = (value: keyof typeof viewports, pointerType: "mouse" | "touch"): Story => ({
+  globals: { viewport: { value, isRotated: false } },
+  parameters: { viewport: { options: viewports } },
+  render: () => (
+    <Page>
+      <div className="w-full" style={{ padding: "4rem 16px" }}><Month /></div>
+    </Page>
+  ),
+  play: async () => {
+    await waitFor(() => expect(document.querySelectorAll("[data-bar-slot]")).toHaveLength(30));
+    const page = document.documentElement;
+    const plot = marks().find((mark) => mark.getAttribute("fill") === "transparent" && !mark.hasAttribute("data-bar-slot"))!;
+    const chart = document.querySelector("[data-page] svg")!.getBoundingClientRect();
+    const wide: string[] = [];
+    const moved = new Set<Element>();
+    for (const slot of document.querySelectorAll("[data-bar-slot]")) {
+      const { x, y } = middle(slot);
+      if (pointerType === "mouse") hover(plot, x, y);
+      else tap(plot, x, y);
+      await waitFor(() => {
+        expect(Math.abs((anchor()?.getBoundingClientRect().left ?? -99) - x)).toBeLessThanOrEqual(1);
+        const panel = anchor()!.querySelector(".bg-popover")!.getBoundingClientRect();
+        const beside = Math.min(Math.abs(panel.left - 4 - x), Math.abs(x - 4 - panel.right)) <= 1.5;
+        expect(panel.left, "inside the chart").toBeGreaterThanOrEqual(chart.left - 1);
+        expect(panel.right, "inside the chart").toBeLessThanOrEqual(chart.right + 1);
+        if (!beside) moved.add(slot);
+      });
+      if (page.scrollWidth > page.clientWidth) wide.push(`bar at ${Math.round(x)}: ${page.scrollWidth - page.clientWidth}px`);
+    }
+    await expect(wide).toEqual([]);
+    await expect(moved.size).toBeGreaterThan(0);
+  },
+});
+
+function tap(target: Element, clientX: number, clientY: number) {
+  for (const type of ["pointerover", "pointerdown", "pointerup"]) {
+    target.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX, clientY, pointerId: 1, pointerType: "touch", isPrimary: true }));
+  }
+}
+
+export const BarsAt320: Story = pageStaysAsWide("phone320", "mouse");
+export const BarsAt360: Story = pageStaysAsWide("phone360", "mouse");
+export const BarsAt390: Story = pageStaysAsWide("phone390", "mouse");
+export const BarsAt390ByTap: Story = pageStaysAsWide("phone390", "touch");
+export const BarsAt430: Story = pageStaysAsWide("phone430", "mouse");
