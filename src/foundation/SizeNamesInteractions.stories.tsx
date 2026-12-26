@@ -11,7 +11,7 @@ import { SegmentedControl, segmentedControlSizes } from "../components/molecules
 import { Tab, tabSizes, tabVariants } from "../components/organisms/Tab/Tab";
 
 /**
- * One set of size names (ADR-0011): `xs` 28, `sm` 36, `md` 44px on every control, and `sm` without a `size` on these.
+ * One set of size names (ADR-0011): `xs` 28, `sm` 36, `md` 44px on the controls that share a row, and `sm` without a `size` on these.
  * Run via `npm run test:interactions`.
  */
 const meta = {

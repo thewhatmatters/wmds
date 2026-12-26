@@ -3,6 +3,8 @@
 **Status:** Accepted  
 **Date:** 2026-09-04 (amended 2026-12-23: four control heights; 2026-12-26: one set of size names)
 
+**Which names count now:** those in the last amendment, in Consequences and in Related. Context, Decision and the first amendment keep the names of their time, where `sm`, `md` and `lg` of a cluster tier, **Chip**, **SegmentedControl** and **Tab** were the heights now named `xs`, `sm` and `md`.
+
 ## Context
 
 **Chip**, **IconButton**, and compact **Button** controls often sit in one horizontal row — Card header `end` slots, filter rails, toolbar groups. Each component had its own size ladder:
@@ -65,14 +67,16 @@ Controls that share a row had different heights, text sizes and side padding at 
 
 ## Amendment: one set of size names (2026-12-26)
 
-`sm` was 28px on some controls and 36px on others. Every control now uses **Button**'s names, and the names in the sections above are replaced by this table. No height, padding or text size changes.
+`sm` was 28px on some controls and 36px on others. They now all use **Button**'s names, and the names in the sections above are replaced by this table. No height, padding or text size changes.
 
 | `size` | Height | Controls |
 |--------|--------|----------|
-| `xs` | 28px | Button, IconButton, SegmentedControl, Chip, Tab, Switch, Checkbox, Radio |
-| `sm` | 36px | The same, and Input, Select, Combobox, Search |
-| `md` | 44px | Button, IconButton, SegmentedControl, Chip, Tab, Input, Select, Combobox, Search |
-| `lg` | 48px | Button, IconButton, Input, Select, Combobox, Search |
+| `xs` | 28px | Button, IconButton, MoreMenu, SegmentedControl, Chip, Tab, Switch, Checkbox, Radio |
+| `sm` | 36px | The same, and Input, TextArea, Select, Combobox, Search |
+| `md` | 44px | Button, IconButton, MoreMenu, SegmentedControl, Chip, Tab, Input, TextArea, Select, Combobox, Search |
+| `lg` | 48px | Button, IconButton, MoreMenu, Input, TextArea, Select, Combobox, Search |
+
+**CodeInput** is the exception: its `md` and `lg` cells are 56 and 64px. A **TextArea** holds several lines, so it is taller: at least 80, 96 and 112px.
 
 - **SegmentedControl**, **Chip**, **Tab**: `sm` → `xs`, `md` → `sm`, `lg` → `md`. **Switch**, **Checkbox**, **Radio** and the two groups: `sm` → `xs`, `md` → `sm`. The default keeps its 36px and is now `sm`.
 - **No alias.** An old `sm` would mean two heights. An old `lg` (and `md` on Switch, Checkbox and Radio) fails the type check.
@@ -81,13 +85,13 @@ Controls that share a row had different heights, text sizes and side padding at 
 
 ## Consequences
 
-- Card header clusters: **`Chip sm` + `IconButton xs`** share 28px; **`Chip md` + `IconButton sm`** share 36px
-- **Button `sm`** moves from 32px → **36px** (cluster md) — intentional alignment break for early catalog
+- Card header clusters: **`Chip xs` + `IconButton xs`** share 28px; **`Chip sm` + `IconButton sm`** share 36px (first written as `Chip sm` and `Chip md`)
+- **Button `sm`** moves from 32px → **36px** (now cluster **sm**) — intentional alignment break for early catalog
 - New header/toolbar patterns must reference Foundations → Cluster pairing table
 - Tab organism (when shipped) should use cluster scale for segment controls
 
 ## Related
 
-- ADR-0003 — cluster **lg** = 44px touch target
+- ADR-0003 — cluster **md** (first named **lg**) = 44px touch target
 - ADR-0007 — spacing base
 - ADR-0010 — page grid spine (orthogonal to control clusters)

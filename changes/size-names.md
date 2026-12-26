@@ -3,7 +3,7 @@ bump: minor
 ---
 **Controls: one set of size names.**
 
-- A size name now means one height on every control: `xs` 28px, `sm` 36px, `md` 44px, `lg` 48px. **Button**, **IconButton**, **Input**, **Select**, **Combobox**, **Search**, **TextArea** and **MoreMenu** already had these names and are unchanged.
+- A size name now means one height on the controls that share a row: `xs` 28px, `sm` 36px, `md` 44px, `lg` 48px. **Button**, **IconButton**, **MoreMenu**, **Input**, **Select**, **Combobox** and **Search** already had these names and are unchanged. **CodeInput** is the exception: its `md` and `lg` cells are 56 and 64px. A **TextArea** has the names of the fields and is taller, for its several lines.
 - **SegmentedControl**, **Chip** and **Tab.Group** (the filter chips of **ChipFilterGroup** too) take `xs`, `sm` and `md` for the heights they called `sm`, `md` and `lg`. The default is still 36px, now named `sm`.
 - **Switch**, **Checkbox** (and **CheckboxGroup**) and **Radio** (and **RadioGroup**) take `xs` and `sm` for the rows they called `sm` and `md`. The default is still 36px, now named `sm`.
 - Only the names change. Height, width, padding and text size are the same to the pixel.

@@ -45,7 +45,7 @@ Connected **segmented control** — one track, sliding inset thumb, mutually exc
 | **Equal-width rail** | \`layout="stretch"\` + \`className="w-full max-w-xs"\` on the track |
 | **Controlled** | \`value\` + \`onValueChange\` |
 
-**Sizes:** \`xs\` 28px | \`sm\` 36px (default) | \`md\` 44px outer track — the size names of every control (**Foundations → Cluster**), so a **Button** or **Chip** of the same name has the same height. **Badge** \`sm\` / \`md\` is a smaller inline label scale — not header-cluster pairing.
+**Sizes:** \`xs\` 28px | \`sm\` 36px (default) | \`md\` 44px outer track — the shared size names (**Foundations → Cluster**), so a **Button** or **Chip** of the same name has the same height. **Badge** \`sm\` / \`md\` is a smaller inline label scale — not header-cluster pairing.
 
 **Touch:** on a touch screen each segment's tap area is 44px tall at every size. The track keeps its height; the extra room is an invisible layer that reaches up to 8px above and below the track, so don't stack another control closer than that.
 
@@ -283,7 +283,7 @@ export const SizeReference: Story = {
   parameters: {
     docs: {
       description: {
-        story: "The size names of every control — **xs** (28px), **sm** (36px, default), **md** (44px).",
+        story: "The shared size names — **xs** (28px), **sm** (36px, default), **md** (44px).",
       },
     },
   },

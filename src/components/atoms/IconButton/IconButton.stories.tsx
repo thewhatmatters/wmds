@@ -50,7 +50,7 @@ const meta = {
 | **On a picture** | \`emphasis="surface"\` — the surface circle and ink of the icon **Badge**, in every theme, with a focus ring that shows on any photo. \`size="2xs"\` is the 24px open sign with a 44 × 44px target; \`sm\` (36px) is **Carousel**'s arrows |
 | **Inset dismiss** | \`inset\` + \`size="sm" \\| "md" \\| "lg"\` — removable Chip trailing × |
 
-Circular icon-only hit target; \`md\` = cluster lg (44×44px, ADR-0003). \`xs\` / \`sm\` / \`md\` map to cluster sm / md / lg — see **Foundations → Cluster** (ADR-0011).
+Circular icon-only hit target; \`md\` is 44×44px (ADR-0003). \`xs\` / \`sm\` / \`md\` are the cluster tiers of the same names — see **Foundations → Cluster** (ADR-0011).
 
 ## Best practices
 
@@ -424,7 +424,7 @@ export const Sizes: Story = {
   parameters: {
     docs: {
       description: {
-        story: "`xs` / `sm` / `md` align to cluster sm (28px) / md (36px) / lg (44px). `lg` is extended (FAB). On touch `xs` and `sm` take taps in 44 × 44px, less on a side with another control right beside it. `phone=\"md\"` draws the 44px size below 640px.",
+        story: "`xs` (28px) / `sm` (36px) / `md` (44px) are the cluster tiers of the same names. `lg` is extended (FAB). On touch `xs` and `sm` take taps in 44 × 44px, less on a side with another control right beside it. `phone=\"md\"` draws the 44px size below 640px.",
       },
     },
   },

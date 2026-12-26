@@ -24,16 +24,18 @@ const meta = {
         component: `
 ## Control heights (ADR-0011)
 
-Every control has one of four heights: **28, 36, 44 or 48px**. A \`size\` name is the same height on every control, so controls with one name share a row, a text size and the distance from their edge to their words.
+Controls have one of four heights: **28, 36, 44 or 48px**. A \`size\` name is the same height on all of them, so controls with one name share a row, a text size and the distance from their edge to their words. The two exceptions are under the table.
 
 | \`size\` | Height | Where | Controls | Side padding (Button) | Text |
 |---|---|---|---|---|---|
-| \`xs\` | **28px** | A card's header | Button, IconButton, SegmentedControl, Chip, Tab, Switch, Checkbox, Radio | 12px | 12px |
-| \`sm\` | **36px** | Inside a card | The same, and Input, Select, Combobox, Search | 14px | 14px |
-| \`md\` | **44px** | A dialog, a phone | Button, IconButton, SegmentedControl, Chip, Tab, Input, Select, Combobox, Search | 18px | 14px |
-| \`lg\` | **48px** | The one main action on a page | Button, IconButton, Input, Select, Combobox, Search | 28px | 16px |
+| \`xs\` | **28px** | A card's header | Button, IconButton, MoreMenu, SegmentedControl, Chip, Tab, Switch, Checkbox, Radio | 12px | 12px |
+| \`sm\` | **36px** | Inside a card | The same, and Input, TextArea, Select, Combobox, Search | 14px | 14px |
+| \`md\` | **44px** | A dialog, a phone | Button, IconButton, MoreMenu, SegmentedControl, Chip, Tab, Input, TextArea, Select, Combobox, Search | 18px | 14px |
+| \`lg\` | **48px** | The one main action on a page | Button, IconButton, MoreMenu, Input, TextArea, Select, Combobox, Search | 28px | 16px |
 
-The default is \`sm\` on **SegmentedControl**, **Chip**, **Tab**, **Switch**, **Checkbox** and **Radio** (and their groups), and \`md\` on **Button**, **IconButton** and the fields. For **Switch**, **Checkbox** and **Radio** the height is the row's.
+**CodeInput** is the exception: its \`md\` and \`lg\` cells are 56 and 64px. A **TextArea** holds several lines, so it is taller: at least 80, 96 and 112px at \`sm\`, \`md\` and \`lg\`.
+
+The default is \`sm\` on **SegmentedControl**, **Chip**, **Tab**, **Switch**, **Checkbox**, **Radio** (and their groups) and **MoreMenu**, and \`md\` on **Button**, **IconButton** and the fields. In one row, set the same size on each. For **Switch**, **Checkbox** and **Radio** the height is the row's, and the words are 14px at both sizes.
 
 A **cluster tier** is the same name for the three heights that share a row (\`xs\`, \`sm\`, \`md\`; tokens \`--cluster-height-xs\`, \`-sm\`, \`-md\`). **Avatar** has its own names: \`avatarSizeForCluster()\` gives the one for a tier.
 

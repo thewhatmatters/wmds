@@ -319,16 +319,18 @@ See **`src/package.manifest.ts`** for the export contract.
 
 ### Control heights
 
-Controls are 28, 36, 44 or 48px high. A `size` name is the same height on every control:
+Controls are 28, 36, 44 or 48px high. A `size` name is the same height on each of them, with the exceptions under the table:
 
 | `size` | Height | Where | Controls |
 |--------|--------|-------|----------|
-| `xs` | 28px | A card's header | `Button`, `IconButton`, `SegmentedControl`, `Chip`, `Tab.Group`, `Switch`, `Checkbox`, `Radio` |
-| `sm` | 36px | Inside a card | The same, and `Input`, `Select`, `Combobox`, `Search` |
-| `md` | 44px | A dialog, a phone | `Button`, `IconButton`, `SegmentedControl`, `Chip`, `Tab.Group`, `Input`, `Select`, `Combobox`, `Search` |
-| `lg` | 48px | The one main action | `Button`, `IconButton`, `Input`, `Select`, `Combobox`, `Search` |
+| `xs` | 28px | A card's header | `Button`, `IconButton`, `MoreMenu`, `SegmentedControl`, `Chip`, `Tab.Group`, `Switch`, `Checkbox`, `Radio` |
+| `sm` | 36px | Inside a card | The same, and `Input`, `TextArea`, `Select`, `Combobox`, `Search` |
+| `md` | 44px | A dialog, a phone | `Button`, `IconButton`, `MoreMenu`, `SegmentedControl`, `Chip`, `Tab.Group`, `Input`, `TextArea`, `Select`, `Combobox`, `Search` |
+| `lg` | 48px | The one main action | `Button`, `IconButton`, `MoreMenu`, `Input`, `TextArea`, `Select`, `Combobox`, `Search` |
 
-Without a `size`, `SegmentedControl`, `Chip`, `Tab.Group`, `Switch`, `Checkbox`, `Radio` and their groups are `sm`; `Button`, `IconButton` and the fields are `md`.
+`CodeInput` is the exception: its `md` and `lg` cells are 56 and 64px. A `TextArea` holds several lines, so it is taller: at least 80, 96 and 112px at `sm`, `md` and `lg`.
+
+Without a `size`, `SegmentedControl`, `Chip`, `Tab.Group`, `Switch`, `Checkbox`, `Radio` and their groups, and `MoreMenu`, are `sm`; `Button`, `IconButton` and the fields are `md`. In one row, set the same size on each.
 
 - **Touch:** `Button` and `IconButton` at 28 and 36px take taps in an unseen area 44px high. Don't add your own. Keep rows of 28px buttons 16px apart and rows of 36px buttons 8px apart, so the areas don't overlap. Leave 8px between a small `IconButton` and a control that is not right beside it in the markup (in a labelled field, or two or more wrappers deep).
 - **Search:** `sm` 36, `md` 44, `lg` 48px, the same as `Input`. `MoreMenu` with an `avatar` is 44px.

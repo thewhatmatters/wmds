@@ -79,7 +79,7 @@ Instant on/off — pill track + sliding thumb for settings and preferences.
 | **Inline** | \`layout="inline"\` (default) — control leading, label trailing (Checkbox rhythm) |
 | **Settings row** | \`layout="settings"\` — label + description left, switch trailing |
 | **With description** | \`description\` — caption under label |
-| **Size** | \`size\` — \`xs\` 28px, \`sm\` 36px (default) row, the size names of every control |
+| **Size** | \`size\` — \`xs\` 28px, \`sm\` 36px (default) row, the shared size names |
 | **Hidden label** | \`labelHidden\` — table/toolbar row (label stays for SR) |
 | **Validation** | \`status\` + \`message\` — flat band below row |
 | **Loading** | \`loading\` — spinner on thumb while saving |

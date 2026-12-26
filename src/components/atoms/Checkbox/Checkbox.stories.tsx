@@ -57,7 +57,7 @@ Boolean toggle — box + label row; optional description and status message belo
 | **With description** | \`description\` — caption under label |
 | **Count** | \`count\` — muted number at the row's end (filters); \`countLabel\` sets what screen readers hear |
 | **Indeterminate** | \`indeterminate\` — mixed / select-all parent |
-| **Size** | \`size\` — \`xs\` 28px, \`sm\` 36px (default) row, the size names of every control |
+| **Size** | \`size\` — \`xs\` 28px, \`sm\` 36px (default) row, the shared size names |
 | **Hidden label** | \`labelHidden\` — icon-only or table row (label stays for SR) |
 | **Validation** | \`status\` + \`message\` — flat band below row |
 | **Loading** | \`loading\` — spinner inside box |

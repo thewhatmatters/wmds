@@ -43,7 +43,7 @@ const meta = {
 | **Read-only label** | \`readOnly\` — SNAP on a list row (use Badge if never chip-shaped) |
 | **Picked tags** | \`onRemove\` + \`appearance="filled"\` — the grey fill, no hairline; \`removeLabel\` names the × when \`children\` is not one string |
 
-**Sizes:** \`xs\` 28px | \`sm\` 36px (default) | \`md\` 44px — the size names of every control (**Foundations → Cluster**). \`md\` meets the 44px touch target (ADR-0003).
+**Sizes:** \`xs\` 28px | \`sm\` 36px (default) | \`md\` 44px — the shared size names (**Foundations → Cluster**). \`md\` meets the 44px touch target (ADR-0003).
 
 Optional **\`icon\`** (Lucide) and **\`count\`** on filter/toggle chips — not with \`onRemove\`.
 
@@ -264,13 +264,13 @@ export const Sizes: Story = {
   render: () => (
     <div className="flex flex-wrap items-center gap-2">
       <Chip size="xs" selected>
-        Small
+        xs
       </Chip>
       <Chip size="sm" selected>
-        Medium
+        sm
       </Chip>
       <Chip size="md" selected>
-        Large
+        md
       </Chip>
     </div>
   ),

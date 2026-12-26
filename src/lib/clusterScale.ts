@@ -41,7 +41,7 @@ export const clusterSquareClasses: Record<ClusterTier, string> = {
 
 /**
  * Canonical pairing — same cluster tier, same pixel height.
- * A tier has the name of the `size` that gives its height, on every control: `xs` 28, `sm` 36, `md` 44px.
+ * A tier has the name of the `size` that gives its height, on the controls that share a row: `xs` 28, `sm` 36, `md` 44px.
  */
 export const clusterComponentSizeMap = {
   chip: { xs: "xs", sm: "sm", md: "md" },

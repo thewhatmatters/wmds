@@ -53,7 +53,7 @@ Tab.Group
 - Keep labels concise, but do not truncate destinations to force them into the viewport.
 - Keep the active tab visible; overflow promotion handles selections from More.
 - Use \`count\` for compact totals.
-- Pick the height with \`size\`: \`xs\` 28px, \`sm\` 36px (default), \`md\` 44px, the size names of every control. On a touch screen \`xs\` and \`sm\` tabs, and More, get an invisible layer that makes the tap area 44px tall, so a phone keeps \`sm\`'s narrower tabs; \`md\` is 44px everywhere but each tab is 8px wider.
+- Pick the height with \`size\`: \`xs\` 28px, \`sm\` 36px (default), \`md\` 44px, the shared size names. On a touch screen \`xs\` and \`sm\` tabs, and More, get an invisible layer that makes the tap area 44px tall, so a phone keeps \`sm\`'s narrower tabs; \`md\` is 44px everywhere but each tab is 8px wider.
 - More appears only when the tabs don't fit their row; tabs that fit, to the fraction of a pixel, all show.
 - Use \`end\` for one small mark after the label — a **Badge** \`size="xs"\` \`mono\` ("Pro", a 16px pill), never a control. The tab's content is its name — never an \`aria-label\` — so the visible words, a mono "PRO" included, stay in the name; a visually hidden comma before \`end\` reads "Pitches, Pro". It also shows in More and counts toward the fit. An icon-only \`end\` takes its own \`aria-label\` (read after the comma), or \`aria-hidden\` when it only decorates (no comma).
 - Render the controlled panel outside Tab.Group and connect it with \`panelId\`.

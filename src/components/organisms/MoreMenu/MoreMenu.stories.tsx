@@ -38,7 +38,7 @@ Kebab **IconButton** + floating **Dropdown** action menu — **Card.Header** \`e
 | **With icons** | \`items[].start\` — **ButtonIcon** + Lucide from stories |
 | **Account menu** | \`avatar\` (the trigger is the person's **Avatar**, 44px) + \`header\` (name and handle above the rows, not focusable) + link rows (\`href\`, \`newTab\`, or \`render\` for a router link) |
 | **Account switcher** | \`groups\` in place of \`items\` (accounts to pick from, **Add** under them, a line, the rest), \`avatar.label\` (the open account's name and an arrow beside the picture), \`items[].description\`, \`items[].disabledReason\` |
-| **Card header cluster** | \`size="xs"\` beside **SegmentedControl** \`sm\`; \`size="sm"\` beside **Select** \`md\` |
+| **Card header cluster** | \`size="xs"\` beside **SegmentedControl** \`xs\`; \`size="sm"\` beside **Select** \`sm\` |
 
 Menu **right-aligns** to the trigger (\`align="end"\`) and clamps to the nearest **Card** shell (\`data-layout="shell"\`).
 

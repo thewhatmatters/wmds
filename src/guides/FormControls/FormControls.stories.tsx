@@ -81,7 +81,7 @@ When \`label\` is omitted, **\`aria-label\` is required** (dev warn in Storybook
 
 **Anti-patterns:** \`Input type="select"\`, requiring **Field** for every labeled input, raw utility styling in apps — extend WMDS patterns instead.
 
-See **Foundations → Cluster** for \`sm\` / \`md\` / \`lg\` heights in header rows.
+See **Foundations → Cluster** for \`xs\` / \`sm\` / \`md\` heights in header rows.
         `.trim(),
       },
     },
