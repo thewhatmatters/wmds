@@ -895,3 +895,43 @@ export const WholeAndRoomy: Story = {
     }
   },
 };
+
+/** An address with nothing behind it, so the cover fails. */
+const noCover = "data:image/png;base64,AAAA";
+
+export const OneGrey: Story = {
+  name: "ground={false} in a box with its own grey: one grey when the cover is missing; by default the frame has its own",
+  render: () => (
+    <div className="flex flex-wrap gap-4">
+      {[false, undefined].map((ground) =>
+        [noCover, undefined, cover].map((poster, index) => (
+          <div key={`${ground}-${index}`} className="h-[300px] w-[240px] bg-neutral" data-testid="place">
+            <VideoPlayer aria-label={`Reel ${index}`} source={{ status: "none" }} poster={poster} fit="box" ground={ground} />
+          </div>
+        )),
+      )}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const grey = (element: Element) => getComputedStyle(element).backgroundColor;
+    const places = canvas.getAllByTestId("place");
+    await waitFor(() => expect(places[0]!.querySelector("[data-slot='cover']")).toBeNull());
+    for (const [index, place] of places.entries()) {
+      place.scrollIntoView({ block: "center" });
+      const box = place.getBoundingClientRect();
+      const frame = place.querySelector<HTMLElement>("[data-slot='frame']")!;
+      const at = frame.getBoundingClientRect();
+      expect(at.left, "a strip of the box shows beside the frame").toBeGreaterThan(box.left + 10);
+      /** Every ground of ours at a point, one on top of the other. */
+      const grounds = (x: number, y: number) =>
+        document
+          .elementsFromPoint(x, y)
+          .filter((element) => place.contains(element) && grey(element) !== "rgba(0, 0, 0, 0)")
+          .map(grey);
+      const own = index < 3 ? [] : [grey(frame)];
+      expect(own).not.toContain("rgba(0, 0, 0, 0)");
+      expect(grounds(box.left + 2, box.top + 2)).toEqual([grey(place)]);
+      expect(grounds(at.left + at.width / 2, at.top + 20), `in the frame ${index}`).toEqual([...own, grey(place)]);
+    }
+  },
+};

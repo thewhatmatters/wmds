@@ -55,6 +55,7 @@ An upright video someone opened, such as a reel in a dialog. It is shown whole, 
 | **Sound** | \`defaultMuted\` (on), or \`muted\` with \`onMutedChange\` to keep the choice for the next video |
 | **Size** | \`fit="width"\` (default) fills the width; \`fit="box"\` shows it whole and centred in a place with a set width and height |
 | **Shape before anything loads** | \`ratio\` — \`9 / 16\` by default; then the cover's own shape, then the video's |
+| **Grey behind the picture** | The frame has its own. \`ground={false}\` when the box around the player has one (\`bg-neutral\`), so a missing cover shows one grey and not two |
 
 ## Anatomy
 
@@ -101,6 +102,7 @@ VideoPlayer
 
 - **Do** name the video with \`aria-label\`, in the words people know it by.
 - **Do** leave the sound off at the start.
+- **Do** set \`ground={false}\` in a box with a ground of its own, and keep that ground at every width: it is all there is behind a missing cover.
 - **Don't** put more than one action in \`action\`, and no error words: the cover and the way out are enough.
 - **Don't** put text or badges over the picture.
         `.trim(),

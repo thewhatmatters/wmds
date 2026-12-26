@@ -11,7 +11,10 @@ export const videoPlayerRootClasses: Record<VideoPlayerFit, string> = {
 
 /** The picture's own box, never a crop. Its corner is 4px inside the surface corner: 16px in a 20px theme, square in a square one. */
 export const videoPlayerFrameClasses =
-  "relative isolate block overflow-hidden rounded-[max(0px,calc(var(--radius-surface)-4px))] bg-skeleton";
+  "relative isolate block overflow-hidden rounded-[max(0px,calc(var(--radius-surface)-4px))]";
+
+/** The grey behind the picture. Left out (`ground={false}`) in a box with a ground of its own. */
+export const videoPlayerGroundClasses = "bg-skeleton";
 
 export function videoPlayerFrameStyle(fit: VideoPlayerFit, ratio: number) {
   return { aspectRatio: String(ratio), width: fit === "box" ? `min(100cqw, ${100 * ratio}cqh)` : "100%" };
