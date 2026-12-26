@@ -257,8 +257,8 @@ export const chartTooltipCrosshairLineClasses = "pointer-events-none stroke-bord
 /** Vertical crosshair — static wireframe div overlay. */
 export const chartTooltipCrosshairClasses = "pointer-events-none absolute top-0 w-px bg-border";
 
-/** Active point on series at crosshair — Cartesian tooltip only. */
-export const chartTooltipActiveDotClasses = "stroke-background [stroke-width:2px]";
+/** Active point on series at crosshair — Cartesian tooltip only. It opens under the pointer, so it passes it on. */
+export const chartTooltipActiveDotClasses = "pointer-events-none stroke-background [stroke-width:2px]";
 
 /** Static plot wireframe for reference stories — dot grid + min height. */
 export const chartCartesianWireframeClasses =
