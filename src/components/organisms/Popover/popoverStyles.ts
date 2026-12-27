@@ -48,11 +48,19 @@ export const popoverPopupClasses = cn(
  */
 export const popoverHeaderClasses = "pt-3 [overflow-wrap:break-word]";
 
-/** Body under the header — the Card header's 16px inset; scrolls when taller than the space left. */
-export const popoverBodyClasses = cn(typographyClass("body"), "min-h-0 overflow-y-auto px-4 pb-4");
+/**
+ * Body under the header — the Card header's 16px inset; scrolls when taller than the space left. It takes the focus
+ * only then, and only with no control in it (`usePopoverBodyStop`): an inset ring in
+ * the panel's corners, so its edge doesn't clip it.
+ */
+export const popoverBodyClasses = cn(
+  typographyClass("body"),
+  "min-h-0 overflow-y-auto px-4 pb-4",
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring",
+);
 
 /** Body under the header row. */
-export const popoverBodyUnderHeaderClasses = "pt-3";
+export const popoverBodyUnderHeaderClasses = "rounded-b-[calc(var(--radius-surface)-1px)] pt-3";
 
 /** Body when there's no header row: the same inset on every side. */
-export const popoverBodyHeaderlessClasses = "pt-4";
+export const popoverBodyHeaderlessClasses = "rounded-[calc(var(--radius-surface)-1px)] pt-4";

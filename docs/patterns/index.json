@@ -1395,6 +1395,14 @@
       "source": "src/components/atoms/SectionCaption/SectionCaption.stories.tsx"
     },
     {
+      "id": "components-segmentedcontrol--locked-options",
+      "title": "Components/SegmentedControl",
+      "name": "Pattern — locked options with a note",
+      "file": "patterns/components-segmentedcontrol--locked-options.tsx",
+      "storybook": "?path=/story/components-segmentedcontrol--locked-options",
+      "source": "src/components/molecules/SegmentedControl/SegmentedControl.stories.tsx"
+    },
+    {
       "id": "components-select--bottom-bar",
       "title": "Components/Select",
       "name": "Pattern — theme picker in a bottom bar",

@@ -2830,6 +2830,23 @@
       "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
     },
     {
+      "name": "components-segmentedcontrol--locked-options",
+      "type": "registry:block",
+      "title": "SegmentedControl — locked options with a note",
+      "description": "Show code for Storybook Components/SegmentedControl → Pattern — locked options with a note.",
+      "dependencies": [
+        "@thewhatmatters/wmds",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "docs/patterns/components-segmentedcontrol--locked-options.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "docs": "Import \"@thewhatmatters/wmds/styles.css\" once in the app before using this block."
+    },
+    {
       "name": "components-select--bottom-bar",
       "type": "registry:block",
       "title": "Select — theme picker in a bottom bar",

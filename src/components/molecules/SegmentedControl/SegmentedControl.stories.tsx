@@ -1,19 +1,67 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
-import { BarChart3, LayoutGrid, List } from "lucide-react";
-import { storyCopySource, storyMetaDocsDefaults } from "../../../lib/storyCopySource";
+import { BarChart3, LayoutGrid, List, Lock } from "lucide-react";
+import { storyCopySource, storyMetaDocsDefaults, withStoryCopySource } from "../../../lib/storyCopySource";
+import { Button } from "../../atoms/Button/Button";
 import { ButtonIcon } from "../../atoms/Button/ButtonIcon";
+import { Popover } from "../../organisms/Popover/Popover";
 import {
   SegmentedControl,
   segmentedControlLayouts,
   segmentedControlSizes,
 } from "./SegmentedControl";
 
+export interface HistoryRangeProps {
+  value: string;
+  onValueChange: (value: string) => void;
+  /** Starts the purchase. Leave it out where Pro can't be bought: the note then says so. */
+  onGetPro?: () => void;
+}
+
+export function HistoryRange({ value, onValueChange, onGetPro }: HistoryRangeProps) {
+  // The note hangs from this row, not from the option that opened it.
+  const [row, setRow] = useState<HTMLDivElement | null>(null);
+
+  return (
+    <Popover>
+      <div ref={setRow} className="md:w-fit">
+        <SegmentedControl aria-label="Range" size="xs" value={value} onValueChange={onValueChange}>
+          <SegmentedControl.Item value="7">7 days</SegmentedControl.Item>
+          <SegmentedControl.Item value="30">30 days</SegmentedControl.Item>
+          {["90 days", "Year"].map((label) => (
+            <Popover.Trigger
+              key={label}
+              render={
+                <SegmentedControl.Action start={<Lock strokeWidth={2} />} startLabel="Locked">
+                  {label}
+                </SegmentedControl.Action>
+              }
+            />
+          ))}
+        </SegmentedControl>
+      </div>
+      <Popover.Content title="Full history comes with Pro" anchor={row} align="end" size="sm">
+        <p className="m-0 text-muted">
+          Free shows your last month. We keep saving your numbers, so 90 days and Year are ready when you get Pro.
+        </p>
+        {onGetPro ? (
+          <Button size="sm" phone="md" className="mt-3" onClick={onGetPro}>
+            Get Pro
+          </Button>
+        ) : (
+          <p className="m-0 mt-3">Pro isn’t sold in your country yet.</p>
+        )}
+      </Popover.Content>
+    </Popover>
+  );
+}
+
 const meta = {
   title: "Components/SegmentedControl",
   component: SegmentedControl,
   tags: ["autodocs"],
+  excludeStories: ["HistoryRange"],
   ...storyMetaDocsDefaults(),
   argTypes: {
     size: { control: "select", options: [...segmentedControlSizes] },
@@ -44,12 +92,17 @@ Connected **segmented control** — one track, sliding inset thumb, mutually exc
 | **Label + meta** | \`end\` slot — mono count or key cap (rare) |
 | **Equal-width rail** | \`layout="stretch"\` + \`className="w-full max-w-xs"\` on the track |
 | **Controlled** | \`value\` + \`onValueChange\` |
+| **Opens something** | \`SegmentedControl.Action\` — an option people see but can't choose yet; it opens a note and is never selected |
 
 **Sizes:** \`xs\` 28px | \`sm\` 36px (default) | \`md\` 44px outer track — the shared size names (**Foundations → Cluster**), so a **Button** or **Chip** of the same name has the same height. **Badge** \`sm\` / \`md\` is a smaller inline label scale — not header-cluster pairing.
 
 **Touch:** on a touch screen each segment's tap area is 44px tall at every size. The track keeps its height; the extra room is an invisible layer that reaches up to 8px above and below the track, so don't stack another control closer than that.
 
 **Narrow places:** when the options don't fit (a phone at large text), the side padding goes down to 8px first. If they still don't fit, the options go one per row at the full width, each at least 44px tall, inside the same track; a label that is longer than the row wraps. Nothing scrolls sideways and no word is cut. The thumb slides and the arrow keys, Home and End work the same in both shapes. The room is the width of the element around the control, so that element must be able to shrink: in a flex row give it \`min-w-0\`. In a **Card.Header** band it works as it is. The page's scripts measure it, so server HTML shows the row until they run.
+
+**An option that isn't a choice:** \`SegmentedControl.Action\` keeps an option in the row that opens something instead of being selected, such as a range that comes with a paid plan. Pressing it leaves \`value\`, the thumb and \`onValueChange\` alone. It looks like an option that isn't selected and is not dimmed, because it works. Put it in **Popover.Trigger** \`render\`. Its icon goes in \`start\` and what the icon means in \`startLabel\` ("Locked").
+
+**Keys and screen readers:** the arrow keys, Home and End reach an action like any option, but only move the focus to it; Enter and Space open it. It is a button among the radio buttons, so it is not counted as a choice: people hear "30 days, radio button, checked, 2 of 2", then "90 days, Locked, button, collapsed, opens a dialog". The control stays one tab stop.
 
 **Not this pattern:** filter rails with gaps → **ChipFilterGroup**; primary actions → **Button**; many options or search → **Select**.
 
@@ -58,6 +111,7 @@ Connected **segmented control** — one track, sliding inset thumb, mutually exc
 - **Track** — \`rounded-full\` \`bg-body\` recessed well, **2px** inset (\`p-0.5\`), hairline border
 - **Thumb** — Motion \`layoutId\` slide on \`bg-surface\` + \`shadow-raised\` (hairline + drop)
 - **Item** — \`start\` | label (\`children\`) | \`end\` — same three-slot row as **Dropdown.Item** / **Select** options; \`role="radio"\`
+- **Action** — \`start\` | label (\`children\`); a \`button\`, with \`startLabel\` for screen readers
 
 ## Best practices
 
@@ -274,6 +328,95 @@ function ReportViewSwitcher() {
           Chart
         </SegmentedControl.Item>
       </SegmentedControl>
+    );
+  },
+};
+
+export const LockedOptions: Story = {
+  name: "Pattern — locked options with a note",
+  parameters: withStoryCopySource(
+    {
+      wmdsLayout: "padded",
+      docs: {
+        description: {
+          story:
+            "90 days and Year keep their place with a lock. Pressing one opens a **Popover** and leaves the range as it is. Both open the same note, which hangs from the row (`anchor`), end edges in line; on a phone the row is the full width, so the note ends at the page's edge. Focus goes back to the option that opened it.",
+        },
+      },
+    },
+    `"use client";
+
+import { useState } from "react";
+import { Lock } from "lucide-react";
+import { Button, Popover, SegmentedControl } from "@thewhatmatters/wmds";
+
+export interface HistoryRangeProps {
+  value: string;
+  onValueChange: (value: string) => void;
+  /** Starts the purchase. Leave it out where Pro can't be bought: the note then says so. */
+  onGetPro?: () => void;
+}
+
+export function HistoryRange({ value, onValueChange, onGetPro }: HistoryRangeProps) {
+  // The note hangs from this row, not from the option that opened it.
+  const [row, setRow] = useState<HTMLDivElement | null>(null);
+
+  return (
+    <Popover>
+      <div ref={setRow} className="md:w-fit">
+        <SegmentedControl aria-label="Range" size="xs" value={value} onValueChange={onValueChange}>
+          <SegmentedControl.Item value="7">7 days</SegmentedControl.Item>
+          <SegmentedControl.Item value="30">30 days</SegmentedControl.Item>
+          {["90 days", "Year"].map((label) => (
+            <Popover.Trigger
+              key={label}
+              render={
+                <SegmentedControl.Action start={<Lock strokeWidth={2} />} startLabel="Locked">
+                  {label}
+                </SegmentedControl.Action>
+              }
+            />
+          ))}
+        </SegmentedControl>
+      </div>
+      <Popover.Content title="Full history comes with Pro" anchor={row} align="end" size="sm">
+        <p className="m-0 text-muted">
+          Free shows your last month. We keep saving your numbers, so 90 days and Year are ready when you get Pro.
+        </p>
+        {onGetPro ? (
+          <Button size="sm" phone="md" className="mt-3" onClick={onGetPro}>
+            Get Pro
+          </Button>
+        ) : (
+          <p className="m-0 mt-3">Pro isn’t sold in your country yet.</p>
+        )}
+      </Popover.Content>
+    </Popover>
+  );
+}`,
+  ),
+  render: function LockedOptionsRender() {
+    const [range, setRange] = useState("30");
+    return (
+      <div className="min-h-[300px] md:flex md:items-start md:justify-end">
+        <HistoryRange value={range} onValueChange={setRange} onGetPro={() => undefined} />
+      </div>
+    );
+  },
+};
+
+export const LockedOptionsNoButton: Story = {
+  name: "Reference — locked options, a note without a button",
+  parameters: {
+    wmdsLayout: "padded",
+    docs: { description: { story: "The same note where there is nothing to press: a plain line stands in the button's place." } },
+  },
+  render: function LockedOptionsNoButtonRender() {
+    const [range, setRange] = useState("30");
+    return (
+      <div className="min-h-[300px] md:flex md:items-start md:justify-end">
+        <HistoryRange value={range} onValueChange={setRange} />
+      </div>
     );
   },
 };

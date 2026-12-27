@@ -1032,7 +1032,9 @@
         "title": "Components/SegmentedControl",
         "docs": "?path=/docs/components-segmentedcontrol--docs"
       },
-      "patterns": []
+      "patterns": [
+        "components-segmentedcontrol--locked-options"
+      ]
     },
     {
       "name": "Select",

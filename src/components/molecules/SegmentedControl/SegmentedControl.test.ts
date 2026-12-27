@@ -138,4 +138,91 @@ describe("SegmentedControl", () => {
     expect(picked).toEqual(["board", "board", "board", "board"]);
     expect(document.activeElement).toBe(list);
   });
+
+  /** 7 and 30 days are choices; 90 days and Year open something. */
+  function renderRange(value: string, picked: string[], opened: string[], disabled = false) {
+    return render(
+      createElement(SegmentedControl, {
+        "aria-label": "Range",
+        value,
+        disabled,
+        onValueChange: (next: string) => picked.push(next),
+        children: [
+          createElement(SegmentedControl.Item, { key: "7", value: "7", children: "7 days" }),
+          createElement(SegmentedControl.Item, { key: "30", value: "30", children: "30 days" }),
+          ...["90 days", "Year"].map((label) =>
+            createElement(SegmentedControl.Action, {
+              key: label,
+              start: createElement("svg"),
+              startLabel: "Locked",
+              "aria-haspopup": "dialog",
+              onClick: () => opened.push(label),
+              children: label,
+            }),
+          ),
+        ],
+      }),
+    );
+  }
+
+  it("an action is a button, not a choice, and says what its icon means", () => {
+    const view = renderRange("30", [], []);
+    const [ninety] = [...view.querySelectorAll<HTMLButtonElement>("[role='radiogroup'] > button:not([role])")];
+    expect(view.querySelectorAll("[role='radio']")).toHaveLength(2);
+    expect(ninety?.hasAttribute("aria-checked")).toBe(false);
+    expect(ninety?.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(ninety?.textContent).toBe("90 days,Locked");
+    expect(ninety?.className).not.toContain("opacity-70");
+  });
+
+  it("pressing an action opens it and leaves the value alone", () => {
+    const picked: string[] = [];
+    const opened: string[] = [];
+    const view = renderRange("30", picked, opened);
+    act(() => view.querySelectorAll<HTMLButtonElement>("button")[2]?.click());
+    expect(opened).toEqual(["90 days"]);
+    expect(picked).toEqual([]);
+    expect(view.querySelector("[aria-checked='true']")?.textContent).toBe("30 days");
+  });
+
+  it("arrow keys reach an action without opening or selecting it", () => {
+    const picked: string[] = [];
+    const opened: string[] = [];
+    const view = renderRange("30", picked, opened);
+    const [week, month, ninety, year] = [...view.querySelectorAll<HTMLButtonElement>("button")];
+    act(() => month?.focus());
+    press(month!, "ArrowRight");
+    expect(document.activeElement).toBe(ninety);
+    press(ninety!, "End");
+    expect(document.activeElement).toBe(year);
+    press(year!, "ArrowLeft");
+    press(ninety!, "ArrowLeft");
+    expect(document.activeElement).toBe(month);
+    expect(picked).toEqual([]);
+    press(month!, "End");
+    press(year!, "ArrowRight");
+    expect(document.activeElement).toBe(week);
+    expect(picked).toEqual(["7"]);
+    expect(opened).toEqual([]);
+  });
+
+  it("keeps one tab stop: the focused action, else the selected segment", () => {
+    const view = renderRange("30", [], []);
+    const buttons = [...view.querySelectorAll<HTMLButtonElement>("button")];
+    const stops = () => buttons.map((el) => el.tabIndex);
+    expect(stops()).toEqual([-1, 0, -1, -1]);
+    act(() => buttons[2]?.focus());
+    expect(stops()).toEqual([-1, -1, 0, -1]);
+    act(() => buttons[2]?.blur());
+    expect(stops()).toEqual([-1, 0, -1, -1]);
+  });
+
+  it("an action is off with the whole control", () => {
+    const opened: string[] = [];
+    const view = renderRange("30", [], opened, true);
+    const ninety = view.querySelectorAll<HTMLButtonElement>("button")[2];
+    expect(ninety?.disabled).toBe(true);
+    act(() => ninety?.click());
+    expect(opened).toEqual([]);
+  });
 });
