@@ -224,7 +224,7 @@ function labelsWhole(track: HTMLElement) {
 }
 
 /** The note is 8px under the row, end edges in line, whole and inside the window. */
-async function checkPlace(canvas: ReturnType<typeof within>, end: "left" | "right") {
+async function expectPlace(canvas: ReturnType<typeof within>, end: "left" | "right") {
   await userEvent.click(parts(canvas).ninety);
   const dialog = await openedNote();
   await settle();
@@ -237,6 +237,22 @@ async function checkPlace(canvas: ReturnType<typeof within>, end: "left" | "righ
   expect(box.right).toBeLessThanOrEqual(window.innerWidth - 15.5);
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
   labelsWhole(canvas.getByRole("radiogroup"));
+}
+
+/**
+ * Classic scrollbars (Linux, so CI) reserve 15px here (grid.css `scrollbar-gutter: stable`). In a frame, as this
+ * test runs, `visualViewport` already leaves that strip out and Floating UI takes it off a second time, so the note
+ * keeps 31px from the edge in place of 16. A page of its own counts it once. Without the strip the frame measures
+ * as that page does, and as a phone, whose scrollbar takes no width.
+ */
+async function checkPlace(canvas: ReturnType<typeof within>, end: "left" | "right") {
+  const { style } = document.documentElement;
+  style.scrollbarGutter = "auto";
+  try {
+    await expectPlace(canvas, end);
+  } finally {
+    style.scrollbarGutter = "";
+  }
 }
 
 export const Place: Story = {
