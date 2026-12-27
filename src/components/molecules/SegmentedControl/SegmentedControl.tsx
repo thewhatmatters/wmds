@@ -1,8 +1,8 @@
-import { Children, isValidElement, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { Children, isValidElement, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "../../../lib/cn";
 import { useFit } from "../../../lib/useFit";
 import { SegmentedControlProvider } from "./SegmentedControlContext";
-import { SegmentedControlItem, SegmentedControlItemGroup } from "./SegmentedControlItem";
+import { SegmentedControlAction, SegmentedControlItem, SegmentedControlItemGroup } from "./SegmentedControlItem";
 import {
   segmentedControlTrackClasses,
   segmentedControlTrackSizeClasses,
@@ -15,7 +15,11 @@ import {
 
 export type { SegmentedControlLayout, SegmentedControlSize } from "./segmentedControlStyles";
 export { segmentedControlLayouts, segmentedControlSizes } from "./segmentedControlStyles";
-export type { SegmentedControlItemLayoutClassName, SegmentedControlItemProps } from "./SegmentedControlItem";
+export type {
+  SegmentedControlActionProps,
+  SegmentedControlItemLayoutClassName,
+  SegmentedControlItemProps,
+} from "./SegmentedControlItem";
 
 /** Layout-only — width, margin. Use `layout="stretch"` for equal-width segments. */
 export type SegmentedControlLayoutClassName = string;
@@ -45,6 +49,7 @@ function SegmentedControlRoot({
 }: SegmentedControlProps) {
   const layoutId = useId();
   const trackRef = useRef<HTMLDivElement>(null);
+  const [focusedAction, setFocusedAction] = useState<string | null>(null);
   useFit(trackRef, chooseSegmentFit);
   const hasSelection = Children.toArray(children).some(
     (child) =>
@@ -64,6 +69,8 @@ function SegmentedControlRoot({
         onValueChange,
         disabled,
         hasSelection: hasSelection && !disabled,
+        focusedAction,
+        setFocusedAction,
       }}
     >
       <div
@@ -89,10 +96,13 @@ function SegmentedControlRoot({
   );
 }
 
+/** The choices and the actions, in the order of the row. */
+const segmentSelector = ":is([role='radio'], [data-segment-action])";
+
 /** Every segment is inside the track and every label is whole (half a pixel of rounding). */
 function segmentsFit(track: HTMLElement): boolean {
   const box = track.getBoundingClientRect();
-  return [...track.querySelectorAll<HTMLElement>("[role='radio']")].every((segment) => {
+  return [...track.querySelectorAll<HTMLElement>(segmentSelector)].every((segment) => {
     const { left, right } = segment.getBoundingClientRect();
     const label = segment.querySelector<HTMLElement>("[data-slot='segment-label']");
     return left >= box.left - 0.5 && right <= box.right + 0.5 && (label == null || label.scrollWidth <= label.clientWidth + 1);
@@ -111,12 +121,15 @@ const previousKeys = new Set(["ArrowLeft", "ArrowUp"]);
 
 /**
  * Radio-group keys: arrows move to the next or previous enabled segment (wrapping, and following the reading
- * direction for left and right), Home and End to the first and last. The segment moved to is selected and focused.
+ * direction for left and right), Home and End to the first and last. The segment moved to is selected and focused; an
+ * action is only focused.
  */
 function moveSelection(event: KeyboardEvent<HTMLDivElement>, onValueChange: (value: string) => void) {
   const { key } = event;
   if (!nextKeys.has(key) && !previousKeys.has(key) && key !== "Home" && key !== "End") return;
-  const segments = [...event.currentTarget.querySelectorAll<HTMLButtonElement>("[role='radio']:not(:disabled)")];
+  // A key pressed in a popover opened from here reaches the track through React, not through the page.
+  if (!event.currentTarget.contains(event.target as Node)) return;
+  const segments = [...event.currentTarget.querySelectorAll<HTMLButtonElement>(`${segmentSelector}:not(:disabled)`)];
   if (segments.length === 0) return;
   const current = segments.indexOf(event.target as HTMLButtonElement);
   const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
@@ -138,4 +151,5 @@ function moveSelection(event: KeyboardEvent<HTMLDivElement>, onValueChange: (val
 
 export const SegmentedControl = Object.assign(SegmentedControlRoot, {
   Item: SegmentedControlItem,
+  Action: SegmentedControlAction,
 });

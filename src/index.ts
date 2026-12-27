@@ -676,6 +676,7 @@ export {
   SegmentedControl,
   segmentedControlLayouts,
   segmentedControlSizes,
+  type SegmentedControlActionProps,
   type SegmentedControlItemLayoutClassName,
   type SegmentedControlItemProps,
   type SegmentedControlLayout,

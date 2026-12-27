@@ -17,6 +17,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { tabbablesIn } from "../../../lib/tabbables";
 import { cn } from "../../../lib/cn";
 import { useFloatingLayer } from "../../../lib/floatingLayer";
 import type { PopoverAlignment, PopoverSide } from "../Popover/popoverStyles";
@@ -137,15 +138,6 @@ function readWarm() {
 
 function serverWarm() {
   return false;
-}
-
-const tabbableSelector =
-  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-function tabbablesIn(root: ParentNode): HTMLElement[] {
-  return [...root.querySelectorAll<HTMLElement>(tabbableSelector)].filter(
-    (node) => node.tabIndex >= 0 && !node.closest("[inert]") && node.getClientRects().length > 0,
-  );
 }
 
 function HoverCardRoot({ open: openProp, defaultOpen = false, onOpenChange, openOnClick = true, children }: HoverCardProps) {

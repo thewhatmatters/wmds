@@ -83,6 +83,12 @@ Popover                      open / defaultOpen / onOpenChange, phone
 
 \`side\` (\`bottom\` default) and \`align\` (\`start\` default) place it; it flips and shifts to stay 16px inside the viewport. \`size\` \`sm\` / \`md\` / \`lg\` is 18 / 22 / 28rem, never wider than the viewport less 32px.
 
+**Hung from another element:** \`anchor\` takes the element to measure from in place of the trigger, such as the row the trigger sits in. Keep it in state (\`ref={setRow}\`). Focus still goes back to the trigger, and the phone sheet doesn't use it.
+
+**Several triggers, one popover:** put more than one **Popover.Trigger** in a **Popover**. A press on another trigger keeps it open; a press on the one that opened it closes it. Focus goes back to the trigger pressed last. Copy **SegmentedControl → Pattern — locked options with a note**.
+
+**A long text:** the body scrolls when it is taller than the room left. While it scrolls and holds no control, it is a tab stop named by the title, so a keyboard can scroll it; the close button still has the first focus. When the text fits, the stop is gone.
+
 ## On a phone
 
 \`phone="sheet"\` presents the same content as a bottom **Sheet** below \`sm\` (640px): the trigger, title, description and children are the same, the **Sheet** adds the scrim and the focus trap. The sheet has a line under its header; \`headerRule="scrolled"\` leaves it out until content is scrolled under the header, for rows that bring their own line at the top. Leave \`phone\` at \`popover\` for a small panel that fits on a phone.
@@ -254,6 +260,34 @@ export const Placement: Story = {
       </Popover>
     </div>
   ),
+};
+
+export const Anchored: Story = {
+  name: "Reference — hung from another element, two triggers",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Both buttons open the same popover, which hangs from the end of the box around them (`anchor`, `align=\"end\"`). Without `anchor` it would hang from the button pressed.",
+      },
+    },
+  },
+  render: function AnchoredRender() {
+    const [row, setRow] = useState<HTMLDivElement | null>(null);
+    return (
+      <div className="min-h-[260px]">
+        <Popover>
+          <div ref={setRow} className="flex w-full max-w-md gap-2 rounded-[var(--radius-surface)] border border-border p-2">
+            <Popover.Trigger render={<Button role="outline">First</Button>} />
+            <Popover.Trigger render={<Button role="outline">Second</Button>} />
+          </div>
+          <Popover.Content title="One note for both" anchor={row} align="end" size="sm">
+            <p className="m-0">Focus goes back to the button that opened it.</p>
+          </Popover.Content>
+        </Popover>
+      </div>
+    );
+  },
 };
 
 export const BetweenControls: Story = {

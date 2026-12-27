@@ -35,6 +35,7 @@ import {
   type PopoverSide,
   type PopoverSize,
 } from "./popoverStyles";
+import { usePopoverBodyStop } from "./usePopoverBodyStop";
 
 export type { PopoverAlignment, PopoverPhoneMode, PopoverSide, PopoverSize } from "./popoverStyles";
 export { popoverAlignments, popoverPhoneModes, popoverSides, popoverSizes } from "./popoverStyles";
@@ -58,7 +59,8 @@ export interface PopoverProps {
 export interface PopoverTriggerProps {
   /**
    * The control that opens it — a **Button** or **IconButton**. It must forward its ref and DOM props.
-   * It gets `aria-expanded`, `aria-haspopup="dialog"`, and `aria-controls` while open.
+   * It gets `aria-expanded`, `aria-haspopup="dialog"`, and `aria-controls` while open. Several triggers may open one
+   * popover: focus goes back to the one pressed last.
    */
   render: ReactElement;
 }
@@ -68,7 +70,13 @@ export interface PopoverContentProps {
   title?: ReactNode;
   description?: ReactNode;
   "aria-label"?: string;
-  /** Side of the trigger — default `bottom`; flips when there's no room. */
+  /**
+   * The element it hangs from, in place of the trigger that opened it: `side`, `align` and `sideOffset` are measured
+   * from it. Keep the element in state (`ref={setRow}`); `null` hangs it from the trigger. Focus still goes back to the
+   * trigger. Not used by the phone sheet.
+   */
+  anchor?: HTMLElement | null;
+  /** Side of the trigger (or `anchor`) — default `bottom`; flips when there's no room. */
   side?: PopoverSide;
   /** Alignment along that side — default `start`. */
   align?: PopoverAlignment;
@@ -157,7 +165,8 @@ function PopoverRoot({ open: openProp, defaultOpen = false, onOpenChange, phone 
               details.cancel();
               return;
             }
-            setOpen(next);
+            // A press on another trigger keeps it open: only the trigger that focus goes back to changes.
+            if (next !== open) setOpen(next);
           }}
         >
           <NestedMenuContext.Provider value={reportMenuOpen}>{children}</NestedMenuContext.Provider>
@@ -196,6 +205,7 @@ function PopoverContent({
   title,
   description,
   "aria-label": ariaLabel,
+  anchor,
   side = "bottom",
   align = "start",
   sideOffset = 8,
@@ -209,6 +219,9 @@ function PopoverContent({
 }: PopoverContentProps) {
   const { sheet, setOpen, contentId } = usePopoverContext("Content");
   const layer = useFloatingLayer();
+  // State, not a ref: the portal mounts on open.
+  const [body, setBody] = useState<HTMLDivElement | null>(null);
+  const bodyStop = usePopoverBodyStop(body);
   const titleId = `${contentId}-title`;
   const descriptionId = `${contentId}-description`;
 
@@ -229,6 +242,7 @@ function PopoverContent({
   return (
     <BasePopover.Portal container={container ?? layer}>
       <BasePopover.Positioner
+        anchor={anchor ?? undefined}
         side={side}
         align={align}
         sideOffset={sideOffset}
@@ -257,7 +271,16 @@ function PopoverContent({
                 className={popoverHeaderClasses}
               />
             ) : null}
-            <div className={cn(popoverBodyClasses, hasHeader ? popoverBodyUnderHeaderClasses : popoverBodyHeaderlessClasses)}>{children}</div>
+            <div
+              ref={setBody}
+              tabIndex={bodyStop}
+              role={bodyStop === 0 ? "group" : undefined}
+              aria-labelledby={bodyStop === 0 && title != null ? titleId : undefined}
+              aria-label={bodyStop === 0 && title == null ? ariaLabel : undefined}
+              className={cn(popoverBodyClasses, hasHeader ? popoverBodyUnderHeaderClasses : popoverBodyHeaderlessClasses)}
+            >
+              {children}
+            </div>
           </CardScopeReset>
         </BasePopover.Popup>
       </BasePopover.Positioner>

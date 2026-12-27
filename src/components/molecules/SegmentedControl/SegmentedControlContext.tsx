@@ -11,6 +11,9 @@ export type SegmentedControlContextValue = {
   disabled?: boolean;
   /** True when a direct segment holds `value`: only that segment is in the tab order (roving tabindex). */
   hasSelection: boolean;
+  /** The **SegmentedControl.Action** that has the focus: it is the tab stop then, in place of the selected segment. */
+  focusedAction: string | null;
+  setFocusedAction: (id: string | null) => void;
 };
 
 const SegmentedControlContext = createContext<SegmentedControlContextValue | null>(null);
