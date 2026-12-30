@@ -40,7 +40,7 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      # docs/patterns, docs/exports.json and docs/components.md must match Storybook and AGENTS.md.
+      # docs/patterns, docs/exports.json and docs/components.md must match Storybook and docs/rules.
       - name: Package docs
         run: npm run check:docs
 

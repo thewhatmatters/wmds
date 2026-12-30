@@ -6,7 +6,7 @@
  * - docs/patterns/index.json — one row per pattern file.
  * - docs/exports.json — the export manifest from src/package.manifest.ts, with each component's
  *   category, summary, Storybook page, and patterns.
- * - docs/components.md — the consumer-facing component and token contracts from AGENTS.md → Storybook-first.
+ * - docs/components.md — the consumer-facing component and token contracts from docs/rules/*.md (the files AGENTS.md → Rules by topic lists).
  *
  * And, at the repository root (not shipped in the package):
  *
@@ -171,8 +171,15 @@ try {
 
   // ── Component contracts ─────────────────────────────────────────────────
   const agents = readFileSync(path.join(root, "AGENTS.md"), "utf8");
-  const section = agents.split(/^## Storybook-first\s*$/m)[1]?.split(/^## /m)[0];
-  if (!section) throw new Error("AGENTS.md has no ## Storybook-first section");
+  const ruleFiles = [...new Set(agents.match(/docs\/rules\/[\w-]+\.md/g) ?? [])];
+  if (!ruleFiles.length) throw new Error("AGENTS.md lists no docs/rules/*.md files");
+  const unlisted = globSync("docs/rules/*.md", { cwd: root }).filter((file) => !ruleFiles.includes(file.replaceAll("\\", "/")));
+  if (unlisted.length) throw new Error(`AGENTS.md → Rules by topic does not list ${unlisted.join(", ")}`);
+  const rules = ruleFiles.map((file) => {
+    const text = existsSync(path.join(root, file)) ? readFileSync(path.join(root, file), "utf8") : "";
+    if (!text.trim()) throw new Error(`${file} is missing or empty, and AGENTS.md lists it`);
+    return text;
+  });
   const consumerTopics = new Set([
     ...packageManifest.componentExports,
     "Theme",
@@ -186,19 +193,38 @@ try {
     "Responsive",
     "Cluster scale",
   ]);
-  const bullets = section
-    .split(/\n(?=- \*\*)/)
+  // The order in components.md, and the contracts that must exist (Sheet has two). A new one goes at the end.
+  const contractOrder = [
+    "Theme", "Dark mode", "Consuming apps", "Theme tokens", "Page layout", "Scroll fade", "Motion", "Icons",
+    "Button", "Avatar", "IconButton", "Kbd", "TextLink", "Tooltip", "Badge", "Chip", "SegmentedControl",
+    "DisplayControls", "PageHeader", "FooterReveal", "HeroTileStack", "TextSequence", "ScrollHorizontal",
+    "Carousel", "RiveHand", "SiteNav", "Breadcrumb", "NavList", "AppShell", "FloatingActionButton", "Tab",
+    "Table", "Stat", "TaskRows", "Accordion", "DescriptionList", "PriceList", "Media", "EmbedPlayer",
+    "Testimonial", "MapLink", "SkipLink", "VideoPlayer", "Steps", "QrCode", "SectionCaption", "Band",
+    "InlinePill", "Prose", "IndexList", "LinkTile", "TileGrid", "FilterPanel", "Card", "InlineEdit", "Input",
+    "Search", "PromptBar", "ChatDock", "CodeInput", "ReorderList", "ResendButton", "TextArea", "ErrorSummary",
+    "Field", "ConnectionList", "CopyField", "LogView", "Checkbox", "Radio", "RadioGroup", "Switch", "Slider",
+    "CheckboxGroup", "Select", "Combobox", "Dropdown", "MoreMenu", "Notice", "Toast", "Confetti", "Dialog",
+    "SelectableCard", "IntakeModal", "Sheet", "Popover", "HoverCard", "StickyHeader", "Panel", "Sheet",
+    "Status", "Skeleton", "Chart", "Responsive", "Cluster scale",
+  ];
+  const labelOf = (bullet) => bullet.match(/^- \*\*([^*]+?):?\*\*/)?.[1];
+  const found = rules
+    .flatMap((text) => text.split(/\n(?=- \*\*|## )/))
     .map((bullet) => bullet.trim())
-    .filter((bullet) => {
-      const label = bullet.match(/^- \*\*([^*]+?):?\*\*/)?.[1];
-      return label && consumerTopics.has(label);
-    });
+    .filter((bullet) => consumerTopics.has(labelOf(bullet)));
+  const ordered = contractOrder.map((label) => {
+    const at = found.findIndex((bullet) => labelOf(bullet) === label);
+    if (at === -1) throw new Error(`docs/rules has no "- **${label}:**" contract`);
+    return found.splice(at, 1)[0];
+  });
+  const bullets = [...ordered, ...found];
   outputs.set(
     path.join(docsDir, "components.md"),
     [
       `# ${pkg.name} — component contracts`,
       "",
-      `Version ${pkg.version}. Generated from the WMDS repository's AGENTS.md (Storybook-first) by \`scripts/generate-package-docs.mjs\` — do not edit here.`,
+      `Version ${pkg.version}. Generated from the WMDS repository's docs/rules by \`scripts/generate-package-docs.mjs\` — do not edit here.`,
       "",
       "Storybook paths such as **Components/Button/Button → Pattern — …** name a story; its Show code is in `patterns/` (see `patterns/index.json`). Longer contracts for FooterReveal, HeroTileStack, TextSequence, ScrollHorizontal, RiveHand, and PromptBar are in `component-contracts.md`. ADR numbers refer to decision records in the WMDS repository.",
       "",
