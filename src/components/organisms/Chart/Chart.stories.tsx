@@ -52,6 +52,7 @@ import { DailyBarsDemo, WeeklyBarsDemo } from "./chartBarsStory";
 import { BarMaxWidthReference, PostRateBarsDemo, PostReachBarsDemo } from "./chartPostBarsStory";
 import { CalloutEdgesReference, PostPinsDemo, WeeklyPinsDemo } from "./chartPinsStory";
 import { BarsWithoutAxesDemo, PreviousTicksDemo } from "./chartTicksStory";
+import { LongLeftLabelsDemo } from "./chartLongLabelsStory";
 import { CompareToPreviousPeriodDemo } from "./chartReferenceSeriesStory";
 import { DailyCountsDemo, dailyCountsData } from "./chartDailyCountsStory";
 import { PostingActivityDemo } from "./chartCalendarHeatmapStory";
@@ -290,7 +291,7 @@ Card.Header / Footer usually carry KPI copy; the chart mark sits in **Card.Body*
 - **Do** use **Chart.Loading** in **Card.Body** while chart data fetches — keep **Card.Header** mounted; swap the well for **Chart.Cartesian** when resolved (default \`animate="initial"\` fades the plot in once).
 - **Do** use **Skeleton** (**Components/Skeleton**) for initial page/card skeleton screens — mirror layout, then swap for **Chart.Loading** or live marks.
 - **Don't** use \`Chart.SegmentedBar\` for per-day or per-week strips — ticks are not calendar buckets.
-- **Do** use **Chart.Cartesian** hairline defaults — 1.5px stroke, light area fill, solid horizontal grid + dashed vertical columns at x-axis ticks; y-axis \`chartFormatAxisValue\` or \`yTickFormat\`; pass \`verticalGrid={false}\` only when columns add noise.
+- **Do** use **Chart.Cartesian** hairline defaults — 1.5px stroke, light area fill, solid horizontal grid + dashed vertical columns at x-axis ticks; y-axis numbers short from 10,000 with just enough decimals to differ, or \`yTickFormat\` (full numbers fit too: the plot makes room); pass \`verticalGrid={false}\` only when columns add noise.
 - **Do** fit the axis to a level that never nears 0 (followers) with \`yDomain=\"data\"\` (or fixed \`[min, max]\`); totals keep the default \`\"zero\"\`. Label monthly points with \`xTickFormat\` and put a tick on every point with \`xTickValues\` so the last month shows.
 - **Do** pass \`null\` (not \`0\`) for missing Cartesian points — the series breaks and a hatched **No data** band covers the x-run (**Pattern — Cartesian no-data gaps**, ADR-0027).
 - **Don't** use in-series gaps when nothing in the window is plottable — that is a Card.Body empty Pattern (Insights **State — insufficient reach data**), not a full-plot hatch.
@@ -2279,6 +2280,20 @@ export const BarsWithoutAxes: Story = {
     },
   },
   render: () => <BarsWithoutAxesDemo />,
+};
+
+export const LongLeftLabels: Story = {
+  name: "Reference — long numbers at the left",
+  globals: lockedViewportGlobals("mobile"),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "The plot starts far enough in for the widest number at the left, at every text size, and takes three fifths of the chart at most for it; numbers that fit the default margin leave it as it is. Without `yTickFormat`, numbers from 10,000 are short with just enough decimals to differ (\"10.01K\", \"10.02K\").",
+      },
+    },
+  },
+  render: () => <LongLeftLabelsDemo />,
 };
 
 export const CalloutEdges: Story = {
