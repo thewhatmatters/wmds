@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { ChartCartesian } from "../components/organisms/Chart/ChartCartesian";
 import { ChartCalendarHeatmap } from "../components/organisms/Chart/ChartCalendarHeatmap";
 
@@ -131,7 +131,7 @@ const points = Array.from({ length: 10 }, (_, index) => ({
 const leftLabels = (root: HTMLElement) => [...root.querySelectorAll<SVGTextElement>(".visx-axis-left .visx-axis-tick text")];
 
 export const CartesianLeftAxisAt200: Story = {
-  name: "Cartesian at 320px: the left numbers are whole at 200% text, the plot gives the room; the default margin at 100%",
+  name: "Cartesian at 320px: the left numbers are whole at 200% text, the plot gives the room; back as it was at 100%",
   globals: { viewport: { value: "phone320", isRotated: false } },
   parameters: { viewport: { options: viewports }, wmdsLayout: "fullscreen" },
   render: () => (
@@ -150,7 +150,8 @@ export const CartesianLeftAxisAt200: Story = {
     const grid = () => canvasElement.querySelector(".visx-rows line")!.getBoundingClientRect();
     const left = card.getBoundingClientRect().left;
     const atRest = grid().left - left;
-    expect(Math.round(atRest)).toBe(44);
+    // "140,000" is wider than the default margin: it is whole at 100% too.
+    for (const label of leftLabels(canvasElement)) expect(label.getBoundingClientRect().left).toBeGreaterThanOrEqual(left);
     const root = document.documentElement;
     const before = root.style.fontSize;
     try {
@@ -176,5 +177,96 @@ export const CartesianLeftAxisAt200: Story = {
       root.style.fontSize = before;
     }
     await waitFor(() => expect(grid().left - left).toBeCloseTo(atRest, 0));
+  },
+};
+
+const months = (values: number[]) => values.map((followers, index) => ({ date: new Date(2026, 5 + index, 1), followers }));
+const followers = { followers: { label: "Followers", color: "var(--color-primary)" } };
+const inFull = (value: number) => value.toLocaleString("en-US");
+
+/** Notes, frame by frame from the first one, where each chart's plot starts. */
+function PlotStarts({ children }: { children: React.ReactNode }) {
+  const host = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    let frame = 0;
+    const note = () => {
+      for (const chart of host.current?.querySelectorAll<HTMLElement>("[data-testid]") ?? []) {
+        const line = chart.querySelector(".visx-rows line");
+        if (line == null) continue;
+        const start = String(Math.round(line.getBoundingClientRect().left - chart.getBoundingClientRect().left));
+        const starts = chart.dataset.starts?.split(" ") ?? [];
+        if (starts[starts.length - 1] !== start) chart.dataset.starts = [...starts, start].join(" ");
+      }
+      frame = requestAnimationFrame(note);
+    };
+    note();
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return <div ref={host}>{children}</div>;
+}
+
+export const CartesianLongLeftLabels: Story = {
+  name: "Cartesian at 320px, normal text: long left numbers are whole from the first frame; a chart whose numbers fit keeps its margin",
+  globals: { viewport: { value: "phone320", isRotated: false } },
+  parameters: { viewport: { options: viewports }, wmdsLayout: "fullscreen" },
+  render: () => (
+    <PlotStarts>
+      {(
+        [
+          ["fits", [8_840, 8_860, 8_880], "hero", inFull],
+          ["thousands", [10_010, 10_025, 10_040], "hero", inFull],
+          ["millions", [1_204_000, 1_205_000, 1_206_000], "hero", inFull],
+          ["compact-fits", [840, 860, 880], "compact", inFull],
+          ["compact", [10_010, 10_025, 10_040], "compact", inFull],
+          ["sparkline", [10_010, 10_025, 10_040], "sparkline", inFull],
+          ["own-format", [10_010, 10_025, 10_040], "hero", undefined],
+          ["too-long", [1_204_000, 1_205_000, 1_206_000], "hero", (value: number) => `${inFull(value)} followers in all of the accounts`],
+        ] as const
+      ).map(([id, values, variant, format]) => (
+        <div key={id} data-testid={id}>
+          <ChartCartesian
+            aria-label={id}
+            data={months([...values])}
+            config={followers}
+            variant={variant}
+            yDomain="data"
+            yTickFormat={format}
+            minHeight={160}
+            animate="none"
+          />
+        </div>
+      ))}
+    </PlotStarts>
+  ),
+  play: async ({ canvas }) => {
+    await document.fonts.ready;
+    await waitFor(() => expect(leftLabels(canvas.getByTestId("too-long")).length).toBeGreaterThan(2));
+    // A few frames more: nothing moves once it is drawn.
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const start = (id: string) => canvas.getByTestId(id).dataset.starts;
+    const plot = (id: string) => canvas.getByTestId(id).querySelector(".visx-rows line")!.getBoundingClientRect();
+
+    await expect(start("fits")).toBe("44");
+    await expect(start("compact-fits")).toBe("36");
+    // A sparkline shows no labels, so it makes no room for them.
+    await expect(start("sparkline")).toBe("4");
+    for (const id of ["thousands", "millions", "compact", "own-format"]) {
+      const left = canvas.getByTestId(id).getBoundingClientRect().left;
+      await expect(start(id)).toMatch(/^\d+$/);
+      for (const label of leftLabels(canvas.getByTestId(id))) {
+        const box = label.getBoundingClientRect();
+        await expect(box.left).toBeGreaterThanOrEqual(left);
+        await expect(box.right).toBeLessThanOrEqual(plot(id).left);
+      }
+      await expect(plot(id).width).toBeGreaterThan(200);
+    }
+    // The top number keeps its place: only the left makes room.
+    const lines = [...canvas.getByTestId("compact").querySelectorAll(".visx-rows line")].map((line) => line.getBoundingClientRect().top);
+    await expect(Math.min(...lines) - canvas.getByTestId("compact").getBoundingClientRect().top).toBeCloseTo(8, 0);
+    await expect(leftLabels(canvas.getByTestId("own-format")).map((label) => label.textContent)).toEqual(
+      ["10.01K", "10.02K", "10.03K", "10.04K"],
+    );
+    // However long the numbers, the plot starts at three fifths of the chart at most.
+    await expect(start("too-long")).toBe(String(Math.floor(canvas.getByTestId("too-long").clientWidth * 0.6)));
   },
 };

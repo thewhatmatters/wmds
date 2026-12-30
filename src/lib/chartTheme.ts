@@ -848,21 +848,40 @@ export function chartFormatTooltipValue(value: number): string {
   return value.toLocaleString(undefined, { maximumFractionDigits: 2 });
 }
 
+/** From here an axis value is short: "10K". */
+const CHART_AXIS_COMPACT_FROM = 10_000;
+
+const chartCompactFormat = (decimals: number) =>
+  new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: decimals });
+
 /** Default y-axis tick — integer grouping; compact notation from 10k+. */
 export function chartFormatAxisValue(value: number): string {
   if (!Number.isFinite(value)) {
     return "";
   }
 
-  const abs = Math.abs(value);
-  if (abs >= 10_000) {
-    return new Intl.NumberFormat(undefined, {
-      notation: "compact",
-      maximumFractionDigits: 1,
-    }).format(value);
+  if (Math.abs(value) >= CHART_AXIS_COMPACT_FROM) {
+    return chartCompactFormat(1).format(value);
   }
 
   return new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(value);
+}
+
+/** Past this many decimals two short numbers are left the same (a billion, by ones, needs nine). */
+const CHART_AXIS_MAX_DECIMALS = 9;
+
+/**
+ * {@link chartFormatAxisValue} for all the ticks of one axis: where two short numbers would read the same ("10K" for
+ * 10,010 and 10,020), every short one takes just enough decimals to differ ("10.01K", "10.02K").
+ */
+export function chartAxisValueFormatter(ticks: readonly number[]): (value: number) => string {
+  const short = [...new Set(ticks)].filter((tick) => Number.isFinite(tick) && Math.abs(tick) >= CHART_AXIS_COMPACT_FROM);
+  for (let decimals = 1; decimals <= CHART_AXIS_MAX_DECIMALS; decimals += 1) {
+    const format = chartCompactFormat(decimals);
+    if (new Set(short.map((tick) => format.format(tick))).size < short.length) continue;
+    return (value) => (Math.abs(value) >= CHART_AXIS_COMPACT_FROM && Number.isFinite(value) ? format.format(value) : chartFormatAxisValue(value));
+  }
+  return chartFormatAxisValue;
 }
 
 /** Compact x-axis date — context carries the year; ticks prioritize scanability. */

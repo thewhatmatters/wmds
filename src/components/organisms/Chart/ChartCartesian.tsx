@@ -32,7 +32,7 @@ import {
   chartAreaPresets,
   chartCartesianMargins,
   chartFormatAxisDateLabel,
-  chartFormatAxisValue,
+  chartAxisValueFormatter,
   chartFormatTooltipLabel,
   chartBarPendingDashArray,
   chartReferenceDashArray,
@@ -273,7 +273,10 @@ export interface ChartCartesianProps {
   animate?: ChartCartesianAnimate;
   /** Horizontal grid always; vertical dashed columns at x-axis ticks when true (default). */
   verticalGrid?: boolean;
-  /** Y-axis tick labels — default locale-aware integers / compact 10k+. */
+  /**
+   * Y-axis tick labels — default locale-aware integers, short from 10,000 with just enough decimals to differ ("10.01K",
+   * "10.02K"). The plot starts far enough in for the widest label.
+   */
   yTickFormat?: (value: number) => string;
   /**
    * Y-axis range: `"zero"` (default, 0 to the top value), `"data"` (the values' own range, padded — followers, a
@@ -427,7 +430,7 @@ function ChartCartesianInner({
   tooltipHost: HTMLElement | null;
 }) {
   const keys = seriesKeys ?? Object.keys(config);
-  // What the left tick labels ask for at larger text; the plot gives up the room.
+  // What the left tick labels ask for; the plot gives up the room.
   const [leftLabelsRoom, setRoom] = useState(CARTESIAN_NO_LABELS_ROOM);
   const setLeftLabelsRoom = useCallback((next: ChartCartesianLabelsRoom) => {
     setRoom((room) => (room.left === next.left && room.top === next.top ? room : next));
@@ -880,21 +883,29 @@ export function ChartCartesianAxisBottom() {
   );
 }
 
+const CARTESIAN_Y_TICK_COUNT = 5;
+
 export function ChartCartesianAxisLeft() {
-  const { yScale, yTickFormat, tickFont, setLeftLabelsRoom } = useChartCartesian();
+  const { yScale, yTickFormat, tickFont, variant, setLeftLabelsRoom } = useChartCartesian();
   const axisRef = useRef<SVGGElement>(null);
-  // Larger text: the plot starts far enough in for the widest label. At the default text size the margin is fixed.
+  const format = useMemo(
+    () => yTickFormat ?? chartAxisValueFormatter(yScale.ticks(CARTESIAN_Y_TICK_COUNT)),
+    [yScale, yTickFormat],
+  );
+  // The plot starts far enough in for the widest label; labels that fit the default margin leave it as it is. Measured
+  // before the first paint, so nothing moves. Room above the top label is for larger text only.
   const fitLabels = useCallback(() => {
     const axis = axisRef.current;
     if (axis == null) return;
     const larger = parseFloat(getComputedStyle(document.documentElement).fontSize) > 16;
     let widest = 0;
     let tallest = 0;
-    if (larger) {
+    // A sparkline's margins leave its labels outside the chart.
+    if (larger || variant !== "sparkline") {
       for (const label of axis.querySelectorAll<SVGTextElement>(".visx-axis-tick text")) {
-        const box = label.getBBox();
-        widest = Math.max(widest, box.width);
-        tallest = Math.max(tallest, box.height);
+        // Not the box's width: Firefox makes it 4px wider than the text. An app's tests in jsdom have neither.
+        widest = Math.max(widest, label.getComputedTextLength?.() ?? 0);
+        if (larger) tallest = Math.max(tallest, label.getBBox().height);
       }
     }
     setLeftLabelsRoom(
@@ -905,7 +916,7 @@ export function ChartCartesianAxisLeft() {
             top: Math.ceil(tallest * CARTESIAN_TOP_LABEL_SHARE),
           },
     );
-  }, [setLeftLabelsRoom]);
+  }, [setLeftLabelsRoom, variant]);
   // On every render (new ticks), and when the labels change size without one: the text size, a face that loads late.
   useLayoutEffect(fitLabels);
   useLayoutEffect(() => {
@@ -924,16 +935,12 @@ export function ChartCartesianAxisLeft() {
     <g ref={axisRef}>
       <AxisLeft
         scale={yScale}
-        numTicks={5}
+        numTicks={CARTESIAN_Y_TICK_COUNT}
         stroke={chartUiTokens.axis}
         tickStroke={chartUiTokens.axis}
         hideTicks
         hideAxisLine
-        tickFormat={(value) => {
-          const numeric = typeof value === "number" ? value : Number(value);
-          const format = yTickFormat ?? chartFormatAxisValue;
-          return format(numeric);
-        }}
+        tickFormat={(value) => format(typeof value === "number" ? value : Number(value))}
         tickLabelProps={() => ({
           fill: chartUiTokens.tooltipMuted,
           fontSize: 11,
