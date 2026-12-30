@@ -32,7 +32,7 @@ import {
   chartAreaPresets,
   chartCartesianMargins,
   chartFormatAxisDateLabel,
-  chartFormatAxisValue,
+  chartAxisValueFormatter,
   chartFormatTooltipLabel,
   chartBarPendingDashArray,
   chartReferenceDashArray,
@@ -273,7 +273,7 @@ export interface ChartCartesianProps {
   animate?: ChartCartesianAnimate;
   /** Horizontal grid always; vertical dashed columns at x-axis ticks when true (default). */
   verticalGrid?: boolean;
-  /** Y-axis tick labels — default locale-aware integers / compact 10k+. */
+  /** Y-axis tick labels — default locale-aware integers, short from 10,000 with just enough decimals to differ ("10.01K", "10.02K"). */
   yTickFormat?: (value: number) => string;
   /**
    * Y-axis range: `"zero"` (default, 0 to the top value), `"data"` (the values' own range, padded — followers, a
@@ -880,9 +880,15 @@ export function ChartCartesianAxisBottom() {
   );
 }
 
+const CARTESIAN_Y_TICK_COUNT = 5;
+
 export function ChartCartesianAxisLeft() {
   const { yScale, yTickFormat, tickFont, setLeftLabelsRoom } = useChartCartesian();
   const axisRef = useRef<SVGGElement>(null);
+  const format = useMemo(
+    () => yTickFormat ?? chartAxisValueFormatter(yScale.ticks(CARTESIAN_Y_TICK_COUNT)),
+    [yScale, yTickFormat],
+  );
   // Larger text: the plot starts far enough in for the widest label. At the default text size the margin is fixed.
   const fitLabels = useCallback(() => {
     const axis = axisRef.current;
@@ -924,16 +930,12 @@ export function ChartCartesianAxisLeft() {
     <g ref={axisRef}>
       <AxisLeft
         scale={yScale}
-        numTicks={5}
+        numTicks={CARTESIAN_Y_TICK_COUNT}
         stroke={chartUiTokens.axis}
         tickStroke={chartUiTokens.axis}
         hideTicks
         hideAxisLine
-        tickFormat={(value) => {
-          const numeric = typeof value === "number" ? value : Number(value);
-          const format = yTickFormat ?? chartFormatAxisValue;
-          return format(numeric);
-        }}
+        tickFormat={(value) => format(typeof value === "number" ? value : Number(value))}
         tickLabelProps={() => ({
           fill: chartUiTokens.tooltipMuted,
           fontSize: 11,

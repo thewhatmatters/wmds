@@ -50,7 +50,7 @@ export type ChartCartesianContextValue = {
   verticalGrid: boolean;
   /** How lines and areas join their points. */
   curve: ChartCartesianCurve;
-  /** Y-axis tick formatter — defaults to chartFormatAxisValue. */
+  /** Y-axis tick formatter — defaults to chartAxisValueFormatter. */
   yTickFormat?: (value: number) => string;
   /** X-axis tick formatter — defaults to chartFormatAxisDateLabel. */
   xTickFormat?: (date: Date) => string;
