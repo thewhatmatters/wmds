@@ -268,5 +268,5 @@ Find implementation: card title in HTML → `// ════ Chart name ══�
 - **ADR-0013** — series color tiers
 - **ADR-0014** — SegmentedBar capacity-only
 - **ADR-0015** — Cartesian, tooltip, legend, loading phases
-- **AGENTS.md** — Chart + Skeleton + resume pointers
+- **docs/rules/charts.md** — Chart + Skeleton; **docs/rules/where-patterns-are.md** — resume pointers
 - [scales-and-packages.md](scales-and-packages.md) — visx scale math

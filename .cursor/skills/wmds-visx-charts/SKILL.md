@@ -19,7 +19,7 @@ description: >-
 | Shell, tooltip, legend, patterns | **WMDS Chart organism** + **Components/Chart** in Storybook |
 | Motion | **`motionTransition()` / `motionTransitionProp()`** — not visx animation |
 
-See **ADR-0012**, **AGENTS.md** (Chart bullet), **`.cursor/rules/wmds-pattern-first.mdc`**.
+See **ADR-0012**, **docs/rules/charts.md** (Chart bullet), **`.cursor/rules/wmds-pattern-first.mdc`**.
 
 ## Do not
 
