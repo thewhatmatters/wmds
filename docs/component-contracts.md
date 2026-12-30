@@ -1,6 +1,6 @@
 # Component contracts — long form
 
-The full contracts for the marketing and prompt components. `docs/rules/` carries a short summary of each and points here. Read the section before changing the component, its stories, or a page that composes it. Storybook **Pattern** stories stay the copy source; this file records the details behind them.
+The full contracts for the marketing and prompt components. `components.md` carries a short summary of each and points here. Read the section before changing the component, its stories, or a page that composes it. Storybook **Pattern** stories stay the copy source; this file records the details behind them.
 
 ## FooterReveal
 

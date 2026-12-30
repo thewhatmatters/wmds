@@ -6,9 +6,9 @@
 ## Safety
 
 - **Releases, versions and the npm token:** see **Guardrails** and **Releases** below, before you publish, tag, or touch `version` or `CHANGELOG.md`.
-- **Kit theme `soft`:** `[data-theme="soft"]` (warm paper; other apps use it, so leave its values alone). Full rule: `docs/rules/theme-tokens.md`.
+- **Kit theme `soft`:** `[data-theme="soft"]` (warm paper; other apps use it, so leave its values alone); `paper` shares its block. Full rule: `docs/rules/theme-tokens.md`.
 - **CopyField** holds keys: The value is never logged. Full rule: `docs/rules/form-fields.md`.
-- **EmbedPlayer** can give a private link away: Never swap the iframe for a service's script player: a script reads the page's address itself and no policy stops it. Full rule: `docs/rules/media.md`.
+- **EmbedPlayer** can give a private link away: Never swap the iframe for a service's script player: a script reads the page's address itself and no policy stops it; and never set `referrerPolicy` to `unsafe-url`. Full rule: `docs/rules/media.md`.
 
 ## Rules by topic
 
@@ -27,7 +27,7 @@ By component:
 - Before you change or use **DisplayControls**, **PageHeader**, **SiteNav**, **Breadcrumb**, **NavList**, **AppShell**, **Tab**, **StickyHeader**: read `docs/rules/navigation.md`.
 - Before you change or use **FooterReveal**, **HeroTileStack**, **TextSequence**, **ScrollHorizontal**, **RiveHand**, **Band**, **HeroIntro**, a marketing page or a full-bleed section: read `docs/rules/marketing.md`.
 - Before you change or use **PromptBar**, **ChatDock**, **Confetti**, **IntakeModal**, **PillGroup**, **IntakeForm**, **CalEmbed**, **IntakeConfirmation**, **StepProgress**, or a Start a project flow: read `docs/rules/chat-and-intake.md`.
-- Before you change or use **Carousel**, **Media**, **EmbedPlayer**, **MapLink**, **VideoPlayer**, **QrCode**: read `docs/rules/media.md`.
+- Before you change or use **Carousel**, **Media**, **EmbedPlayer**, **MapLink**, **VideoPlayer**, **QrCode**, or a moving background in any pattern or hero (no play or pause control): read `docs/rules/media.md`.
 - Before you change or use **Table**, **TaskRows**, **Accordion**, **DescriptionList**, **PriceList**, **Testimonial**, **Steps**, **Prose**, **IndexList**, **LogView**: read `docs/rules/lists-and-text.md`.
 - Before you change or use **LinkTile**, **TileGrid**, **FilterPanel**, **Resource detail** (the detail dialog and page of a grid tile): read `docs/rules/tiles-and-filters.md`.
 - Before you change or use **Card**, **SelectableCard** (a stretched or footerless **Card.Body** is also in the Gotchas of `docs/rules/charts.md`): read `docs/rules/cards.md`.
@@ -37,7 +37,7 @@ By component:
 - Before you change or use **SegmentedControl**, **ReorderList**, **Checkbox**, **Radio**, **RadioGroup**, **Switch**, **Slider**, **CheckboxGroup**: read `docs/rules/choices.md`.
 - Before you change or use **Select**, **Combobox**, **Dropdown**, **MoreMenu**: read `docs/rules/menus-and-selects.md`.
 - Before you change or use **Dialog**, **AlertDialog**, or a dialog's footer, unsaved guard or phone layout: read `docs/rules/dialog.md`.
-- Before you change or use **Tooltip**, **Sheet**, **Popover**, **HoverCard**, **Panel**: read `docs/rules/sheets-and-popovers.md`.
+- Before you change or use **Tooltip**, **Sheet**, **Popover**, **HoverCard**, **Panel** (for **Sheet**, also `docs/rules/dialog.md`): read `docs/rules/sheets-and-popovers.md`.
 - Before you change or use **Notice**, **Toast**: read `docs/rules/messages.md`.
 
 ## Storybook-first
@@ -46,11 +46,11 @@ Long-form contracts for **FooterReveal**, **HeroTileStack**, **TextSequence**, *
 
 - **Storybook** is the canonical catalog — **Start here → Guides → Foundations → Components → Contributing** (ADR-0026, amended 2026-10-03 and 2026-11-05). **Components** are A–Z (`Components/{Name}`); related exports share a family folder (`Components/{Family}/{Name}` — **Button**, **Card**, **Checkbox**, **Radio**). **Components → Overview** groups every export by category from **`src/storybook/componentCatalog.ts`**. **Guides** holds cross-component guidance. Product pages and flows (the WhatMatters site, PitchKit) live in their own apps, not in WMDS Storybook.
 - **Authoring (WMDS repo):** **Pattern-first** — ship **components + props + Storybook examples**, not utility recipes for apps. Tailwind utilities belong **inside** `*Styles.ts` / component files. See **ADR-0004**.
-- **Documentation voice:** Storybook component meta and **Pattern** stories describe **WMDS contracts only** — props, anatomy, composition, when to use. Do **not** link or name external design systems in Storybook docs or component bullets here. ADRs record decision history; agents and app engineers follow **Pattern — …** stories and **Best practices** sections.
+- **Documentation voice:** Storybook component meta and **Pattern** stories describe **WMDS contracts only** — props, anatomy, composition, when to use. Do **not** link or name external design systems in Storybook docs or component bullets in `docs/rules/`. ADRs record decision history; agents and app engineers follow **Pattern — …** stories and **Best practices** sections.
 - **Composition audit:** `src/lib/compositionAudit.ts` + hidden **Internal/Audits/Composition** test stories — static scan of molecules/organisms for hand-rolled affordances. **`compositionShellExceptions`** = approved molecule shells; **`openGaps`** + **`compositionTrackedOpenGaps`** must stay **empty** (CI fails otherwise). CI: `npm run validate:composition`.
 - **Interaction tests:** hidden **Internal/Interactions/** stories (`tags: ['test', '!dev', '!autodocs']`) run with Playwright + Storybook Vitest; CI: `npm run test:interactions` (requires `npx playwright install chromium` locally once).
 - **Layers:** Theme → **lib** → Components → Guides. Foundations = Storybook specimens only. Tailwind scan list = **`src/theme/sources.css`**. Package exports tracked in **`src/package.manifest.ts`**.
-- The other entries of this section, one for each component and token topic, are in `docs/rules/` (see **Rules by topic**). `npm run docs:generate` builds `docs/components.md` from them, so keep each one a single `- **Name:** …` line there.
+- The other entries of this section are in `docs/rules/` (see **Rules by topic**). `npm run docs:generate` builds `docs/components.md` from the component and token entries, so keep each one a single `- **Name:** …` line there.
 
 ## Components (atomic design — rebuild in progress)
 
@@ -92,11 +92,11 @@ Rules from the 2026-10-03 audit. The check that enforces each one is in parenthe
 - **Unit tests do not use the network.** `vitest.setup.ts` holds runtime WASM requests.
 - **Dependency ranges are pinned** — no `latest`.
 - **Every change apps can see gets a release note in `changes/<topic>.md`** — never `CHANGELOG.md` or `version` in `package.json` on a feature branch. The note has `bump: patch` (or `minor` for anything that breaks an app while the major is `0`), what changed, and the exact steps an app takes under **Consumer actions** (or **None.**). Name any **Pattern — …** whose Show code changed so apps re-copy it. See **Releases** below. (CI: Changelog → `npm run check:changelog` checks each note)
-- **Package docs are generated.** After changing a story's Show code, a story title, the catalog, the manifest, or a component bullet under **Storybook-first**, run `npm run docs:generate` and commit `docs/patterns/`, `docs/exports.json`, and `docs/components.md`. Never edit those by hand. (CI: Package docs → `npm run check:docs`)
+- **Package docs are generated.** After changing a story's Show code, a story title, the catalog, the manifest, or a component bullet in `docs/rules/`, run `npm run docs:generate` and commit `docs/patterns/`, `docs/exports.json`, and `docs/components.md`. Never edit those by hand. (CI: Package docs → `npm run check:docs`)
 - **Show code compiles in a consumer app.** Pasted unchanged into Next 16 + React 19 + strict TypeScript + `eslint-config-next`, every Pattern passes `tsc` and `eslint --max-warnings 0`. That means: a complete module (imports + an **exported** component, never a bare JSX fragment), app data and callbacks as **typed props** (WMDS types such as `ChartCartesianPoint`, `SelectOption`), no placeholders (`…`, `/* toggle */`, empty `{}` attributes), no unused imports or variables, every WMDS import actually exported by the package, and `&apos;` for apostrophes in JSX text. Plain `<img>` is allowed. (CI: Show code in a Next app → `npm run check:show-code`, fixture in `fixtures/next-consumer`)
 - **The tarball is checked.** A new export path or shipped asset goes in `package.json` → `files` / `exports` and in the required list in `scripts/check-pack.mjs`. Sources, stories, tests, decision records, and the Rive WASM never ship. (CI: Package contents → `npm run check:pack`)
 - **Consumer skills live in `skills/<name>/SKILL.md`** (`use-wmds`, `upgrade-wmds`, `report-wmds-gap`) and install into apps with `npx skills add 'thewhatmatters/wmds#v<version>' …`. Frontmatter `name` matches the folder; `description` says when to use the skill. Update them when a rule they quote changes (props vs utilities, Consumer actions, the pattern header, the PR checklist). Contributor-only skills stay in `.cursor/skills/`.
-- **`bin/wmds-check.mjs` ships to apps** (`npx wmds-check`). It finds a pasted pattern by its header comment, which may sit under a `"use client"` directive; apps keep the header first and the directive below it. When a rule it enforces changes here (raw controls, layout-only `className`, tokens, pasted-pattern headers), update the check and `src/lib/wmdsCheck.test.ts` with it. (CI: Unit tests)
+- **`bin/wmds-check.mjs` ships to apps** (`npx wmds-check`). It finds a pasted pattern by its header comment, which may sit under a `"use client"` directive; apps keep the header first and the directive below it. When a rule it enforces changes here or in `docs/rules/` (raw controls, layout-only `className`, tokens, pasted-pattern headers), update the check and `src/lib/wmdsCheck.test.ts` with it. (CI: Unit tests)
 - **Releases publish from CI only**, from a `v<version>` tag, through `.github/workflows/release.yml` with npm trusted publishing. Never run `npm publish` locally (the one exception is the owner's first publish in **`docs/releasing.md`**) and never add an npm token to the repo.
 
 ## Releases

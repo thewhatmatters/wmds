@@ -17,8 +17,8 @@ Storybook meta, **Pattern** stories, and agent notes describe **WMDS contracts o
 
 ## Don't
 
-- Link or name external design systems in Storybook `docs.description` or component bullets in **AGENTS.md**.
+- Link or name external design systems in Storybook `docs.description` or component bullets in **`docs/rules/`**.
 - Write "inspired by …" or "maps X → Y" against another system's naming.
 - Document raw Tailwind recipes as the primary API — **Pattern-first** (ADR-0004).
 
-ADRs may record historical context; Storybook and **AGENTS.md** component bullets stay WMDS-native.
+ADRs may record historical context; Storybook and **`docs/rules/`** component bullets stay WMDS-native.

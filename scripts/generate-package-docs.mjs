@@ -173,6 +173,8 @@ try {
   const agents = readFileSync(path.join(root, "AGENTS.md"), "utf8");
   const ruleFiles = [...new Set(agents.match(/docs\/rules\/[\w-]+\.md/g) ?? [])];
   if (!ruleFiles.length) throw new Error("AGENTS.md lists no docs/rules/*.md files");
+  const unlisted = globSync("docs/rules/*.md", { cwd: root }).filter((file) => !ruleFiles.includes(file.replaceAll("\\", "/")));
+  if (unlisted.length) throw new Error(`AGENTS.md → Rules by topic does not list ${unlisted.join(", ")}`);
   const rules = ruleFiles.map((file) => {
     const text = existsSync(path.join(root, file)) ? readFileSync(path.join(root, file), "utf8") : "";
     if (!text.trim()) throw new Error(`${file} is missing or empty, and AGENTS.md lists it`);
