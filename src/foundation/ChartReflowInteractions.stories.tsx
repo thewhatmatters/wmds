@@ -267,6 +267,6 @@ export const CartesianLongLeftLabels: Story = {
       ["10.01K", "10.02K", "10.03K", "10.04K"],
     );
     // However long the numbers, the plot starts at three fifths of the chart at most.
-    await expect(start("too-long")).toBe(String(320 * 0.6));
+    await expect(start("too-long")).toBe(String(Math.floor(canvas.getByTestId("too-long").clientWidth * 0.6)));
   },
 };
