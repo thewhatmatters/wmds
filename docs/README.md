@@ -16,7 +16,7 @@ These files ship in the npm package at `node_modules/@thewhatmatters/wmds/docs/`
 ## How to use them
 
 1. **Find the component.** Search `exports.json` by name, category, or summary. Planned components are listed under `planned` — they do not exist yet.
-2. **Read its contract** in `components.md` (and `component-contracts.md` for the six long ones).
+2. **Read its contract** in `components.md` (and `component-contracts.md` for the eight long ones).
 3. **Use a pattern when one matches.** Look up the component's `patterns` ids, open `patterns/<id>.tsx`, and copy the file verbatim, header included. The header lets an upgrade find every pasted pattern (`grep -r "@thewhatmatters/wmds@" src`).
 4. **Missing something?** Do not hand-roll it in the app. Report the gap to WMDS (see `consumer-agents.md`).
 
