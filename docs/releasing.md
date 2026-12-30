@@ -5,7 +5,7 @@ The package publishes to npm from GitHub Actions only (`.github/workflows/releas
 ## Cut a release
 
 1. **Prepare the release on its own branch** (`lead-engineer/release-0.x.y`, review card **Release 0.x.y**) once the features it carries have merged: `npm run release:prepare` folds every `changes/*.md` into one new top entry of `CHANGELOG.md`, bumps `package.json` and `package-lock.json` once (the largest `bump` among the notes; pass `-- 0.x.y` to name it) and deletes the notes. Run `npm run docs:generate` and the checks. `npm run check:changelog` checks that the top entry matches `package.json` and has a **Consumer actions** section.
-2. **Merge to `main`** with CI green.
+2. **Merge to `main`** with CI green. Who may merge and tag: **AGENTS.md → Releases**.
 3. **Tag the merge commit and push the tag:**
 
    ```bash

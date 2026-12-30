@@ -18,7 +18,7 @@ By kind of task:
 - Before you change how a component shows focus, or give it a fill, dot, bar, track, chosen state, shadow or chart mark (Windows high contrast): read `docs/rules/focus-and-forced-colors.md`.
 - Before you change what an app imports, or work on `CONSUMING.md`, `skills/`, `bin/wmds-check.mjs` or `fixtures/next-consumer`: read `docs/rules/consuming-apps.md`.
 - Before you add or change a page in `src/guides/` or a helper in `src/storybook/`, or write a page-level Pattern or a handoff prompt: read `docs/rules/guides.md`.
-- When you look for the Storybook path of a shipped pattern, or pick up the **Avatar** and overlay backlog: read `docs/rules/where-patterns-are.md`.
+- When you look for the Storybook path of a shipped pattern, or the **AvatarGroup** and chart legend backlog: read `docs/rules/where-patterns-are.md`.
 
 By component:
 
@@ -52,7 +52,7 @@ Long-form contracts for **FooterReveal**, **HeroTileStack**, **TextSequence**, *
 - **Layers:** Theme → **lib** → Components → Guides. Foundations = Storybook specimens only. Tailwind scan list = **`src/theme/sources.css`**. Package exports tracked in **`src/package.manifest.ts`**.
 - The other entries of this section are in `docs/rules/` (see **Rules by topic**). `npm run docs:generate` builds `docs/components.md` from the component and token entries, so keep each one a single `- **Name:** …` line there.
 
-## Components (atomic design — rebuild in progress)
+## Components (atomic design)
 
 Brad Frost tiers under **`src/components/`**:
 
@@ -77,7 +77,8 @@ When adding a component: create its folder in the correct atomic tier, title its
 
 Rules from the 2026-10-03 audit. The check that enforces each one is in parentheses. Full record: **`docs/audits/2026-10-03.md`**.
 
-- **Before pushing:** `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run build`, `npm run test:interactions`. CI runs all five, plus `check:changelog`, `check:pack`, and a publish dry run.
+- **Before pushing:** `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run build`, and the story files you changed: `npm run test:interactions -- <story file>`. CI runs the first four and the full Storybook suite, plus `check:changelog`, `check:pack`, and a publish dry run.
+- On this Mac, do not run the full Storybook suite; run only the story files you changed, and let CI on GitHub run the rest.
 - **Stories and tests are type-checked.** `tsc -b` covers everything under `src/`, not only shipped code. (CI: Typecheck)
 - **Story types:** `StoryObj<typeof meta>` when stories pass args. `StoryObj<typeof Component>` when stories supply required props in their own JSX. (Typecheck)
 - **Hooks in a story `render` need a named function** — `render: function NameRender() { … }`, not an arrow. (Lint)
@@ -103,6 +104,8 @@ Rules from the 2026-10-03 audit. The check that enforces each one is in parenthe
 
 Two branches open at once used to both bump `package.json`, add a top `CHANGELOG.md` entry and edit the manifest, so whichever merged second conflicted (Randy, 2026-10-30). The way of working:
 
+**Who may release:** Beast merges a release and pushes its tag after Psylocke and Wolverine passed that exact commit. A release with only repairs needs a yes from Cyclops, everything else a yes from Randy, unless it only builds an approved design.
+
 1. **Feature branches never touch the version or `CHANGELOG.md`.** Each adds its release note as its own file, `changes/<topic>.md` (format in `changes/README.md`): a `bump` (`patch` / `minor`), what changed for apps, and **Consumer actions**. Two branches never edit the same lines.
 2. **Releasing is its own step, after features merge.** One branch and one review card, **Release 0.x.y**: `npm run release:prepare` (or `-- 0.x.y` to name the version) folds every `changes/*.md` into one new top `CHANGELOG.md` entry, bumps `package.json` and `package-lock.json` once (the largest bump among the notes), and deletes the notes. Then `npm run docs:generate` (docs carry the version) and the checks. One release can carry several components. After that branch merges, tag it (`docs/releasing.md`).
 3. **Manifest:** each component on its own line in `src/package.manifest.ts`, sorted within its tier (unit test: `manifestFormat.test.ts`).
@@ -112,11 +115,11 @@ Two branches open at once used to both bump `package.json`, add a top `CHANGELOG
 ## Knowledge vault — project layer
 
 This project's durable knowledge (overview, decisions, gotchas) lives in the
-cross-project vault at `~/Library/Mobile Documents/iCloud~md~obsidian/Documents/OBSDN/projects/wmds/`
-(default vault: `~/Library/Mobile Documents/iCloud~md~obsidian/Documents/OBSDN`).
+cross-project vault at `~/Documents/OBSDN/projects/wmds/`
+(default vault: `~/Documents/OBSDN`).
 
 - **Read first:** before re-deriving an architecture decision or re-debugging
   a non-obvious issue, check `projects/wmds/index.md` there.
-- **Write path:** durable insights go through `/curate-vault` (gated) —
+- **Write path:** durable insights go through `/claude-vault-curate` (gated) —
   never write vault articles directly.
 <!-- wire-vault:end -->

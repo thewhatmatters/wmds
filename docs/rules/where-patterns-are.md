@@ -1,8 +1,8 @@
 # Where shipped patterns are, and the backlog
 
-In this file: Resume here (Avatar + overlay family).
+In this file: Where to find them in Storybook.
 
-## Resume here (Avatar + overlay family)
+## Where to find them in Storybook
 
 **Shipped on `main`:** **Avatar** (ADR-0017); **Dialog** + **AlertDialog** + **Sheet** + **Panel**; shared `dialogOverlay.ts`; **Guides/Overlay flows**; hidden **Internal/Interactions/Overlay** fixture (CI). ADR-0016.
 
@@ -33,4 +33,4 @@ In this file: Resume here (Avatar + overlay family).
 | Image carousel | **Components/Carousel → Pattern — image carousel** |
 | Slides on a picture | **Components/Carousel → Pattern — slides on a picture** |
 
-**Next backlog (ADR-0015):** optional **Popover** extract; **AvatarGroup** molecule; legend series toggle (non-goal v1).
+**Next backlog (ADR-0015):** **AvatarGroup** molecule; legend series toggle (non-goal v1).
