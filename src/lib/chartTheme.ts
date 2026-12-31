@@ -867,21 +867,18 @@ export function chartFormatAxisValue(value: number): string {
   return new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(value);
 }
 
-/** Past this many decimals two short numbers are left the same (a billion, by ones, needs nine). */
-const CHART_AXIS_MAX_DECIMALS = 9;
+/** The most decimals every browser takes. More than any number has, so a short number is never rounded. */
+const CHART_AXIS_EXACT_DECIMALS = 20;
 
 /**
- * {@link chartFormatAxisValue} for all the ticks of one axis: where two short numbers would read the same ("10K" for
- * 10,010 and 10,020), every short one takes just enough decimals to differ ("10.01K", "10.02K").
+ * Default y-axis tick of **Chart.Cartesian**: {@link chartFormatAxisValue}, but a short number says exactly the value of
+ * its line, with no more decimals than that takes ("10K", "10.05K", "10.005K").
  */
-export function chartAxisValueFormatter(ticks: readonly number[]): (value: number) => string {
-  const short = [...new Set(ticks)].filter((tick) => Number.isFinite(tick) && Math.abs(tick) >= CHART_AXIS_COMPACT_FROM);
-  for (let decimals = 1; decimals <= CHART_AXIS_MAX_DECIMALS; decimals += 1) {
-    const format = chartCompactFormat(decimals);
-    if (new Set(short.map((tick) => format.format(tick))).size < short.length) continue;
-    return (value) => (Math.abs(value) >= CHART_AXIS_COMPACT_FROM && Number.isFinite(value) ? format.format(value) : chartFormatAxisValue(value));
+export function chartFormatAxisTick(value: number): string {
+  if (Number.isFinite(value) && Math.abs(value) >= CHART_AXIS_COMPACT_FROM) {
+    return chartCompactFormat(CHART_AXIS_EXACT_DECIMALS).format(value);
   }
-  return chartFormatAxisValue;
+  return chartFormatAxisValue(value);
 }
 
 /** Compact x-axis date — context carries the year; ticks prioritize scanability. */

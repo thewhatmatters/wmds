@@ -220,6 +220,8 @@ export const CartesianLongLeftLabels: Story = {
           ["compact", [10_010, 10_025, 10_040], "compact", inFull],
           ["sparkline", [10_010, 10_025, 10_040], "sparkline", inFull],
           ["own-format", [10_010, 10_025, 10_040], "hero", undefined],
+          ["across", [9_919, 9_984, 10_055], "hero", undefined],
+          ["across-compact", [9_985, 9_996, 10_005], "compact", undefined],
           ["too-long", [1_204_000, 1_205_000, 1_206_000], "hero", (value: number) => `${inFull(value)} followers in all of the accounts`],
         ] as const
       ).map(([id, values, variant, format]) => (
@@ -250,7 +252,7 @@ export const CartesianLongLeftLabels: Story = {
     await expect(start("compact-fits")).toBe("36");
     // A sparkline shows no labels, so it makes no room for them.
     await expect(start("sparkline")).toBe("4");
-    for (const id of ["thousands", "millions", "compact", "own-format"]) {
+    for (const id of ["thousands", "millions", "compact", "own-format", "across", "across-compact"]) {
       const left = canvas.getByTestId(id).getBoundingClientRect().left;
       await expect(start(id)).toMatch(/^\d+$/);
       for (const label of leftLabels(canvas.getByTestId(id))) {
@@ -265,6 +267,11 @@ export const CartesianLongLeftLabels: Story = {
     await expect(Math.min(...lines) - canvas.getByTestId("compact").getBoundingClientRect().top).toBeCloseTo(8, 0);
     await expect(leftLabels(canvas.getByTestId("own-format")).map((label) => label.textContent)).toEqual(
       ["10.01K", "10.02K", "10.03K", "10.04K"],
+    );
+    // Each says the value of its line, also where the numbers pass 10,000.
+    await expect(leftLabels(canvas.getByTestId("across")).map((label) => label.textContent)).toEqual(["9,900", "9,950", "10K", "10.05K"]);
+    await expect(leftLabels(canvas.getByTestId("across-compact")).map((label) => label.textContent)).toEqual(
+      ["9,985", "9,990", "9,995", "10K", "10.005K"],
     );
     // However long the numbers, the plot starts at three fifths of the chart at most.
     await expect(start("too-long")).toBe(String(Math.floor(canvas.getByTestId("too-long").clientWidth * 0.6)));
