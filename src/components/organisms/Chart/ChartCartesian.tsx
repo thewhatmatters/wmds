@@ -32,7 +32,7 @@ import {
   chartAreaPresets,
   chartCartesianMargins,
   chartFormatAxisDateLabel,
-  chartAxisValueFormatter,
+  chartFormatAxisTick,
   chartFormatTooltipLabel,
   chartBarPendingDashArray,
   chartReferenceDashArray,
@@ -274,8 +274,8 @@ export interface ChartCartesianProps {
   /** Horizontal grid always; vertical dashed columns at x-axis ticks when true (default). */
   verticalGrid?: boolean;
   /**
-   * Y-axis tick labels — default locale-aware integers, short from 10,000 with just enough decimals to differ ("10.01K",
-   * "10.02K"). The plot starts far enough in for the widest label.
+   * Y-axis tick labels — default locale-aware integers, short from 10,000 with the decimals its line needs ("10.05K",
+   * "10.005K"). The plot starts far enough in for the widest label.
    */
   yTickFormat?: (value: number) => string;
   /**
@@ -888,10 +888,7 @@ const CARTESIAN_Y_TICK_COUNT = 5;
 export function ChartCartesianAxisLeft() {
   const { yScale, yTickFormat, tickFont, variant, setLeftLabelsRoom } = useChartCartesian();
   const axisRef = useRef<SVGGElement>(null);
-  const format = useMemo(
-    () => yTickFormat ?? chartAxisValueFormatter(yScale.ticks(CARTESIAN_Y_TICK_COUNT)),
-    [yScale, yTickFormat],
-  );
+  const format = yTickFormat ?? chartFormatAxisTick;
   // The plot starts far enough in for the widest label; labels that fit the default margin leave it as it is. Measured
   // before the first paint, so nothing moves. Room above the top label is for larger text only.
   const fitLabels = useCallback(() => {

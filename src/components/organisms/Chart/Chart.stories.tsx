@@ -2289,7 +2289,7 @@ export const LongLeftLabels: Story = {
     docs: {
       description: {
         story:
-          "The plot starts far enough in for the widest number at the left, at every text size, and takes three fifths of the chart at most for it; numbers that fit the default margin leave it as it is. Without `yTickFormat`, numbers from 10,000 are short with just enough decimals to differ (\"10.01K\", \"10.02K\").",
+          "The plot starts far enough in for the widest number at the left, at every text size, and takes three fifths of the chart at most for it; numbers that fit the default margin leave it as it is. Without `yTickFormat`, numbers from 10,000 are short and say exactly the value of their line (\"10K\", \"10.05K\", \"10.005K\").",
       },
     },
   },
