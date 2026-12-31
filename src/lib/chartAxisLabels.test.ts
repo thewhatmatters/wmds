@@ -21,6 +21,9 @@ describe("the default labels of a value axis", () => {
     [[-10_020, -10_005], "-10.02K -10.005K"],
     [[10_000.1, 10_000.3], "10.0001K 10.0003K"],
     [[1_000_000_000_001], "1.000000000001T"],
+    [[0, 0.2, 0.4, 0.6, 0.8, 1], "0 0.2 0.4 0.6 0.8 1"],
+    [[0.1 + 0.2, 0.7 + 0.1, 3 * 1.1], "0.3 0.8 3.3"],
+    [[0.00002, 2_500.5, -0.05], "0.00002 2,500.5 -0.05"],
   ])("say exactly the value of their line, with no more decimals than that takes: %j", (values, want) => {
     expect(labels(values).join(" ")).toBe(want);
   });

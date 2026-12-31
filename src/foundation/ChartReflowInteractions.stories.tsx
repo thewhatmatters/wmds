@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
 import { useLayoutEffect, useRef } from "react";
+import { SmallLeftNumbersDemo } from "../components/organisms/Chart/chartSmallNumbersStory";
 import { ChartCartesian } from "../components/organisms/Chart/ChartCartesian";
 import { ChartCalendarHeatmap } from "../components/organisms/Chart/ChartCalendarHeatmap";
 
@@ -275,5 +276,51 @@ export const CartesianLongLeftLabels: Story = {
     );
     // However long the numbers, the plot starts at three fifths of the chart at most.
     await expect(start("too-long")).toBe(String(Math.floor(canvas.getByTestId("too-long").clientWidth * 0.6)));
+  },
+};
+
+export const CartesianSmallLeftNumbers: Story = {
+  name: "Cartesian at 320px: small numbers at the left stand on their line, once each and whole, at 200% text too",
+  globals: { viewport: { value: "phone320", isRotated: false } },
+  parameters: { viewport: { options: viewports }, wmdsLayout: "fullscreen" },
+  render: () => <SmallLeftNumbersDemo />,
+  play: async ({ canvas, canvasElement }) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll(".visx-axis-left")).toHaveLength(6));
+    // Labels, then the number of grid lines.
+    const want: Record<string, [string, number]> = {
+      "Whole numbers up to 1": ["0 1", 2],
+      "Whole numbers up to 3": ["0 1 2 3", 4],
+      // Right before: the half lines stay.
+      "Whole numbers up to 5": ["0 1 2 3 4 5", 12],
+      "Values with decimals": ["0 0.2 0.4 0.6 0.8 1", 11],
+      "Whole numbers beside an average of 0.7": ["0 0.2 0.4 0.6 0.8 1", 12],
+      "The app's own format": ["0 posts 0.2 posts 0.4 posts 0.6 posts 0.8 posts 1 posts", 12],
+    };
+    const check = async () => {
+      for (const [name, [labels, lines]] of Object.entries(want)) {
+        const chart = canvas.getByRole("region", { name });
+        const texts = leftLabels(chart);
+        const rows = [...chart.querySelectorAll(".visx-rows line")].map((line) => line.getBoundingClientRect());
+        await expect(texts.map((text) => text.textContent).join(" "), name).toBe(labels);
+        await expect(rows, name).toHaveLength(lines);
+        for (const text of texts) {
+          const box = text.getBoundingClientRect();
+          await expect(box.left).toBeGreaterThanOrEqual(chart.getBoundingClientRect().left);
+          await expect(box.right).toBeLessThanOrEqual(rows[0]!.left);
+          // Its line runs through it.
+          await expect(rows.some((row) => row.top >= box.top && row.top <= box.bottom), `${name}: ${text.textContent}`).toBe(true);
+        }
+      }
+      await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+    };
+    await waitFor(check);
+    const root = document.documentElement;
+    const before = root.style.fontSize;
+    try {
+      root.style.fontSize = "32px";
+      await waitFor(check);
+    } finally {
+      root.style.fontSize = before;
+    }
   },
 };

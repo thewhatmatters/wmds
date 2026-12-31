@@ -1,4 +1,4 @@
-import type { ChartCartesianPoint } from "./chartCartesianContext";
+import type { ChartCartesianContextValue, ChartCartesianPoint, ChartCartesianYTicks } from "./chartCartesianContext";
 import { isChartCartesianNumber } from "./chartCartesianGaps";
 
 /**
@@ -46,4 +46,37 @@ export function resolveChartCartesianYDomain(
   const low = min - span * CHART_CARTESIAN_Y_PADDING;
   // A positive series never dips below 0 on the axis.
   return [min >= 0 ? Math.max(0, low) : low, max + span * CHART_CARTESIAN_Y_PADDING];
+}
+
+const CARTESIAN_Y_LABEL_COUNT = 5;
+/** About one line more between two labels. */
+const CARTESIAN_Y_LINE_COUNT = 10;
+
+/**
+ * Where the left labels and the grid lines stand. Whole values (every series drawn, references too) get no label
+ * between two whole numbers; where the scale would put one there, the lines keep to the whole numbers as well, so none
+ * stands for half a post. An app's own `yTickFormat` keeps every label and line.
+ */
+export function chartCartesianYTicks({
+  scale,
+  data,
+  seriesKeys,
+  yAccessor,
+  ownFormat,
+}: Pick<ChartCartesianContextValue, "data" | "seriesKeys" | "yAccessor"> & {
+  scale: ChartCartesianContextValue["yScale"];
+  ownFormat: boolean;
+}): ChartCartesianYTicks {
+  const labels = scale.ticks(CARTESIAN_Y_LABEL_COUNT);
+  const lines = scale.ticks(CARTESIAN_Y_LINE_COUNT);
+  const whole = labels.filter(Number.isInteger);
+  // Nothing to repair, or a fixed range between two whole numbers: it keeps its labels.
+  if (ownFormat || whole.length === labels.length || whole.length === 0) return { labels, lines };
+  const hasDecimals = data.some((point) =>
+    seriesKeys.some((key) => {
+      const value = yAccessor(point, key);
+      return isChartCartesianNumber(value) && !Number.isInteger(value);
+    }),
+  );
+  return hasDecimals ? { labels, lines } : { labels: whole, lines: lines.filter(Number.isInteger) };
 }
