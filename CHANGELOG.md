@@ -7,6 +7,21 @@ Every release of `@thewhatmatters/wmds` is listed here, newest first.
 - **Pasted patterns:** when a release changes a **Pattern — …** story's Show code, it is named under Consumer actions so apps re-copy it.
 - **How to add an entry** (contributors): don't edit this file on a feature branch. Add a release note as `changes/<topic>.md` (format in `changes/README.md`). The release step, `npm run release:prepare` on its own **Release 0.x.y** branch, folds every note into one new entry here and bumps the version once. `npm run check:changelog` checks this file and the notes.
 
+## 0.12.3
+
+**Charts: the short numbers at the left say exactly the value of their line.**
+
+- **Chart.Cartesian** without `yTickFormat` (fixed, in every app): numbers from 10,000 were rounded to one decimal when they still differed, so the line at 10,050 said "10.1K" and the one at 10,005 "10.01K". Each now takes the decimals its own value needs and no more: "10K", "10.05K", "10.005K". The plot makes room for them as before. Numbers that were exact already do not change, and neither does an app's own `yTickFormat`.
+
+**Charts: small numbers at the left are right.**
+
+- **Chart.Cartesian** without `yTickFormat` (fixed, in every app): numbers under 10,000 were rounded to whole ones, so counts up to 1 said "0 0 0 1 1 1" and a rate up to 1 did too. When every value drawn is a whole number, references included, only whole numbers now get a label ("0", "1"), and the grid lines between them go in the charts where labels were wrong. When a value has decimals, each label says its line: "0", "0.2", "0.4".
+- Charts whose labels were right keep their labels and lines, and so does a chart with its own `yTickFormat`.
+
+### Consumer actions
+
+- None.
+
 ## 0.12.2
 
 **Charts: long numbers at the left are whole at every text size.**

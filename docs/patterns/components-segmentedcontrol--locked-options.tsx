@@ -1,4 +1,4 @@
-// @thewhatmatters/wmds@0.12.2 · Pattern — locked options with a note
+// @thewhatmatters/wmds@0.12.3 · Pattern — locked options with a note
 // Storybook: Components/SegmentedControl → Pattern — locked options with a note (?path=/story/components-segmentedcontrol--locked-options)
 // Show code — copy verbatim and keep this header; upgrades find pasted patterns by it.
 
