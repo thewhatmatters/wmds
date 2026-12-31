@@ -867,18 +867,26 @@ export function chartFormatAxisValue(value: number): string {
   return new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(value);
 }
 
-/** The most decimals every browser takes. More than any number has, so a short number is never rounded. */
+/** The most decimals every browser takes: more than any label needs, so it is never rounded. */
 const CHART_AXIS_EXACT_DECIMALS = 20;
 
+/** Digits a computer's number holds for sure. Past them is its arithmetic: 0.30000000000000004 is 0.3. */
+const CHART_AXIS_SURE_DIGITS = 15;
+
 /**
- * Default y-axis tick of **Chart.Cartesian**: {@link chartFormatAxisValue}, but a short number says exactly the value of
- * its line, with no more decimals than that takes ("10K", "10.05K", "10.005K").
+ * Default y-axis tick of **Chart.Cartesian**: exactly the value of its line, short from 10,000, with no more decimals
+ * than that takes ("0.2", "9,950", "10.05K").
  */
 export function chartFormatAxisTick(value: number): string {
-  if (Number.isFinite(value) && Math.abs(value) >= CHART_AXIS_COMPACT_FROM) {
-    return chartCompactFormat(CHART_AXIS_EXACT_DECIMALS).format(value);
+  if (!Number.isFinite(value)) {
+    return "";
   }
-  return chartFormatAxisValue(value);
+  const exact = Number(value.toPrecision(CHART_AXIS_SURE_DIGITS));
+  const format =
+    Math.abs(exact) >= CHART_AXIS_COMPACT_FROM
+      ? chartCompactFormat(CHART_AXIS_EXACT_DECIMALS)
+      : new Intl.NumberFormat(undefined, { maximumFractionDigits: CHART_AXIS_EXACT_DECIMALS });
+  return format.format(exact);
 }
 
 /** Compact x-axis date — context carries the year; ticks prioritize scanability. */

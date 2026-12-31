@@ -25,6 +25,9 @@ export type ChartCartesianTooltipDatum = {
 /** Px the left tick labels ask for: beside the plot (the widest) and above it (half of the top one). */
 export type ChartCartesianLabelsRoom = { left: number; top: number };
 
+/** The values with a label at the left, and those with a grid line. */
+export type ChartCartesianYTicks = { labels: number[]; lines: number[] };
+
 export type ChartCartesianContextValue = {
   data: ChartCartesianPoint[];
   config: ChartSeriesConfig;
@@ -40,6 +43,7 @@ export type ChartCartesianContextValue = {
   innerHeight: number;
   xScale: ScaleTime<number, number>;
   yScale: ScaleLinear<number, number>;
+  yTicks: ChartCartesianYTicks;
   xAccessor: (point: ChartCartesianPoint) => Date;
   yAccessor: (point: ChartCartesianPoint, key: string) => number;
   /** The plot host the tooltip is placed on (**ChartTooltipPortal**). */

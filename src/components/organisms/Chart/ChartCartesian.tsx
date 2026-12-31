@@ -7,7 +7,7 @@ import { LinearGradient } from "@visx/gradient";
 import { Group } from "@visx/group";
 import { ParentSize } from "@visx/responsive";
 import { scaleLinear, scaleTime } from "@visx/scale";
-import { resolveChartCartesianYDomain, type ChartCartesianYDomain } from "./chartCartesianDomain";
+import { chartCartesianYTicks, resolveChartCartesianYDomain, type ChartCartesianYDomain } from "./chartCartesianDomain";
 import { AreaClosed, LinePath } from "@visx/shape";
 import { line } from "@visx/vendor/d3-shape";
 import { useTooltip } from "@visx/tooltip";
@@ -274,8 +274,9 @@ export interface ChartCartesianProps {
   /** Horizontal grid always; vertical dashed columns at x-axis ticks when true (default). */
   verticalGrid?: boolean;
   /**
-   * Y-axis tick labels — default locale-aware integers, short from 10,000 with the decimals its line needs ("10.05K",
-   * "10.005K"). The plot starts far enough in for the widest label.
+   * Y-axis tick labels — by default each says exactly the value of its line, short from 10,000 ("10.05K"). When every
+   * value drawn is a whole number, only whole numbers get a label: 0 and 1 for counts up to 1, and lines there only.
+   * Your own format gets every label and line. The plot starts far enough in for the widest label.
    */
   yTickFormat?: (value: number) => string;
   /**
@@ -483,6 +484,10 @@ function ChartCartesianInner({
       }),
     [data, innerHeight, keys, pinReserve, yAccessor, yDomain],
   );
+  const yTicks = useMemo(
+    () => chartCartesianYTicks({ scale: yScale, data, seriesKeys: keys, yAccessor: yAccessor!, ownFormat: yTickFormat != null }),
+    [data, keys, yAccessor, yScale, yTickFormat],
+  );
 
   const gapBands = useMemo(
     () =>
@@ -535,6 +540,7 @@ function ChartCartesianInner({
       innerHeight,
       xScale,
       yScale,
+      yTicks,
       xAccessor: xAccessor!,
       yAccessor: yAccessor!,
       tooltipHost,
@@ -599,6 +605,7 @@ function ChartCartesianInner({
       yAccessor,
       xScale,
       yScale,
+      yTicks,
     ],
   );
 
@@ -771,12 +778,12 @@ const cartesianGridColumnProps = {
 };
 
 export function ChartCartesianGrid() {
-  const { data, xAccessor, yScale, innerWidth, innerHeight, verticalGrid, xScale, xTickValues, hasBars } =
+  const { data, xAccessor, yScale, yTicks, innerWidth, innerHeight, verticalGrid, xScale, xTickValues, hasBars } =
     useChartCartesian();
 
   return (
     <>
-      <GridRows scale={yScale} width={innerWidth} {...cartesianGridRowProps} />
+      <GridRows scale={yScale} tickValues={yTicks.lines} width={innerWidth} {...cartesianGridRowProps} />
       {verticalGrid ? (
         <GridColumns
           scale={xScale}
@@ -883,10 +890,8 @@ export function ChartCartesianAxisBottom() {
   );
 }
 
-const CARTESIAN_Y_TICK_COUNT = 5;
-
 export function ChartCartesianAxisLeft() {
-  const { yScale, yTickFormat, tickFont, variant, setLeftLabelsRoom } = useChartCartesian();
+  const { yScale, yTicks, yTickFormat, tickFont, variant, setLeftLabelsRoom } = useChartCartesian();
   const axisRef = useRef<SVGGElement>(null);
   const format = yTickFormat ?? chartFormatAxisTick;
   // The plot starts far enough in for the widest label; labels that fit the default margin leave it as it is. Measured
@@ -932,7 +937,7 @@ export function ChartCartesianAxisLeft() {
     <g ref={axisRef}>
       <AxisLeft
         scale={yScale}
-        numTicks={CARTESIAN_Y_TICK_COUNT}
+        tickValues={yTicks.labels}
         stroke={chartUiTokens.axis}
         tickStroke={chartUiTokens.axis}
         hideTicks

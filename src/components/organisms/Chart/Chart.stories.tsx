@@ -53,6 +53,7 @@ import { BarMaxWidthReference, PostRateBarsDemo, PostReachBarsDemo } from "./cha
 import { CalloutEdgesReference, PostPinsDemo, WeeklyPinsDemo } from "./chartPinsStory";
 import { BarsWithoutAxesDemo, PreviousTicksDemo } from "./chartTicksStory";
 import { LongLeftLabelsDemo } from "./chartLongLabelsStory";
+import { SmallLeftNumbersDemo } from "./chartSmallNumbersStory";
 import { CompareToPreviousPeriodDemo } from "./chartReferenceSeriesStory";
 import { DailyCountsDemo, dailyCountsData } from "./chartDailyCountsStory";
 import { PostingActivityDemo } from "./chartCalendarHeatmapStory";
@@ -2294,6 +2295,19 @@ export const LongLeftLabels: Story = {
     },
   },
   render: () => <LongLeftLabelsDemo />,
+};
+
+export const SmallLeftNumbers: Story = {
+  name: "Reference — small numbers at the left",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Each number at the left says exactly the value of its line. When every value drawn is a whole number, the comparison and other references included, only whole numbers get a label, and the lines at parts of one go: counts up to 1 have 0 and 1. One series with decimals brings them back. An app's own `yTickFormat` gets every label and line.",
+      },
+    },
+  },
+  render: () => <SmallLeftNumbersDemo />,
 };
 
 export const CalloutEdges: Story = {
