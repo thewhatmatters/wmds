@@ -427,3 +427,79 @@ export const FromOneOption: Story = {
     expect(picked).not.toHaveBeenCalled();
   },
 };
+
+const openChanged = fn();
+
+/** The app holds `open`, and may open the note from elsewhere on its page. */
+function AppHeld() {
+  const [open, setOpen] = useState(false);
+  const [row, setRow] = useState<HTMLDivElement | null>(null);
+  return (
+    <div className="flex min-h-[400px] flex-col items-start gap-6 p-4">
+      <Popover
+        open={open}
+        onOpenChange={(next) => {
+          openChanged(next);
+          setOpen(next);
+        }}
+      >
+        <div ref={setRow} className="w-fit self-end">
+          <SegmentedControl aria-label="Range" size="xs" value="30" onValueChange={picked}>
+            <SegmentedControl.Item value="7">7 days</SegmentedControl.Item>
+            <SegmentedControl.Item value="30">30 days</SegmentedControl.Item>
+            <Popover.Trigger render={<SegmentedControl.Action startLabel="Locked">90 days</SegmentedControl.Action>} />
+            <Popover.Trigger render={<SegmentedControl.Action startLabel="Locked">Year</SegmentedControl.Action>} />
+          </SegmentedControl>
+        </div>
+        <Popover.Content title={title} anchor={row} align="end" size="sm">
+          <Button size="sm" onClick={() => setOpen(false)}>
+            Get Pro
+          </Button>
+        </Popover.Content>
+      </Popover>
+      <Button role="outline" onClick={() => setOpen(true)}>
+        See older numbers
+      </Button>
+    </div>
+  );
+}
+
+export const OpenHeldByTheApp: Story = {
+  name: "The app holds open — each option, and a button elsewhere, opens the note under the row and gets the focus back",
+  beforeEach: () => {
+    openChanged.mockClear();
+  },
+  render: () => <AppHeld />,
+  play: async ({ canvas }) => {
+    const row = canvas.getByRole("radiogroup").parentElement!;
+    const underRow = async () => {
+      const dialog = await openedNote();
+      await settle();
+      const box = dialog.getBoundingClientRect();
+      expect(Math.abs(box.right - row.getBoundingClientRect().right)).toBeLessThanOrEqual(1);
+      expect(Math.abs(box.top - row.getBoundingClientRect().bottom - 8)).toBeLessThanOrEqual(1);
+      return dialog;
+    };
+    const { ninety, year } = parts(canvas);
+    for (const opener of [year, ninety]) {
+      openChanged.mockClear();
+      await userEvent.click(opener);
+      const dialog = await underRow();
+      expect(openChanged.mock.calls).toEqual([[true]]);
+      // The app closes it, from the note.
+      await userEvent.click(within(dialog).getByRole("button", { name: "Get Pro" }));
+      await closedNote();
+      await waitFor(() => expect(opener).toHaveFocus());
+      expect(openChanged.mock.calls).toEqual([[true]]);
+    }
+
+    const elsewhere = canvas.getByRole("button", { name: "See older numbers" });
+    elsewhere.focus();
+    await userEvent.keyboard("{Enter}");
+    await underRow();
+    await userEvent.keyboard("{Escape}");
+    await closedNote();
+    await waitFor(() => expect(elsewhere).toHaveFocus());
+    expect(picked).not.toHaveBeenCalled();
+  },
+};
