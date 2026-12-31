@@ -443,7 +443,8 @@ function AppHeld() {
           setOpen(next);
         }}
       >
-        <div ref={setRow} className="w-fit self-end">
+        {/* Clear of the window's edge: there a classic scrollbar moves the note in this frame (see checkPlace). */}
+        <div ref={setRow} className="w-fit self-center">
           <SegmentedControl aria-label="Range" size="xs" value="30" onValueChange={picked}>
             <SegmentedControl.Item value="7">7 days</SegmentedControl.Item>
             <SegmentedControl.Item value="30">30 days</SegmentedControl.Item>
